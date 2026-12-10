@@ -449,7 +449,8 @@ const { chromium } = require('playwright');
     await q.goto('file://' + path.join(__dirname, '..', 'index.html')); await q.waitForTimeout(800);
     const m = () => q.evaluate(() => { const fr = $('floor').getBoundingClientRect(), v = view($('floor'), state.c.bounds); return { h: fr.height, px: 0.5 * v.s, panY: state.panY }; });
     const fit = await m(), vh = q.viewportSize().height;
-    check(fit.h > vh * 0.6 && fit.px >= 34, `phone: the floor fills most of the screen and dancers are a good size (${Math.round(fit.h)}px tall, dancers ${Math.round(fit.px)}px)`);
+    const gap = await q.evaluate(() => $('playbar').getBoundingClientRect().top - $('floor').getBoundingClientRect().bottom);
+    check(fit.h > vh * 0.6 && fit.px >= 34 && gap >= 0, `phone: the floor fills most of the screen, above the play bar, and dancers are a good size (${Math.round(fit.h)}px tall, dancers ${Math.round(fit.px)}px)`);
     check(await q.isDisabled('#zoomOut') && await q.isVisible('#zoomIn'), 'phone: zoom buttons on the floor, − greyed out at full view');
     await q.tap('#zoomIn'); await q.waitForTimeout(150);
     const z2 = await m();
@@ -464,6 +465,17 @@ const { chromium } = require('playwright');
     await q.tap('#zoomOut'); await q.waitForTimeout(150);
     const back = await m();
     check(Math.abs(back.px - fit.px) < 0.5 && await q.isVisible('.floorwrap .legend'), 'phone: − goes back to the whole set');
+    await ctx.close();
+  }
+
+  // Some apps show the page in a frame as tall as the page: the floor must still fit the phone's own screen (Ryan's phone).
+  {
+    const { devices } = require('playwright'), ctx = await b.newContext({ ...devices['iPhone 13'], viewport: { width: 390, height: 2400 } }), q = await ctx.newPage();
+    q.on('pageerror', e => errs.push(e.message));
+    await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} });
+    await q.goto('file://' + path.join(__dirname, '..', 'index.html')); await q.waitForTimeout(800);
+    const bottom = await q.evaluate(() => $('floor').getBoundingClientRect().bottom), screenH = 844;
+    check(bottom < screenH - 100, `phone in a page-tall frame: the floor still ends on the phone's screen (bottom at ${Math.round(bottom)}px of ${screenH})`);
     await ctx.close();
   }
 

@@ -340,7 +340,7 @@ ul.checks li.passed { color: var(--muted); }
   .timeline:not(.more) .adv { display: none !important; }
   body:not(.editing) .side { display: none; }
   body { padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
-  .floorwrap { height: max(300px, calc(100dvh - 160px - env(safe-area-inset-bottom))) !important; }
+  .floorwrap { height: min(128vw, var(--floorCap, 60vh)) !important; min-height: 260px !important; }   /* --floorCap: see fitFloor() */
   .floorwrap .now { display: none; }
   .topright { top: 8px !important; }
 }
@@ -818,7 +818,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <details><summary>On a phone</summary>
     <ul>
       <li>The page opens for watching: the floor, the parts, and a play bar that stays at the bottom of the screen.</li>
-      <li>The floor fills the screen down to the play bar. Scroll down for the parts.</li>
+      <li>The floor fits on the screen above the play bar. Scroll down for the parts.</li>
       <li><b>☰ Menu</b> has everything else: featured dances, your card box, the caller view, editing the dance, reading a dance card, checks, settings, help and references.</li>
       <li>The coloured dot beside the menu sums up the checks: green is fine, amber is worth a look, red is a problem. Tap it to see them.</li>
       <li><b>More ▾</b> under the floor shows the extra playback controls (loop, hands, journey, times through). <b>✎ Edit this dance</b> opens the editor.</li>
@@ -6975,6 +6975,17 @@ function floorCentre(b) {
     if (k) { const a = Contra.poseAt(state.c, k.lark, state.t), r = Contra.poseAt(state.c, k.robin, state.t); if (isFinite(a.y) && isFinite(r.y)) return (a.y + r.y) / 2; } }
   return (b.minY + b.maxY) / 2;
 }
+// How tall the floor may be on a phone: the screen, less what's above the floor and the play bar. Some apps show the page in a
+// frame as tall as the page itself, where "the window's height" grows with the floor; then the phone's own screen height
+// is used instead (and in CSS the floor is held to a shape that suits the set: no taller than 1.28 × the width).
+function fitFloor() {
+  const tall = innerHeight > screen.height ? screen.height - 140 : innerHeight;   // a window taller than the phone can't all be on screen
+  const above = document.querySelector('.floorwrap').getBoundingClientRect().top + scrollY, bar = $('playbar').offsetHeight || 0;
+  const cap = Math.max(260, Math.round(tall - above - bar - 12));
+  document.documentElement.style.setProperty('--floorCap', cap + 'px');
+}
+fitFloor(); window.addEventListener('resize', fitFloor); window.addEventListener('load', fitFloor);   // (again once the fonts have set the title)
+
 function setZoom(z) {
   state.zoom = Math.max(1, Math.min(4, z)); store('contra.zoom', String(state.zoom));
   if (state.zoom === 1) state.panY = null;

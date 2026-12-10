@@ -653,8 +653,10 @@ screen. And the click a phone sends after the tap that opened the card, where th
 card that just slid up under it (it could open Explore by mistake).
 
 **The floor on a phone, and zoom (Ryan, December 2026).** On a phone the set is tall and narrow, so the floor was sized by
-its height and about half its width went unused: on an iPhone 13 the dancers were 28 px across. The phone floor now
-fills the screen from the title down to the play bar (dancers 36 px on an iPhone 13), with the parts below it. ＋ and −
+its height and about half its width went unused: on an iPhone 13 the dancers were 28 px across. The phone floor is now
+taller: up to 1.28 × its width, and no more than the screen less what's above the floor and the play bar (dancers 36 px on an iPhone 13).
+That limit uses the phone's own screen height as well as the window's: Ryan's first try filled "the window" (100dvh),
+and on his phone, where the page sits in a frame as tall as the page, that ran past the bottom of the screen. ＋ and −
 on the floor (every screen size) zoom in up to 4×, at most to the width of the set (＋ greys out when it can't go further: one step on a phone); zoomed in, the floor shows the
 followed couple, or the middle of the set, and dragging it moves along the set (a drag never counts as a tap on a
 dancer). The key and the band label hide while they would sit on the dancers. The zoom is remembered on the device
