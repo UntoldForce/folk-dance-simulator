@@ -212,6 +212,19 @@ const { chromium } = require('playwright');
     'a balance & swing line is one block (the Balance and swing move), lit during its swing');
   await p.evaluate(() => { $('danceText').value = EXAMPLES[0]; state.sel = null; build(); commit(true); }); await p.waitForTimeout(100);
 
+  // A move with parts (Ryan, Gaye's Groove): one block with dashed lines between its parts; its card lists the parts,
+  // one to a line, and editing them changes the move's beats and the indented lines in the text.
+  await p.evaluate(() => { $('danceText').value = 'A1\n(16) Pull by and swing\n\t(2) Neighbor pull by right\n\t(2) Larks pull by left\n\t(12) Partner swing\nA2\n(16) Partners balance and swing'; state.sel = null; build(); });
+  await p.waitForTimeout(100);
+  check(await p.evaluate(() => document.querySelectorAll('.fblk[data-part="0"]').length === 1 && document.querySelectorAll('.fblk[data-part="0"] .subtick').length === 2),
+    'a move with parts is one block, with a dashed line between each part');
+  await p.evaluate(() => { state.sel = { part: 0, index: 0 }; renderBuilder(); }); await p.waitForTimeout(100);
+  check(await p.textContent('#builder .bhead strong') === 'A move with parts' && (await p.inputValue('#bSubs')).split('\n').length === 3, 'its card is "A move with parts", listing its three parts');
+  await p.fill('#bSubs', '(2) Neighbor pull by right\n(2) Larks pull by left\n(8) Partner swing\n(4) Partner balance'); await p.locator('#bSubs').dispatchEvent('change'); await p.waitForTimeout(150);
+  check(await p.evaluate(() => state.doc.parts[0].calls[0].beats === 16 && state.doc.parts[0].calls[0].subs.length === 4 && /\t\(4\) Partner balance/.test($('danceText').value)),
+    'editing the parts changes the move and its indented lines in the text');
+  await p.evaluate(() => { $('danceText').value = EXAMPLES[0]; state.sel = null; renderBuilder(); build(); commit(true); }); await p.waitForTimeout(100);
+
   // Formation and progression, with pictures of the common formations: folded under one line saying what they are.
   check(!(await p.locator('.fpick').first().isVisible()) && !(await p.locator('#formation').isVisible()) && await p.textContent('#setupSum') === 'Improper · single progression',
     'formation, progression and the pictures start folded away under "Formation Improper · single progression"');

@@ -719,5 +719,28 @@ for (const k of c.calls) {
   check(most < 0.01, `3, 33-33 written with N1, N2, N3 dances just as with "1st, 2nd, 3rd neighbors" (${most.toFixed(2)} m apart at most)`);
 }
 
+// A move with parts (Ryan, Gaye's Groove): a card can give a move's total beats, with its parts indented below, each
+// with its own beats. The parts dance one after another as one move, and are written back out indented.
+{
+  const a = fs.readFileSync(path.join(__dirname, '..', 'dances', '111.txt'), 'utf8');
+  const b = a.replace('(2) Neighbor pull by right\n(2) Men pull by left\n(12) Partner swing',
+    '(16) Pull by and swing\n\t(2) Neighbor pull by right\n\t(2) Men pull by left\n\t(12) Partner swing');
+  const db = Contra.parseDance(b), k = db.parts[2].calls;
+  check(k.length === 1 && k[0].beats === 16 && k[0].subs && k[0].subs.length === 3 && !db.warnings.length,
+    `the parts are read as one 16-beat move with 3 parts (${k.length} move(s), ${db.warnings.length} warning(s))`);
+  const ca = Contra.compile(Contra.parseDance(a), { lines: 1, sets: 3, passes: 2 }), cb = Contra.compile(db, { lines: 1, sets: 3, passes: 2 });
+  let most = 0; for (let t = 0; t < ca.total; t += 0.5) for (const d of ca.dancers) { const p = Contra.poseAt(ca, d.id, t), q = Contra.poseAt(cb, d.id, t); most = Math.max(most, Math.hypot(p.x - q.x, p.y - q.y)); }
+  check(most < 0.01, `"111" with B1 as one move with parts dances just as before (${most.toFixed(2)} m apart at most)`);
+  const out = Contra.serialize(db);
+  check(/\(16\) Pull by and swing\n\t\(2\) Neighbor pull by right\n\t\(2\) Men pull by left\n\t\(12\) Partner swing/.test(out), 'the parts are written back out indented under the move');
+  check(Contra.serialize(Contra.parseDance(out)) === out, 'reading it back gives the same card');
+  const odd = Contra.parseDance('A1\n(16) Pull by and swing\n\t(2) Neighbor pull by right\n\t(2) Men pull by left\n\t(10) Partner swing');
+  check(odd.parts[0].calls[0].beats === 14 && odd.warnings.length === 1, `when the parts don't add up to the total, the parts' beats count and a note says so (${odd.parts[0].calls[0].beats} beats)`);
+  const k2 = Contra.parseDance(b); k2.parts[2].calls[0].beats = 8;
+  check(/\t\(1\) Neighbor pull by right\n\t\(1\) Men pull by left\n\t\(6\) Partner swing/.test(Contra.serialize(k2)), 'changing the total shares the beats out among the parts');
+  const plain = Contra.parseDance('A1\n(8) Neighbor swing\n    (8) Partner swing');
+  check(plain.parts[0].calls.length === 2 && !plain.parts[0].calls[0].subs, 'one indented line on its own is just another move, not a part');
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

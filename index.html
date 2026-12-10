@@ -139,6 +139,8 @@ label.small { font-size: 13px; color: var(--muted); display: inline-flex; align-
 .fblk { position: absolute; top: 3px; bottom: 3px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel);
   padding: 4px 12px 4px 7px; overflow: hidden; font-size: 12.5px; line-height: 1.2; cursor: grab; touch-action: none; user-select: none; }
 .fblk .len { display: block; font: 500 11px var(--font-mono); color: var(--muted); }
+.fblk .subtick { position: absolute; top: 15%; bottom: 15%; width: 0; border-left: 1.5px dashed var(--muted); opacity: 0.6; pointer-events: none; }
+#bSubs { min-height: 0; height: auto; resize: vertical; }
 .fblk.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
 .fblk.sel { box-shadow: 0 0 0 2px var(--accent); }
 .fblk.flag { box-shadow: inset 0 -3px 0 var(--warn); }
@@ -913,7 +915,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   </details>
   <details><summary>The dance as text (Text tab)</summary>
     <ul>
-      <li>The same dance written out the way The Caller's Box writes dances: a title, “by” the author, a Formation line, then each part's name and one move per line with its beats in brackets, like <code>(8) Neighbors do-si-do</code>. Two moves danced at the same time go on one line with <code>||</code> between them (or “while”, or “as”): <code>(4) Robins balance the wave || Larks shift left</code>; each dancer does the half that names them. Callers’ shorthand works too: N and P for neighbor and partner, and N1, N2, N3 for 1st, 2nd, and 3rd neighbors (N2 alone, with no N1 after it, means the next neighbors). Links copied from The Caller's Box are fine; only their words are kept.</li>
+      <li>The same dance written out the way The Caller's Box writes dances: a title, “by” the author, a Formation line, then each part's name and one move per line with its beats in brackets, like <code>(8) Neighbors do-si-do</code>. Two moves danced at the same time go on one line with <code>||</code> between them (or “while”, or “as”): <code>(4) Robins balance the wave || Larks shift left</code>; each dancer does the half that names them. Callers’ shorthand works too: N and P for neighbor and partner, and N1, N2, N3 for 1st, 2nd, and 3rd neighbors (N2 alone, with no N1 after it, means the next neighbors). A move broken into parts, as some cards write it, goes on one line with its total beats and its parts indented under it (a tab or a few spaces), each with its own beats: it stays one move, with dashed lines between its parts. Links copied from The Caller's Box are fine; only their words are kept.</li>
       <li>It updates as you edit. Paste a dance here and press <b>Run dance</b> to see it. Callers' shorthand works too: <code>(16) N B&amp;S</code>, <code>(8) P alle R 1½</code>.</li>
     </ul>
   </details>
@@ -3377,10 +3379,16 @@ const Contra = (() => {
       src = out.join('\n');
     }
     const dance = { title: '', author: '', meta: {}, metaLines: [], progression: 1, parts: [], warnings: [] };
-    let part = null;
-    for (const raw of src.split(/\r?\n/)) {
+    let part = null, lastIndent = 0;
+    const rows = src.split(/\r?\n/).filter(r => r.trim()), indentOf = r => r.match(/^[ \t]*/)[0].replace(/\t/g, '    ').length;
+    for (const [i, raw] of rows.entries()) {
       const line = raw.trim();
-      if (!line) continue;
+      // A move broken down into its parts, as on some callers' cards (Ryan: Gaye's Groove): "(8) Revolving door", then
+      // each part on its own line, indented under it, with its own beats. It stays one move, danced as its parts.
+      // (A move has two parts or more: one indented line on its own is just another move.)
+      const indent = indentOf(raw), top = part && part.calls[part.calls.length - 1], beatLine = r => /^\(\s*\d+(?:\.\d+)?\s*\)/.test(r.trim());
+      const sub = top && indent > lastIndent && (top.subs || (rows[i + 1] && indentOf(rows[i + 1]) > lastIndent && beatLine(rows[i + 1]))) && line.match(/^\(\s*(\d+(?:\.\d+)?)\s*\)\s*(.+)$/);
+      if (sub) { (top.subs = top.subs || []).push({ beats: Number(sub[1]), text: sub[2].trim() }); continue; }
       const label = line.match(/^([A-D][1-4]?)\b\s*(.*)$/);
       const fig = (label ? label[2] : line).match(/^\(\s*(\d+(?:\.\d+)?)\s*\)\s*(.+)$/);
       if (label && (fig || !label[2])) {
@@ -3388,6 +3396,7 @@ const Contra = (() => {
         if (!fig) continue;
       }
       if (fig) {
+        lastIndent = indent;
         if (!part) { part = { name: 'A1', calls: [] }; dance.parts.push(part); }
         // A line with several figures ("Neighbors balance & swing") stays one figure in the dance, as written;
         // it's danced as its steps (see compile). It's read as its first step, for its name and colour.
@@ -3432,6 +3441,16 @@ const Contra = (() => {
       }
       if (/^by\s+/i.test(line)) dance.author = line.replace(/^by\s+/i, '');
       else if (!dance.title) dance.title = line;
+    }
+    // (A move with parts: its beats are its parts' beats; it's read as its first part where its own name isn't a
+    // figure the simulator knows, "Revolving door", for its colour; only parts it can't read are reported.)
+    for (const p of dance.parts) for (const call of p.calls) if (call.subs) {
+      const total = call.subs.reduce((n, q) => n + q.beats, 0);
+      if (Math.abs(total - call.beats) > 1e-9) dance.warnings.push({ level: 'warn', call, part: p.name, text: `${p.name}: the parts of “${call.text}” add up to ${total} beats; it says ${call.beats}. It's danced as its parts.` });
+      call.beats = total; delete call.steps; delete call.with; delete call.unknownPart;
+      if (!call.fig) { const { fig, who } = parseFigure(call.subs[0].text); Object.assign(call, { fig, who }); }
+      dance.warnings = dance.warnings.filter(w => w.call !== call || w.level !== 'bad');
+      for (const q of call.subs) if (!parseFigure(q.text).fig) dance.warnings.push({ level: 'bad', call, part: p.name, text: `${p.name}: “${q.text}” (part of “${call.text}”) isn't a figure the simulator knows yet. Dancers stand still for those ${q.beats} beats.` });
     }
     const named = dance.meta.formationbase || dance.meta.formation || '';
     dance.formation = formationOf(named) || 'improper';
@@ -3480,7 +3499,13 @@ const Contra = (() => {
     for (const [k, v] of d.metaLines) out.push(v ? `${k}:\t${v}` : `${k}:`);
     for (const part of d.parts) {
       out.push(part.name);
-      for (const k of part.calls) out.push(`(${k.beats}) ${k.text}`);
+      for (const k of part.calls) {
+        out.push(`(${k.beats}) ${k.text}`);
+        // (A move's parts, indented under it; if the move's length was changed, its parts share the new length.)
+        const subs = k.subs || [], total = subs.reduce((n, q) => n + q.beats, 0);
+        let left = k.beats;
+        subs.forEach((q, i) => { const b = i === subs.length - 1 ? left : total ? Math.max(0.5, Math.round((q.beats * k.beats / total) * 2) / 2) : 0; left -= b; out.push(`\t(${b}) ${q.text}`); });
+      }
       out.push('');
     }
     return out.join('\n').trim() + '\n';
@@ -4026,8 +4051,9 @@ const Contra = (() => {
     seq.forEach((k, i) => { if (k.beats === 0 && k.fig === 'formWave' && k.form && i > 0) endsIn.set(seq[i - 1], k.form); });
     const danced = part => part.calls.flatMap(call => {
       if (call.beats === 0 && call.fig === 'formWave' && call.form && seq.indexOf(call) > 0) return [];
-      const src = seq.indexOf(call), steps = call.steps ? splitLine(call.text, call.beats) : [], form = endsIn.get(call);
-      const out = steps.length > 1 ? steps.map(([beats, text]) => ({ ...call, ...parseFigure(text), beats, text, src, line: call.text, steps: undefined })) : [{ ...call, src }];
+      // (A move with parts is danced as its parts, as a line with several figures is danced as its steps.)
+      const src = seq.indexOf(call), steps = call.subs ? call.subs.map(q => [q.beats, q.text]) : call.steps ? splitLine(call.text, call.beats) : [], form = endsIn.get(call);
+      const out = steps.length > 1 || call.subs ? steps.map(([beats, text]) => ({ ...call, ...parseFigure(text), beats, text, src, line: call.text, steps: undefined, subs: undefined })) : [{ ...call, src }];
       if (form) out[out.length - 1] = { ...out[out.length - 1], form };
       return out;
     });
@@ -5791,6 +5817,12 @@ function renderRows() {
       b.title = `${roleWords(k.text)} (${k.beats} beats)`;
       b.innerHTML = `<span class="name"></span><span class="len">${icon(move ? move.cat : 0)}${k.beats}</span><span class="grip" aria-hidden="true"></span>`;
       b.querySelector('.name').textContent = roleWords(k.text);
+      // (A move with parts: a faint line where each part begins, and its parts in the tooltip.)
+      if (k.subs) {
+        let s = 0;
+        for (const q of k.subs.slice(0, -1)) { s += q.beats; const d = document.createElement('span'); d.className = 'subtick'; d.style.left = `${(s / k.beats) * 100}%`; b.appendChild(d); }
+        b.title += '\n' + k.subs.map(q => `  (${q.beats}) ${roleWords(q.text)}`).join('\n');
+      }
       b.addEventListener('pointerdown', e => startDrag(e, e.target.classList.contains('grip') ? 'resize' : 'move', { part: pi, index: ci, el: b, track }));
       track.appendChild(b);
       at += k.beats;
@@ -6162,7 +6194,8 @@ function renderBuilder() {
   const box = $('builder'), sel = state.sel, k = sel && state.doc.parts[sel.part] && state.doc.parts[sel.part].calls[sel.index];
   let def, m, beats, editing = !!k;
   // (Figures danced at the same time, "… || Men shift left", are changed as their line of text.)
-  if (k) { def = k.with ? null : moveOf(k); beats = k.beats; m = def ? readMods(def, k) : null; }
+  // (So is a move with parts, "Revolving door" with its parts under it: its name, and its parts one to a line.)
+  if (k) { def = k.with || k.subs ? null : moveOf(k); beats = k.beats; m = def ? readMods(def, k) : null; }
   else if (state.build) ({ def, m, beats } = state.build);
   const wasHidden = box.hidden;
   box.hidden = !k && !state.build;
@@ -6173,7 +6206,7 @@ function renderBuilder() {
   if (box.hidden) return;
   const cat = def ? def.cat : 0, partName = k ? state.doc.parts[sel.part].name : '';
   // (‹ › flip to the move before or after this one in the list, without closing the card.)
-  let html = `<div class="bhandle" id="bHandle" aria-hidden="true"></div><div class="bhead cat${cat}">${icon(cat)}<strong>${def ? def.label : k && k.with ? 'At the same time' : 'Unknown figure'}</strong>${k ? `<span class="small">in ${partName}</span>` : '<span class="small">new</span>'}
+  let html = `<div class="bhandle" id="bHandle" aria-hidden="true"></div><div class="bhead cat${cat}">${icon(cat)}<strong>${def ? def.label : k && k.subs ? 'A move with parts' : k && k.with ? 'At the same time' : 'Unknown figure'}</strong>${k ? `<span class="small">in ${partName}</span>` : '<span class="small">new</span>'}
     ${!k && def ? '<span class="bnav"><button type="button" id="bPrevMove" aria-label="Previous move in the list" title="Previous move">‹</button><button type="button" id="bNextMove" aria-label="Next move in the list" title="Next move">›</button></span>' : ''}
     ${def ? '<button type="button" class="bexplore" id="bExplore" title="A closer look at this move">⤢ Explore</button>' : ''}<button type="button" class="bclose" id="bClose" aria-label="Close">✕</button></div>
     <div class="bsub" id="bLine"></div>`;
@@ -6206,7 +6239,9 @@ function renderBuilder() {
       <div class="amtrow"><select id="bAmt">${AMOUNTS[def.amount].map(([v, l]) => `<option value="${v}"${m.amt === v ? ' selected' : ''}>${l}</option>`).join('')}</select>${dial(def, m)}</div>`;
     html += `</div>`;
   } else {
-    html += `<div class="bgrid"><label for="bText">Line</label><input id="bText" type="text"></div>`;
+    html += `<div class="bgrid"><label for="bText">${k && k.subs ? 'Name' : 'Line'}</label><input id="bText" type="text">`;
+    if (k && k.subs) html += `<label for="bSubs">Parts</label><textarea id="bSubs" rows="${Math.max(2, k.subs.length)}" spellcheck="false" aria-describedby="bSubsHint"></textarea><span></span><span class="small" id="bSubsHint">One part to a line, with its beats: (2) Neighbors pull by right. The move's beats are its parts' beats.</span>`;
+    html += `</div>`;
   }
   html += `<div class="bgrid"><span class="blabel">Beats</span><div class="stepper"><button type="button" id="bLess" aria-label="One beat fewer">−</button><input id="bBeats" type="number" inputmode="numeric" min="1" max="64" step="1" value="${beats}" aria-label="Beats"><button type="button" id="bMore" aria-label="One beat more">+</button></div></div>`;
   const into = state.addTo != null && state.doc.parts[state.addTo] ? state.addTo : playingPart();
@@ -6234,6 +6269,14 @@ function renderBuilder() {
   box.querySelectorAll('.seg button[data-rico]').forEach(b => (b.onclick = () => apply({ ...m, rico: b.dataset.rico === 'null' ? null : b.dataset.rico }, beats)));
   if ($('bAmt')) $('bAmt').onchange = e => apply({ ...m, amt: +e.target.value }, beats);
   if ($('bText')) { $('bText').value = roleWords(k.text); $('bText').onchange = () => { k.text = $('bText').value.trim() || k.text; commit(true); }; }
+  if ($('bSubs')) {
+    $('bSubs').value = k.subs.map(q => `(${q.beats}) ${roleWords(q.text)}`).join('\n');
+    $('bSubs').onchange = () => {
+      const subs = $('bSubs').value.split('\n').map(l => l.trim().match(/^\(\s*(\d+(?:\.\d+)?)\s*\)\s*(.+)$/)).filter(Boolean).map(q => ({ beats: Number(q[1]), text: q[2].trim() }));
+      if (!subs.length) return;
+      k.subs = subs; k.beats = subs.reduce((n, q) => n + q.beats, 0); commit(true);
+    };
+  }
   // Beats: − and + step by one; or type the number (1 to 64), taken when you press Enter or leave the box.
   const setBeats = (n, refocus) => {
     n = Math.round(Number(n));
