@@ -15,7 +15,7 @@ const FIGS = [
   [4, 'Ones cast off'], [4, 'Ones cast down'],
   // English country dance figures
   [8, 'Partner side right'], [8, 'Neighbor siding left'], [8, 'Partner sharp siding'], [8, 'Up a double and back'], [4, 'Fall back'],
-  [2, 'Honour your partner'], [2, 'Clap'], [4, 'Neighbor hole in the wall cross'], [8, 'Partner turn by the right hand 1'],
+  [2, 'Honour your partner'], [2, 'Clap'], [2, 'Robins adjust a little forward'], [2, 'Larks adjust a step to the left'], [2, 'Everyone adjust a step back'], [2, 'Ones adjust a little to the right'], [4, 'Neighbor hole in the wall cross'], [8, 'Partner turn by the right hand 1'],
   [4, 'Neighbor left hand turn 1/2'], [8, 'Partner Bentley allemande right'], [8, 'Neighbor back to back'],
   [8, 'Partner half draw poussette clockwise'], [16, 'Rights and lefts, 4 changes'], [8, 'First corners do-si-do'], [8, 'Half open ladies chain'], [8, 'First corners chevron, crossing by the right'], [16, 'Ones dolphin hey across the set'], [4, 'Turn single cloverleaf'], [4, 'Turn single up'], [8, 'Robins lead between and cast across'], [8, 'Ones long cast down'],
   [8, 'First lark crosses for a hey for three with the robins'], [16, 'Double figure eight, 2s cross up as 1s cast down'],

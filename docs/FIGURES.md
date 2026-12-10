@@ -134,6 +134,7 @@ placed in a dance; dancers stand still during them and the checks show a caution
 | Up a double and back (English) | Everyone | 8 | Face up the hall (or down), four steps forward, four back | Home | built |
 | Fall back (English) | Everyone | 4 | Facing the middle, walk backward away from it | Further out | built |
 | Honour (English) | Pair | 2 | Bow or curtsey to each other (a small dip toward them) | Home | built |
+| Adjust | Everyone, larks, robins, ones, or twos | 2 | A little (0.2 m), a step (0.4 m), or two steps forward, back, left, or right, from where each dancer faces; they keep facing that way, and everyone else stays put. Written "Robins adjust a little forward", "Everyone adjust a step to the left" | A little way off | built |
 | Hole in the wall cross (English) | Pair, usually corners | 4 | Approach, sidle around each other face to face (right shoulders), back away | Traded | built |
 | Hand turn (English) | Pair | 4 half, 8 full | A one-hand turn at arm's length (finger clasp) | By the amount | built |
 | Bentley allemande (English) | Lark and robin | 8 | The robin steps forward and turns in place with the named hand raised; the lark walks once around her by that shoulder | Home | built |

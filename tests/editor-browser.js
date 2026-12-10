@@ -67,6 +67,18 @@ const { chromium } = require('playwright');
   check((await lines('do-si-do 1 & 1/2'))[0].startsWith('(12)'), 'and can be typed');
   await p.fill('#bBeats', '10'); await p.press('#bBeats', 'Enter'); await p.click('#bDone');
 
+  // Adjust: who, which way, and how far.
+  await p.fill('#poolSearch', 'adjust'); await p.waitForTimeout(150); await p.click('.chip:has-text("Adjust")');
+  await p.click('.seg button[data-who="larks"]'); await p.click('.seg button[data-go="L"]'); await p.selectOption('#bAmt', '1');
+  await p.selectOption('#bPart', '2'); await p.click('#bAdd');
+  check((await lines('adjust'))[0] === '(2) Larks adjust a step to the left', 'Adjust: larks a step to the left is added');
+  const adj = await p.evaluate(() => state.doc.parts[2].calls.findIndex(k => k.fig === 'adjust'));
+  await p.click(`.fblk[data-part="2"][data-index="${adj}"]`);
+  check(await p.locator('.seg button[data-go="L"]').getAttribute('aria-pressed') === 'true' && (await p.locator('#bAmt').inputValue()) === '1', 'and reads back as left, a step');
+  await p.click('.seg button[data-who="all"]'); await p.click('.seg button[data-go="F"]'); await p.selectOption('#bAmt', '0.5');
+  check((await lines('adjust'))[0] === '(2) Everyone adjust a little forward', 'and can be changed to everyone, a little forward');
+  await p.click('#bRemove'); await p.fill('#poolSearch', ''); await p.waitForTimeout(150);
+
   // Dragging a set-up move in by the builder's handle.
   await p.click('.chip:has-text("Pull by")'); await p.click('.seg button[data-side="L"]');
   const h = await p.locator('#bDrag').boundingBox(), a1 = await p.locator('.ptrack[data-part="0"]').boundingBox();
