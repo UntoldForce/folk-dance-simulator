@@ -368,11 +368,13 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .boxacts { flex-wrap: wrap; }
 .nowbtn { border: 0; background: none; padding: 2px 4px; margin: 0 -4px; font: inherit; color: inherit; cursor: pointer; border-radius: 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 0; box-shadow: none; }
 .nowbtn:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
-.npmore { color: var(--accent); font-size: .8em; }
+.nowbtn { flex: 0 1 auto; min-width: 0; }
+.danceschip { flex: none; margin-left: 6px; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 3px 12px; font: 600 13px var(--font-body); background: var(--panel); min-height: 0; box-shadow: none; cursor: pointer; white-space: nowrap; }
+.danceschip:hover { background: var(--accent); color: var(--accent-ink); }
 .starsave { border: 0; background: none; padding: 0 4px; font-size: 20px; line-height: 1; color: var(--muted); cursor: pointer; min-height: 0; box-shadow: none; vertical-align: -2px; }
 .starsave[aria-pressed="true"] { color: #d9a400; }
 .savenote { color: var(--muted); margin-left: 4px; }
-.nowplaying { display: inline-flex; align-items: center; gap: 2px; }
+.nowplaying { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
 .boxlocal { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 14px; line-height: 1.45; }
 .textlink, .textlink:hover { border: 0; background: none; box-shadow: none; padding: 0; min-height: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; font-weight: 600; }
 .boxhead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -557,7 +559,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 
 <header class="topbar">
   <h1>Folk Dance Simulator</h1>
-  <span class="nowplaying"><button type="button" id="nowBtn" class="nowbtn" title="Choose another dance" aria-haspopup="dialog"><span class="nplabel">Now playing:</span> <b id="danceTitle">111</b> <span class="npmore" aria-hidden="true">▾</span></button><button type="button" id="starSave" class="starsave" aria-label="Save to my card box" title="Save to my card box">☆</button><span class="small savenote" id="saveNote" role="status"></span></span>
+  <span class="nowplaying"><button type="button" id="nowBtn" class="nowbtn" title="Choose another dance" aria-haspopup="dialog"><span class="nplabel">Now playing:</span> <b id="danceTitle">111</b></button><button type="button" id="starSave" class="starsave" aria-label="Save to my card box" title="Save to my card box">☆</button><button type="button" id="dancesBtn" class="danceschip" aria-haspopup="dialog" title="All the dances: featured, your card box, add a dance">♫ Dances ▾</button><span class="small savenote" id="saveNote" role="status"></span></span>
   <span class="seg modeseg" id="modeSeg" role="group" aria-label="What to do with the dance"><button type="button" id="modeWatch" aria-pressed="false">▶ Watch</button><button type="button" id="modeCall" aria-pressed="false">🎤 Call</button><button type="button" id="modeEdit" aria-pressed="false">✎ Edit</button></span>
   <span class="tbtools">
     <span class="bulkstep" id="bulkStep" hidden><button type="button" id="bulkPrev" aria-label="Previous dance in the list">‹</button><span id="bulkPos"></span><button type="button" id="bulkNext" aria-label="Next dance in the list">›</button></span>
@@ -832,7 +834,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <p>Watch folk dances from above (contras, English country dances, squares and more), build your own, and check that they work. <button type="button" id="helpTour">Show the quick tour again</button> <button type="button" id="helpRefs">References and thanks</button></p>
   <details open><summary>How the page is laid out</summary>
     <ul>
-      <li><b>Now playing</b> at the top names the dance on the floor. Tap the name for <b>Dances</b>: the featured dances, your own card box, and ways to add a dance. <b>☆</b> beside it saves the dance to your card box (★ when it's there).</li>
+      <li><b>Now playing</b> at the top names the dance on the floor. <b>♫ Dances</b> beside it (or tapping the name) opens all the dances: the featured dances, your own card box, and ways to add a dance. <b>☆</b> beside it saves the dance to your card box (★ when it's there).</li>
       <li>The switch beside it says what you're doing with the dance: <b>▶ Watch</b> shows the floor; <b>🎤 Call</b> shows the dance card as a caller reads it; <b>✎ Edit</b> shows the editor. It's always the same dance; you're just using it differently. The page remembers your choice on this device.</li>
       <li><b>Checks</b> (the lights, or the coloured dot on a phone) say whether the dance works. <b>☰ Menu</b> has the rest: Dances, Checks, Settings, this Help, and the references.</li>
     </ul>
@@ -6844,7 +6846,7 @@ const TOUR = [
   ['#rows', 'The dance, part by part', 'Each row is a part (A1, A2, B1, B2) of 16 beats, with its moves as coloured blocks. Tap a block to jump to that move.'],
   ['#modeSeg', 'Watch, call or edit', 'Watch shows just the floor. Call puts the dance card beside it, as a caller reads it, with the line being danced highlighted and the next call prompted a few beats ahead. Edit puts the editor beside it.'],
   ['.dancecard', 'Change the dance', 'In the Editor, tap a move in the list to see it danced and add it to a part. Text shows the dance written out.'],
-  ['#nowBtn', 'Dances', 'Tap the dance’s name for all the dances: the featured ones, your own card box (search, sort, rate and export your cards), and ways to add one, from a photo of a card, typed in, or from scratch. ☆ saves the dance on the floor to your card box.'],
+  ['#dancesBtn', 'Dances', '♫ Dances (or the dance’s name) has all the dances: the featured ones, your own card box (search, sort, rate and export your cards), and ways to add one, from a photo of a card, typed in, or from scratch. ☆ saves the dance on the floor to your card box.'],
   ['#checksOpen', 'Does it work?', 'These lights show whether the dance works: green is fine, red is a problem, like dancers bumping or not progressing. Open Checks to see why.'],
   ['#menuOpen', 'Everything else', 'The menu has the dances, settings, and Help, which explains everything in more depth and can show this tour again. Enjoy the dance!'],
 ];
@@ -6854,7 +6856,7 @@ const TOUR_PHONE = [
   ['#floor', 'The dance floor', () => `Looking down on the hall, band at the top. ${roleSet()[0]} and ${roleSet()[1].toLowerCase()} in their own colours. Tap a dancer to follow their couple.`],
   ['#playbar', 'Play the dance', 'Play starts the dance; ◀ ▶ step a beat at a time. It says which part and move you’re on.'],
   ['#modeSeg', 'Watch, call or edit', 'Watch shows the floor. Call shows the dance card as a caller reads it, prompting the next call. Edit lets you change the dance.'],
-  ['#menuOpen', 'Everything else', 'Tap the dance’s name (or ☰ Menu › Dances) for other dances and your own card box. The menu also has the checks, settings and help. Enjoy!'],
+  ['#menuOpen', 'Everything else', '♫ Dances, beside the dance’s name, has the other dances and your own card box. The menu also has the checks, settings and help. Enjoy!'],
 ];
 const tour = { i: 0, el: null, steps: TOUR };
 function tourPlace() {
@@ -6933,7 +6935,7 @@ for (const [open, dlg, close] of [['settingsOpen', 'settings', 'settingsClose'],
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') for (const d of DRAWERS) if ($(d).open) $(d).close(); });
 $('starSave').onclick = saveDance;
-$('dancesOpen').onclick = $('nowBtn').onclick = () => cardBox.open();
+$('dancesOpen').onclick = $('nowBtn').onclick = $('dancesBtn').onclick = () => cardBox.open();
 $('addNew').onclick = () => { $('cardBox').close(); $('newDance').click(); setEditing(true); $('tabEditor').click(); };
 $('addText').onclick = () => { $('cardBox').close(); setEditing(true); $('tabText').click(); $('danceText').focus(); };
 $('viewParts').onclick = () => setTimelineView(false);

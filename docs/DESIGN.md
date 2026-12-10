@@ -678,4 +678,5 @@ buttons described above):
   (below it on a phone). Remembered on the device (`contra.mode`); a phone starts on Watch, a computer on Edit.
 - **☰ Menu** on every screen: Dances, Checks, Settings, Help, References. On a computer the Checks lights stay at the
   top too, as the phone's coloured dot does.
-
+- Ryan found the dance's name alone didn't say "the dances are here", so a **♫ Dances ▾** button now sits beside it
+  (outlined like the editor's "Change ▾"); the name still opens Dances too.
