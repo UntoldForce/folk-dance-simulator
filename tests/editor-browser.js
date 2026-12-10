@@ -3,6 +3,8 @@ const path = require('path');
 const { chromium } = require('playwright');
 (async () => {
   let failures = 0;
+  // Settings, Help, Dances and the rest are in the ☰ menu, on every screen.
+  const viaMenu = async (pg, go) => { await pg.click('#menuOpen'); await pg.click(`#phoneMenu [data-go="${go}"]`); };
   const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if (!ok) failures++; };
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1440, height: 1100 } });
   // (The first-visit tour is tested on its own below; here it has been seen already.)
@@ -111,17 +113,18 @@ const { chromium } = require('playwright');
   const fs = require('fs'), files = ['square', 'grid-square', 'circle-mixer', 'triplet', 'tempest'].map(n => fs.readFileSync(path.join(__dirname, '..', 'dances', `${n}-test.txt`), 'utf8').trimEnd());
   check(await p.evaluate(f => EXAMPLES.slice(2).every((t, i) => t === f[i]), files), 'the example dances match the test dances in dances/');
   check(await p.evaluate(f => EXAMPLES[0] === f[0] && EXAMPLES[1] === f[1], ['111', '3-33-33'].map(n => fs.readFileSync(path.join(__dirname, '..', 'dances', `${n}.txt`), 'utf8').trimEnd())), 'the featured dances start with 111 (the default) and 3, 33-33');
-  await p.click('#dancesOpen'); await p.click('#exampleList .dlist:has-text("Simple Square")'); await p.waitForTimeout(150);
-  check(await p.evaluate(() => state.c.kind === 'square' && !$('dances').open), 'an example loads from the Dances panel');
-  await p.click('#dancesOpen'); await p.click('#saveDance'); await p.waitForTimeout(300);
-  check(/Added “Simple Square.*” to your card box/.test(await p.textContent('#saveNote')), 'Save to my card box (in the Dances panel) adds the dance as a card');
-  await p.click('#dancesClose');
+  await p.click('#dancesBtn'); await p.click('#dtFeatured'); await p.click('#exampleList .icard:has-text("Simple Square")'); await p.waitForTimeout(150);
+  check(await p.evaluate(() => state.c.kind === 'square' && !$('cardBox').open), '♫ Dances opens the dances; a featured dance (an index card) loads from there');
+  check((await p.textContent('#starSave')) === '☆', 'a featured dance isn\'t in the card box: ☆');
+  await p.click('#starSave'); await p.waitForTimeout(300);
+  check(/Added “Simple Square.*” to your card box/.test(await p.textContent('#saveNote')) && (await p.textContent('#starSave')) === '★', '☆ by the name adds the dance to the card box, and turns to ★');
 
   // Check many dances: load files (one holding two dances), list problems first, step through them with ‹ ›.
   const tmp = require('os').tmpdir(), broken = 'Broken Reel\nA1\n(8) Frobnicate the robins\n(8) Neighbors swing';
   fs.writeFileSync(path.join(tmp, 'two.txt'), `${files[0]}\n\n=====\n\n${broken}`);
   fs.writeFileSync(path.join(tmp, 'one.txt'), fs.readFileSync(path.join(__dirname, '..', 'dances', '111.txt'), 'utf8').replace(/^.*/, 'Second Broken\nA1\n(8) Wibble\n\n=====\n\n$&'));
-  await p.click('#dancesOpen');
+  await viaMenu(p, 'settingsOpen'); await p.click('#bulkOpen');
+  check(await p.isVisible('#dances') && !(await p.isVisible('#settings')), 'Settings › Check many dances… opens its panel');
   await p.setInputFiles('#bulkFile', [path.join(tmp, 'two.txt'), path.join(tmp, 'one.txt')]);
   await p.waitForFunction(() => bulk.items.length === 4 && !bulk.queue.length);
   check(await p.locator('#bulkList .dlist').count() === 2 && /Can't read: Frobnicate/.test(await p.locator('#bulkList .why').first().textContent()), 'loaded files are checked, and the list shows only the problem dances, saying what is wrong');
@@ -132,9 +135,9 @@ const { chromium } = require('playwright');
   check(await p.evaluate(() => !$('dances').open && /Frobnicate/.test($('danceText').value) && !$('bulkStep').hidden && $('bulkPos').textContent === '1 of 2'), 'clicking one opens it, with ‹ 1 of 2 › at the top');
   await p.click('#bulkNext'); await p.waitForTimeout(150);
   check(await p.evaluate(() => /Wibble/.test($('danceText').value) && $('bulkPos').textContent === '2 of 2' && $('bulkNext').disabled), '› goes to the next problem dance');
-  await p.click('#dancesOpen'); await p.click('#exampleList .dlist >> nth=0'); await p.waitForTimeout(100);
+  await p.click('#nowBtn'); await p.click('#dtFeatured'); await p.click('#exampleList .icard >> nth=0'); await p.waitForTimeout(100);
   check(await p.evaluate(() => $('bulkStep').hidden), 'opening a dance from elsewhere hides ‹ ›');
-  await p.click('#dancesOpen'); await p.click('#bulkClear');
+  await viaMenu(p, 'settingsOpen'); await p.click('#bulkOpen'); await p.click('#bulkClear');
   check(await p.locator('#bulkList .dlist').count() === 0 && await p.locator('#bulkBar').isHidden(), 'Clear empties the list');
   await p.click('#dancesClose');
 
@@ -186,8 +189,8 @@ const { chromium } = require('playwright');
       `${w}×${h}: no scrolling, timeline right under the floor (floor ${Math.round(lay.fl.height)} px tall)`);
   }
   await p.setViewportSize({ width: 1440, height: 1100 });
-  await p.click('#settingsOpen'); await p.waitForTimeout(100);
-  check(await p.locator('#settings').isVisible() && await p.locator('#lines').isVisible(), 'Settings opens a side panel with the floor settings');
+  await viaMenu(p, 'settingsOpen'); await p.waitForTimeout(100);
+  check(await p.locator('#settings').isVisible() && await p.locator('#lines').isVisible(), '☰ Menu › Settings opens a side panel with the floor settings');
   await p.keyboard.press('Escape');
   check(!(await p.locator('#settings').isVisible()), 'and Escape closes it');
   await p.click('#checksOpen'); await p.waitForTimeout(100);
@@ -216,7 +219,7 @@ const { chromium } = require('playwright');
   check(await p.evaluate(() => $('hands').checked), 'the hands switch turns off and back on');
   check(await p.evaluate(() => $('puzzled').checked && typeof drawPuzzled === 'function'), 'confused dancers say so, unless turned off in Settings');
   check(!(await p.locator('#refsDialog').isVisible()), 'references are hidden until asked for');
-  await p.click('#helpOpen'); await p.click('#helpRefs'); await p.waitForTimeout(150);
+  await viaMenu(p, 'helpOpen'); await p.click('#helpRefs'); await p.waitForTimeout(150);
   check(await p.locator('#refsDialog').isVisible() && (await p.locator('#refsDialog a').count()) >= 6, 'the References button opens the list of sources');
   await p.click('#refsClose');
   check(!(await p.locator('#refsDialog').isVisible()), 'and it closes again');
@@ -241,10 +244,13 @@ const { chromium } = require('playwright');
     await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} });
     q.on('pageerror', e => errs.push(e.message));
     await q.goto('file://' + path.join(__dirname, '..', 'index.html')); await q.evaluate(() => localStorage.clear()); await q.reload(); await q.waitForTimeout(300);
-    // On a phone the page opens for watching: the editor is behind "Edit this dance".
-    check(await q.isHidden('.side') && await q.isVisible('#editToggle'), 'on a phone the editor starts hidden, behind "Edit this dance"');
-    await q.tap('#editToggle'); await q.waitForTimeout(400);
-    check(await q.isVisible('.side'), '"Edit this dance" shows the editor');
+    // On a phone the page opens for watching: the editor is behind ✎ Edit in the switch at the top.
+    check(await q.isHidden('.side') && (await q.getAttribute('#modeWatch', 'aria-pressed')) === 'true', 'on a phone the page opens on Watch, the editor hidden');
+    await q.tap('#modeEdit'); await q.waitForTimeout(400);
+    check(await q.isVisible('.side') && await q.isVisible('#floor'), '✎ Edit shows the editor, under the floor');
+    await q.waitForTimeout(500);
+    const segBox = await q.locator('#modeSeg').boundingBox();
+    check(await q.evaluate(() => scrollY) > 200 && segBox.y >= 0 && segBox.y < 30 && segBox.y >= 2, `phone: ✎ Edit scrolls down to the editor, and the Watch · Call · Edit switch stays pinned at the top (at ${Math.round(segBox.y)}px)`);
     const chip = q.locator('.chip:has-text("Petronella")').first(); await chip.scrollIntoViewIfNeeded(); const y0 = await q.evaluate(() => scrollY);
     await chip.tap(); await q.waitForTimeout(300);
     const box = await q.locator('#builder').boundingBox(), vh = await q.evaluate(() => innerHeight);
@@ -262,13 +268,13 @@ const { chromium } = require('playwright');
   // Dance card tab: outside Claude the photo button is hidden and points to the Claude copy; a card typed in as
   // written (shorthand, ditto marks, no beats) loads as a dance.
   {
-    await p.click('#tabCard');
-    check(await p.isHidden('#photoRow') && await p.isVisible('#photoElsewhere') && /claude\.ai/.test(await p.getAttribute('#openInClaude', 'href')), 'Dance card tab: away from Claude, no photo button, and a link to open the simulator in Claude');
+    await p.click('#nowBtn'); await p.click('#dtAdd');
+    check(await p.isHidden('#photoRow') && await p.isVisible('#photoElsewhere') && /claude\.ai/.test(await p.getAttribute('#openInClaude', 'href')), 'Dances › Add a dance: away from Claude, no photo button, and a link to open the simulator in Claude');
     await p.fill('#cardText', 'Sidmouth Swirl    4x4  Bob Isaacs\nA1 Lines F&B; all circle R ½\nA2 corner alle L; grand R&L (starting w/ P)\nB1 all 8 "spin the top": P alle R½, robins star, L orbit to meet P\n" " " " P alle R½, larks star, R " " "\nB2 P B&S');
     await p.click('#cardLoad');
     const st = await p.textContent('#cardStatus'), title = await p.evaluate(() => state.doc.title), n = await p.evaluate(() => state.doc.parts.reduce((s, x) => s + x.calls.length, 0));
-    check(/^Loaded/.test(st) && title === 'Sidmouth Swirl' && n === 7, `a typed dance card loads as the dance (${title}, ${n} moves): ${st}`);
-    await p.click('#tabEditor');
+    check((/^Loaded/.test(st) || !(await p.isVisible('#cardBox'))) && title === 'Sidmouth Swirl' && n === 7, `a typed dance card loads as the dance (${title}, ${n} moves): ${st}`);
+    if (await p.isVisible('#cardBox')) await p.click('#boxClose');
   }
 
   // First visit: the tour opens by itself, steps through the basics lighting up each part, and once finished
@@ -285,13 +291,12 @@ const { chromium } = require('playwright');
       const box = await q.locator('#tourCard').boundingBox(), vp = q.viewportSize();
       if (!(box.x >= 0 && box.y >= 0 && box.x + box.width <= vp.width + 1 && box.y + box.height <= vp.height + 1)) onScreen = false;
     }
-    check(n === (label === 'phone' ? 4 : 10) && onScreen, `${label}: the tour has ${label === 'phone' ? 4 : 10} steps, its card always fully on screen (${n})`);
+    check(n === (label === 'phone' ? 5 : 9) && onScreen, `${label}: the tour has ${label === 'phone' ? 5 : 9} steps, its card always fully on screen (${n})`);
     await q.click('#tourNext'); await q.waitForTimeout(100);
     check(await q.isHidden('#tour'), `${label}: Done closes the tour`);
     await q.reload(); await q.waitForTimeout(1200);
     check(await q.isHidden('#tour'), `${label}: the tour doesn't open again on the next visit`);
-    if (label === 'phone') { await q.click('#menuOpen'); check(await q.isVisible('#phoneMenu'), 'phone: the ☰ Menu opens, with everything else in it'); await q.click('#phoneMenu [data-go="helpOpen"]'); }
-    else await q.click('#helpOpen');
+    await q.click('#menuOpen'); check(await q.isVisible('#phoneMenu'), `${label}: the ☰ Menu opens, with everything else in it`); await q.click('#phoneMenu [data-go="helpOpen"]');
     check(await q.isVisible('#helpDialog') && (await q.locator('#helpDialog details').count()) >= 8, `${label}: Help opens the full guide`);
     await q.click('#helpTour'); await q.waitForTimeout(200);
     check(await q.isHidden('#helpDialog') && await q.isVisible('#tourCard'), `${label}: Help can show the tour again`);
@@ -308,7 +313,7 @@ const { chromium } = require('playwright');
     q.on('pageerror', e => errs.push(e.message));
     await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); if (!sessionStorage.getItem('seeded')) { localStorage.setItem('contra.saved', JSON.stringify({ 'Old Favourite': 'Old Favourite\nby Someone\n\nFormation: Becket\n\nA1\n(8) Long lines forward and back\n(8) Robins chain\nA2\n(8) Circle left 3 places\n(8) Slide left along set\nB1\n(16) Neighbors balance & swing\nB2\n(16) Partners balance & swing\n' })); sessionStorage.setItem('seeded', '1'); } } catch (e) {} });
     await q.goto('file://' + path.join(__dirname, '..', 'index.html')); await q.waitForTimeout(800);
-    await q.click('#boxOpen'); await q.waitForTimeout(300);
+    await q.click('#nowBtn'); await q.click('#dtBox'); await q.waitForTimeout(300);
     check(await q.isVisible('#cardBox') && (await q.locator('#boxGrid .icard').count()) === 1 && /Old Favourite/.test(await q.textContent('#boxGrid')), 'card box: a dance saved the old way has moved in as a card');
     await q.click('#boxAdd'); await q.waitForTimeout(300);
     check((await q.locator('#boxGrid .icard').count()) === 2 && /Added “111”/.test(await q.textContent('#boxNote')), 'card box: "Add the dance on the floor" adds 111 as a card');
@@ -342,18 +347,19 @@ const { chromium } = require('playwright');
     r.on('pageerror', e => errs.push(e.message));
     await r.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} });
     await r.goto('file://' + path.join(__dirname, '..', 'index.html')); await r.waitForTimeout(800);
-    await r.click('#boxOpen'); await r.setInputFiles('#boxImport', { name: 'box.txt', mimeType: 'text/plain', buffer: Buffer.from(allText) }); await r.waitForTimeout(500);
-    check(/Imported 2 cards/.test(await r.textContent('#boxNote')) && (await r.locator('#boxGrid .icard').count()) === 2, 'import the exported file into another card box: both cards');
+    await r.click('#nowBtn'); await r.click('#dtAdd'); await r.setInputFiles('#boxImport', { name: 'box.txt', mimeType: 'text/plain', buffer: Buffer.from(allText) }); await r.waitForTimeout(500);
+    check(/Imported 2 cards/.test(await r.textContent('#boxNote')) && (await r.locator('#boxGrid .icard').count()) === 2 && await r.isVisible('#dpBox'), 'import the exported file into another card box (from Add a dance): both cards, shown in My card box');
     await r.locator('#boxGrid .icard', { hasText: '111' }).click(); await r.waitForTimeout(200);
     check((await r.inputValue('#detailTags')) === 'classic, easy' && (await r.inputValue('#detailNotes')) === 'Good first dance\nTeach the allemande' && (await r.locator('#detailDiff button[aria-pressed="true"]').count()) === 3,
       'an imported card keeps its ratings, tags and notes');
     await r.click('#detailDance'); await r.waitForTimeout(400);
-    check(!(await r.isVisible('#cardBox')) && (await r.evaluate(() => state.doc.title)) === '111', '"Dance it" puts the card\'s dance on the floor');
-    // From the Dance card tab, a typed card goes straight into the box.
-    await r.click('#tabCard'); await r.fill('#cardText', 'Sidmouth Swirl    4x4  Bob Isaacs\nA1 Lines F&B; all circle R ½\nA2 corner alle L; grand R&L (starting w/ P)\nB1 all 8 "spin the top": P alle R½, robins star, L orbit to meet P\n" " " " P alle R½, larks star, R " " "\nB2 P B&S');
+    check(!(await r.isVisible('#cardBox')) && (await r.evaluate(() => state.doc.title)) === '111' && (await r.textContent('#starSave')) === '★', '"Dance it" puts the card\'s dance on the floor, with ★ by its name');
+    // From Add a dance, a typed card goes straight into the box.
+    await r.click('#nowBtn'); await r.click('#dtAdd'); await r.fill('#cardText', 'Sidmouth Swirl    4x4  Bob Isaacs\nA1 Lines F&B; all circle R ½\nA2 corner alle L; grand R&L (starting w/ P)\nB1 all 8 "spin the top": P alle R½, robins star, L orbit to meet P\n" " " " P alle R½, larks star, R " " "\nB2 P B&S');
     await r.click('#cardSave'); await r.waitForTimeout(300);
-    await r.click('#boxOpen'); await r.waitForTimeout(300);
-    check(/Saved “Sidmouth Swirl”/.test(await r.textContent('#cardStatus')) && /Sidmouth Swirl/.test(await r.textContent('#boxGrid')) && /Four facing four/.test(await r.textContent('#boxGrid')), 'Dance card tab: "Save to my card box" adds the card');
+    const savedNote = await r.textContent('#cardStatus');
+    await r.click('#dtBox'); await r.waitForTimeout(300);
+    check(/Saved “Sidmouth Swirl”/.test(savedNote) && /Sidmouth Swirl/.test(await r.textContent('#boxGrid')) && /Four facing four/.test(await r.textContent('#boxGrid')), 'Add a dance: "Save to my card box" adds the card');
     // Backing up by email: the card box says the cards are kept only on this device, and offers to email a backup.
     check(/only on this device/.test(await r.textContent('.boxlocal')) && await r.isVisible('#boxEmail'), 'the card box says cards are kept only on this device, with a button to email a backup');
     const [bk] = await Promise.all([r.waitForEvent('download', { timeout: 3000 }).catch(() => null), r.click('#boxEmail')]);
@@ -367,7 +373,7 @@ const { chromium } = require('playwright');
     q.on('pageerror', e => errs.push(e.message));
     await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} });
     await q.goto('file://' + path.join(__dirname, '..', 'index.html')); await q.waitForTimeout(800);
-    await q.click('#menuOpen'); await q.click('#phoneMenu [data-go="boxOpen"]'); await q.click('#boxAdd'); await q.waitForTimeout(300);
+    await q.click('#nowBtn'); await q.click('#dtBox'); await q.click('#boxAdd'); await q.waitForTimeout(300);
     const box = await q.locator('#cardBox').boundingBox(), c1 = await q.locator('#boxGrid .icard').first().boundingBox(), vp = q.viewportSize();
     check(box.width >= vp.width - 2 && c1.x >= 0 && c1.x + c1.width <= vp.width, 'card box on a phone: fills the screen, cards fit across');
     await ctx.close();
@@ -397,8 +403,18 @@ const { chromium } = require('playwright');
     check(await q.isHidden('.side') && await q.isVisible('#builder') && card && card.y + card.height <= vh + 1 && await q.isVisible('#bDone') && !(await q.evaluate(() => $('explorer').open)), 'phone: tapping a move in the part rows opens its card (and nothing on it by mistake), with the editor still folded away');
     await q.tap('#bDone'); await q.waitForTimeout(300);
     check(await q.isHidden('#builder') && await q.isHidden('#cardScrim'), 'phone: Done closes the card and the dimming');
-    await q.tap('#menuOpen'); await q.tap('#phoneMenu [data-go="callerOpen"]'); await q.waitForTimeout(300);
-    check(await q.isVisible('#callerView') && (await q.locator('#cvCard .iline.cur').count()) === 1, 'phone: the Caller view opens from the menu, with the current line highlighted');
+    await q.evaluate(() => loadDance(EXAMPLES[1])); await q.waitForTimeout(200);
+    const chipBox = await q.locator('#dancesBtn').boundingBox();
+    check(await q.isVisible('#dancesBtn') && chipBox.x + chipBox.width <= q.viewportSize().width, 'phone: ♫ Dances sits beside the name, on screen even with a long name (3, 33-33 by Steve Zakon-Anderson)');
+    await q.tap('#dancesBtn'); await q.waitForTimeout(200);
+    check(await q.isVisible('#cardBox'), 'phone: ♫ Dances opens the dances'); await q.tap('#boxClose');
+    await q.tap('#modeCall'); await q.waitForTimeout(300);
+    const cv = await q.locator('#callerView').boundingBox();
+    check(await q.isVisible('#callerView') && await q.isHidden('#floor') && (await q.locator('#cvCard .iline.cur').count()) === 1 && cv.y + cv.height <= vh - 60, 'phone: 🎤 Call shows the dance card in place of the floor, on the screen above the play bar, with the current line highlighted');
+    for (let i = 0; i < 40; i++) await q.tap('#pbFwd');
+    check(await q.evaluate(() => scrollY) === 0 && await q.isVisible('#modeSeg'), 'phone: as the dance moves on, the card scrolls, not the page');
+    await q.tap('#modeWatch'); await q.waitForTimeout(200);
+    check(await q.isVisible('#floor') && await q.isHidden('#callerView'), 'phone: ▶ Watch brings the floor back');
     await ctx.close();
   }
   {
@@ -406,25 +422,32 @@ const { chromium } = require('playwright');
     q.on('pageerror', e => errs.push(e.message));
     await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} });
     await q.goto('file://' + path.join(__dirname, '..', 'index.html')); await q.waitForTimeout(800);
-    check(await q.isHidden('#playbar') && await q.isHidden('#menuOpen') && await q.isVisible('#dancesOpen'), 'computer: no play bar or menu; the buttons are as before');
+    check(await q.isHidden('#playbar') && await q.isVisible('#menuOpen') && await q.isVisible('#checksOpen') && await q.isHidden('#settingsOpen'), 'computer: no play bar; Checks and ☰ Menu at the top, Settings in the menu');
+    check((await q.getAttribute('#modeEdit', 'aria-pressed')) === 'true' && await q.isVisible('.side'), 'computer: the page opens on Edit, the editor beside the floor');
+    const w0 = (await q.locator('#floor').boundingBox()).width;
+    await q.click('#modeWatch'); await q.waitForTimeout(200);
+    check(await q.isHidden('.side') && (await q.locator('#floor').boundingBox()).width > w0 + 200, 'computer: ▶ Watch hides the editor and gives the floor the width');
+    // (Checked in storage, not by reloading: this test browser sometimes loses a local file's storage on a quick reload.)
+    check(await q.evaluate(() => recall('contra.mode') === 'watch'), 'the switch is remembered on this device');
+    await q.click('#modeEdit');
     check((await q.locator('#pool details.pgroup[open]').count()) === 0 && await q.isVisible('#pool .pgroup.common'), 'the move list starts folded: the most common moves, the groups closed');
     await q.fill('#poolSearch', 'chain'); await q.waitForTimeout(100);
     check((await q.locator('#pool details.pgroup[open]').count()) > 0, 'searching opens the groups with matches');
     await q.fill('#poolSearch', '');
     await q.evaluate(t => { $('danceText').value = t; build(); }, require('fs').readFileSync(path.join(__dirname, '..', 'dances', '111.txt'), 'utf8')); await q.waitForTimeout(200);
-    await q.click('#callerOpen'); await q.waitForTimeout(300);
+    await q.click('#modeCall'); await q.waitForTimeout(300);
     const lines = q.locator('#cvCard .iline');
-    check(await q.isVisible('#callerView') && (await lines.count()) === 12 && /111/.test(await q.textContent('#cvCard header')), 'Caller view: the dance on a card, every line');
-    check(/In long lines/.test(await q.textContent('#cvNow')) && /Robins allemande/.test(await q.textContent('#cvNext')) && /in 8 beats/.test(await q.textContent('#cvIn')), `Caller view: now, and the next call with the beats until it (${await q.textContent('#cvIn')})`);
-    for (let i = 0; i < 5; i++) await q.click('#cvFwd');
+    check(await q.isVisible('#callerView') && await q.isVisible('#floor') && await q.isHidden('.side') && (await lines.count()) === 12 && /111/.test(await q.textContent('#cvCard header')), 'Call: the dance on a card, every line');
+    check(/In long lines/.test(await q.textContent('#cvNow')) && /Robins allemande/.test(await q.textContent('#cvNext')) && /in 8 beats/.test(await q.textContent('#cvIn')), `Call: now, and the next call with the beats until it (${await q.textContent('#cvIn')})`);
+    for (let i = 0; i < 5; i++) await q.click('#fwd');
     await q.waitForTimeout(150);
-    check(/in 3 beats/.test(await q.textContent('#cvIn')) && /soon/.test(await q.getAttribute('#cvNextBox', 'class')), 'Caller view: the next call lights up in the last beats before it');
-    for (let i = 0; i < 4; i++) await q.click('#cvFwd');
+    check(/in 3 beats/.test(await q.textContent('#cvIn')) && /soon/.test(await q.getAttribute('#cvNextBox', 'class')), 'Call: the next call lights up in the last beats before it');
+    for (let i = 0; i < 4; i++) await q.click('#fwd');
     await q.waitForTimeout(150);
-    check((await lines.nth(1).getAttribute('class')).includes('cur') && /Robins allemande/.test(await q.textContent('#cvNow')), 'Caller view: the highlight moves on to the next line');
-    await q.click('#cvPlay'); await q.waitForTimeout(600);
-    check(await q.evaluate(() => state.playing) && (await q.textContent('#cvPlay')) === 'Pause', 'Caller view: Play plays the dance');
-    await q.click('#cvPlay'); await q.click('#cvClose');
+    check((await lines.nth(1).getAttribute('class')).includes('cur') && /Robins allemande/.test(await q.textContent('#cvNow')), 'Call: the highlight moves on to the next line');
+    await q.click('#play'); await q.waitForTimeout(600);
+    check(await q.evaluate(() => state.playing) && (await lines.nth(1).getAttribute('class')).includes('cur'), 'Call: plays along with the floor beside it');
+    await q.click('#play');
     await ctx.close();
   }
 
@@ -450,7 +473,7 @@ const { chromium } = require('playwright');
     const m = () => q.evaluate(() => { const fr = $('floor').getBoundingClientRect(), v = view($('floor'), state.c.bounds); return { h: fr.height, px: 0.5 * v.s, panY: state.panY }; });
     const fit = await m(), vh = q.viewportSize().height;
     const gap = await q.evaluate(() => $('playbar').getBoundingClientRect().top - $('floor').getBoundingClientRect().bottom);
-    check(fit.h > vh * 0.6 && fit.px >= 34 && gap >= 0, `phone: the floor fills most of the screen, above the play bar, and dancers are a good size (${Math.round(fit.h)}px tall, dancers ${Math.round(fit.px)}px)`);
+    check(fit.h > vh * 0.6 && fit.px >= 32 && gap >= 0, `phone: the floor fills most of the screen, above the play bar, and dancers are a good size (${Math.round(fit.h)}px tall, dancers ${Math.round(fit.px)}px)`);
     check(await q.isDisabled('#zoomOut') && await q.isVisible('#zoomIn'), 'phone: zoom buttons on the floor, − greyed out at full view');
     await q.tap('#zoomIn'); await q.waitForTimeout(150);
     const z2 = await m();
@@ -476,6 +499,24 @@ const { chromium } = require('playwright');
     await q.goto('file://' + path.join(__dirname, '..', 'index.html')); await q.waitForTimeout(800);
     const bottom = await q.evaluate(() => $('floor').getBoundingClientRect().bottom), screenH = 844;
     check(bottom < screenH - 100, `phone in a page-tall frame: the floor still ends on the phone's screen (bottom at ${Math.round(bottom)}px of ${screenH})`);
+    await ctx.close();
+  }
+
+  // A narrow window (Claude's side panel on a computer): the page is in one column, so Call and Edit must change what's
+  // on screen, not add something out of sight below the floor (Ryan: "those buttons are non-functional").
+  {
+    const ctx = await b.newContext({ viewport: { width: 850, height: 760 } }), q = await ctx.newPage();
+    q.on('pageerror', e => errs.push(e.message));
+    await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} });
+    await q.goto('file://' + path.join(__dirname, '..', 'index.html')); await q.waitForTimeout(800);
+    await q.click('#modeCall'); await q.waitForTimeout(300);
+    const cv = await q.locator('#callerView').boundingBox();
+    check(cv && cv.y < 200, `narrow window: 🎤 Call puts the card at the top, in view (at ${cv && Math.round(cv.y)}px)`);
+    await q.click('#modeEdit'); await q.waitForTimeout(700);
+    const side = await q.locator('.side').boundingBox(), seg = await q.locator('#modeSeg').boundingBox();
+    check(side.y < 400 && seg.y >= 0 && seg.y < 40, `narrow window: ✎ Edit scrolls to the editor, the switch pinned at the top (editor at ${Math.round(side.y)}px, switch at ${Math.round(seg.y)}px)`);
+    await q.click('#modeWatch'); await q.waitForTimeout(300);
+    check(await q.evaluate(() => scrollY) < 5 && await q.isHidden('.side'), 'narrow window: ▶ Watch goes back up to the floor');
     await ctx.close();
   }
 

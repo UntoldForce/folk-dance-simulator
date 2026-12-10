@@ -290,7 +290,21 @@ ul.checks li.passed { color: var(--muted); }
 .help summary { cursor: pointer; font: 600 16px var(--font-display); padding: 4px 0; }
 .help ul { margin: 6px 0 4px; padding-left: 20px; line-height: 1.5; }
 .help li { margin: 3px 0; }
-.caller .cvbody { flex: 1; min-height: 0; display: flex; gap: 18px; align-items: stretch; }
+/* Watch · Call · Edit: three ways to use the dance on the floor. Watch is the floor alone; Call puts the dance card
+   beside it (below it on a small screen, instead of it on a phone); Edit puts the editor beside it. */
+.modeseg { flex-wrap: nowrap; gap: 0; border: 1px solid var(--rule); border-radius: 999px; padding: 2px; background: var(--panel); }
+.modeseg button { border: 0; border-radius: 999px; padding: 4px 12px; font: 600 13px var(--font-body); background: none; min-height: 0; box-shadow: none; white-space: nowrap; }
+.modeseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.callpanel { display: none; }
+body.mode-call .callpanel { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; min-height: 0; min-width: 0; overflow: hidden; }
+body:not(.mode-edit) .side { display: none; }
+body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
+.cvhead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.cvhead h2 { margin: 0; font: 600 18px var(--font-display); }
+.callpanel .cvbody { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.callpanel .cvprompt { flex: none; flex-direction: row; } .callpanel .cvprompt > div { flex: 1; min-width: 0; }
+.callpanel .icard.cvcard { font-size: 24px; --rule-h: 38px; }
+.callpanel .cvhint { margin: 0; color: var(--muted); }
 .icard.cvcard { flex: 1 1 auto; overflow-y: auto; font-size: 30px; --rule-h: 46px; cursor: default; min-height: 0; }
 .icard.cvcard .iline { white-space: normal; border-radius: 4px; transition: background .2s; }
 .cvcard .iline.cur { background: rgba(255, 225, 90, .55); }
@@ -302,11 +316,17 @@ ul.checks li.passed { color: var(--muted); }
 .cvnext span { font: 700 26px var(--font-display); }
 .cvnext.soon { background: #fff3c4; border-color: #e6b800; color: #2b2300; }
 .cvnext.soon small { color: #6b5600; }
-.cvcontrols { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.cvcontrols button { min-width: 44px; min-height: 40px; }
-.cvcontrols #cvPlay { min-width: 90px; }
-@media (max-width: 800px) { .caller .cvbody { flex-direction: column; } .cvprompt { flex: none; flex-direction: row; } .cvprompt > div { flex: 1; } .icard.cvcard { font-size: 24px; --rule-h: 38px; } .cvnext span { font-size: 20px; } .cvnow span { font-size: 16px; } .cvhint { display: none; } }
-@media (min-width: 641px) { .phoneonly, .checkdot, .playbar { display: none !important; } }
+/* Where the page stacks in one column (a phone, or a narrow window such as Claude's side panel), the Watch · Call · Edit
+   switch stays on screen while the page scrolls: the top bar sticks with as little above the switch as it can
+   (--stickTop, set by fitFloor()). Call puts the card at the top, above the floor; Edit scrolls down to the editor. */
+@media (max-width: 1000px), (max-height: 560px) {
+  .topbar { position: sticky; top: var(--stickTop, 0px); z-index: 25; background: var(--bg); margin: 0 -16px 10px !important; padding: 6px 16px; }
+  .side { scroll-margin-top: 64px; }
+  body.mode-call .callpanel { order: -1; height: min(560px, 75vh); }
+}
+@media (max-width: 640px) { body.mode-call .stage { display: none; } body.mode-call .callpanel { height: max(var(--floorCap, 60vh), 340px); overflow: hidden; } .callpanel .icard.cvcard { overflow-y: auto !important; } .icard.cvcard { font-size: 22px; --rule-h: 34px; } .cvnext span { font-size: 20px; } .cvnow span { font-size: 16px; } .callpanel .cvhint { display: none; } }
+@media (min-width: 641px) { .phoneonly, .checkdot, .playbar { display: none !important; } #phoneMenu { inset: 52px 16px auto auto; width: 340px; border-radius: 12px; padding: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.2); } }
+#dancesOpen, #settingsOpen, #helpOpen, #refsOpen { display: none !important; }   /* pressed by the ☰ menu */
 .floorwrap.zoomed .legend { display: none; }   /* zoomed in, the key would sit on the dancers */
 .zoomctl { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; z-index: 3; }
 .zoomctl button { width: 40px; height: 40px; padding: 0; border-radius: 50%; font: 600 22px/1 var(--font-body); background: var(--panel); box-shadow: 0 1px 4px rgba(0,0,0,.15); }
@@ -332,13 +352,13 @@ ul.checks li.passed { color: var(--muted); }
   .phoneonly { display: revert; }
   .playbar { display: flex; }
   .checkdot { display: inline-flex; }
-  #dancesOpen, #boxOpen, #checksOpen, #settingsOpen, #helpOpen, #refsOpen, #callerOpen { display: none; }
+  #checksOpen { display: none; }
   .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
   .topbar .nowplaying { order: 3; flex: 1 1 100%; font-size: 15px; }
+  .modeseg { order: 4; flex: 1 1 100%; } .modeseg button { flex: 1 1 0; padding: 6px 4px; font-size: 14px; }
   .tbtools { width: auto !important; margin-left: auto !important; flex-wrap: nowrap !important; }
   .tbar > .grp:first-child { display: none; }
   .timeline:not(.more) .adv { display: none !important; }
-  body:not(.editing) .side { display: none; }
   body { padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
   .floorwrap { height: min(128vw, var(--floorCap, 60vh)) !important; min-height: 260px !important; }   /* --floorCap: see fitFloor() */
   .floorwrap .now { display: none; }
@@ -347,6 +367,21 @@ ul.checks li.passed { color: var(--muted); }
 .box { width: min(1180px, 100vw); max-width: 100vw; height: min(92vh, 100%); max-height: 100vh; padding: 16px 20px; background: var(--bg); color: var(--ink); border: 1px solid var(--rule); border-radius: 12px; }
 .box[open] { display: flex; flex-direction: column; gap: 10px; }
 .box .grow { flex: 1; }
+.dtabs { flex: none; }
+.dpanel:not([hidden]) { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+.dpanel h3 { font: 600 15px var(--font-display); margin: 6px 0 0; }
+.dpanel .hint { margin: 0; }
+#dpAdd textarea#cardText { min-height: 150px; }
+.boxacts { flex-wrap: wrap; }
+.nowbtn { border: 0; background: none; padding: 2px 4px; margin: 0 -4px; font: inherit; color: inherit; cursor: pointer; border-radius: 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 0; box-shadow: none; }
+.nowbtn:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.nowbtn { flex: 0 1 auto; min-width: 0; }
+.danceschip { flex: none; margin-left: 6px; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 3px 12px; font: 600 13px var(--font-body); background: var(--panel); min-height: 0; box-shadow: none; cursor: pointer; white-space: nowrap; }
+.danceschip:hover { background: var(--accent); color: var(--accent-ink); }
+.starsave { border: 0; background: none; padding: 0 4px; font-size: 20px; line-height: 1; color: var(--muted); cursor: pointer; min-height: 0; box-shadow: none; vertical-align: -2px; }
+.starsave[aria-pressed="true"] { color: #d9a400; }
+.savenote { color: var(--muted); margin-left: 4px; }
+.nowplaying { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
 .boxlocal { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 14px; line-height: 1.45; }
 .textlink, .textlink:hover { border: 0; background: none; box-shadow: none; padding: 0; min-height: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; font-weight: 600; }
 .boxhead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -531,15 +566,14 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 
 <header class="topbar">
   <h1>Folk Dance Simulator</h1>
-  <span class="nowplaying"><span class="nplabel">Now playing:</span> <b id="danceTitle">111</b></span>
+  <span class="nowplaying"><button type="button" id="nowBtn" class="nowbtn" title="Choose another dance" aria-haspopup="dialog"><span class="nplabel">Now playing:</span> <b id="danceTitle">111</b></button><button type="button" id="starSave" class="starsave" aria-label="Save to my card box" title="Save to my card box">☆</button><button type="button" id="dancesBtn" class="danceschip" aria-haspopup="dialog" title="All the dances: featured, your card box, add a dance">♫ Dances ▾</button><span class="small savenote" id="saveNote" role="status"></span></span>
+  <span class="seg modeseg" id="modeSeg" role="group" aria-label="What to do with the dance"><button type="button" id="modeWatch" aria-pressed="false">▶ Watch</button><button type="button" id="modeCall" aria-pressed="false">🎤 Call</button><button type="button" id="modeEdit" aria-pressed="false">✎ Edit</button></span>
   <span class="tbtools">
     <span class="bulkstep" id="bulkStep" hidden><button type="button" id="bulkPrev" aria-label="Previous dance in the list">‹</button><span id="bulkPos"></span><button type="button" id="bulkNext" aria-label="Next dance in the list">›</button></span>
     <button type="button" id="checkDot" class="phoneonly checkdot" aria-label="Checks"><span></span></button>
-    <button type="button" id="menuOpen" class="pill phoneonly" aria-haspopup="dialog">☰ Menu</button>
-    <button type="button" id="callerOpen" class="pill" aria-haspopup="dialog">🎤 Caller view</button>
     <button type="button" id="dancesOpen" class="pill" aria-haspopup="dialog">♫ Dances</button>
-    <button type="button" id="boxOpen" class="pill" aria-haspopup="dialog">🗂 Card box</button>
     <button type="button" id="checksOpen" class="pill" aria-haspopup="dialog"><span>Checks</span><span class="lights" id="lights"></span></button>
+    <button type="button" id="menuOpen" class="pill" aria-haspopup="dialog">☰ Menu</button>
     <button type="button" id="settingsOpen" class="pill" aria-haspopup="dialog">⚙ Settings</button>
     <button type="button" id="helpOpen" class="pill" aria-haspopup="dialog">? Help</button>
     <button type="button" id="refsOpen" class="pill" hidden>References</button>
@@ -594,7 +628,6 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       </div>
       <div class="rows" id="rows" title="Drag a figure to move it, drag its right edge to change its length (Shift for single beats), click it to change who dances it. Click an empty space to jump there."></div>
     </div>
-    <button type="button" id="editToggle" class="phoneonly editbtn" aria-expanded="false">✎ Edit this dance</button>
   </div>
 
   <aside class="side">
@@ -602,7 +635,6 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <div class="tabs" role="tablist" aria-label="Edit the dance">
         <button role="tab" id="tabEditor" aria-selected="true" aria-controls="panelEditor">Editor</button>
         <button role="tab" id="tabText" aria-selected="false" aria-controls="panelText">Text</button>
-        <button role="tab" id="tabCard" aria-selected="false" aria-controls="panelCard">Dance card</button>
         <span class="tabtools"><button id="undo" title="Undo (Ctrl+Z)">Undo</button><button id="redo" title="Redo (Ctrl+Shift+Z)">Redo</button></span>
       </div>
       <div id="panelEditor" class="tabpanel" role="tabpanel" aria-labelledby="tabEditor">
@@ -641,20 +673,20 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
         <textarea id="danceText" wrap="off" spellcheck="false" aria-label="Dance text"></textarea>
         <div class="row"><button id="run" class="primary">Run dance</button><button id="reset">Load “111”</button></div>
       </div>
-      <div id="panelCard" class="tabpanel" role="tabpanel" aria-labelledby="tabCard" hidden>
-        <p class="hint">Bring in a dance from a caller's card. Take or choose a photo of the card and Claude reads it for you; or type the card in as written. Shorthand is fine: “N B&amp;S”, “P alle R½”, “Lines F&amp;B”, ditto marks.</p>
-        <div class="row" id="photoRow" hidden><label class="filebtn primary" for="photoFile">Take or choose a photo</label><input type="file" id="photoFile" accept="image/*"></div>
-        <p class="hint" id="photoElsewhere">Reading a photo needs Claude: <a id="openInClaude" target="_blank" rel="noopener">open the simulator in Claude</a> to read photos. Here you can type or paste the card.</p>
-        <div class="cardimport">
-          <img id="photoPreview" alt="Your dance card photo" hidden>
-          <textarea id="cardText" spellcheck="false" aria-label="The dance card, as written" placeholder="3, 33-33   imp   Steve Zakon-Anderson&#10;A1 1st N bal &amp; pull by R (4); 2nd N pull by L (4); 3rd N RH bal &amp; box the gnat (8)&#10;A2 3rd N pull by R (4); 2nd N pull by L (4); 1st N swing (8)&#10;B1 circle L 3/4; P swing&#10;B2 long lines F&amp;B; W dsd 1½"></textarea>
-        </div>
-        <ul id="cardUnsure" class="unsure" hidden></ul>
-        <p class="hint" id="cardStatus" role="status"></p>
-        <div class="row"><button id="cardLoad" class="primary">Load dance</button><button id="cardSave">Save to my card box</button><button id="cardClear">Clear</button></div>
-      </div>
     </section>
   </aside>
+
+  <section id="callerView" class="card callpanel" aria-labelledby="cvTitle">
+    <div class="cvhead"><h2 id="cvTitle">Calling</h2><span class="small" id="cvWhere"></span></div>
+    <div class="cvbody">
+      <div class="cvprompt" aria-live="polite">
+        <div class="cvnow"><small>Now</small><span id="cvNow"></span></div>
+        <div class="cvnext" id="cvNextBox"><small>Call next <b id="cvIn"></b></small><span id="cvNext"></span></div>
+      </div>
+      <div id="cvCard" class="icard full cvcard"></div>
+    </div>
+    <p class="small cvhint">The highlighted line is being danced. Give the next call in the last few beats, when its box lights up.</p>
+  </section>
 </div>
 
 
@@ -683,18 +715,16 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <span class="span2 xprow"><span class="small">Clueless</span><input id="experience" type="range" min="0" max="100" step="25" value="100" aria-describedby="expVal"><span class="small">Expert</span></span>
     <label for="swingRate">Swings turn once every</label><select id="swingRate"><option value="2">2 beats</option><option value="3">3 beats</option><option value="4" selected>4 beats</option><option value="5">5 beats</option><option value="6">6 beats</option></select>
   </fieldset>
+  <fieldset><legend>Advanced</legend>
+    <button type="button" id="bulkOpen" class="span2">Check many dances…</button>
+  </fieldset>
   <p class="hint">Settings are remembered on this device.</p>
 </dialog>
 
 <div id="cardScrim" hidden></div>
 <dialog id="dances" class="drawer" aria-labelledby="dancesTitle">
-  <div class="refshead"><h2 id="dancesTitle">Dances</h2><button type="button" id="dancesClose" aria-label="Close">✕</button></div>
-  <h3>My card box</h3>
-  <p class="hint">Your own dances, each on a card: import them from photos of your cards, search and sort them, rate them, and export them.</p>
-  <div class="row"><button type="button" id="saveDance" class="primary">Save to my card box</button><button type="button" id="boxOpen2">Open my card box</button></div>
-  <p class="small" id="saveNote" role="status"></p>
-  <h3>Featured dances</h3><div id="exampleList"></div>
-  <h3>Check many dances</h3>
+  <div class="refshead"><h2 id="dancesTitle">Check many dances</h2><button type="button" id="dancesClose" aria-label="Close">✕</button></div>
+  <p class="hint">For testing the simulator: load files of dances (or paste them in), and see which ones it dances without problems.</p>
   <div id="bulkDrop" class="bulkdrop">
     <div class="row"><label class="pill" for="bulkFile">Load files…</label><input type="file" id="bulkFile" multiple accept=".txt,text/plain" hidden>
       <span class="small">or drop text files here</span></div>
@@ -708,8 +738,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   </div>
   <p class="small" id="bulkNote" aria-live="polite"></p>
   <div id="bulkList"></div>
-  <p class="hint">Your card box is kept on this device only: use Export in the card box to back it up or to send cards to someone.
-  Checked dances are kept until you close the page; open one, then step through the list with ‹ › at the top.</p>
+  <p class="hint">Checked dances are kept until you close the page; open one, then step through the list with ‹ › at the top.</p>
 </dialog>
 
 <dialog id="checksDialog" class="drawer" aria-labelledby="checksTitle">
@@ -726,39 +755,33 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 <dialog id="phoneMenu" class="sheet" aria-label="Menu">
   <div class="refshead"><h2>Menu</h2><button type="button" id="menuClose" aria-label="Close">✕</button></div>
   <nav class="menulist">
-    <button type="button" data-go="dancesOpen">♫ Dances <small>featured dances to watch</small></button>
-    <button type="button" data-go="boxOpen">🗂 My card box <small>your own dances</small></button>
-    <button type="button" data-go="callerOpen">🎤 Caller view <small>the card, as a caller reads it</small></button>
-    <button type="button" data-go="editToggle" id="menuEdit">✎ Edit this dance <small>build or change it</small></button>
-    <button type="button" data-go="cardImport">📷 Read a dance card <small>from a photo, or typed in</small></button>
+    <button type="button" data-go="dancesOpen">♫ Dances <small>featured dances, your card box, add a dance</small></button>
     <button type="button" data-go="checksOpen" id="menuChecks">✓ Checks <small id="menuChecksSum"></small></button>
     <button type="button" data-go="settingsOpen">⚙ Settings <small>floor, music, dancers</small></button>
-    <button type="button" data-go="helpOpen">? Help <small>how everything works</small></button>
+    <button type="button" data-go="helpOpen">? Help <small>how everything works, and the tour again</small></button>
     <button type="button" data-go="refsOpen">References and thanks</button>
   </nav>
 </dialog>
-<dialog id="callerView" class="box caller" aria-labelledby="cvTitle">
-  <div class="boxhead"><h2 id="cvTitle">Caller view</h2><span class="small" id="cvWhere"></span><span class="grow"></span><button type="button" id="cvClose" aria-label="Close">✕</button></div>
-  <div class="cvbody">
-    <div id="cvCard" class="icard full cvcard"></div>
-    <div class="cvprompt" aria-live="polite">
-      <div class="cvnow"><small>Now</small><span id="cvNow"></span></div>
-      <div class="cvnext" id="cvNextBox"><small>Call next <b id="cvIn"></b></small><span id="cvNext"></span></div>
-    </div>
-  </div>
-  <div class="cvcontrols">
-    <button type="button" id="cvBack" aria-label="Back one beat">◀</button><button type="button" id="cvPlay" class="primary">Play</button><button type="button" id="cvFwd" aria-label="Forward one beat">▶</button>
-    <label class="small">Speed <select id="cvSpeed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1">1×</option><option value="1.5">1½×</option><option value="2">2×</option></select></label>
-    <span class="small cvhint">The highlighted line is being danced. Give the next call in the last few beats, when its box lights up.</span>
-  </div>
-</dialog>
+
 <dialog id="cardBox" class="box" aria-labelledby="boxTitle">
   <div class="boxhead">
-    <h2 id="boxTitle">My card box</h2><span class="small" id="boxCount"></span><span class="grow"></span>
+    <h2 id="boxTitle">Dances</h2><span class="grow"></span>
+    <button type="button" id="boxClose" aria-label="Close">✕</button>
+  </div>
+  <div class="tabs dtabs" role="tablist" aria-label="Dances">
+    <button role="tab" id="dtFeatured" aria-selected="true" aria-controls="dpFeatured">Featured</button>
+    <button role="tab" id="dtBox" aria-selected="false" aria-controls="dpBox">My card box <span class="small" id="boxCount"></span></button>
+    <button role="tab" id="dtAdd" aria-selected="false" aria-controls="dpAdd">＋ Add a dance</button>
+  </div>
+  <section id="dpFeatured" class="dpanel" role="tabpanel" aria-labelledby="dtFeatured">
+    <p class="hint">Dances that come with the simulator. Tap one to dance it.</p>
+    <div id="exampleList" class="boxgrid"></div>
+  </section>
+  <section id="dpBox" class="dpanel" role="tabpanel" aria-labelledby="dtBox" hidden>
+  <div class="row boxacts">
     <button type="button" id="boxAdd" class="primary">Add the dance on the floor</button>
     <label class="pill" for="boxImport" tabindex="0">Import…</label><input type="file" id="boxImport" accept=".txt,text/plain" multiple hidden>
     <button type="button" id="boxExport">Export all</button>
-    <button type="button" id="boxClose" aria-label="Close">✕</button>
   </div>
   <div class="boxtools">
     <input type="search" id="boxSearch" placeholder="Search titles, choreographers, moves, tags, notes" aria-label="Search your cards">
@@ -786,6 +809,23 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       </div>
     </div>
   </div>
+  </section>
+  <section id="dpAdd" class="dpanel" role="tabpanel" aria-labelledby="dtAdd" hidden>
+    <h3>From a dance card</h3>
+        <p class="hint">Take or choose a photo of a caller's card and Claude reads it for you, or type the card in as written. Shorthand is fine: “N B&amp;S”, “P alle R½”, “Lines F&amp;B”, ditto marks.</p>
+        <div class="row" id="photoRow" hidden><label class="filebtn primary" for="photoFile">Take or choose a photo</label><input type="file" id="photoFile" accept="image/*"></div>
+        <p class="hint" id="photoElsewhere">Reading a photo needs Claude: <a id="openInClaude" target="_blank" rel="noopener">open the simulator in Claude</a> to read photos. Here you can type or paste the card.</p>
+        <div class="cardimport">
+          <img id="photoPreview" alt="Your dance card photo" hidden>
+          <textarea id="cardText" spellcheck="false" aria-label="The dance card, as written" placeholder="3, 33-33   imp   Steve Zakon-Anderson&#10;A1 1st N bal &amp; pull by R (4); 2nd N pull by L (4); 3rd N RH bal &amp; box the gnat (8)&#10;A2 3rd N pull by R (4); 2nd N pull by L (4); 1st N swing (8)&#10;B1 circle L 3/4; P swing&#10;B2 long lines F&amp;B; W dsd 1½"></textarea>
+        </div>
+        <ul id="cardUnsure" class="unsure" hidden></ul>
+        <p class="hint" id="cardStatus" role="status"></p>
+        <div class="row"><button id="cardLoad" class="primary">Load dance</button><button id="cardSave">Save to my card box</button><button id="cardClear">Clear</button></div>
+    <h3>Other ways</h3>
+    <div class="row"><button type="button" id="addNew">Start a new dance from scratch</button><button type="button" id="addText">Paste a dance written out</button><label class="pill" for="boxImport" tabindex="0">Import a file of cards…</label></div>
+    <p class="hint">“Written out” means the layout The Caller's Box uses: a part label, then one figure per line with its beats in brackets.</p>
+  </section>
 </dialog>
 <div id="tour" class="tour" hidden role="dialog" aria-modal="true" aria-labelledby="tourTitle">
   <div class="tourspot" id="tourSpot"></div>
@@ -799,7 +839,14 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 <dialog id="helpDialog" class="refs help" aria-labelledby="helpTitle">
   <div class="refshead"><h2 id="helpTitle">How to use the simulator</h2><button type="button" id="helpClose" aria-label="Close">✕</button></div>
   <p>Watch folk dances from above (contras, English country dances, squares and more), build your own, and check that they work. <button type="button" id="helpTour">Show the quick tour again</button> <button type="button" id="helpRefs">References and thanks</button></p>
-  <details open><summary>Watching a dance</summary>
+  <details open><summary>How the page is laid out</summary>
+    <ul>
+      <li><b>Now playing</b> at the top names the dance on the floor. <b>♫ Dances</b> beside it (or tapping the name) opens all the dances: the featured dances, your own card box, and ways to add a dance. <b>☆</b> beside it saves the dance to your card box (★ when it's there).</li>
+      <li>The switch beside it says what you're doing with the dance: <b>▶ Watch</b> shows the floor; <b>🎤 Call</b> shows the dance card as a caller reads it; <b>✎ Edit</b> shows the editor. It's always the same dance; you're just using it differently. The page remembers your choice on this device.</li>
+      <li><b>Checks</b> (the lights, or the coloured dot on a phone) say whether the dance works. <b>☰ Menu</b> has the rest: Dances, Checks, Settings, this Help, and the references.</li>
+    </ul>
+  </details>
+  <details><summary>Watching a dance (▶ Watch)</summary>
     <ul>
       <li><b>Play</b> starts and stops the dance (or press the space bar). <b>◀ ▶</b> step one beat back or forward (or the arrow keys).</li>
       <li><b>Speed</b> slows the dance down to learn it, or speeds it up. <b>Loop</b> repeats the whole dance, one time through, one part, or just the move you're on.</li>
@@ -808,20 +855,20 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li>Turn on <b>Music</b> in Settings to hear the beat; set the tempo there too.</li>
     </ul>
   </details>
-  <details><summary>Calling the dance (🎤 Caller view)</summary>
+  <details><summary>Calling the dance (🎤 Call)</summary>
     <ul>
-      <li>The dance on a big index card, as a caller reads it: the line being danced is highlighted, and the next one is marked.</li>
-      <li>Beside it (below it on a phone): <b>Now</b>, the move being danced, and <b>Call next</b>, the next move and how many beats until it starts. The Call next box lights up in the last few beats, when a caller gives the call.</li>
-      <li>Play, step a beat with ◀ ▶, and set the speed at the bottom (the space bar plays and pauses too). Set the tempo in Settings to match your band.</li>
+      <li>The dance on a big index card, as a caller reads it, beside the floor (in place of the floor on a phone): the line being danced is highlighted, and the next one is marked.</li>
+      <li>Above the card: <b>Now</b>, the move being danced, and <b>Call next</b>, the next move and how many beats until it starts. The Call next box lights up in the last few beats, when a caller gives the call.</li>
+      <li>Play, step and set the speed as when watching (the space bar plays and pauses too). Set the tempo in Settings to match your band.</li>
     </ul>
   </details>
   <details><summary>On a phone</summary>
     <ul>
-      <li>The page opens for watching: the floor, the parts, and a play bar that stays at the bottom of the screen.</li>
+      <li>The page opens on <b>▶ Watch</b>: the floor, the parts, and a play bar that stays at the bottom of the screen.</li>
       <li>The floor fits on the screen above the play bar. Scroll down for the parts.</li>
-      <li><b>☰ Menu</b> has everything else: featured dances, your card box, the caller view, editing the dance, reading a dance card, checks, settings, help and references.</li>
+      <li><b>✎ Edit</b> puts the editor under the floor; <b>🎤 Call</b> shows the dance card in place of the floor.</li>
       <li>The coloured dot beside the menu sums up the checks: green is fine, amber is worth a look, red is a problem. Tap it to see them.</li>
-      <li><b>More ▾</b> under the floor shows the extra playback controls (loop, hands, journey, times through). <b>✎ Edit this dance</b> opens the editor.</li>
+      <li><b>More ▾</b> under the floor shows the extra playback controls (loop, hands, journey, times through).</li>
     </ul>
   </details>
   <details><summary>The dance floor</summary>
@@ -842,7 +889,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li><b>Journey</b> draws every couple's path along the line through the whole dance; click it to go to that moment, or click a line to follow that couple.</li>
     </ul>
   </details>
-  <details><summary>Building or changing a dance (Editor tab)</summary>
+  <details><summary>Building or changing a dance (✎ Edit, Editor tab)</summary>
     <ul>
       <li><b>＋ New dance</b> starts an empty one. <b>Formation</b> (under the tabs) sets how the dancers line up (improper, Becket, proper, four facing four, squares, sets and more) and the progression.</li>
       <li>The <b>move list</b> has every move the simulator knows, by kind; search it with the box. Tap a move to see it danced and to set it up: who dances it, which hand, how far. Then <b>Add</b> it to a part. On a computer you can also drag it straight into a part row.</li>
@@ -856,17 +903,18 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li>It updates as you edit. Paste a dance here and press <b>Run dance</b> to see it. Callers' shorthand works too: <code>(16) N B&amp;S</code>, <code>(8) P alle R 1½</code>.</li>
     </ul>
   </details>
-  <details><summary>From a dance card or a photo (Dance card tab)</summary>
+  <details><summary>From a dance card or a photo (Dances › ＋ Add a dance)</summary>
     <ul>
-      <li>Type a caller's card in as written: part names with moves on the same line, shorthand, ditto marks, no beats. <b>Load dance</b> writes it out and loads it; each part's 16 beats are shared among its moves.</li>
+      <li>Type a caller's card in as written: part names with moves on the same line, shorthand, ditto marks, no beats. <b>Load dance</b> writes it out and loads it; each part's 16 beats are shared among its moves. <b>Save to my card box</b> keeps it as a card, with its photo if Claude read one.</li>
+      <li>The same tab can start a new dance from scratch, open the Text tab to paste a dance written out, or import a file of cards.</li>
       <li>When the simulator is opened in Claude, <b>Take or choose a photo</b> lets Claude read a card for you. It uses your own Claude account and asks you once to allow it. Check what it wrote against the photo (anything it wasn't sure of is listed), fix it, then Load dance.</li>
       <li>On the public website photos can't be read; use the link there to open the simulator in Claude.</li>
     </ul>
   </details>
-  <details><summary>Your card box (🗂 Card box)</summary>
+  <details><summary>Your card box (Dances › My card box)</summary>
     <ul>
       <li>Your own dances, each on its own index card, kept on this device and separate from the featured dances.</li>
-      <li><b>Adding cards</b>: <i>Add the dance on the floor</i> (or <i>Save to my card box</i> in ♫ Dances); <i>Save to my card box</i> in the Dance card tab, which keeps the photo of your card too; or <i>Import…</i> a text file of dances (one or many, separated by a line of =====).</li>
+      <li><b>Adding cards</b>: ☆ beside the dance's name at the top, or <i>Add the dance on the floor</i>; <i>Save to my card box</i> in ＋ Add a dance, which keeps the photo of your card too; or <i>Import…</i> a text file of dances (one or many, separated by a line of =====).</li>
       <li><b>Finding cards</b>: search titles, choreographers, moves, tags and notes; sort by title, choreographer, type of dance, your difficulty, flow or how hard the progression is; or show just one type of dance, choreographer or tag.</li>
       <li><b>On a card</b>: tap it to see it full size (and the photo, if it has one), rate its difficulty and flow, add tags and notes, <i>Dance it</i> on the floor, export it, or delete it. A dance you open from the box and change is saved back onto its card.</li>
       <li><b>Your cards are kept only on this device</b>, in this browser: nobody else can see them, and nothing is sent anywhere. But clearing the browser’s data, or losing the device, loses them, so back them up now and then.</li>
@@ -875,11 +923,11 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li><b>Saving a file</b>: <i>Export all</i>, or <i>Save as a file</i> on a card, saves the text file without emailing it, in The Caller's Box layout: anyone can import it, or paste a dance into the Text tab.</li>
     </ul>
   </details>
-  <details><summary>Featured dances and checking many (♫ Dances)</summary>
+  <details><summary>Featured dances, and checking many</summary>
     <ul>
-      <li>The featured dances are examples to load and watch.</li>
+      <li>The featured dances (Dances › Featured) come with the simulator: tap one to dance it.</li>
       <li>To share a dance, export its card from your card box, or copy it from the Text tab; the other person imports it, or pastes it into their Text tab.</li>
-      <li><b>Check many dances</b>: load text files or paste several dances (separated by a line of =====) and check them all at once. Open one, then step through the list with ‹ › at the top of the page.</li>
+      <li><b>Check many dances</b> (Settings › Advanced), for testing the simulator: load text files or paste several dances (separated by a line of =====) and check them all at once. Open one, then step through the list with ‹ › at the top of the page.</li>
     </ul>
   </details>
   <details><summary>Does the dance work? (Checks)</summary>
@@ -4714,7 +4762,7 @@ function build() {
   $('progression').value = String(Math.min(3, dance.progression));
   setupSummary();
   const passes = Math.max(1, Math.min(30, Math.round(+$('passes').value) || 8));
-  if ($('callerView').open) setTimeout(() => callerView.build(), 0);
+  if (document.body.classList.contains('mode-call')) setTimeout(() => callerView.build(), 0);
   state.c = Contra.compile(dance, { lines: +$('lines').value, sets: +$('sets').value, passes, params: { swingBeatsPerTurn: +$('swingRate').value, experience: +$('experience').value / 100 } });
   // How experienced dancers must be for the progression to work (shown in Checks): worked out after the floor is drawn.
   state.level = undefined; const levelFor = state.buildId;
@@ -4727,6 +4775,7 @@ function build() {
   $('sets').disabled = dance.formation === 'square' || kind === 'set';
   state.t = Math.min(state.t, state.c.total);
   $('danceTitle').textContent = dance.title ? `${dance.title}${dance.author ? ' by ' + dance.author : ''}` : 'Untitled dance';
+  showStar();
   renderRows();
   renderPasses();
   showChecks(dance);
@@ -5122,18 +5171,19 @@ B1
 B2
 (8) Partner balance
 (8) Partner swing`];
+// The featured dances, on index cards like the card box's: tap one to dance it.
 function renderDances() {
-  const ex = $('exampleList'), titleOf = t => t.split('\n')[0].trim();
-  ex.innerHTML = '';
+  const ex = $('exampleList');
+  if (ex.childElementCount) return;
   for (const text of EXAMPLES) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'dlist'; b.textContent = titleOf(text).replace(/ \(test dance\)$/, '');
-    b.onclick = () => loadDance(text); ex.appendChild(b);
+    const c = cardBox.fromText(text); c.title = c.title.replace(/ \(test dance\)$/, '');
+    const b = cardBox.cardEl(c, false); b.onclick = () => loadDance(text); b.setAttribute('aria-label', `Dance ${c.title}${c.author ? ' by ' + c.author : ''}`); ex.appendChild(b);
   }
 }
 function loadDance(text, fromList = false, cardId = null) {
   if (!fromList) bulk.at = -1;
   state.cardId = cardId;   // a dance from the card box is saved back onto its card
-  $('danceText').value = text; state.sel = null; state.t = 0; build(); commit(true); $('dances').close(); renderBulkStep();
+  $('danceText').value = text; state.sel = null; state.t = 0; build(); commit(true); $('dances').close(); if ($('cardBox').open) $('cardBox').close(); renderBulkStep();
 }
 
 // ---------- My card box (Christine Merryman's idea): a caller's own dances, each on an index card ----------
@@ -5253,7 +5303,7 @@ const cardBox = (() => {
     sel.value = [...values].includes(was) ? was : '';
   }
   function render() {
-    $('boxCount').textContent = `${cards.length} card${cards.length === 1 ? '' : 's'}`;
+    $('boxCount').textContent = `(${cards.length})`;
     fillSelect('boxForm', 'All types', new Set(cards.map(c => c.form)), formName);
     fillSelect('boxWho', 'All choreographers', new Set(cards.map(c => c.author).filter(Boolean)));
     fillSelect('boxTag', 'All tags', new Set(cards.flatMap(c => c.tags)));
@@ -5266,7 +5316,7 @@ const cardBox = (() => {
       flow: (a, b) => b.flow - a.flow || a.title.localeCompare(b.title), level: (a, b) => (LEVEL_ORDER[a.level] ?? 9) - (LEVEL_ORDER[b.level] ?? 9) || a.title.localeCompare(b.title) };
     list = list.sort(by[sort] || by.added);
     const grid = $('boxGrid'); grid.innerHTML = '';
-    if (!cards.length) grid.innerHTML = '<p class="hint empty">No cards yet. Add the dance on the floor, save one from the Dance card tab (a photo of your card works), or import a file of dances.</p>';
+    if (!cards.length) grid.innerHTML = '<p class="hint empty">No cards yet. Add the dance on the floor (or tap ☆ by its name at the top), or use ＋ Add a dance: a photo of your card works.</p>';
     else if (!list.length) grid.innerHTML = '<p class="hint empty">No cards match.</p>';
     for (const c of list) grid.appendChild(cardEl(c, false));
     queueLevels();
@@ -5324,16 +5374,26 @@ const cardBox = (() => {
     for (const t of Contra.splitDances(text)) { const c = fromText(t); if (cards.some(x => x.text === c.text)) { same++; continue; } await add(c); added++; }
     return { added, same };
   }
-  async function open() {
-    await load(); closeCard(); $('cardBox').showModal();
+  // Dances, in three tabs: the featured dances, your own (the card box), and ways to add one. It opens where you were.
+  const TABS = { featured: ['dtFeatured', 'dpFeatured'], box: ['dtBox', 'dpBox'], add: ['dtAdd', 'dpAdd'] };
+  function showTab(name) {
+    if (!TABS[name]) name = 'featured';
+    for (const [k, [t, panel]] of Object.entries(TABS)) { $(t).setAttribute('aria-selected', String(k === name)); $(panel).hidden = k !== name; }
+    if (name === 'featured') renderDances();
+    if (name === 'box' && loaded) closeCard();   // (shows the whole box, up to date)
+    try { localStorage.setItem('contra.dtab', name); } catch (e) { /* storage unavailable */ }
   }
-  $('boxOpen').onclick = open; $('boxOpen2').onclick = () => { $('dances').close(); open(); };
+  for (const k of Object.keys(TABS)) $(TABS[k][0]).onclick = () => showTab(k);
+  async function open(tab) {
+    await load(); closeCard(); showTab(typeof tab === 'string' ? tab : recall('contra.dtab') || 'featured');
+    if (!$('cardBox').open) $('cardBox').showModal();
+  }
   $('boxClose').onclick = () => $('cardBox').close();
   $('detailBack').onclick = closeCard;
   $('detailPhoto').onclick = () => { showPhoto = !showPhoto; openCard(openId); };
   for (const id of ['boxSearch']) $(id).oninput = render;
   for (const id of ['boxSort', 'boxForm', 'boxWho', 'boxTag']) $(id).onchange = render;
-  $('boxAdd').onclick = async () => { $('boxNote').textContent = await saveFloor(); render(); };
+  $('boxAdd').onclick = async () => { $('boxNote').textContent = await saveFloor(); render(); showStar(); };
   $('boxExport').onclick = async () => {
     if (!cards.length) { $('boxNote').textContent = 'No cards to export yet.'; return; }
     const r = await saveFile(`card-box-${new Date().toISOString().slice(0, 10)}.txt`, cards.slice().sort((a, b) => a.title.localeCompare(b.title)).map(toText).join('\n=====\n\n'));
@@ -5348,10 +5408,10 @@ const cardBox = (() => {
     const files = [...e.target.files]; e.target.value = '';
     let added = 0, same = 0;
     for (const f of files) { const r = await importText(await f.text()); added += r.added; same += r.same; }
-    $('boxNote').textContent = `Imported ${added} card${added === 1 ? '' : 's'}${same ? ` (${same} already in your box)` : ''}.`; render();
+    showTab('box'); $('boxNote').textContent = `Imported ${added} card${added === 1 ? '' : 's'}${same ? ` (${same} already in your box)` : ''}.`; render();
   };
-  document.querySelector('label[for="boxImport"]').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('boxImport').click(); } };
-  return { open, saveFloor, add: async (text, photo) => { await load(); const c = await add(fromText(text, photo ? { photo } : {})); return c; }, toText, fromText, importText, all: () => cards };
+  for (const l of document.querySelectorAll('label[for="boxImport"]')) l.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('boxImport').click(); } };
+  return { open, showTab, cardEl, has: id => cards.some(c => c.id === id), saveFloor, add: async (text, photo) => { await load(); const c = await add(fromText(text, photo ? { photo } : {})); return c; }, toText, fromText, importText, all: () => cards };
 })();
 
 // Checking many dances at once: load text files (or paste), each holding one dance or several separated by a line of
@@ -5441,9 +5501,17 @@ const drop = $('bulkDrop');
 drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
 drop.ondragleave = () => drop.classList.remove('over');
 drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); readFiles(e.dataTransfer.files); };
+// ☆ by the dance's name saves it to the card box (★ once it's on a card; tapping again saves your changes onto that card).
 async function saveDance() {
   const r = await cardBox.saveFloor();
-  $('saveNote').textContent = r;
+  $('saveNote').textContent = r.replace(/ to your card box\.$/, ' to your card box ★').replace(/ on its card\.$/, ' on its card ★');
+  showStar(); clearTimeout(saveDance.t); saveDance.t = setTimeout(() => { $('saveNote').textContent = ''; }, 4000);
+}
+function showStar() {
+  const on = !!state.cardId;
+  $('starSave').textContent = on ? '★' : '☆'; $('starSave').setAttribute('aria-pressed', String(on));
+  $('starSave').title = on ? 'On a card in your card box: tap to save your changes onto it' : 'Save to my card box';
+  $('starSave').setAttribute('aria-label', $('starSave').title);
 }
 
 // Every edit goes through here: write the dance out as text, remember it for undo, and re-run it.
@@ -6185,7 +6253,7 @@ function scrubFrom(e, partIndex) {
 
 function seek(t) { state.t = Math.max(0, Math.min(state.c.total, t)); music.next = null; }
 function setPlaying(on) {
-  state.playing = on; $('play').textContent = on ? 'Pause' : 'Play'; $('pbPlay').textContent = on ? 'Pause' : 'Play'; $('cvPlay').textContent = on ? 'Pause' : 'Play'; state.last = performance.now(); music.next = null;
+  state.playing = on; $('play').textContent = on ? 'Pause' : 'Play'; $('pbPlay').textContent = on ? 'Pause' : 'Play'; state.last = performance.now(); music.next = null;
   if (on) startAudio();
 }
 
@@ -6510,7 +6578,7 @@ function updateReadout() {
   $('where').textContent = `${passText}${part.name} · beat ${beat} of ${part.t1 - part.t0} · bar ${Math.ceil(beat / 2)}`;
   $('what').textContent = roleWords(k.text);
   $('pbWhere').textContent = `${part.name} · beat ${beat}`; $('pbWhat').textContent = roleWords(k.text);
-  if ($('callerView').open) callerView.update();
+  if (document.body.classList.contains('mode-call')) callerView.update();
   $('passStrip').querySelectorAll('.pbox').forEach((el, j) => { el.classList.toggle('cur', j === p); if (j === p && state.passShown !== p) el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
   state.passShown = p;
   for (const el of $('rows').querySelectorAll('.fblk')) el.classList.toggle('active', +el.dataset.flat === k.src);
@@ -6675,6 +6743,8 @@ function setupCardImport() {
     if (!d.parts.length) { status('No parts found. Start each part with its name: A1, A2, B1, B2.'); return; }
     $('cardText').value = text;
     $('danceText').value = text; state.sel = null; build(); commit(true);
+    state.cardId = null; showStar();
+    if (!unread.length) { status(''); $('cardBox').close(); return; }
     status(unread.length ? `Loaded. The simulator can't do ${unread.length === 1 ? 'one move' : unread.length + ' moves'} yet; they stand still there: ${unread.join('; ')}.` : 'Loaded. Press play to watch it, or switch to the Editor to change it.');
   };
   // Save the card (and its photo, if Claude read one) into the card box.
@@ -6725,14 +6795,9 @@ const callerView = (() => {
     $('cvNext').textContent = `${nx.part}: ${nx.text}`;
     $('cvIn').textContent = i === lines.length - 1 ? `(next time through) in ${left} beat${left === 1 ? '' : 's'}` : `in ${left} beat${left === 1 ? '' : 's'}`;
     $('cvNextBox').classList.toggle('soon', soon);
-    if (moved) cur.el.scrollIntoView({ block: 'center', behavior: state.playing ? 'smooth' : 'auto' });
+    // (Scroll the card itself, never the page: the switch and the play bar stay where they are.)
+    if (moved) { const card = $('cvCard'); card.scrollTo({ top: Math.max(0, cur.el.offsetTop - card.clientHeight / 2 + cur.el.offsetHeight / 2), behavior: state.playing ? 'smooth' : 'auto' }); }
   }
-  $('callerOpen').onclick = () => { $('cvSpeed').value = $('speed').value; build(); $('callerView').showModal(); update(); };
-  $('cvClose').onclick = () => $('callerView').close();
-  $('cvPlay').onclick = () => $('play').click();
-  $('cvBack').onclick = () => { $('back').click(); update(); };
-  $('cvFwd').onclick = () => { $('fwd').click(); update(); };
-  $('cvSpeed').onchange = () => { $('speed').value = $('cvSpeed').value; $('speed').dispatchEvent(new Event('change')); };
   return { build, update };
 })();
 
@@ -6742,14 +6807,22 @@ $('pbPlay').onclick = () => $('play').click();
 $('pbBack').onclick = () => $('back').click();
 $('pbFwd').onclick = () => $('fwd').click();
 $('tbMore').onclick = () => { const t = document.querySelector('.timeline'), on = t.classList.toggle('more'); $('tbMore').setAttribute('aria-expanded', String(on)); $('tbMore').textContent = on ? 'Less ▴' : 'More ▾'; };
-function setEditing(on) {
-  document.body.classList.toggle('editing', on);
-  $('editToggle').setAttribute('aria-expanded', String(on));
-  $('editToggle').textContent = on ? 'Done editing ▴' : '✎ Edit this dance';
-  $('menuEdit').firstChild.textContent = on ? '✎ Done editing ' : '✎ Edit this dance ';
-  if (on) requestAnimationFrame(() => document.querySelector('.side').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+// Watch · Call · Edit: what you're doing with the dance on the floor. Remembered on this device; a phone starts out
+// watching, a computer editing.
+const MODES = { watch: 'modeWatch', call: 'modeCall', edit: 'modeEdit' };
+const STACKED = window.matchMedia('(max-width: 1000px), (max-height: 560px)');   // the page in one column (see the CSS)
+function setMode(m, remember = true) {
+  if (!MODES[m]) m = 'watch';
+  for (const [k, id] of Object.entries(MODES)) { document.body.classList.toggle('mode-' + k, k === m); $(id).setAttribute('aria-pressed', String(k === m)); }
+  if (remember) store('contra.mode', m);
+  if (m === 'call' && state.doc) callerView.build();
+  if (m !== 'edit' && STACKED.matches && remember) window.scrollTo(0, 0);   // back to the floor, or the card, from the editor below
+  if (m === 'edit' && STACKED.matches && remember) requestAnimationFrame(() => document.querySelector('.side').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  requestAnimationFrame(() => { fitFloor(); if (state.c) draw(); });
 }
-$('editToggle').onclick = () => setEditing(!document.body.classList.contains('editing'));
+const setEditing = on => setMode(on ? 'edit' : 'watch');
+for (const [k, id] of Object.entries(MODES)) $(id).onclick = () => setMode(k);
+setMode(recall('contra.mode') || (PHONE.matches ? 'watch' : 'edit'), false);
 // On a phone the move card slides up from the bottom of the screen on its own, so it lives outside the editor: tapping a
 // move in the part rows opens it even while the editor is folded away (watching). Elsewhere it sits in the editor.
 // (A tap that opens the card is followed by the phone's own click where the finger was, which can land on the card that
@@ -6770,9 +6843,7 @@ $('phoneMenu').addEventListener('click', e => { if (e.target === $('phoneMenu'))
 for (const b of document.querySelectorAll('#phoneMenu [data-go]')) b.onclick = () => {
   $('phoneMenu').close();
   const go = b.dataset.go;
-  if (go === 'cardImport') { setEditing(true); $('tabCard').click(); }
-  else if (go === 'editToggle') setEditing(!document.body.classList.contains('editing'));
-  else $(go).click();
+  $(go).click();
 };
 
 // ---------- First visit: a quick tour of the basics; Help has the rest ----------
@@ -6782,19 +6853,19 @@ const TOUR = [
   ['#floor', 'The dance floor', () => `You're looking down on the hall, with the band at the top. Each circle is a dancer: ${roleSet()[0].toLowerCase()} and ${roleSet()[1].toLowerCase()} in their own colours, numbered by couple. Tap a dancer to follow their couple through the dance.`],
   ['.tbar', 'Play the dance', 'Play starts the dance. ◀ ▶ step one beat at a time (or use the arrow keys). Slow it down with Speed, and use Loop to repeat one part or one move while you learn it.'],
   ['#rows', 'The dance, part by part', 'Each row is a part (A1, A2, B1, B2) of 16 beats, with its moves as coloured blocks. Tap a block to jump to that move.'],
-  ['.dancecard', 'Change the dance', 'In the Editor, tap a move in the list to see it danced and add it to a part. Text shows the dance written out. Dance card brings in a dance from a caller’s card, or a photo of one.'],
-  ['#callerOpen', 'Calling the dance', 'Caller view shows the dance card as a caller reads it, with the line being danced highlighted and the next call prompted a few beats ahead.'],
-  ['#dancesOpen', 'Dances', 'Try one of the featured dances, or check many dances at once.'],
-  ['#boxOpen', 'Your card box', 'Your own dances, each on an index card: add them from the floor, from a typed card or a photo of one, then search, sort, rate and export them.'],
+  ['#modeSeg', 'Watch, call or edit', 'Watch shows just the floor. Call puts the dance card beside it, as a caller reads it, with the line being danced highlighted and the next call prompted a few beats ahead. Edit puts the editor beside it.'],
+  ['.dancecard', 'Change the dance', 'In the Editor, tap a move in the list to see it danced and add it to a part. Text shows the dance written out.'],
+  ['#dancesBtn', 'Dances', '♫ Dances (or the dance’s name) has all the dances: the featured ones, your own card box (search, sort, rate and export your cards), and ways to add one, from a photo of a card, typed in, or from scratch. ☆ saves the dance on the floor to your card box.'],
   ['#checksOpen', 'Does it work?', 'These lights show whether the dance works: green is fine, red is a problem, like dancers bumping or not progressing. Open Checks to see why.'],
-  ['#helpOpen', 'Help is here', 'That’s the basics. Help explains everything in more depth, and can show this tour again. Enjoy the dance!'],
+  ['#menuOpen', 'Everything else', 'The menu has the dances, settings, and Help, which explains everything in more depth and can show this tour again. Enjoy the dance!'],
 ];
 // On a phone, a shorter tour: the floor, the play bar, and the menu with everything else.
 const TOUR_PHONE = [
-  [null, 'Welcome!', 'This simulator shows folk dances (contras, English country dances, squares and more) from above. Three quick things.'],
+  [null, 'Welcome!', 'This simulator shows folk dances (contras, English country dances, squares and more) from above. Four quick things.'],
   ['#floor', 'The dance floor', () => `Looking down on the hall, band at the top. ${roleSet()[0]} and ${roleSet()[1].toLowerCase()} in their own colours. Tap a dancer to follow their couple.`],
   ['#playbar', 'Play the dance', 'Play starts the dance; ◀ ▶ step a beat at a time. It says which part and move you’re on.'],
-  ['#menuOpen', 'Everything else', 'Featured dances, your card box, the caller view, editing the dance, checks, settings and help are all in the menu. Enjoy!'],
+  ['#modeSeg', 'Watch, call or edit', 'Watch shows the floor. Call shows the dance card as a caller reads it, prompting the next call. Edit lets you change the dance.'],
+  ['#menuOpen', 'Everything else', '♫ Dances, beside the dance’s name, has the other dances and your own card box. The menu also has the checks, settings and help. Enjoy!'],
 ];
 const tour = { i: 0, el: null, steps: TOUR };
 function tourPlace() {
@@ -6831,7 +6902,8 @@ function tourShow(i) {
   requestAnimationFrame(tourPlace);
   $('tourNext').focus();
 }
-function tourStart() { tour.steps = PHONE.matches ? TOUR_PHONE : TOUR; if ($('helpDialog').open) $('helpDialog').close(); if ($('phoneMenu').open) $('phoneMenu').close(); setPlaying(false); $('tour').hidden = false; tourShow(0); }
+function tourStart() { tour.steps = (PHONE.matches ? TOUR_PHONE : TOUR).filter(([sel]) => { const el = sel && document.querySelector(sel); return !sel || (el && el.getClientRects().length); });   // (the editor only in Edit)
+   if ($('helpDialog').open) $('helpDialog').close(); if ($('phoneMenu').open) $('phoneMenu').close(); setPlaying(false); $('tour').hidden = false; tourShow(0); }
 function tourEnd() { $('tour').hidden = true; store('contra.toured', '1'); }
 $('tourNext').onclick = () => (tour.i === tour.steps.length - 1 ? tourEnd() : tourShow(tour.i + 1));
 $('tourBack').onclick = () => tourShow(tour.i - 1);
@@ -6852,7 +6924,7 @@ $('helpRefs').onclick = () => { $('helpDialog').close(); $('refsDialog').showMod
 // (Shown once, on a first visit, after the page has drawn. "?notour" in the address skips it.)
 if (!recall('contra.toured') && !/[?&]notour\b/.test(location.search)) setTimeout(tourStart, 700);
 
-const TABS = [['tabEditor', 'panelEditor'], ['tabText', 'panelText'], ['tabCard', 'panelCard']];
+const TABS = [['tabEditor', 'panelEditor'], ['tabText', 'panelText']];
 for (const [tab, panel] of TABS) {
   $(tab).onclick = () => {
     for (const [t, p] of TABS) { $(t).setAttribute('aria-selected', String(t === tab)); $(p).hidden = t !== tab; }
@@ -6866,12 +6938,15 @@ $('refsOpen').onclick = () => $('refsDialog').showModal();
 $('poolSearch').addEventListener('input', renderPool);
 // Settings and checks open as side panels without covering the floor; a second click on their button closes them.
 const DRAWERS = ['settings', 'checksDialog', 'dances'];
-for (const [open, dlg, close] of [['settingsOpen', 'settings', 'settingsClose'], ['checksOpen', 'checksDialog', 'checksClose'], ['dancesOpen', 'dances', 'dancesClose']]) {
-  $(open).onclick = () => { if ($(dlg).open) { $(dlg).close(); return; } for (const d of DRAWERS) if ($(d).open) $(d).close(); if (dlg === 'dances') { renderDances(); $('saveNote').textContent = ''; } $(dlg).show(); };
+for (const [open, dlg, close] of [['settingsOpen', 'settings', 'settingsClose'], ['checksOpen', 'checksDialog', 'checksClose'], ['bulkOpen', 'dances', 'dancesClose']]) {
+  $(open).onclick = () => { if ($(dlg).open) { $(dlg).close(); return; } for (const d of DRAWERS) if ($(d).open) $(d).close(); $(dlg).show(); };
   $(close).onclick = () => $(dlg).close();
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') for (const d of DRAWERS) if ($(d).open) $(d).close(); });
-$('saveDance').onclick = saveDance;
+$('starSave').onclick = saveDance;
+$('dancesOpen').onclick = $('nowBtn').onclick = $('dancesBtn').onclick = () => cardBox.open();
+$('addNew').onclick = () => { $('cardBox').close(); $('newDance').click(); setEditing(true); $('tabEditor').click(); };
+$('addText').onclick = () => { $('cardBox').close(); setEditing(true); $('tabText').click(); $('danceText').focus(); };
 $('viewParts').onclick = () => setTimelineView(false);
 $('viewJourney').onclick = () => setTimelineView(true);
 $('journeyCanvas').addEventListener('pointerdown', journeyPointer);
@@ -6980,9 +7055,14 @@ function floorCentre(b) {
 // is used instead (and in CSS the floor is held to a shape that suits the set: no taller than 1.28 × the width).
 function fitFloor() {
   const tall = innerHeight > screen.height ? screen.height - 140 : innerHeight;   // a window taller than the phone can't all be on screen
-  const above = document.querySelector('.floorwrap').getBoundingClientRect().top + scrollY, bar = $('playbar').offsetHeight || 0;
+  const above = document.querySelector('.app').getBoundingClientRect().top + scrollY,   // (where the floor starts, even while Call hides it)
+    bar = $('playbar').offsetHeight || 0;
   const cap = Math.max(260, Math.round(tall - above - bar - 12));
   document.documentElement.style.setProperty('--floorCap', cap + 'px');
+  // On a phone the top bar sticks with only the switch showing (see the CSS).
+  const tb = document.querySelector('.topbar'), seg = $('modeSeg');
+  const d = seg.getBoundingClientRect().top - tb.getBoundingClientRect().top;
+  document.documentElement.style.setProperty('--stickTop', STACKED.matches ? `${-Math.round(d - 3)}px` : '0px');
 }
 fitFloor(); window.addEventListener('resize', fitFloor); window.addEventListener('load', fitFloor);   // (again once the fonts have set the title)
 
