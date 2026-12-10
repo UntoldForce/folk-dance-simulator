@@ -680,3 +680,8 @@ buttons described above):
   top too, as the phone's coloured dot does.
 - Ryan found the dance's name alone didn't say "the dances are here", so a **♫ Dances ▾** button now sits beside it
   (outlined like the editor's "Change ▾"); the name still opens Dances too.
+- In a narrow window (under 1000 px, such as Claude's side panel on a computer) the page is in one column, and Call
+  and Edit only added the card or the editor out of sight below the floor, so Ryan found the switch "non-functional".
+  Wherever the page stacks, the switch now stays pinned at the top, Call puts the card above the floor, and Edit
+  scrolls down to the editor.
+

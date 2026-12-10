@@ -502,6 +502,24 @@ const { chromium } = require('playwright');
     await ctx.close();
   }
 
+  // A narrow window (Claude's side panel on a computer): the page is in one column, so Call and Edit must change what's
+  // on screen, not add something out of sight below the floor (Ryan: "those buttons are non-functional").
+  {
+    const ctx = await b.newContext({ viewport: { width: 850, height: 760 } }), q = await ctx.newPage();
+    q.on('pageerror', e => errs.push(e.message));
+    await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} });
+    await q.goto('file://' + path.join(__dirname, '..', 'index.html')); await q.waitForTimeout(800);
+    await q.click('#modeCall'); await q.waitForTimeout(300);
+    const cv = await q.locator('#callerView').boundingBox();
+    check(cv && cv.y < 200, `narrow window: 🎤 Call puts the card at the top, in view (at ${cv && Math.round(cv.y)}px)`);
+    await q.click('#modeEdit'); await q.waitForTimeout(700);
+    const side = await q.locator('.side').boundingBox(), seg = await q.locator('#modeSeg').boundingBox();
+    check(side.y < 400 && seg.y >= 0 && seg.y < 40, `narrow window: ✎ Edit scrolls to the editor, the switch pinned at the top (editor at ${Math.round(side.y)}px, switch at ${Math.round(seg.y)}px)`);
+    await q.click('#modeWatch'); await q.waitForTimeout(300);
+    check(await q.evaluate(() => scrollY) < 5 && await q.isHidden('.side'), 'narrow window: ▶ Watch goes back up to the floor');
+    await ctx.close();
+  }
+
   check(errs.length === 0, `no page errors ${errs.join(' | ')}`);
   await b.close();
   console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');

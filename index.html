@@ -316,7 +316,14 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .cvnext span { font: 700 26px var(--font-display); }
 .cvnext.soon { background: #fff3c4; border-color: #e6b800; color: #2b2300; }
 .cvnext.soon small { color: #6b5600; }
-@media (max-width: 1000px) { body.mode-call .callpanel { overflow: visible; } .callpanel .icard.cvcard { overflow: visible; } }
+/* Where the page stacks in one column (a phone, or a narrow window such as Claude's side panel), the Watch · Call · Edit
+   switch stays on screen while the page scrolls: the top bar sticks with as little above the switch as it can
+   (--stickTop, set by fitFloor()). Call puts the card at the top, above the floor; Edit scrolls down to the editor. */
+@media (max-width: 1000px), (max-height: 560px) {
+  .topbar { position: sticky; top: var(--stickTop, 0px); z-index: 25; background: var(--bg); margin: 0 -16px 10px !important; padding: 6px 16px; }
+  .side { scroll-margin-top: 64px; }
+  body.mode-call .callpanel { order: -1; height: min(560px, 75vh); }
+}
 @media (max-width: 640px) { body.mode-call .stage { display: none; } body.mode-call .callpanel { height: max(var(--floorCap, 60vh), 340px); overflow: hidden; } .callpanel .icard.cvcard { overflow-y: auto !important; } .icard.cvcard { font-size: 22px; --rule-h: 34px; } .cvnext span { font-size: 20px; } .cvnow span { font-size: 16px; } .callpanel .cvhint { display: none; } }
 @media (min-width: 641px) { .phoneonly, .checkdot, .playbar { display: none !important; } #phoneMenu { inset: 52px 16px auto auto; width: 340px; border-radius: 12px; padding: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.2); } }
 #dancesOpen, #settingsOpen, #helpOpen, #refsOpen { display: none !important; }   /* pressed by the ☰ menu */
@@ -347,10 +354,6 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
   .checkdot { display: inline-flex; }
   #checksOpen { display: none; }
   .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
-  /* The Watch · Call · Edit switch stays on screen while the page scrolls (the editor and the card are below the
-     floor): the top bar sticks with only its last row showing. --stickTop is set by fitFloor(). */
-  .topbar { position: sticky; top: var(--stickTop, 0px); z-index: 25; background: var(--bg); margin: 0 -16px 10px !important; padding: 6px 16px; }
-  .side { scroll-margin-top: 64px; }
   .topbar .nowplaying { order: 3; flex: 1 1 100%; font-size: 15px; }
   .modeseg { order: 4; flex: 1 1 100%; } .modeseg button { flex: 1 1 0; padding: 6px 4px; font-size: 14px; }
   .tbtools { width: auto !important; margin-left: auto !important; flex-wrap: nowrap !important; }
@@ -6807,13 +6810,14 @@ $('tbMore').onclick = () => { const t = document.querySelector('.timeline'), on 
 // Watch · Call · Edit: what you're doing with the dance on the floor. Remembered on this device; a phone starts out
 // watching, a computer editing.
 const MODES = { watch: 'modeWatch', call: 'modeCall', edit: 'modeEdit' };
+const STACKED = window.matchMedia('(max-width: 1000px), (max-height: 560px)');   // the page in one column (see the CSS)
 function setMode(m, remember = true) {
   if (!MODES[m]) m = 'watch';
   for (const [k, id] of Object.entries(MODES)) { document.body.classList.toggle('mode-' + k, k === m); $(id).setAttribute('aria-pressed', String(k === m)); }
   if (remember) store('contra.mode', m);
   if (m === 'call' && state.doc) callerView.build();
-  if (m !== 'edit' && PHONE.matches && remember) window.scrollTo(0, 0);   // back to the floor, or the card, from the editor below
-  if (m === 'edit' && PHONE.matches) requestAnimationFrame(() => document.querySelector('.side').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  if (m !== 'edit' && STACKED.matches && remember) window.scrollTo(0, 0);   // back to the floor, or the card, from the editor below
+  if (m === 'edit' && STACKED.matches && remember) requestAnimationFrame(() => document.querySelector('.side').scrollIntoView({ behavior: 'smooth', block: 'start' }));
   requestAnimationFrame(() => { fitFloor(); if (state.c) draw(); });
 }
 const setEditing = on => setMode(on ? 'edit' : 'watch');
@@ -7058,7 +7062,7 @@ function fitFloor() {
   // On a phone the top bar sticks with only the switch showing (see the CSS).
   const tb = document.querySelector('.topbar'), seg = $('modeSeg');
   const d = seg.getBoundingClientRect().top - tb.getBoundingClientRect().top;
-  document.documentElement.style.setProperty('--stickTop', PHONE.matches ? `${-Math.round(d - 3)}px` : '0px');
+  document.documentElement.style.setProperty('--stickTop', STACKED.matches ? `${-Math.round(d - 3)}px` : '0px');
 }
 fitFloor(); window.addEventListener('resize', fitFloor); window.addEventListener('load', fitFloor);   // (again once the fonts have set the title)
 
