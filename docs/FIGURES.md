@@ -165,6 +165,7 @@ placed in a dance; dancers stand still during them and the checks show a caution
 | Balance the wave | A wave | 4 | Hands joined in the wave, balance forward and back | Same wave | built |
 | Trade the wave | Wave of four | 6 | Those facing the same way trade, curving round toward each other, passing right shoulders | Ends and centers swapped, facing the other way, other hand | built |
 | Slide right / left | A wave | 4 | Let go, sidestep to your right (left) in front of the dancer there into their place | Same facing | built |
+| Walk forward on the right / left diagonal | Wave of four across the set | 4 | Let go and walk forward and a little to that side, passing the dancer beside you: half a hands-four along the set and one place across (Gaye's Groove) | A new wave with the dancers coming the other way ("with N2"); same facing | built |
 | Spin the top | Wave of four | 8 | Ends and adjacent centers turn ½; new centers turn ¾ while the ends walk a quarter round | Wave turned a quarter | built (squares up at the end: everyone faces straight across the new wave, all four holding hands) |
 | Circulate | Long waves | 4 | Facing in: walk across. Facing out: loop into the place beside you | Long waves again | built |
 | Walk and dodge | Long waves | 4 | Facing in: walk across. Facing out: sidestep into the place beside you | All facing out | built |

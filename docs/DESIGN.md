@@ -393,6 +393,13 @@ calls. It is GPL-3 licensed, so its code and animation data must not be copied i
 definitions (which CALLERLAB allows to be reproduced with its notice) and its animations are used as references only.
 One idea worth borrowing later: it works out hand holds from where dancers stand rather than listing them per figure.
 
+### Walking on to new waves (Gaye's Groove, December 2026)
+- "Walk forward on right (left) diagonal; form wave of four with N2": from a wave of four across the set everyone walks forward and one place to that side, half a hands-four along the set, into a wave with the dancers coming the other way. The hands-fours change there (the dance's progression).
+- A second walk "with N3" is a visit: the hands-fours stay with N2. A pair figure named with N3 ("N3 neighbor allemande right 3/4") is danced with the dancer of the other role standing beside you (not your partner); at the end of the set, with no one there, dancers dance it with an imaginary neighbor so they finish where everyone else does.
+- Couples waiting out at the ends wait a place further out while the others visit N3, and step into their place at the start of the next time through.
+- Hands in a wave are drawn between whoever stands beside each other in it, across hands-fours, within each line.
+- The floor grows to show couples waiting beyond the start of the set (contra lines only).
+
 ## Workspace layout (October 2026, Ryan's request)
 
 Like a video editor (Ryan's example: Adobe Premiere), nothing scrolls on a computer screen:
@@ -463,6 +470,7 @@ choices (Partners and Neighbors as big buttons, anyone else in an "Other…" men
 - Every move is a base move plus modifiers: who dances it, which side (hand, shoulder or direction, with an arrow showing the way it turns), how far (fractions such as "once and a half", places around a ring for circles and stars, or half/full), and beats.
 - The move builder at the top of the Moves column sets these with dropdowns, side toggles, a dial showing how far the move goes, and a beats stepper. Clicking a move in the pool sets up a new one (add it to a chosen part, or drag it in by its handle); clicking a figure in the rows changes it in place. Every change rewrites the text, re-runs the dance, and can be undone.
 - **A move with parts** (December 2026, Ryan: Gaye's Groove): a card can give a move's total beats with its parts indented below it, each with its own beats (`(8) Revolving door` then `\t(4) …` lines). It stays one move: one block in the rows, with dashed lines between its parts, danced as its parts one after another. Its beats are its parts' beats (a note says so when the total written differs). Its card in the editor lists the parts, one to a line; changing the move's total beats shares them out among the parts. One indented line on its own is just another move.
+- **Parts after a colon** (December 2026, Gaye's Groove as Ryan pasted it): pasting from The Caller's Box loses the indents, so a move ending in a colon, "(6) Revolving door:", takes the lines after it as its parts, as long as there are two or more and their beats add up to its own.
 
 ## Motion and flow (the "feel" checks)
 
