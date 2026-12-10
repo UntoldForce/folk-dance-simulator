@@ -188,6 +188,8 @@ label.small { font-size: 13px; color: var(--muted); display: inline-flex; align-
 .stepper { display: inline-flex; align-items: center; gap: 6px; font: 600 14px var(--font-mono); }
 .stepper button { width: 30px; padding: 3px 0; }
 .stepper span { min-width: 24px; text-align: center; }
+.stepper input { width: 3.2em; padding: 3px 2px; text-align: center; font: inherit; -moz-appearance: textfield; appearance: textfield; }
+.stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .bline { font: 12.5px var(--font-mono); color: var(--ink); background: var(--panel); border: 1px dashed var(--rule); border-radius: 6px; padding: 5px 8px; }
 .bactions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
 .bdrag { cursor: grab; padding: 5px 9px; border: 1px dashed var(--cat, var(--accent)); border-radius: 6px; color: var(--ink); touch-action: none; user-select: none; }
@@ -221,6 +223,7 @@ label.small { font-size: 13px; color: var(--muted); display: inline-flex; align-
   .bpreview { height: min(32vh, 240px); }
   .seg button, .bactions button, .bactions select, .builder select { padding: 9px 10px; font-size: 15px; }
   .stepper button { width: 40px; padding: 7px 0; }
+  .stepper input { font-size: 16px; padding: 6px 2px; }
   .bactions .primary { flex: 1; }
   .bdrag { display: none; }
   .chip { touch-action: pan-y; }   /* a swipe on a move scrolls the list; a tap opens it */
@@ -2540,6 +2543,19 @@ const Contra = (() => {
       return ps.map(d => { const f = ctx.sq ? angleTo(d, c) : d.x > ctx.cx ? Math.PI : 0;
         return u => { const s = 0.5 * mj(u); return { x: d.x - s * Math.cos(f), y: d.y - s * Math.sin(f), a: settle(d.a, f, u, 0.15) }; }; });
     } },
+    // Adjust (Ryan): the named dancers (everyone, larks, robins, ones, or twos) take a little step forward, back, to
+    // their left, or to their right, from where they face, and keep facing that way. Everyone else stays put.
+    // A step is 0.4 m; "a little" is half that.
+    adjust: { group: 'four', any: true, keepsFacing: true, plan(ps, call, ctx) {
+      const role = call.who === 'larks' ? 'L' : call.who === 'robins' ? 'R' : null, num = call.who === 'ones' ? '1' : call.who === 'twos' ? '2' : null;
+      const len = 0.4 * (call.steps || 0.5), turn = { F: 0, L: Math.PI / 2, B: Math.PI, R: -Math.PI / 2 }[call.go] || 0;
+      return ps.map((d, i) => {
+        const key = ctx.keys[i] || '';
+        if ((role && key[0] !== role) || (num && key[1] !== num)) return () => ({ ...d });
+        const f = d.a != null ? d.a : d.x > ctx.cx ? Math.PI : 0, h = f + turn;
+        return u => { const s = len * mj(u); return { x: d.x + s * Math.cos(h), y: d.y + s * Math.sin(h), a: f }; };
+      });
+    } },
     // Honour (bow and curtsey; also kiss and salute): face each other with a small dip toward them.
     honour: { group: 'pair', plan([p, q], call, ctx) {
       return [[p, q], [q, p]].map(([d, o]) => { const f = angleTo(d, o);
@@ -2905,7 +2921,7 @@ const Contra = (() => {
     shoulderRound: 8, dosido: 8, seesaw: 8, swatTheFlea: 4, californiaTwirl: 4, starThrough: 4, rollAway: 4, halfSashay: 4,
     passThrough: 4, star: 8, petronella: 4, courtesyTurn: 4, turnAsCouple: 4, chain: 8, rightLeftThrough: 8, flutterwheel: 8,
     hey: k => 16 * (k.turns || 1), figureEight: k => 16 * (k.turns || 1), forwardBack: 8, nextSquare: 8, grandRL: k => 16 * (k.turns || 0.5),
-    siding: 8, sharpSiding: 8, upDouble: 8, honour: 2, holeInWall: 4, bentleyAllemande: 8, handTurn: k => (k.turns <= 0.5 ? 4 : 8) };
+    siding: 8, sharpSiding: 8, upDouble: 8, honour: 2, adjust: 2, holeInWall: 4, bentleyAllemande: 8, handTurn: k => (k.turns <= 0.5 ? 4 : 8) };
   const SOURCE = { pullBy: 'Contrafusion' };
 
   // ---------- Reading a dance (The Caller's Box layout) ----------
@@ -3054,6 +3070,12 @@ const Contra = (() => {
     if (/shoulder a?round|gyps(y|ie)/.test(t)) return { fig: 'shoulderRound', who, side: lr(), turns: amount(1) };
     if (/sharp siding|swirly siding/.test(t)) return { fig: 'sharpSiding', who: who || 'partners' };
     if (/\bsiding\b|^((partners?|neighbou?rs?|corners?) )?side (right|left)\b(?! and)/.test(t)) return { fig: 'siding', who: who || 'partners', side: lr() };
+    // "Robins adjust a little forward", "Everyone adjust a step to the left", "Larks adjust two steps back".
+    if ((m = t.match(/\badjust\b(.*)$/))) {
+      const r = m[1], go = /\bleft\b/.test(r) ? 'L' : /\bright\b/.test(r) ? 'R' : /\bback/.test(r) ? 'B' : 'F';
+      const steps = /\b(two|2) steps\b/.test(r) ? 2 : /\blittle\b/.test(r) ? 0.5 : /\b(a|one|1) step\b/.test(r) ? 1 : 0.5;
+      return { fig: 'adjust', who: ['larks', 'robins', 'ones', 'twos'].includes(who) ? who : 'all', go, steps };
+    }
     if ((m = t.match(/(up|down) a double/))) return { fig: 'upDouble', who: 'all', dir: m[1] };
     if (/fall back/.test(t)) return { fig: 'fallBack', who: 'all' };
     if (/\bhono(u)?r|\bbow\b|\bcurts(e)?y|\bkiss\b|\bsalute\b/.test(t)) return { fig: 'honour', who: who || 'partners' };
@@ -4871,8 +4893,8 @@ const icon = cat => `<svg class="cicon" viewBox="0 0 16 16" aria-hidden="true" f
 // Each move has a base and up to three modifiers: who dances it, which side (hand, shoulder or direction),
 // and how far. `say` writes the move as a line of dance text; modifiers fill in {who}, {side} and {amt}.
 const PAIR = ['partners', 'neighbors', 'corners', 'firstCorners', 'secondCorners', 'larks', 'robins', 'ones', 'twos', 'threes'];
-const WHO_WORD = { partners: 'Partner', neighbors: 'Neighbor', corners: 'Corner', firstCorners: 'First corners', secondCorners: 'Second corners', larks: 'Larks', robins: 'Robins', ones: 'Ones', twos: 'Twos', threes: 'Threes', heads: 'Heads', sides: 'Sides' };
-const WHO_LABEL = { partners: 'Partners', neighbors: 'Neighbors', corners: 'Corners', firstCorners: 'First corners', secondCorners: 'Second corners', larks: 'Larks', robins: 'Robins', ones: 'Ones', twos: 'Twos', threes: 'Threes', heads: 'Heads', sides: 'Sides' };
+const WHO_WORD = { all: 'Everyone', partners: 'Partner', neighbors: 'Neighbor', corners: 'Corner', firstCorners: 'First corners', secondCorners: 'Second corners', larks: 'Larks', robins: 'Robins', ones: 'Ones', twos: 'Twos', threes: 'Threes', heads: 'Heads', sides: 'Sides' };
+const WHO_LABEL = { all: 'Everyone', partners: 'Partners', neighbors: 'Neighbors', corners: 'Corners', firstCorners: 'First corners', secondCorners: 'Second corners', larks: 'Larks', robins: 'Robins', ones: 'Ones', twos: 'Twos', threes: 'Threes', heads: 'Heads', sides: 'Sides' };
 // Sides are stored as 'L' or 'R'. `spin` is the way the move turns seen from above: 1 counter-clockwise, -1 clockwise.
 const SIDES = {
   hand: { words: ['left', 'right'], labels: ['Left hand', 'Right hand'], spin: [1, -1] },
@@ -4884,6 +4906,7 @@ const SIDES = {
   hands: { words: ['(LH)', '(RH)'], labels: ['Left hands', 'Right hands'], spin: [0, 0], none: 'No hands' },
 };
 const AMOUNTS = {
+  steps: [[0.5, 'A little'], [1, 'A step'], [2, 'Two steps']],
   turns: [[0.25, '¼'], [0.5, '½'], [0.75, '¾'], [1, 'Once'], [1.25, '1¼'], [1.5, 'Once and a half'], [1.75, '1¾'], [2, 'Twice']],
   places: [[0.25, '1 place'], [0.5, '2 places'], [0.75, '3 places'], [1, 'All the way'], [1.25, '5 places']],
   half: [[0.5, 'Half'], [1, 'Full']],
@@ -4920,6 +4943,8 @@ const POOL = [
   { cat: 3, label: 'Sharp siding', fig: 'sharpSiding', who: PAIR, d: { who: 'partners' }, beats: 8, say: '{who} sharp siding', re: /sharp siding|swirly/, ecd: true },
   { cat: 3, label: 'Up a double', fig: 'upDouble', d: {}, beats: 8, say: 'Up a double and back', re: /(up|down) a double/, ecd: true },
   { cat: 3, label: 'Fall back', fig: 'fallBack', d: {}, beats: 4, say: 'Fall back', re: /fall back/, ecd: true },
+  { cat: 3, label: 'Adjust', fig: 'adjust', who: ['all', 'larks', 'robins', 'ones', 'twos'], whoButtons: true, dirs: true, amount: 'steps', d: { who: 'robins', go: 'F', amt: 0.5 }, beats: 2,
+    say: m => `${WHO_LABEL[m.who]} adjust ${AMOUNTS.steps.find(([v]) => v === m.amt)[1].toLowerCase()} ${{ F: 'forward', B: 'back', L: 'to the left', R: 'to the right' }[m.go]}`, re: /\badjust\b/ },
   { cat: 3, label: 'Honour', fig: 'honour', who: PAIR, d: { who: 'partners' }, beats: 2, say: 'Honour {who_l}', re: /hono(u)?r|bow|curts/, ecd: true },
   { cat: 3, label: 'Clap', fig: 'clap', d: {}, beats: 2, say: 'Clap', re: /\bclap/, ecd: true },
   { cat: 3, label: 'Forward and back', fig: 'forwardBack', who: ['heads', 'sides'], d: { who: 'heads' }, beats: 8, say: '{who} forward and back', re: /forward (and|&) back/, square: 'Square' },
@@ -5038,8 +5063,10 @@ function readMods(def, k) {
     else if (def.side === 'hands') m.side = /\(lh\)/.test(t) ? 'L' : /\(rh\)/.test(t) ? 'R' : null;
     else m.side = /\bleft\b/.test(t) ? 'L' : /\bright\b/.test(t) ? 'R' : m.side;
   }
+  if (def.dirs && k.go) m.go = k.go;
+  if (def.amount === 'steps' && k.steps) m.amt = k.steps;
   if (def.ricochet) m.rico = k.ricochet && k.ricochet[0] && ['robins', 'larks'].includes(k.ricochet[0].who) ? k.ricochet[0].who : null;
-  if (def.amount) {
+  if (def.amount && def.amount !== 'steps') {
     if (k.fig && k.turns != null) m.amt = k.turns;
     else if (def.amount === 'half') m.amt = /half|1\/2/.test(t) ? 0.5 : /\b(full|1)\b|for four|figure eight/.test(t) && !/half/.test(t) ? 1 : m.amt;
     else { const n = parseAmount(t); if (n) m.amt = n; }
@@ -5909,7 +5936,7 @@ function stepExplorer(dt, bps) {
 // state.build holds the move being set up: { def, m (modifiers), beats } for a new move.
 function dial(def, m) {
   // How far the move goes: an arc from the top around a ring, in the direction it turns.
-  if (!def.amount || def.amount === 'hands') return '';
+  if (!def.amount || def.amount === 'hands' || def.amount === 'steps') return '';
   const amt = m.amt || 1, spin = def.side && m.side ? SIDES[def.side].spin[m.side === 'L' ? 0 : 1] || -1 : -1;
   const frac = amt % 1 || 1, ang = frac * 2 * Math.PI, r = 20, cx = 28, cy = 28;
   const end = [cx + r * Math.sin(spin < 0 ? ang : -ang), cy - r * Math.cos(ang)];
@@ -5952,7 +5979,7 @@ function renderBuilder() {
     html += `<div class="bgrid">`;
     // Who: big buttons when there are only a few choices (partners / neighbors), a menu when there are many.
     const whoName = w => (w === 'larks' ? roleSet()[0] : w === 'robins' ? roleSet()[1] : WHO_LABEL[w]);
-    if (def.who && def.who.length <= 4) html += `<span class="blabel">Who</span><div class="seg" role="group" aria-label="Who">${def.who.map(w => `<button type="button" data-who="${w}" aria-pressed="${m.who === w}">${whoName(w)}</button>`).join('')}</div>`;
+    if (def.who && (def.who.length <= 4 || def.whoButtons)) html += `<span class="blabel">Who</span><div class="seg" role="group" aria-label="Who">${def.who.map(w => `<button type="button" data-who="${w}" aria-pressed="${m.who === w}">${whoName(w)}</button>`).join('')}</div>`;
     else if (def.who) {
       // Many choices: the everyday ones (partners, neighbors) as buttons, everyone else in a menu beside them.
       const big = ['partners', 'neighbors'].filter(w => def.who.includes(w)), other = def.who.filter(w => !big.includes(w));
@@ -5964,16 +5991,19 @@ function renderBuilder() {
       html += `<span class="blabel">Side</span><div class="seg" role="group" aria-label="Side">${opts.map(([v, label, spin]) =>
         `<button type="button" data-side="${v}" aria-pressed="${(m.side || null) === v}">${spinIcon(spin) ? `<span class="spin">${spinIcon(spin)}</span>` : ''}${label}</button>`).join('')}</div>`;
     }
+    // Which way (adjust): forward, back, left, or right, from where each dancer faces.
+    if (def.dirs) html += `<span class="blabel">Which way</span><div class="seg" role="group" aria-label="Which way">${[['F', 'Forward'], ['B', 'Back'], ['L', 'Left'], ['R', 'Right']].map(([v, l]) =>
+      `<button type="button" data-go="${v}" aria-pressed="${m.go === v}">${l}</button>`).join('')}</div>`;
     // A ricochet (hey): the named pair bounce off each other in the middle instead of passing.
     if (def.ricochet) html += `<span class="blabel">Ricochet</span><div class="seg" role="group" aria-label="Ricochet">${[[null, 'None'], ['robins', whoName('robins')], ['larks', whoName('larks')]].map(([v, l]) =>
       `<button type="button" data-rico="${v}" aria-pressed="${(m.rico || null) === v}">${l}</button>`).join('')}</div>`;
-    if (def.amount) html += `<label for="bAmt">${def.amount === 'places' ? 'How far' : def.amount === 'hands' ? 'Hands' : 'Amount'}</label>
+    if (def.amount) html += `<label for="bAmt">${def.amount === 'places' || def.amount === 'steps' ? 'How far' : def.amount === 'hands' ? 'Hands' : 'Amount'}</label>
       <div class="amtrow"><select id="bAmt">${AMOUNTS[def.amount].map(([v, l]) => `<option value="${v}"${m.amt === v ? ' selected' : ''}>${l}</option>`).join('')}</select>${dial(def, m)}</div>`;
     html += `</div>`;
   } else {
     html += `<div class="bgrid"><label for="bText">Line</label><input id="bText" type="text"></div>`;
   }
-  html += `<div class="bgrid"><span class="blabel">Beats</span><div class="stepper"><button type="button" id="bLess" aria-label="Two beats fewer">−</button><span id="bBeats">${beats}</span><button type="button" id="bMore" aria-label="Two beats more">+</button></div></div>`;
+  html += `<div class="bgrid"><span class="blabel">Beats</span><div class="stepper"><button type="button" id="bLess" aria-label="One beat fewer">−</button><input id="bBeats" type="number" inputmode="numeric" min="1" max="64" step="1" value="${beats}" aria-label="Beats"><button type="button" id="bMore" aria-label="One beat more">+</button></div></div>`;
   const into = state.addTo != null && state.doc.parts[state.addTo] ? state.addTo : playingPart();
   html += editing ? `<div class="bactions"><button type="button" id="bRemove">Remove</button><button type="button" class="primary" id="bDone">Done</button></div>`
     : `<div class="bactions"><span class="bdrag" id="bDrag" title="Drag into a part">⠿ Drag into a part</span><select id="bPart" aria-label="Part to add it to">${state.doc.parts.map((p, i) => `<option value="${i}"${i === into ? ' selected' : ''}>${p.name}</option>`).join('')}</select><button type="button" class="primary" id="bAdd">Add to ${state.doc.parts[into] ? state.doc.parts[into].name : ''}</button></div>
@@ -5995,11 +6025,23 @@ function renderBuilder() {
   if ($('bWho')) $('bWho').onchange = e => { if (e.target.value) apply({ ...m, who: e.target.value }, beats); };
   box.querySelectorAll('.seg button[data-who]').forEach(b => (b.onclick = () => apply({ ...m, who: b.dataset.who }, beats)));
   box.querySelectorAll('.seg button[data-side]').forEach(b => (b.onclick = () => apply({ ...m, side: b.dataset.side === 'null' ? null : b.dataset.side }, beats)));
+  box.querySelectorAll('.seg button[data-go]').forEach(b => (b.onclick = () => apply({ ...m, go: b.dataset.go }, beats)));
   box.querySelectorAll('.seg button[data-rico]').forEach(b => (b.onclick = () => apply({ ...m, rico: b.dataset.rico === 'null' ? null : b.dataset.rico }, beats)));
   if ($('bAmt')) $('bAmt').onchange = e => apply({ ...m, amt: +e.target.value }, beats);
   if ($('bText')) { $('bText').value = roleWords(k.text); $('bText').onchange = () => { k.text = $('bText').value.trim() || k.text; commit(true); }; }
-  $('bLess').onclick = () => apply(m, Math.max(1, beats - 2));
-  $('bMore').onclick = () => apply(m, Math.min(32, beats + 2));
+  // Beats: − and + step by one; or type the number (1 to 64), taken when you press Enter or leave the box.
+  const setBeats = (n, refocus) => {
+    n = Math.round(Number(n));
+    if (!Number.isFinite(n) || n < 1) { $('bBeats').value = beats; return; }
+    n = Math.min(64, n);
+    if (n !== beats) apply(m, n); else $('bBeats').value = n;
+    if (refocus && $('bBeats')) $('bBeats').focus();
+  };
+  $('bLess').onclick = () => setBeats(beats - 1);
+  $('bMore').onclick = () => setBeats(beats + 1);
+  $('bBeats').onchange = e => setBeats(e.target.value, document.activeElement === e.target);
+  $('bBeats').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); setBeats(e.target.value, true); } };
+  $('bBeats').onfocus = e => e.target.select();
   $('bClose').onclick = closeCard;
   if ($('bPrevMove')) { $('bPrevMove').onclick = () => flipMove(def, -1); $('bNextMove').onclick = () => flipMove(def, 1); }
   if ($('bDone')) $('bDone').onclick = closeCard;
