@@ -290,7 +290,21 @@ ul.checks li.passed { color: var(--muted); }
 .help summary { cursor: pointer; font: 600 16px var(--font-display); padding: 4px 0; }
 .help ul { margin: 6px 0 4px; padding-left: 20px; line-height: 1.5; }
 .help li { margin: 3px 0; }
-.caller .cvbody { flex: 1; min-height: 0; display: flex; gap: 18px; align-items: stretch; }
+/* Watch · Call · Edit: three ways to use the dance on the floor. Watch is the floor alone; Call puts the dance card
+   beside it (below it on a small screen, instead of it on a phone); Edit puts the editor beside it. */
+.modeseg { flex-wrap: nowrap; gap: 0; border: 1px solid var(--rule); border-radius: 999px; padding: 2px; background: var(--panel); }
+.modeseg button { border: 0; border-radius: 999px; padding: 4px 12px; font: 600 13px var(--font-body); background: none; min-height: 0; box-shadow: none; white-space: nowrap; }
+.modeseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.callpanel { display: none; }
+body.mode-call .callpanel { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; min-height: 0; min-width: 0; overflow: hidden; }
+body:not(.mode-edit) .side { display: none; }
+body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
+.cvhead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.cvhead h2 { margin: 0; font: 600 18px var(--font-display); }
+.callpanel .cvbody { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.callpanel .cvprompt { flex: none; flex-direction: row; } .callpanel .cvprompt > div { flex: 1; min-width: 0; }
+.callpanel .icard.cvcard { font-size: 24px; --rule-h: 38px; }
+.callpanel .cvhint { margin: 0; color: var(--muted); }
 .icard.cvcard { flex: 1 1 auto; overflow-y: auto; font-size: 30px; --rule-h: 46px; cursor: default; min-height: 0; }
 .icard.cvcard .iline { white-space: normal; border-radius: 4px; transition: background .2s; }
 .cvcard .iline.cur { background: rgba(255, 225, 90, .55); }
@@ -302,10 +316,8 @@ ul.checks li.passed { color: var(--muted); }
 .cvnext span { font: 700 26px var(--font-display); }
 .cvnext.soon { background: #fff3c4; border-color: #e6b800; color: #2b2300; }
 .cvnext.soon small { color: #6b5600; }
-.cvcontrols { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.cvcontrols button { min-width: 44px; min-height: 40px; }
-.cvcontrols #cvPlay { min-width: 90px; }
-@media (max-width: 800px) { .caller .cvbody { flex-direction: column; } .cvprompt { flex: none; flex-direction: row; } .cvprompt > div { flex: 1; } .icard.cvcard { font-size: 24px; --rule-h: 38px; } .cvnext span { font-size: 20px; } .cvnow span { font-size: 16px; } .cvhint { display: none; } }
+@media (max-width: 1000px) { body.mode-call .callpanel { overflow: visible; } .callpanel .icard.cvcard { overflow: visible; } }
+@media (max-width: 640px) { body.mode-call .stage { display: none; } body.mode-call .callpanel { height: var(--floorCap, 60vh); overflow: hidden; } .callpanel .icard.cvcard { overflow-y: auto !important; } .icard.cvcard { font-size: 22px; --rule-h: 34px; } .cvnext span { font-size: 20px; } .cvnow span { font-size: 16px; } .callpanel .cvhint { display: none; } }
 @media (min-width: 641px) { .phoneonly, .checkdot, .playbar { display: none !important; } }
 .floorwrap.zoomed .legend { display: none; }   /* zoomed in, the key would sit on the dancers */
 .zoomctl { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; z-index: 3; }
@@ -332,13 +344,13 @@ ul.checks li.passed { color: var(--muted); }
   .phoneonly { display: revert; }
   .playbar { display: flex; }
   .checkdot { display: inline-flex; }
-  #dancesOpen, #boxOpen, #checksOpen, #settingsOpen, #helpOpen, #refsOpen, #callerOpen { display: none; }
+  #dancesOpen, #boxOpen, #checksOpen, #settingsOpen, #helpOpen, #refsOpen { display: none; }
   .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
   .topbar .nowplaying { order: 3; flex: 1 1 100%; font-size: 15px; }
+  .modeseg { order: 4; flex: 1 1 100%; } .modeseg button { flex: 1 1 0; padding: 6px 4px; font-size: 14px; }
   .tbtools { width: auto !important; margin-left: auto !important; flex-wrap: nowrap !important; }
   .tbar > .grp:first-child { display: none; }
   .timeline:not(.more) .adv { display: none !important; }
-  body:not(.editing) .side { display: none; }
   body { padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
   .floorwrap { height: min(128vw, var(--floorCap, 60vh)) !important; min-height: 260px !important; }   /* --floorCap: see fitFloor() */
   .floorwrap .now { display: none; }
@@ -545,11 +557,11 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 <header class="topbar">
   <h1>Folk Dance Simulator</h1>
   <span class="nowplaying"><button type="button" id="nowBtn" class="nowbtn" title="Choose another dance" aria-haspopup="dialog"><span class="nplabel">Now playing:</span> <b id="danceTitle">111</b> <span class="npmore" aria-hidden="true">▾</span></button><button type="button" id="starSave" class="starsave" aria-label="Save to my card box" title="Save to my card box">☆</button><span class="small savenote" id="saveNote" role="status"></span></span>
+  <span class="seg modeseg" id="modeSeg" role="group" aria-label="What to do with the dance"><button type="button" id="modeWatch" aria-pressed="false">▶ Watch</button><button type="button" id="modeCall" aria-pressed="false">🎤 Call</button><button type="button" id="modeEdit" aria-pressed="false">✎ Edit</button></span>
   <span class="tbtools">
     <span class="bulkstep" id="bulkStep" hidden><button type="button" id="bulkPrev" aria-label="Previous dance in the list">‹</button><span id="bulkPos"></span><button type="button" id="bulkNext" aria-label="Next dance in the list">›</button></span>
     <button type="button" id="checkDot" class="phoneonly checkdot" aria-label="Checks"><span></span></button>
     <button type="button" id="menuOpen" class="pill phoneonly" aria-haspopup="dialog">☰ Menu</button>
-    <button type="button" id="callerOpen" class="pill" aria-haspopup="dialog">🎤 Caller view</button>
     <button type="button" id="dancesOpen" class="pill" aria-haspopup="dialog">♫ Dances</button>
     <button type="button" id="checksOpen" class="pill" aria-haspopup="dialog"><span>Checks</span><span class="lights" id="lights"></span></button>
     <button type="button" id="settingsOpen" class="pill" aria-haspopup="dialog">⚙ Settings</button>
@@ -606,7 +618,6 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       </div>
       <div class="rows" id="rows" title="Drag a figure to move it, drag its right edge to change its length (Shift for single beats), click it to change who dances it. Click an empty space to jump there."></div>
     </div>
-    <button type="button" id="editToggle" class="phoneonly editbtn" aria-expanded="false">✎ Edit this dance</button>
   </div>
 
   <aside class="side">
@@ -654,6 +665,18 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       </div>
     </section>
   </aside>
+
+  <section id="callerView" class="card callpanel" aria-labelledby="cvTitle">
+    <div class="cvhead"><h2 id="cvTitle">Calling</h2><span class="small" id="cvWhere"></span></div>
+    <div class="cvbody">
+      <div class="cvprompt" aria-live="polite">
+        <div class="cvnow"><small>Now</small><span id="cvNow"></span></div>
+        <div class="cvnext" id="cvNextBox"><small>Call next <b id="cvIn"></b></small><span id="cvNext"></span></div>
+      </div>
+      <div id="cvCard" class="icard full cvcard"></div>
+    </div>
+    <p class="small cvhint">The highlighted line is being danced. Give the next call in the last few beats, when its box lights up.</p>
+  </section>
 </div>
 
 
@@ -724,8 +747,6 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <nav class="menulist">
     <button type="button" data-go="dancesOpen">♫ Dances <small>featured dances to watch</small></button>
     <button type="button" data-go="boxTab">🗂 My card box <small>your own dances</small></button>
-    <button type="button" data-go="callerOpen">🎤 Caller view <small>the card, as a caller reads it</small></button>
-    <button type="button" data-go="editToggle" id="menuEdit">✎ Edit this dance <small>build or change it</small></button>
     <button type="button" data-go="cardImport">📷 Read a dance card <small>from a photo, or typed in</small></button>
     <button type="button" data-go="checksOpen" id="menuChecks">✓ Checks <small id="menuChecksSum"></small></button>
     <button type="button" data-go="settingsOpen">⚙ Settings <small>floor, music, dancers</small></button>
@@ -733,21 +754,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <button type="button" data-go="refsOpen">References and thanks</button>
   </nav>
 </dialog>
-<dialog id="callerView" class="box caller" aria-labelledby="cvTitle">
-  <div class="boxhead"><h2 id="cvTitle">Caller view</h2><span class="small" id="cvWhere"></span><span class="grow"></span><button type="button" id="cvClose" aria-label="Close">✕</button></div>
-  <div class="cvbody">
-    <div id="cvCard" class="icard full cvcard"></div>
-    <div class="cvprompt" aria-live="polite">
-      <div class="cvnow"><small>Now</small><span id="cvNow"></span></div>
-      <div class="cvnext" id="cvNextBox"><small>Call next <b id="cvIn"></b></small><span id="cvNext"></span></div>
-    </div>
-  </div>
-  <div class="cvcontrols">
-    <button type="button" id="cvBack" aria-label="Back one beat">◀</button><button type="button" id="cvPlay" class="primary">Play</button><button type="button" id="cvFwd" aria-label="Forward one beat">▶</button>
-    <label class="small">Speed <select id="cvSpeed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1">1×</option><option value="1.5">1½×</option><option value="2">2×</option></select></label>
-    <span class="small cvhint">The highlighted line is being danced. Give the next call in the last few beats, when its box lights up.</span>
-  </div>
-</dialog>
+
 <dialog id="cardBox" class="box" aria-labelledby="boxTitle">
   <div class="boxhead">
     <h2 id="boxTitle">Dances</h2><span class="grow"></span>
@@ -4739,7 +4746,7 @@ function build() {
   $('progression').value = String(Math.min(3, dance.progression));
   setupSummary();
   const passes = Math.max(1, Math.min(30, Math.round(+$('passes').value) || 8));
-  if ($('callerView').open) setTimeout(() => callerView.build(), 0);
+  if (document.body.classList.contains('mode-call')) setTimeout(() => callerView.build(), 0);
   state.c = Contra.compile(dance, { lines: +$('lines').value, sets: +$('sets').value, passes, params: { swingBeatsPerTurn: +$('swingRate').value, experience: +$('experience').value / 100 } });
   // How experienced dancers must be for the progression to work (shown in Checks): worked out after the floor is drawn.
   state.level = undefined; const levelFor = state.buildId;
@@ -6230,7 +6237,7 @@ function scrubFrom(e, partIndex) {
 
 function seek(t) { state.t = Math.max(0, Math.min(state.c.total, t)); music.next = null; }
 function setPlaying(on) {
-  state.playing = on; $('play').textContent = on ? 'Pause' : 'Play'; $('pbPlay').textContent = on ? 'Pause' : 'Play'; $('cvPlay').textContent = on ? 'Pause' : 'Play'; state.last = performance.now(); music.next = null;
+  state.playing = on; $('play').textContent = on ? 'Pause' : 'Play'; $('pbPlay').textContent = on ? 'Pause' : 'Play'; state.last = performance.now(); music.next = null;
   if (on) startAudio();
 }
 
@@ -6555,7 +6562,7 @@ function updateReadout() {
   $('where').textContent = `${passText}${part.name} · beat ${beat} of ${part.t1 - part.t0} · bar ${Math.ceil(beat / 2)}`;
   $('what').textContent = roleWords(k.text);
   $('pbWhere').textContent = `${part.name} · beat ${beat}`; $('pbWhat').textContent = roleWords(k.text);
-  if ($('callerView').open) callerView.update();
+  if (document.body.classList.contains('mode-call')) callerView.update();
   $('passStrip').querySelectorAll('.pbox').forEach((el, j) => { el.classList.toggle('cur', j === p); if (j === p && state.passShown !== p) el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
   state.passShown = p;
   for (const el of $('rows').querySelectorAll('.fblk')) el.classList.toggle('active', +el.dataset.flat === k.src);
@@ -6772,14 +6779,9 @@ const callerView = (() => {
     $('cvNext').textContent = `${nx.part}: ${nx.text}`;
     $('cvIn').textContent = i === lines.length - 1 ? `(next time through) in ${left} beat${left === 1 ? '' : 's'}` : `in ${left} beat${left === 1 ? '' : 's'}`;
     $('cvNextBox').classList.toggle('soon', soon);
-    if (moved) cur.el.scrollIntoView({ block: 'center', behavior: state.playing ? 'smooth' : 'auto' });
+    // (Scroll the card itself, never the page: the switch and the play bar stay where they are.)
+    if (moved) { const card = $('cvCard'); card.scrollTo({ top: Math.max(0, cur.el.offsetTop - card.clientHeight / 2 + cur.el.offsetHeight / 2), behavior: state.playing ? 'smooth' : 'auto' }); }
   }
-  $('callerOpen').onclick = () => { $('cvSpeed').value = $('speed').value; build(); $('callerView').showModal(); update(); };
-  $('cvClose').onclick = () => $('callerView').close();
-  $('cvPlay').onclick = () => $('play').click();
-  $('cvBack').onclick = () => { $('back').click(); update(); };
-  $('cvFwd').onclick = () => { $('fwd').click(); update(); };
-  $('cvSpeed').onchange = () => { $('speed').value = $('cvSpeed').value; $('speed').dispatchEvent(new Event('change')); };
   return { build, update };
 })();
 
@@ -6789,14 +6791,20 @@ $('pbPlay').onclick = () => $('play').click();
 $('pbBack').onclick = () => $('back').click();
 $('pbFwd').onclick = () => $('fwd').click();
 $('tbMore').onclick = () => { const t = document.querySelector('.timeline'), on = t.classList.toggle('more'); $('tbMore').setAttribute('aria-expanded', String(on)); $('tbMore').textContent = on ? 'Less ▴' : 'More ▾'; };
-function setEditing(on) {
-  document.body.classList.toggle('editing', on);
-  $('editToggle').setAttribute('aria-expanded', String(on));
-  $('editToggle').textContent = on ? 'Done editing ▴' : '✎ Edit this dance';
-  $('menuEdit').firstChild.textContent = on ? '✎ Done editing ' : '✎ Edit this dance ';
-  if (on) requestAnimationFrame(() => document.querySelector('.side').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+// Watch · Call · Edit: what you're doing with the dance on the floor. Remembered on this device; a phone starts out
+// watching, a computer editing.
+const MODES = { watch: 'modeWatch', call: 'modeCall', edit: 'modeEdit' };
+function setMode(m) {
+  if (!MODES[m]) m = 'watch';
+  for (const [k, id] of Object.entries(MODES)) { document.body.classList.toggle('mode-' + k, k === m); $(id).setAttribute('aria-pressed', String(k === m)); }
+  store('contra.mode', m);
+  if (m === 'call' && state.doc) callerView.build();
+  if (m === 'edit' && PHONE.matches) requestAnimationFrame(() => document.querySelector('.side').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  requestAnimationFrame(() => { fitFloor(); if (state.c) draw(); });
 }
-$('editToggle').onclick = () => setEditing(!document.body.classList.contains('editing'));
+const setEditing = on => setMode(on ? 'edit' : 'watch');
+for (const [k, id] of Object.entries(MODES)) $(id).onclick = () => setMode(k);
+setMode(recall('contra.mode') || (PHONE.matches ? 'watch' : 'edit'));
 // On a phone the move card slides up from the bottom of the screen on its own, so it lives outside the editor: tapping a
 // move in the part rows opens it even while the editor is folded away (watching). Elsewhere it sits in the editor.
 // (A tap that opens the card is followed by the phone's own click where the finger was, which can land on the card that
@@ -6819,7 +6827,6 @@ for (const b of document.querySelectorAll('#phoneMenu [data-go]')) b.onclick = (
   const go = b.dataset.go;
   if (go === 'cardImport') cardBox.open('add');
   else if (go === 'boxTab') cardBox.open('box');
-  else if (go === 'editToggle') setEditing(!document.body.classList.contains('editing'));
   else $(go).click();
 };
 
@@ -6831,7 +6838,7 @@ const TOUR = [
   ['.tbar', 'Play the dance', 'Play starts the dance. ◀ ▶ step one beat at a time (or use the arrow keys). Slow it down with Speed, and use Loop to repeat one part or one move while you learn it.'],
   ['#rows', 'The dance, part by part', 'Each row is a part (A1, A2, B1, B2) of 16 beats, with its moves as coloured blocks. Tap a block to jump to that move.'],
   ['.dancecard', 'Change the dance', 'In the Editor, tap a move in the list to see it danced and add it to a part. Text shows the dance written out.'],
-  ['#callerOpen', 'Calling the dance', 'Caller view shows the dance card as a caller reads it, with the line being danced highlighted and the next call prompted a few beats ahead.'],
+  ['#modeSeg', 'Watch, call or edit', 'Watch shows just the floor. Call puts the dance card beside it, as a caller reads it, with the line being danced highlighted and the next call prompted a few beats ahead. Edit (where you are now) puts the editor beside it.'],
   ['#nowBtn', 'Dances', 'Tap the dance’s name for all the dances: the featured ones, your own card box (search, sort, rate and export your cards), and ways to add one, from a photo of a card, typed in, or from scratch. ☆ saves the dance on the floor to your card box.'],
   ['#checksOpen', 'Does it work?', 'These lights show whether the dance works: green is fine, red is a problem, like dancers bumping or not progressing. Open Checks to see why.'],
   ['#helpOpen', 'Help is here', 'That’s the basics. Help explains everything in more depth, and can show this tour again. Enjoy the dance!'],
@@ -7030,7 +7037,8 @@ function floorCentre(b) {
 // is used instead (and in CSS the floor is held to a shape that suits the set: no taller than 1.28 × the width).
 function fitFloor() {
   const tall = innerHeight > screen.height ? screen.height - 140 : innerHeight;   // a window taller than the phone can't all be on screen
-  const above = document.querySelector('.floorwrap').getBoundingClientRect().top + scrollY, bar = $('playbar').offsetHeight || 0;
+  const above = document.querySelector('.app').getBoundingClientRect().top + scrollY,   // (where the floor starts, even while Call hides it)
+    bar = $('playbar').offsetHeight || 0;
   const cap = Math.max(260, Math.round(tall - above - bar - 12));
   document.documentElement.style.setProperty('--floorCap', cap + 'px');
 }
