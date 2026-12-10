@@ -466,6 +466,32 @@ for (const k of c.calls) {
   check(lost.progression.firstBad === 0 && lost.puzzled.some(q => q.why === 'lost' && q.t0 === 60), 'a dance that doesn\'t progress leaves dancers confused around the end of the time through');
 }
 
+// Robins on a Wire (Will Mentor), pasted from The Caller's Box with its glossary links: figures danced at the same
+// time ("Women balance long wave in center || Men shift left"), N2 neighbors, and the swing's usual ending.
+// (Kept here rather than in dances/ until the couples at the ends come back in cleanly in the second time through.)
+{
+  const d = Contra.parseDance(fs.readFileSync(path.join(__dirname, 'robins-on-a-wire.txt'), 'utf8')), calls = d.parts.flatMap(p => p.calls);
+  check(d.title === 'Robins on a Wire' && d.author === 'Will Mentor' && d.formation === 'becketCW' && !/\]\(|https?:/.test(calls.map(k => k.text).join(' ')),
+    'Robins on a Wire: read from The Caller\'s Box with its links (title, author, Becket CW, the links dropped)');
+  check(calls.every(k => k.fig) && !d.warnings.some(w => w.level === 'bad'), 'every figure is read');
+  const both = calls[3];
+  check(both.fig === 'balanceWave' && both.with && both.with.length === 1 && both.with[0].fig === 'shift' && both.with[0].who === 'larks', '“Women balance long wave in center || Men shift left” is read as two figures at once');
+  check(calls[2].fig === 'centerWave' && calls[2].who === 'robins' && calls[4].fig === 'allemande' && calls[4].who === 'robins' && calls[4].turns === 0.75, '“Women walk forward; form long wave in center” and “N2 women allemande right 3/4” are read');
+  const c = Contra.compile(d, { lines: 1, sets: 3, passes: 3 }), at = (id, t) => Contra.poseAt(c, id, t), mids = ['0.1', '0.4', '0.3', '0.6'];
+  // (The middle couples; the couples at the ends sit some of it out.)
+  check(mids.every(n => Math.abs(at(`${n}R`, 16).x - at(`${n}R`, 20).x) < 0.05 && Math.abs(at(`${n}R`, 20).x) < 0.1), 'in A2 the robins balance in the long wave in the middle');
+  check(mids.every(n => Math.abs(at(`${n}L`, 16).x - at(`${n}L`, 20).x) < 0.05 && Math.abs(Math.abs(at(`${n}L`, 20).y - at(`${n}L`, 16).y) - c.P.neighborGap) < 0.05), '… while the larks shift one place along their side');
+  check(mids.every(n => Math.abs(at(`${n}R`, 31.99).y - at(`${n}L`, 31.99).y) < 0.15 && Math.sign(at(`${n}R`, 31.99).x) === -Math.sign(at(`${n}L`, 31.99).x)), 'the N2 neighbor swing finishes across from partner (the calling note)');
+  check(mids.every(n => { const L = at(`${n}L`, 63.99), R = at(`${n}R`, 63.99);
+    return Math.abs(Math.cos(L.a)) > 0.95 && Math.cos(L.a - R.a) > 0.95 && Math.sign(Math.cos(L.a)) === -Math.sign(L.x) && (R.x - L.x) * Math.sin(L.a) - (R.y - L.y) * Math.cos(L.a) > 0; }),
+    'the partner swing ends facing across the set, robin on the lark\'s right (not turned toward the chain that follows)');
+  check(c.progression.firstBad === -1, 'it progresses: everyone ends each time through where they should');
+  check(!c.puzzled.some(q => q.t0 < c.perPass), 'nobody is confused in the first time through');
+  const w = Contra.parseDance('A1\n(8) Robins allemande right 1 while larks shift left\n(8) Partners swing');
+  check(w.parts[0].calls[0].fig === 'allemande' && w.parts[0].calls[0].with[0].who === 'larks' && Contra.parseDance('A1\n(4) Box circulate, robins cross while larks loop right').parts[0].calls[0].fig === 'boxCirculate',
+    '“… while …” is two figures at once too (but not inside a figure’s own description, as in box circulate)');
+}
+
 // Checking many dances at once (the Dances panel): splitting a file of dances, and the quick review of each.
 {
   const fine = fs.readFileSync(path.join(__dirname, '..', 'dances', fs.readdirSync(path.join(__dirname, '..', 'dances'))[0]), 'utf8');

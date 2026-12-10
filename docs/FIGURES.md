@@ -46,7 +46,7 @@ figure that doesn't start on a phrase boundary (8-beat calls start an 8-beat phr
 - **Up** is toward the band. **Ones** progress down the set, **twos** up.
 - **Clockwise** seen from above is the direction of circle left, allemande right, right shoulder round and swing.
   Counter-clockwise is circle right, allemande left, left shoulder round.
-- **After a swing** the lark is on the left and the robin on the right, facing whatever the next figure needs.
+- **After a swing** (Ryan, December 2026) the lark is on the left and the robin on the right, both facing across into the set, unless the line says otherwise ("…, end facing down"). At most a slight turn toward the next figure (under 45°, as into a ring); the next figure turns them from there (a chain's lark doesn't pre-face the wall).
 - **Improper:** from proper (all larks on one side), the ones cross over. **Becket:** start beside your partner on the side.
 - **Neighbor** with one person means the opposite-role neighbor unless "same-role" is said.
   **Shadow:** someone in your hands-four, not your partner, who takes your partner's role there.
@@ -68,6 +68,14 @@ figure that doesn't start on a phrase boundary (8-beat calls start an 8-beat phr
 | `R` / `L` | Right / left (hand or shoulder), e.g. `(NR)` = neighbor, right |
 | `~` | Partial pass, ending shoulder to shoulder |
 | `&`, `/` | Numbers: `1 & 1/2` |
+
+Two figures at the same time: the simulator reads `||` (and "while", when each side reads as a figure on its own:
+"Robins allemande right while larks shift left"). The line is one figure in the dance, the first, with the others it
+goes `with`; each is planned from where everyone stands, and each dancer dances the one that names them (larks,
+robins, ones, twos), or, if it names nobody in particular, the one that moves them. The commas The Caller's Box also
+uses for "at the same time" are still read as "and then". Glossary links pasted from The Caller's Box
+(`[Women](https://…#women)`) are dropped down to their words, and "N2" (the second neighbor met) is read as where
+neighbors change.
 
 ## Categories in the editor
 
@@ -98,7 +106,7 @@ placed in a dance; dancers stand still during them and the checks show a caution
 | [Allemande](https://www.ibiblio.org/contradance/thecallersbox/Glossary.htm#allemande) | Pair | 8 | Face each other as you meet, then forearm grip and turn close together (about 0.6 m apart, near swing distance): right = clockwise, left = counter-clockwise | Depends on amount; 1½ trades places | built |
 | [Pull by](https://www.ibiblio.org/contradance/thecallersbox/Glossary.htm#pull-by) | Pair | 4 (2 when done rapidly) | Take the named hand and pass by that shoulder, keep going | On the far side, facing on | built |
 | [Box the gnat](https://www.ibiblio.org/contradance/thecallersbox/Glossary.htm#box-the-gnat) | Pair facing, right hands | 4 | Ryan's beat-by-beat: beat 1 both pull in close; beat 2 push back out a little; beats 3–4 circle around each other to trade places while the lark turns right and the robin turns left under the arch | Traded, facing, at arm's length; lark lets go at the end of beat 4 | built |
-| [Swing](https://www.ibiblio.org/contradance/thecallersbox/Glossary.htm#swing) | Pair | 4–8 or longer; balance and swing is usually 4 + 12 (or a double balance 8 + 8) | Ballroom-style hold, clockwise around each other (walk or buzz step) | Lark left, robin right, facing as the next figure needs | built |
+| [Swing](https://www.ibiblio.org/contradance/thecallersbox/Glossary.htm#swing) | Pair | 4–8 or longer; balance and swing is usually 4 + 12 (or a double balance 8 + 8) | Ballroom-style hold, clockwise around each other (walk or buzz step) | Lark left, robin right, facing across into the set unless told otherwise | built |
 | [Circle left / right](https://www.ibiblio.org/contradance/thecallersbox/Glossary.htm#circle-left-right) | Hands-four | 8 | Hands in a ring, everyone facing the center; the ring draws in so neighbors are about 0.9 m apart (about 1.3 m across); left = clockwise, right = counter-clockwise, by the amount | Facing as the next figure needs | built |
 | [Swat the flea](https://www.ibiblio.org/contradance/thecallersbox/Glossary.htm#swat-the-flea) | Pair facing, left hands | 4 | Mirror image of box the gnat | Traded, facing | built |
 | [California twirl](https://www.ibiblio.org/contradance/thecallersbox/Glossary.htm#california-twirl) | Pair side by side, lark's right with robin's left | 4 | Raise hands, trade places, robin under the arch | Traded, facing the opposite way | built |

@@ -685,3 +685,16 @@ buttons described above):
   Wherever the page stacks, the switch now stays pinned at the top, Call puts the card above the floor, and Edit
   scrolls down to the editor.
 
+
+**Two figures at once, and how a swing ends (Ryan, December 2026).** The Caller's Box writes figures danced at the
+same time with `||` ("Women balance long wave in center || Men shift left", in Will Mentor's Robins on a Wire). A line
+like that is one figure in the dance, the first, carrying the others `with` it; each is planned from where everyone
+stands, and each dancer dances the one that names them (or, when it names nobody in particular, the one that moves
+them). "While" reads the same way when both sides read as figures ("Robins allemande right while larks shift left").
+In the editor such a line is changed as its text. "Larks shift left" shifts the larks alone. Pasting from The Caller's
+Box keeps only the words of its glossary links, and "N2" (the second neighbor met) marks where neighbors change.
+A swing ends with the robin on the lark's right, both facing across into the set, unless the line says otherwise:
+before, its last moment turned the couple toward whatever the next figure wanted (a lark facing the wall, ready for a
+chain's courtesy turn); now only a slight turn (under 45°, as into a ring), and the next figure turns them from there.
+Robins on a Wire runs and progresses; its couples at the ends still come back in awkwardly in the second time through
+(the end robin is left in the middle wave while her partner shifts out), so it is tested from `tests/` until they do.
