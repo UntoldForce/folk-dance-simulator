@@ -307,6 +307,10 @@ ul.checks li.passed { color: var(--muted); }
 .cvcontrols #cvPlay { min-width: 90px; }
 @media (max-width: 800px) { .caller .cvbody { flex-direction: column; } .cvprompt { flex: none; flex-direction: row; } .cvprompt > div { flex: 1; } .icard.cvcard { font-size: 24px; --rule-h: 38px; } .cvnext span { font-size: 20px; } .cvnow span { font-size: 16px; } .cvhint { display: none; } }
 @media (min-width: 641px) { .phoneonly, .checkdot, .playbar { display: none !important; } }
+.floorwrap.zoomed .legend { display: none; }   /* zoomed in, the key would sit on the dancers */
+.zoomctl { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; z-index: 3; }
+.zoomctl button { width: 40px; height: 40px; padding: 0; border-radius: 50%; font: 600 22px/1 var(--font-body); background: var(--panel); box-shadow: 0 1px 4px rgba(0,0,0,.15); }
+.zoomctl button:disabled { opacity: .4; cursor: default; }
 .phoneonly { display: none; }
 .checkdot { width: 30px; height: 30px; border-radius: 50%; padding: 0; display: none; align-items: center; justify-content: center; }
 .checkdot span { width: 14px; height: 14px; border-radius: 50%; background: var(--ok); }
@@ -336,7 +340,7 @@ ul.checks li.passed { color: var(--muted); }
   .timeline:not(.more) .adv { display: none !important; }
   body:not(.editing) .side { display: none; }
   body { padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
-  .floorwrap { height: 60vh !important; }
+  .floorwrap { height: max(300px, calc(100dvh - 160px - env(safe-area-inset-bottom))) !important; }
   .floorwrap .now { display: none; }
   .topright { top: 8px !important; }
 }
@@ -546,6 +550,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <div class="stage">
     <div class="floorwrap">
       <canvas id="floor" aria-label="Dance floor seen from above. The band is at the top."></canvas>
+      <div class="zoomctl" role="group" aria-label="Zoom the floor"><button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in (then drag the floor to move along the set)">＋</button><button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out" disabled>−</button></div>
       <div class="now"><span class="where" id="where">A1 · beat 1 of 16</span><span class="what" id="what"></span></div>
       <div class="topright">
         <div class="legend"><span><i class="sw lark"></i><span id="larkName">Larks</span></span><span><i class="sw robin"></i><span id="robinName">Robins</span></span></div>
@@ -813,6 +818,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <details><summary>On a phone</summary>
     <ul>
       <li>The page opens for watching: the floor, the parts, and a play bar that stays at the bottom of the screen.</li>
+      <li>The floor fills the screen down to the play bar. Scroll down for the parts.</li>
       <li><b>☰ Menu</b> has everything else: featured dances, your card box, the caller view, editing the dance, reading a dance card, checks, settings, help and references.</li>
       <li>The coloured dot beside the menu sums up the checks: green is fine, amber is worth a look, red is a problem. Tap it to see them.</li>
       <li><b>More ▾</b> under the floor shows the extra playback controls (loop, hands, journey, times through). <b>✎ Edit this dance</b> opens the editor.</li>
@@ -822,6 +828,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <ul>
       <li>You're looking down from above, with the band at the top of the hall. Each circle is a dancer, in the colours shown for larks and robins; the number is their couple.</li>
       <li><b>Tap or click a dancer</b> to follow their couple: the others fade, and a box shows where the couple is and, under <i>Every time through</i>, their whole journey. Tap them again (or ✕) to stop.</li>
+      <li><b>＋ and −</b> in the corner of the floor zoom in and out. Zoomed in, drag the floor up or down to move along the set; follow a couple and the view moves with them. − goes back to the whole set. The page remembers your zoom on this device.</li>
       <li>In a dance that names neighbors along the set (“2nd neighbors”, “3rd neighbors”, as in 3, 33-33), the box also lists the couple’s 1st, 2nd and 3rd neighbors this time through, and tags those dancers on the floor: blue tags for the lark’s neighbors, red for the robin’s.</li>
       <li>Couples at the ends of the line <b>wait out</b> and come back in, as on a real floor. <b>Next end effect ⏭</b> jumps to the next time that happens.</li>
       <li>A dancer with a <b>“?”</b> doesn't know what to do: the move isn't one the simulator knows yet, or it can't work out who they dance it with. An <b>“oof!”</b> means two dancers bumped. (Turn these off in Settings.)</li>
@@ -6277,9 +6284,19 @@ function view(cv = canvas, b = state.c.bounds, pad) {
   const r = cv.getBoundingClientRect();
   pad = pad || { l: 0.8, r: 0.8, t: r.width < 640 ? 1.3 : 1.6, b: 0.7 };   // on a phone the play bar says where you are, so the floor keeps only the key at the top
   const W = b.maxX - b.minX + pad.l + pad.r, H = b.maxY - b.minY + pad.t + pad.b;
-  const s = Math.min(r.width / W, r.height / H);
-  const ox = (r.width - W * s) / 2 + pad.l * s, oy = (r.height - H * s) / 2 + pad.t * s;
-  return { s, X: x => ox + (x - b.minX) * s, Y: y => oy + (b.maxY - y) * s, w: r.width, h: r.height };
+  let s = Math.min(r.width / W, r.height / H);
+  let ox = (r.width - W * s) / 2 + pad.l * s, oy = (r.height - H * s) / 2 + pad.t * s;
+  // Zoomed in (＋ on the floor): bigger dancers, up to the set filling the width, centred on the couple being followed or
+  // wherever the floor was dragged to; the floor is dragged up and down to move along the set.
+  const room = Math.min(4, Math.max(1.25, r.width / W / s));   // how far ＋ can go on this screen
+  if (cv === canvas && state.zoom > 1) {
+    s = Math.min(s * state.zoom, s * room);
+    ox = (r.width - W * s) / 2 + pad.l * s;
+    const half = r.height / 2 / s, lo = b.minY - pad.b + half, hi = b.maxY + pad.t - half;
+    const cy = lo > hi ? (b.minY + b.maxY) / 2 : Math.max(lo, Math.min(hi, floorCentre(b)));
+    oy = r.height / 2 - (b.maxY - cy) * s;
+  }
+  return { s, room, X: x => ox + (x - b.minX) * s, Y: y => oy + (b.maxY - y) * s, w: r.width, h: r.height };
 }
 
 function draw() {
@@ -6296,6 +6313,7 @@ function drawFloor(cv, c, t, o) {
     cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
   }
   const g = cv.getContext('2d'), v = view(cv, o.bounds || c.bounds, o.pad), P = c.P;
+  if (cv === canvas && !o.bounds) $('zoomIn').disabled = state.zoom >= v.room - 0.01;   // grey out ＋ once it can't make the dancers bigger
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, v.w, v.h);
   if (o.full) drawSetting(g, v, c, t, P);
@@ -6316,7 +6334,9 @@ function drawTags(g, v, c, t, tags) {
 
 function drawSetting(g, v, c, t, P) {
   g.fillStyle = tokens.muted; g.font = '600 11px "Instrument Sans", system-ui, sans-serif'; g.textAlign = 'center';
-  g.fillText('BAND  ↑  TOP OF THE HALL', v.w / 2, v.w < 640 ? Math.max(40, v.Y(c.bounds.maxY + 0.85)) : Math.max(62, v.Y(c.bounds.maxY + 1.3)));   // on a phone, just under the key
+  // (Zoomed in, only while the top of the set is in view: otherwise it would sit on the dancers.)
+  const bandY = v.Y(c.bounds.maxY + (v.w < 640 ? 0.85 : 1.3));
+  if (!(state.zoom > 1 && bandY < 34)) g.fillText('BAND  ↑  TOP OF THE HALL', v.w / 2, v.w < 640 ? Math.max(40, bandY) : Math.max(62, bandY));   // on a phone, just under the key
 
   // This time through's hands-fours, and a label beside couples waiting out at the ends. When the groups change at
   // the start of a time through, the old outlines fade out as the new ones fade in, over SETTING_FADE beats;
@@ -6946,7 +6966,42 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowRight') { e.preventDefault(); $('fwd').click(); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); $('back').click(); }
 });
+// ---------- Zooming the floor (Ryan): ＋ / − on the floor; drag it up and down to move along the set ----------
+state.zoom = Math.max(1, Math.min(4, +(recall('contra.zoom') || 1)));
+state.panY = null;   // where the floor was dragged to (metres along the set), or null to follow the couple being followed
+function floorCentre(b) {
+  if (state.panY != null) return state.panY;
+  if (state.highlight && state.c) { const k = state.c.couples.find(q => q.id === state.highlight);
+    if (k) { const a = Contra.poseAt(state.c, k.lark, state.t), r = Contra.poseAt(state.c, k.robin, state.t); if (isFinite(a.y) && isFinite(r.y)) return (a.y + r.y) / 2; } }
+  return (b.minY + b.maxY) / 2;
+}
+function setZoom(z) {
+  state.zoom = Math.max(1, Math.min(4, z)); store('contra.zoom', String(state.zoom));
+  if (state.zoom === 1) state.panY = null;
+  $('zoomOut').disabled = state.zoom === 1; $('zoomIn').disabled = state.zoom >= 4;   // (drawing greys ＋ out sooner if the screen has less room)
+  canvas.style.touchAction = state.zoom > 1 ? 'none' : '';
+  canvas.parentElement.classList.toggle('zoomed', state.zoom > 1);
+  if (state.c) draw();
+}
+$('zoomIn').onclick = () => setZoom(state.zoom === 1 ? 2 : state.zoom + 1);
+$('zoomOut').onclick = () => setZoom(state.zoom <= 2 ? 1 : state.zoom - 1);
+setZoom(state.zoom);
+{
+  let drag = null;
+  canvas.addEventListener('pointerdown', e => { if (state.zoom > 1) drag = { y: e.clientY, from: floorCentre(state.c.bounds), moved: false }; });
+  canvas.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dy = e.clientY - drag.y;
+    if (!drag.moved && Math.abs(dy) < 6) return;
+    drag.moved = true;
+    state.panY = drag.from + dy / view(canvas, state.c.bounds).s;
+    draw();
+  });
+  const end = () => { if (drag && drag.moved) state.dragged = true; drag = null; };
+  canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+}
 canvas.addEventListener('click', e => {
+  if (state.dragged) { state.dragged = false; return; }   // (the end of dragging the floor along, not a tap on a dancer)
   const r = canvas.getBoundingClientRect(), v = view(canvas, state.c.bounds), mx = e.clientX - r.left, my = e.clientY - r.top;
   let best = null, bestD = 0.45 * v.s;
   for (const d of state.c.dancers) {
@@ -6954,6 +7009,7 @@ canvas.addEventListener('click', e => {
     if (dd < bestD) { bestD = dd; best = d; }
   }
   state.highlight = best && best.couple !== state.highlight ? best.couple : null;
+  if (state.highlight) state.panY = null;   // (zoomed in, the floor follows the couple)
   showJourney();
 });
 const scheme = window.matchMedia('(prefers-color-scheme: dark)');
