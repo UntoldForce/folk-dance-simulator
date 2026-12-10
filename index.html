@@ -188,6 +188,8 @@ label.small { font-size: 13px; color: var(--muted); display: inline-flex; align-
 .stepper { display: inline-flex; align-items: center; gap: 6px; font: 600 14px var(--font-mono); }
 .stepper button { width: 30px; padding: 3px 0; }
 .stepper span { min-width: 24px; text-align: center; }
+.stepper input { width: 3.2em; padding: 3px 2px; text-align: center; font: inherit; -moz-appearance: textfield; appearance: textfield; }
+.stepper input::-webkit-inner-spin-button, .stepper input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .bline { font: 12.5px var(--font-mono); color: var(--ink); background: var(--panel); border: 1px dashed var(--rule); border-radius: 6px; padding: 5px 8px; }
 .bactions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
 .bdrag { cursor: grab; padding: 5px 9px; border: 1px dashed var(--cat, var(--accent)); border-radius: 6px; color: var(--ink); touch-action: none; user-select: none; }
@@ -221,6 +223,7 @@ label.small { font-size: 13px; color: var(--muted); display: inline-flex; align-
   .bpreview { height: min(32vh, 240px); }
   .seg button, .bactions button, .bactions select, .builder select { padding: 9px 10px; font-size: 15px; }
   .stepper button { width: 40px; padding: 7px 0; }
+  .stepper input { font-size: 16px; padding: 6px 2px; }
   .bactions .primary { flex: 1; }
   .bdrag { display: none; }
   .chip { touch-action: pan-y; }   /* a swipe on a move scrolls the list; a tap opens it */
@@ -5973,7 +5976,7 @@ function renderBuilder() {
   } else {
     html += `<div class="bgrid"><label for="bText">Line</label><input id="bText" type="text"></div>`;
   }
-  html += `<div class="bgrid"><span class="blabel">Beats</span><div class="stepper"><button type="button" id="bLess" aria-label="Two beats fewer">−</button><span id="bBeats">${beats}</span><button type="button" id="bMore" aria-label="Two beats more">+</button></div></div>`;
+  html += `<div class="bgrid"><span class="blabel">Beats</span><div class="stepper"><button type="button" id="bLess" aria-label="One beat fewer">−</button><input id="bBeats" type="number" inputmode="numeric" min="1" max="64" step="1" value="${beats}" aria-label="Beats"><button type="button" id="bMore" aria-label="One beat more">+</button></div></div>`;
   const into = state.addTo != null && state.doc.parts[state.addTo] ? state.addTo : playingPart();
   html += editing ? `<div class="bactions"><button type="button" id="bRemove">Remove</button><button type="button" class="primary" id="bDone">Done</button></div>`
     : `<div class="bactions"><span class="bdrag" id="bDrag" title="Drag into a part">⠿ Drag into a part</span><select id="bPart" aria-label="Part to add it to">${state.doc.parts.map((p, i) => `<option value="${i}"${i === into ? ' selected' : ''}>${p.name}</option>`).join('')}</select><button type="button" class="primary" id="bAdd">Add to ${state.doc.parts[into] ? state.doc.parts[into].name : ''}</button></div>
@@ -5998,8 +6001,19 @@ function renderBuilder() {
   box.querySelectorAll('.seg button[data-rico]').forEach(b => (b.onclick = () => apply({ ...m, rico: b.dataset.rico === 'null' ? null : b.dataset.rico }, beats)));
   if ($('bAmt')) $('bAmt').onchange = e => apply({ ...m, amt: +e.target.value }, beats);
   if ($('bText')) { $('bText').value = roleWords(k.text); $('bText').onchange = () => { k.text = $('bText').value.trim() || k.text; commit(true); }; }
-  $('bLess').onclick = () => apply(m, Math.max(1, beats - 2));
-  $('bMore').onclick = () => apply(m, Math.min(32, beats + 2));
+  // Beats: − and + step by one; or type the number (1 to 64), taken when you press Enter or leave the box.
+  const setBeats = (n, refocus) => {
+    n = Math.round(Number(n));
+    if (!Number.isFinite(n) || n < 1) { $('bBeats').value = beats; return; }
+    n = Math.min(64, n);
+    if (n !== beats) apply(m, n); else $('bBeats').value = n;
+    if (refocus && $('bBeats')) $('bBeats').focus();
+  };
+  $('bLess').onclick = () => setBeats(beats - 1);
+  $('bMore').onclick = () => setBeats(beats + 1);
+  $('bBeats').onchange = e => setBeats(e.target.value, document.activeElement === e.target);
+  $('bBeats').onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); setBeats(e.target.value, true); } };
+  $('bBeats').onfocus = e => e.target.select();
   $('bClose').onclick = closeCard;
   if ($('bPrevMove')) { $('bPrevMove').onclick = () => flipMove(def, -1); $('bNextMove').onclick = () => flipMove(def, 1); }
   if ($('bDone')) $('bDone').onclick = closeCard;
