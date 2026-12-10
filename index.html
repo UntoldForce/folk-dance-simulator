@@ -905,7 +905,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   </details>
   <details><summary>The dance as text (Text tab)</summary>
     <ul>
-      <li>The same dance written out the way The Caller's Box writes dances: a title, “by” the author, a Formation line, then each part's name and one move per line with its beats in brackets, like <code>(8) Neighbors do-si-do</code>. Two moves danced at the same time go on one line with <code>||</code> between them (or “while”): <code>(4) Robins balance the wave || Larks shift left</code>; each dancer does the half that names them. Links copied from The Caller's Box are fine; only their words are kept.</li>
+      <li>The same dance written out the way The Caller's Box writes dances: a title, “by” the author, a Formation line, then each part's name and one move per line with its beats in brackets, like <code>(8) Neighbors do-si-do</code>. Two moves danced at the same time go on one line with <code>||</code> between them (or “while”, or “as”): <code>(4) Robins balance the wave || Larks shift left</code>; each dancer does the half that names them. Callers’ shorthand works too: N and P for neighbor and partner, and N1, N2, N3 for 1st, 2nd, and 3rd neighbors (N2 alone, with no N1 after it, means the next neighbors). Links copied from The Caller's Box are fine; only their words are kept.</li>
       <li>It updates as you edit. Paste a dance here and press <b>Run dance</b> to see it. Callers' shorthand works too: <code>(16) N B&amp;S</code>, <code>(8) P alle R 1½</code>.</li>
     </ul>
   </details>
@@ -3015,6 +3015,10 @@ const Contra = (() => {
       .replace(/\bpass by\b/g, 'pass through by')
       // "N2 neighbor swing", "mad robin around neighbor N2": which neighbor (the second met in the dance) isn't part
       // of the figure; where neighbors change is read from it when the dance is put together.
+      // Caller's shorthand standing alone: N, N1, N2 (neighbors), P (partner): "N1 swing", "Swing P".
+      // ("N2 women allemande": the women's, at their 2nd neighbor.)
+      .replace(/\bneighbou?rs? n[1-9]\b|\bn[1-9] neighbou?rs?\b/g, 'neighbor').replace(/\bneighbou?rs? #\s?[1-9]\b/g, 'neighbor')
+      .replace(/(^|\s)n[1-9]?(?=\s|$)(?!\s+(?:larks?|robins?|men|women|gents|ladies|man|woman|lady|gent)\b)/g, '$1neighbor').replace(/(^|\s)p(?=\s|$)/g, '$1partner')
       .replace(/\bn[1-9]\b/g, ' ').replace(/\s+/g, ' ').trim().replace(/\brory o'?more (right|left)\b/g, 'slide $1 in the wave');
     const handTag = (t.match(/\((rh|lh)\)/) || [])[1];
     // Who: the first dancers the line names ("robins do-si-do 1½ to meet partner" is the robins'); a more specific name
@@ -3053,6 +3057,9 @@ const Contra = (() => {
     if (/trade the wave/.test(t)) return { fig: 'tradeWave', who: 'all' };
     // "Slide left along the set" (to new neighbors) is a shift along the line, not the wave figure.
     if (!/in the wave/.test(t) && (m = t.match(/^slide (right|left)\b.*\b(along|down|up|to (new|next))\b/))) return { fig: 'shift', who: 'all', side: m[1][0].toUpperCase() };
+    // "Larks slide right", "Men slide one place to the left": only they move, a place along their side (a shift). In a
+    // wave everyone slides together (Rory O'More).
+    if (['larks', 'robins', 'ones', 'twos'].includes(who) && !/wave/.test(t) && (m = t.match(/^(?:\S+\s+)?slides?\b.*?\b(right|left)\b/))) return { fig: 'shift', who, side: m[1][0].toUpperCase() };
     if ((m = t.match(/^(?:(?:larks|robins|ones|twos|all)\s+)?slide (right|left)/))) return { fig: 'slideWave', who: 'all', side: m[1][0].toUpperCase() };
     if (/walk and dodge/.test(t)) return { fig: 'walkDodge', who: 'all' };
     if (/scoot back/.test(t)) return { fig: 'scootBack', who: 'all' };
@@ -3089,6 +3096,15 @@ const Contra = (() => {
     if (/shoulder a?round|gyps(y|ie)/.test(t)) return { fig: 'shoulderRound', who, side: lr(), turns: amount(1) };
     if (/sharp siding|swirly siding/.test(t)) return { fig: 'sharpSiding', who: who || 'partners' };
     if (/\bsiding\b|^((partners?|neighbou?rs?|corners?) )?side (right|left)\b(?! and)/.test(t)) return { fig: 'siding', who: who || 'partners', side: lr() };
+    // "Women walk forward", "Robins step back", "Larks step in a little", "Everyone step to the right": a few steps
+    // (the Adjust move). Forward or in is toward the way they face; to the center, about as far as the middle. Only when
+    // it names who: a plain "step forward" in a wave is passing on (not read yet).
+    if ((m = t.match(/^(?:\S+\s+)?(?:walk|step|move)s?\s+(?:(a little|a bit|a step|one step|two steps|2 steps)\s+)?(forward|in|back(?:ward)?|out|left|right|to the (?:left|right|center|centre|middle))\b(.*)$/))
+      && who && !/\band back\b|wave|swing|balance|allemande|chain|circle|star|hey|promenade|do-si-do|across|through|past|around/.test(t)) {
+      const r = m[2] + ' ' + (m[1] || '') + m[3], go = /left/.test(m[2]) ? 'L' : /right/.test(m[2]) ? 'R' : /back|out/.test(m[2]) ? 'B' : 'F';
+      const steps = /two|2 steps/.test(r) ? 2 : /little|bit/.test(r) ? 0.5 : /center|centre|middle/.test(r) ? 1.5 : 1;
+      return { fig: 'adjust', who: ['larks', 'robins', 'ones', 'twos'].includes(who) ? who : 'all', go, steps };
+    }
     // "Robins adjust a little forward", "Everyone adjust a step to the left", "Larks adjust two steps back".
     if ((m = t.match(/\badjust\b(.*)$/))) {
       const r = m[1], go = /\bleft\b/.test(r) ? 'L' : /\bright\b/.test(r) ? 'R' : /\bback/.test(r) ? 'B' : 'F';
@@ -3202,7 +3218,7 @@ const Contra = (() => {
     const kept = [], masked = text.replace(/\s+-\s+(?=balance\b)/i, ' & ').replace(KEEP, m => `\u0001${kept.push(m) - 1}\u0002`);
     const raw = masked.split(/\s*(?:&|\band\b|,?\s*\bthen\b|;)\s*/i).map(p => p.replace(/\u0001(\d+)\u0002/g, (m, i) => kept[+i]).trim()).filter(Boolean);
     if (raw.length < 2) return [[beats, text]];
-    const whoWord = (raw[0].match(/^(.*?\b(?:partners?|neighbou?rs?|shadows?|larks?|robins?|gents|ladies|men|women|ones|twos|1s|2s|corners?|first corners|second corners|heads|sides)\b)/i) || [])[1];
+    const whoWord = (raw[0].match(/^(.*?\b(?:partners?|neighbou?rs?|shadows?|larks?|robins?|gents|ladies|men|women|ones|twos|1s|2s|corners?|first corners|second corners|heads|sides|N[1-9]?|P)\b)/i) || [])[1];
     const reads = p => { const f = parseFigure(p); return f.fig ? f : null; };
     // Join back any piece that isn't a figure on its own (or ends a figure in a wave) to the one before it.
     const pieces = [];
@@ -3372,7 +3388,9 @@ const Contra = (() => {
         // Figures danced at the same time (The Caller's Box writes "Women balance the wave || Men shift left"; also
         // "Robins allemande left while larks shift left"): one figure in the dance, the first, with the others it
         // goes `with`. Each dancer dances the one that names them (see compile).
-        const together = text.split(/\s*\|\|\s*/), whiles = together.length > 1 ? together : text.split(/\s+while\s+/i);
+        const together = text.split(/\s*\|\|\s*/), whiles = together.length > 1 ? together : text.split(/\s+(?:while|meanwhile)\s+|\s*[,;]\s*(?:and\s+)?(?:meanwhile|at the same time),?\s+|\s+as\s+(?=(?:the\s+)?(?:larks?|robins?|men|women|gents|ladies|gentlespoons|ladles|everyone)\b)/i);
+        // ("as" only between dancers named by role, "Robins balance as larks slide left": "2s cross up as 1s cast down" is one figure.)
+        if (whiles.length > 1 && together.length < 2 && !/\s+(?:while|meanwhile|at the same time)\b/i.test(text) && !/^\s*(?:the\s+)?(?:larks?|robins?|men|women|gents|ladies|gentlespoons|ladles|everyone)\b/i.test(text)) whiles.length = 1;
         if (whiles.length > 1 && (together.length > 1 || whiles.every(x => parseFigure(x).fig))) {
           const beats = Number(fig[1]), call = { beats, text, ...parseFigure(whiles[0]), with: [] };
           for (const x of whiles.slice(1)) {
@@ -4052,10 +4070,16 @@ const Contra = (() => {
       return e;
     }));
     const perPass = flat.reduce((s, k) => s + k.call.beats, 0);
+    // Which neighbor a figure names: "2nd neighbors" (as in 3, 33-33), or in The Caller's Box shorthand N1, N2, N3. N2 is
+    // the 2nd neighbor along the set when the dance comes back to N1 later in the time through (a visit); otherwise
+    // it is the next neighbors, met for good (Robins on a Wire): see NEXT_NEIGHBORS below.
+    const nVisit = flat.some((q, i) => /\bN[2-4]\b/.test(q.call.text) && flat.slice(i + 1).some(r => /\bN1\b|\b(1st|first)\s+neighbou?rs?\b/i.test(r.call.text)));
+    const ordWord = text => { const m = text.match(/\b(1st|first|2nd|3rd|4th|second|third|fourth)\s+neighbou?rs?\b/i); if (m) return m[1];
+      const n = nVisit && text.match(/\bN([1-4])\b/); return n ? ['1st', '2nd', '3rd', '4th'][n[1] - 1] : null; };
     // Progressing partway through (many dances do, in B2): after a figure that takes dancers on to new neighbors
     // ("pass through to new neighbors", "slide left along the set", ContraDB's ⁋ mark), or before one danced with the
     // "next neighbors", couples form new hands-fours from where they stand. Once each time through.
-    const PROGRESS_AFTER = /\b(to|meet) (the |your )?(next|new)\b|⁋|\balong (the )?(set|line)\b|\bprogress/i, NEXT_NEIGHBORS = /\b(next|new)\s+neighbou?rs?\b|\bN[2-9]\b/;
+    const PROGRESS_AFTER = /\b(to|meet) (the |your )?(next|new)\b|⁋|\balong (the )?(set|line)\b|\bprogress/i, NEXT_NEIGHBORS = nVisit ? /\b(next|new)\s+neighbou?rs?\b/ : /\b(next|new)\s+neighbou?rs?\b|\bN[2-9]\b/;
     const regroupAfter = new Set();
     let endChange = true;
     if (F.kind === 'longways' || F.kind === 'becket') {
@@ -4090,7 +4114,7 @@ const Contra = (() => {
     const firstChange = regroupAfter.size ? Math.min(...regroupAfter) : -1;
     // A dance with a chain along the set (2nd or 3rd neighbors, as in 3, 33-33): couples waiting at the ends switch
     // sides quickly, while the 1st neighbors balance, so the chain can reach them on their new sides.
-    const alongSet = F.kind === 'longways' && flat.some(q => /\b(2nd|3rd|4th|second|third|fourth)\s+neighbou?rs?\b/i.test(q.call.text));
+    const alongSet = F.kind === 'longways' && flat.some(q => /^(2nd|3rd|4th|second|third|fourth)$/i.test(ordWord(q.call.text) || ''));
     const crossBeats = Math.min(alongSet ? 4 : 8, perPass);
 
     // Everything about one time through that doesn't change call to call: its groups, who is out, which
@@ -4182,9 +4206,11 @@ const Contra = (() => {
           const busy = midway && taken(to);
           // (Meanwhile they wait a place further out, clear of the couple still standing there, as Butter's couples
           // out at the top do after the slide left; at the next progression they step along into their place.)
-          if (midway && busy) { c.waitTo = o.later = to; if (farther && !taken(farther)) to = farther; } else if (midway) { c.waitTo = null; o.crossNow = true; }
+          // (Not when the change comes with no beats to step along in: "(0) slide left along set ⁋".)
+          const toChange = flat.slice(0, firstChange + 1).reduce((n, e) => n + e.call.beats, 0);
+          if (midway && busy) { c.waitTo = o.later = to; if (farther && !taken(farther) && toChange >= 1) to = farther; } else if (midway) { c.waitTo = null; o.crossNow = true; }
           // (Stepping along into their place, they arrive with everyone else: by the time the dance changes neighbors.)
-          else if (already && c.waitTo) { to = c.waitTo; o.beats = Math.min(crossBeats, flat.slice(0, firstChange + 1).reduce((n, e) => n + e.call.beats, 0)) || crossBeats; }
+          else if (already && c.waitTo) { to = c.waitTo; o.beats = Math.min(crossBeats, toChange) || crossBeats; }
           else if (already) { o.to = { lark: { ...from[lark] }, robin: { ...from[robin] } }; continue; }
         }
         // A dance that progresses by promenading round the set: the waiting couple turns round where they stand
@@ -4262,7 +4288,7 @@ const Contra = (() => {
         for (const id of order) dir[id] = first[id] ? Math.sign(from[first[id]].y - from[id].y) : Math.sign(mid - from[id].y) || 1;
         if (order.length) sides.push(order);
       }
-      const role = id => id.slice(-1), ordOf = q => { const m = q.call.text.match(/\b(1st|first|2nd|3rd|4th|second|third|fourth)\s+neighbou?rs?\b/i); return m ? m[1] : null; };
+      const role = id => id.slice(-1), ordOf = q => ordWord(q.call.text);
       const step = (q, apply) => {
         const fig = q.call.fig, ord = ordOf(q), moves = fig === 'pullBy' || fig === 'boxTheGnat';
         const pairs = new Map();
@@ -4278,7 +4304,7 @@ const Contra = (() => {
       };
       for (let j = pass.k0; j < k; j++) {
         const q = flat[j], fig = q.call.fig;
-        if (!(fig === 'balance' || ((fig === 'pullBy' || fig === 'boxTheGnat') && /neighbou?rs?/i.test(q.call.text)))) return null;   // not a chain
+        if (!(fig === 'balance' || ((fig === 'pullBy' || fig === 'boxTheGnat') && /neighbou?rs?|\bN[1-9]?\b/i.test(q.call.text)))) return null;   // not a chain
         step(q, true);
       }
       return step(flat[k], false);
@@ -4498,7 +4524,7 @@ const Contra = (() => {
       }
       // "2nd (3rd, 4th) neighbors": each pairs with that neighbor along their side, across hands-fours; anyone whose
       // 2nd or 3rd neighbor would be past the end of the set waits for the chain to come back.
-      const ord = (call.text.match(/\b(2nd|3rd|4th|second|third|fourth)\s+neighbou?rs?\b/i) || [])[1];
+      const ord = ordWord(call.text);
       const N = ord ? { '2nd': 2, second: 2, '3rd': 3, third: 3, '4th': 4, fourth: 4 }[ord.toLowerCase()] : 0;
       if (N && fig && fig.group === 'pair' && pass.nth && Object.keys(pass.nth).length) {
         const chain = chainPairs(k, pass), mate = id => (chain ? chain.get(id) : (pass.nth[id] || [])[N - 1]), done = new Set(), waiting = new Set(pass.outs.flatMap(o => [o.couple.lark, o.couple.robin]));

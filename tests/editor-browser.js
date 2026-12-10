@@ -199,7 +199,7 @@ const { chromium } = require('playwright');
     'formation, progression and the pictures start folded away under "Formation Improper · single progression"');
   check(await p.locator('#setupPic svg').count() === 1 && /Change/.test(await p.evaluate(() => getComputedStyle(document.querySelector('.sumchange'), '::before').content)), 'the folded line looks like a button: a picture of the formation and "Change ▾"');
   await p.click('#setupBox summary'); await p.waitForTimeout(50);
-  check(await p.locator('.fpick').count() === 6 && await p.locator('.fpick svg rect').count() > 0, 'six common formations are shown as pictures (larks as squares, robins as circles)');
+  check(await p.locator('.fpick').count() === 9 && await p.locator('.fpick svg rect').count() > 0, 'nine common formations are shown as pictures (larks as squares, robins as circles), three of them starting in waves');
   await p.click('.fpick[data-key="becketCW"]'); await p.waitForTimeout(100);
   check(await p.evaluate(() => $('formation').value === 'becketCW' && /Becket/.test($('danceText').value) && document.querySelector('.fpick[aria-pressed="true"]').dataset.key === 'becketCW'), 'clicking the Becket picture sets the formation and marks it');
   check(await p.textContent('#setupSum') === 'Becket (clockwise) · single progression', 'and the folded line says so');

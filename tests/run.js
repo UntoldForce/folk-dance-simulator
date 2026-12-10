@@ -693,5 +693,31 @@ for (const k of c.calls) {
   check(/Long Waves, Larks Face Out/.test(Contra.serialize(Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', 'long-waves-test.txt'), 'utf8')))), 'the wavy formation is written back out by name');
 }
 
+// Plainer words and callers' shorthand (Ryan): N, N1, N2 and P for neighbors and partner; "<who> walk forward",
+// "step back", "walk to the center" (a few steps); "Larks slide right" (only they move: a shift); two figures joined by
+// "as" or "meanwhile". N2 is the 2nd neighbor along the set when the dance comes back to N1 (as 3, 33-33 can be
+// written), and the next neighbors otherwise (Robins on a Wire).
+{
+  const one = l => Contra.parseDance(`A1\n(4) ${l}`).parts[0].calls[0];
+  const is = (l, want) => { const k = one(l); return Object.entries(want).every(([key, v]) => (key === 'with' ? (k.with || []).map(w => `${w.fig}:${w.who}`).join() : k[key]) === v); };
+  const cases = [
+    ['N1 swing', { fig: 'swing', who: 'neighbors' }], ['Swing P', { fig: 'swing', who: 'partners' }], ['N swing', { fig: 'swing', who: 'neighbors' }],
+    ['N2 women allemande right 3/4', { fig: 'allemande', who: 'robins', turns: 0.75 }], ['neighbor #2 swing', { fig: 'swing', who: 'neighbors' }],
+    ['Women walk forward', { fig: 'adjust', who: 'robins', go: 'F' }], ['Robins step back', { fig: 'adjust', who: 'robins', go: 'B' }],
+    ['Robins step forward a little', { fig: 'adjust', go: 'F', steps: 0.5 }], ['Larks walk to the center', { fig: 'adjust', who: 'larks', steps: 1.5 }],
+    ['Everyone walk forward and back', { fig: 'forwardBack' }], ['Larks slide right', { fig: 'shift', who: 'larks', side: 'R' }],
+    ['Men slide one place to the left', { fig: 'shift', who: 'larks', side: 'L' }], ["Rory O'More right", { fig: 'slideWave' }],
+    ['Robins balance the wave as larks slide left', { fig: 'balanceWave', with: 'shift:larks' }],
+    ['Ladies allemande right; meanwhile, men shift left', { fig: 'allemande', who: 'robins', with: 'shift:larks' }],
+    ['Swing as a couple', { fig: 'swing' }],
+  ];
+  const bad = cases.filter(([l, w]) => !is(l, w)).map(([l]) => l);
+  check(!bad.length, `plain words and shorthand read (${cases.length - bad.length} of ${cases.length}${bad.length ? '; not: ' + bad.join(' / ') : ''})`);
+  const a = fs.readFileSync(path.join(__dirname, '..', 'dances', '3-33-33.txt'), 'utf8'), b = a.replace(/\b1st neighbors?\b/gi, 'N1').replace(/\b2nd neighbors?\b/gi, 'N2').replace(/\b3rd neighbors?\b/gi, 'N3');
+  const ca = Contra.compile(Contra.parseDance(a), { lines: 1, sets: 4, passes: 3 }), cb = Contra.compile(Contra.parseDance(b), { lines: 1, sets: 4, passes: 3 });
+  let most = 0; for (let t = 0; t < ca.total; t += 0.5) for (const d of ca.dancers) { const p = Contra.poseAt(ca, d.id, t), q = Contra.poseAt(cb, d.id, t); most = Math.max(most, Math.hypot(p.x - q.x, p.y - q.y)); }
+  check(most < 0.01, `3, 33-33 written with N1, N2, N3 dances just as with "1st, 2nd, 3rd neighbors" (${most.toFixed(2)} m apart at most)`);
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
