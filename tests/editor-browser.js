@@ -441,6 +441,44 @@ const { chromium } = require('playwright');
     await ctx.close();
   }
 
+  // The floor on a phone: taller than before, ＋/− zoom, drag to move along the set, tap a dancer to follow while zoomed.
+  {
+    const { devices } = require('playwright'), ctx = await b.newContext({ ...devices['iPhone 13'] }), q = await ctx.newPage();
+    q.on('pageerror', e => errs.push(e.message));
+    await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} });
+    await q.goto('file://' + path.join(__dirname, '..', 'index.html')); await q.waitForTimeout(800);
+    const m = () => q.evaluate(() => { const fr = $('floor').getBoundingClientRect(), v = view($('floor'), state.c.bounds); return { h: fr.height, px: 0.5 * v.s, panY: state.panY }; });
+    const fit = await m(), vh = q.viewportSize().height;
+    const gap = await q.evaluate(() => $('playbar').getBoundingClientRect().top - $('floor').getBoundingClientRect().bottom);
+    check(fit.h > vh * 0.6 && fit.px >= 34 && gap >= 0, `phone: the floor fills most of the screen, above the play bar, and dancers are a good size (${Math.round(fit.h)}px tall, dancers ${Math.round(fit.px)}px)`);
+    check(await q.isDisabled('#zoomOut') && await q.isVisible('#zoomIn'), 'phone: zoom buttons on the floor, − greyed out at full view');
+    await q.tap('#zoomIn'); await q.waitForTimeout(150);
+    const z2 = await m();
+    check(z2.px > fit.px * 1.5 && await q.isHidden('.floorwrap .legend') && await q.isDisabled('#zoomIn'), `phone: ＋ makes the dancers bigger (${Math.round(fit.px)} → ${Math.round(z2.px)}px), tucks the key away, and greys out once the set fills the width`);
+    const box = await q.locator('#floor').boundingBox(), x = box.x + box.width / 2, y = box.y + box.height * 0.7;
+    await q.mouse.move(x, y); await q.mouse.down(); for (let i = 1; i <= 8; i++) await q.mouse.move(x, y - i * 25); await q.mouse.up(); await q.waitForTimeout(150);
+    const panned = await m();
+    check(panned.panY != null && !(await q.evaluate(() => state.highlight)), 'phone: dragging the zoomed floor moves along the set (without following anyone)');
+    const spot = await q.evaluate(() => { const v = view($('floor'), state.c.bounds), r = $('floor').getBoundingClientRect(), k = state.c.couples.find(k => { const p = Contra.poseAt(state.c, k.lark, state.t), yy = v.Y(p.y); return yy > 60 && yy < r.height - 60; }), p = Contra.poseAt(state.c, k.lark, state.t); return { x: r.left + v.X(p.x), y: r.top + v.Y(p.y), id: k.id }; });
+    await q.tap('#floor', { position: { x: spot.x - box.x, y: spot.y - box.y } }); await q.waitForTimeout(150);
+    check(await q.evaluate(id => state.highlight === id && state.panY == null, spot.id), 'phone: tapping a dancer while zoomed follows their couple, and the view goes with them');
+    await q.tap('#zoomOut'); await q.waitForTimeout(150);
+    const back = await m();
+    check(Math.abs(back.px - fit.px) < 0.5 && await q.isVisible('.floorwrap .legend'), 'phone: − goes back to the whole set');
+    await ctx.close();
+  }
+
+  // Some apps show the page in a frame as tall as the page: the floor must still fit the phone's own screen (Ryan's phone).
+  {
+    const { devices } = require('playwright'), ctx = await b.newContext({ ...devices['iPhone 13'], viewport: { width: 390, height: 2400 } }), q = await ctx.newPage();
+    q.on('pageerror', e => errs.push(e.message));
+    await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} });
+    await q.goto('file://' + path.join(__dirname, '..', 'index.html')); await q.waitForTimeout(800);
+    const bottom = await q.evaluate(() => $('floor').getBoundingClientRect().bottom), screenH = 844;
+    check(bottom < screenH - 100, `phone in a page-tall frame: the floor still ends on the phone's screen (bottom at ${Math.round(bottom)}px of ${screenH})`);
+    await ctx.close();
+  }
+
   check(errs.length === 0, `no page errors ${errs.join(' | ')}`);
   await b.close();
   console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
