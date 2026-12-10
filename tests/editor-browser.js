@@ -175,8 +175,26 @@ const { chromium } = require('playwright');
   await p.click('#dancesClose');
 
   // Journey chart: the timeline's second view; clicking a couple's line follows them and goes to that moment.
-  await p.click('#reset2'); await p.waitForTimeout(150);
-  check(await p.evaluate(() => state.doc.title === '111'), 'the Load button loads the sample dance, 111');
+  // The editor and the card box (Ryan): no "Load 111"; a line says whether the dance is on a card and saved there.
+  check(await p.locator('#reset2, #reset').count() === 0 && !/Load “111”/.test(await p.textContent('.dancecard')), 'the editor has no "Load 111" button');
+  await p.evaluate(() => { loadDance(EXAMPLES[0]); setMode('edit', false); }); await p.click('#tabEditor'); await p.waitForTimeout(200);
+  check(/Not in your card box/.test(await p.textContent('#edCardText')) && (await p.textContent('#edSave')) === 'Save to my card box' && await p.isHidden('#edCopy'),
+    'a featured dance in the editor: "Not in your card box yet", with Save to my card box');
+  await p.click('#edSave'); await p.waitForTimeout(300);
+  check(/On its card/.test(await p.textContent('#edCardText')) && await p.isDisabled('#edSave') && (await p.textContent('#starSave')) === '★', 'Save to my card box puts it on a card: saved, and ★ by its name');
+  await p.evaluate(() => { state.doc.parts[0].calls[0].beats = 7; commit(true); }); await p.waitForTimeout(150);
+  check(/changes not saved/.test(await p.textContent('#edCardText')) && (await p.textContent('#edSave')) === 'Save changes to its card', 'after a change: "changes not saved", and Save changes to its card');
+  await p.click('#edSave'); await p.waitForTimeout(300);
+  check(await p.evaluate(() => /\(7\)/.test(cardBox.cardOf(state.cardId).text)) && /saved\.$/.test(await p.textContent('#edCardText')), 'Save changes puts the change on the card');
+  const cardsBefore = await p.evaluate(() => cardBox.all().length);
+  await p.click('#edCopy'); await p.waitForTimeout(300);
+  check(await p.evaluate(() => cardBox.all().length) === cardsBefore + 1, 'Save as a new card makes a second card');
+  await p.click('#edInfo'); await p.waitForTimeout(300);
+  check(await p.isVisible('#cardBox') && await p.isVisible('#boxDetail'), 'Card details… opens the card in the card box (its ratings, tags and notes)'); await p.click('#boxClose');
+  await p.click('#edOpen'); await p.waitForTimeout(300);
+  check(await p.isVisible('#cardBox') && await p.isVisible('#dpBox'), 'Open from my card box… opens your card box'); await p.click('#boxClose');
+  await p.reload(); await p.waitForTimeout(600);
+  check(/On its card/.test(await p.textContent('#edCardText')), 'after a reload the editor still knows which card the dance is on');
   await p.evaluate(() => { $('danceText').value = EXAMPLES[0]; state.sel = null; build(); commit(true); }); await p.waitForTimeout(150);
   await p.click('#viewJourney'); await p.waitForTimeout(150);
   check(await p.locator('#journeyCanvas').isVisible() && !(await p.locator('#rows').isVisible()), 'Journey swaps the part rows for the couple journey chart');

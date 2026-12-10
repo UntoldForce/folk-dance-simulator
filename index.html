@@ -384,6 +384,11 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .starsave { border: 0; background: none; padding: 0 4px; font-size: 20px; line-height: 1; color: var(--muted); cursor: pointer; min-height: 0; box-shadow: none; vertical-align: -2px; }
 .starsave[aria-pressed="true"] { color: #d9a400; }
 .savenote { color: var(--muted); margin-left: 4px; }
+/* The editor's line about the card box: which card this dance is on, and whether the changes are saved there. */
+.edcard { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 8px 0 2px; padding: 6px 8px; border: 1px dashed var(--rule); border-radius: 8px; font-size: 13px; color: var(--muted); }
+.edcard.changed { border-style: solid; border-color: var(--accent, var(--rule)); color: var(--ink, inherit); }
+.edcardtext { flex: 1 1 180px; min-width: 0; }
+.edcardbtns { display: flex; flex-wrap: wrap; gap: 6px; }
 .nowplaying { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
 .boxlocal { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 14px; line-height: 1.45; }
 .textlink, .textlink:hover { border: 0; background: none; box-shadow: none; padding: 0; min-height: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; font-weight: 600; }
@@ -641,7 +646,9 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
         <span class="tabtools"><button id="undo" title="Undo (Ctrl+Z)">Undo</button><button id="redo" title="Redo (Ctrl+Shift+Z)">Redo</button></span>
       </div>
       <div id="panelEditor" class="tabpanel" role="tabpanel" aria-labelledby="tabEditor">
-        <div class="row"><button id="newDance" class="primary">＋ New dance</button><button id="reset2">Load “111”</button></div>
+        <div class="row"><button id="newDance" class="primary">＋ New dance</button><button id="edOpen" title="Your card box: open one of your dances to edit it">Open from my card box…</button></div>
+        <div class="edcard" id="edCard" role="status"><span class="edcardtext" id="edCardText"></span>
+          <span class="edcardbtns"><button type="button" id="edSave">Save to my card box</button><button type="button" id="edCopy" hidden>Save as a new card</button><button type="button" id="edInfo" hidden>Card details…</button></span></div>
         <details class="fpbox" id="setupBox"><summary title="Change the formation or progression"><span class="sumpic" id="setupPic" aria-hidden="true"></span><span class="sumtext"><span class="sumlabel">Formation</span><span id="setupSum"></span></span><span class="sumchange" aria-hidden="true"></span></summary>
         <div class="dsettings">
           <label for="formation">Formation</label>
@@ -676,7 +683,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <div id="panelText" class="tabpanel" role="tabpanel" aria-labelledby="tabText" hidden>
         <p class="hint">The same dance as text, in the layout The Caller's Box uses: a part label, then one figure per line with its beats in brackets. It updates as you edit; paste a dance here and press Run.</p>
         <textarea id="danceText" wrap="off" spellcheck="false" aria-label="Dance text"></textarea>
-        <div class="row"><button id="run" class="primary">Run dance</button><button id="reset">Load “111”</button></div>
+        <div class="row"><button id="run" class="primary">Run dance</button><button type="button" id="textSave">Save to my card box</button></div>
       </div>
     </section>
   </aside>
@@ -897,7 +904,8 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   </details>
   <details><summary>Building or changing a dance (✎ Edit, Editor tab)</summary>
     <ul>
-      <li><b>＋ New dance</b> starts an empty one. <b>Formation</b> (under the tabs) sets how the dancers line up (improper, Becket, proper, four facing four, squares, sets, and more) and the progression. You can also start a dance from <b>♫ Dances › ＋ Add a dance</b>.</li>
+      <li><b>＋ New dance</b> starts an empty one. <b>Formation</b> (under the tabs) sets how the dancers line up (improper, Becket, proper, long or short waves, four facing four, squares, sets, and more) and the progression. You can also start a dance from <b>♫ Dances › ＋ Add a dance</b>.</li>
+      <li>Your card box and the editor: <b>Open from my card box…</b> picks one of your dances to edit. The line under it says whether the dance is on a card and whether your changes are saved there: <b>Save to my card box</b> (or <b>Save changes to its card</b>), <b>Save as a new card</b> to keep both versions, and <b>Card details…</b> for its ratings, tags, and notes.</li>
       <li>The <b>move list</b> has every move the simulator knows, by kind; search it with the box. Tap a move to see it danced and to set it up: who dances it, which hand, and how far. Then <b>Add</b> it to a part. On a computer you can also drag it straight into a part row.</li>
       <li>In the part rows, <b>drag a block</b> to move it, <b>drag its right edge</b> to make it longer or shorter (hold Shift for single beats), and <b>tap it</b> to change it or remove it (or press Delete).</li>
       <li><b>Undo</b> and <b>Redo</b> are at the top right of the panel (Ctrl+Z, Ctrl+Shift+Z).</li>
@@ -5575,9 +5583,9 @@ const cardBox = (() => {
   function closeCard() { openId = null; showPhoto = false; $('boxDetail').hidden = true; $('boxGrid').hidden = false; document.querySelector('#cardBox .boxtools').hidden = false; render(); }
   async function add(c) { cards.push(c); await store.put(c); lsSave(); return c; }
   // Save the dance on the floor: back onto its card if it came from the box, else as a new card.
-  async function saveFloor() {
+  async function saveFloor(copy = false) {
     await load();
-    const text = $('danceText').value, c = state.cardId && cards.find(x => x.id === state.cardId);
+    const text = $('danceText').value, c = !copy && state.cardId && cards.find(x => x.id === state.cardId);
     if (c) { const n = fromText(text, { id: c.id }); Object.assign(c, { text: n.text, title: n.title, author: n.author, form: n.form, updated: Date.now() }); await store.put(c); lsSave(); return `Saved “${c.title}” on its card.`; }
     const n = await add(fromText(text)); state.cardId = n.id;
     return `Added “${n.title}” to your card box.`;
@@ -5625,7 +5633,9 @@ const cardBox = (() => {
     showTab('box'); $('boxNote').textContent = `Imported ${added} card${added === 1 ? '' : 's'}${same ? ` (${same} already in your box)` : ''}.`; render();
   };
   for (const l of document.querySelectorAll('label[for="boxImport"]')) l.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('boxImport').click(); } };
-  return { open, showTab, cardEl, has: id => cards.some(c => c.id === id), saveFloor, add: async (text, photo) => { await load(); const c = await add(fromText(text, photo ? { photo } : {})); return c; }, toText, fromText, importText, all: () => cards };
+  // (The editor asks which card a dance is on, and opens a card's details: its ratings, tags and notes.)
+  const show = async id => { await open('box'); if (cards.some(c => c.id === id)) openCard(id); };
+  return { open, show, ready: load, cardOf: id => cards.find(c => c.id === id), showTab, cardEl, has: id => cards.some(c => c.id === id), saveFloor, add: async (text, photo) => { await load(); const c = await add(fromText(text, photo ? { photo } : {})); return c; }, toText, fromText, importText, all: () => cards };
 })();
 
 // Checking many dances at once: load text files (or paste), each holding one dance or several separated by a line of
@@ -5721,7 +5731,18 @@ async function saveDance() {
   $('saveNote').textContent = r.replace(/ to your card box\.$/, ' to your card box ★').replace(/ on its card\.$/, ' on its card ★');
   showStar(); clearTimeout(saveDance.t); saveDance.t = setTimeout(() => { $('saveNote').textContent = ''; }, 4000);
 }
+// The editor's card line: on a card or not, and whether the dance has changed since it was saved there.
+const sameDance = (a, b) => { try { return Contra.serialize(Contra.parseDance(a)).trim() === Contra.serialize(Contra.parseDance(b)).trim(); } catch (e) { return a.trim() === b.trim(); } };
+function renderEdCard() {
+  const c = state.cardId && cardBox.cardOf(state.cardId), changed = !!c && !sameDance(c.text, $('danceText').value);
+  $('edCard').classList.toggle('changed', changed);
+  $('edCardText').textContent = !c ? 'Not in your card box yet.' : changed ? `★ Editing your card “${c.title}”: changes not saved on it yet.` : `★ On its card in your card box (“${c.title}”), saved.`;
+  for (const id of ['edSave', 'textSave']) { $(id).textContent = !c ? 'Save to my card box' : changed ? 'Save changes to its card' : 'Saved ★'; $(id).disabled = !!c && !changed; }
+  $('edCopy').hidden = !c; $('edInfo').hidden = !c;
+}
 function showStar() {
+  store('contra.card', state.cardId || '');
+  renderEdCard();
   const on = !!state.cardId;
   $('starSave').textContent = on ? '★' : '☆'; $('starSave').setAttribute('aria-pressed', String(on));
   $('starSave').title = on ? 'On a card in your card box: tap to save your changes onto it' : 'Save to my card box';
@@ -6878,7 +6899,11 @@ $('back').onclick = () => { setPlaying(false); seek(Math.ceil(state.t - 1e-6) - 
 $('fwd').onclick = () => { setPlaying(false); seek(Math.floor(state.t + 1e-6) + 1); };
 $('music').onchange = () => { music.next = null; if ($('music').checked && state.playing) startAudio(); };
 $('run').onclick = () => { state.sel = null; build(); commit(true); };
-$('reset').onclick = $('reset2').onclick = () => { state.cardId = null; $('danceText').value = SAMPLE; state.sel = null; build(); commit(true); };
+// The editor and the card box: save the dance (onto its card, or as a new one), open your box, see the card's details.
+$('edSave').onclick = $('textSave').onclick = () => saveDance();
+$('edCopy').onclick = async () => { state.cardId = null; await saveDance(); };
+$('edOpen').onclick = () => cardBox.open('box');
+$('edInfo').onclick = () => cardBox.show(state.cardId);
 $('roleNames').onchange = () => {
   const v = $('roleNames').value, [L, R] = roleSet();
   store('contra.roles', v);
@@ -7345,6 +7370,8 @@ if (scheme.addEventListener) scheme.addEventListener('change', readTokens);
 new MutationObserver(readTokens).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
 $('danceText').value = recall('contra.dance') || SAMPLE;
+state.cardId = (recall('contra.dance') && recall('contra.card')) || null;   // (still on the card it was on)
+cardBox.ready().then(showStar);
 readTokens();
 if (ROLE_SETS[recall('contra.roles')]) $('roleNames').value = recall('contra.roles');
 renderPool();
