@@ -641,5 +641,106 @@ for (const k of c.calls) {
     `the Dance card tab's example card is 3, 33-33, read with its counts (${beats})`);
 }
 
+// Butter (Gene Hubert), just as it copies from a ContraDB page (tests/butter-contradb.txt): each figure's beats on a line of their own, "by:",
+// and ContraDB's ladles and gentlespoons. After the slide left the couples out at the ends wait a place further out,
+// clear of the couple still standing in their spot, and step along into it at the next slide.
+{
+  const d = Contra.parseDance(fs.readFileSync(path.join(__dirname, 'butter-contradb.txt'), 'utf8'));
+  const calls = d.parts.flatMap(p => p.calls);
+  const plain = Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', 'butter.txt'), 'utf8')).parts.flatMap(p => p.calls);
+  check(plain.map(k => [k.beats, k.fig, k.who, k.starter].join()).join('|') === calls.map(k => [k.beats, k.fig, k.who, k.starter].join()).join('|'),
+    'Butter: copied from ContraDB, it reads the same as written out in dances/');
+  check(d.title === 'Butter' && d.author === 'Gene Hubert' && d.parts.map(p => p.name).join() === 'A1,A2,B1,B2'
+    && calls.map(k => k.beats).join() === '2,6,8,8,8,16,16' && calls.every(k => k.fig),
+    `Butter: ContraDB's layout read (${calls.map(k => `${k.beats} ${k.fig}`).join(', ')})`);
+  check(calls[4].fig === 'chain' && calls[4].who === 'robins' && calls[5].fig === 'hey', 'Butter: ladles chain is the robins\' chain');
+  check(Contra.parseDance('111\nby Chris Page\n\nA1\n(8) neighbor swing').title === '111', 'a dance called "111" is still its title, not a count of beats');
+  const c = Contra.compile(d, { lines: 1, sets: 3, passes: 3 });
+  check(c.progression.firstBad === -1 && !c.puzzled.length && !c.warnings.some(w => w.level !== 'info'),
+    `Butter: three times through with nobody bumping or lost (${c.puzzled.length} puzzled, ${c.warnings.filter(w => w.level !== 'info').length} warnings)`);
+  const top = ['0.2L', '0.2R'].map(id => Contra.poseAt(c, id, 8)), robin1 = Contra.poseAt(c, '0.1R', 8);
+  check(top.every(q => Math.hypot(q.x - robin1.x, q.y - robin1.y) > 0.6), 'Butter: the couple out at the top waits clear of the top hands-four');
+}
+
+// Starting in waves (Ryan): long waves with larks or robins facing out, and short waves across the set. Everyone starts
+// already in the wave (from improper, nobody changing places for long waves), dances, and ends in it again one place on.
+{
+  const read = n => Contra.parseDance(`FormationBase: ${n}\nA1\n(8) Neighbor swing`).formation;
+  check(read('Duple Minor - Improper - Long Waves, Larks Face Out') === 'longWavesLarksOut' && read('Duple Minor - Improper - Long Waves, Robins Face Out') === 'longWavesRobinsOut'
+    && read('Duple Minor - Improper - Short Waves') === 'shortWaves' && read('Duple improper, long wavy lines, women facing in') === 'longWavesLarksOut'
+    && read('long waves, ladies face out') === 'longWavesRobinsOut' && read('Becket, long waves') === 'becketCW' && read('Duple Minor - Improper') === 'improper',
+    'wavy starting formations are read from their names (and ones that say who faces in or out)');
+  const startOf = f => { const c = Contra.compile(Contra.parseDance(`FormationBase: ${Contra.FORMATIONS[f].name}\nA1\n(8) Neighbor swing`), { lines: 1, sets: 1, passes: 1 }); return { c, s: c.start }; };
+  const imp = startOf('improper').s;
+  const outward = (q, cx = 0) => Math.cos(q.a) * Math.sign(q.x - cx) > 0.9, inward = q => Math.cos(q.a) * Math.sign(q.x) < -0.9;
+  for (const [f, outRole] of [['longWavesLarksOut', 'L'], ['longWavesRobinsOut', 'R']]) {
+    const { s } = startOf(f), ids = Object.keys(s);
+    check(ids.every(id => Math.hypot(s[id].x - imp[id].x, s[id].y - imp[id].y) < 0.01) && ids.every(id => (id.endsWith(outRole) ? outward : inward)(s[id])),
+      `${Contra.FORMATIONS[f].name}: everyone in their improper place, ${outRole === 'L' ? 'larks' : 'robins'} facing out`);
+  }
+  const sw = startOf('shortWaves').s, order = Object.keys(sw).sort((a, b) => sw[a].x - sw[b].x);
+  check(Object.values(sw).every(q => Math.abs(q.y - sw[order[0]].y) < 0.01) && order[1].endsWith('R') && order[2].endsWith('R')
+    && order.every((id, i) => i === 0 || Math.cos(sw[id].a - sw[order[i - 1]].a) < -0.9),
+    `short waves: a line of four across the set, robins in the middle, facing alternately up and down (${order.join(' ')})`);
+  for (const f of ['long-waves-test', 'long-waves-robins-out-test', 'short-waves-test']) {
+    const d = Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', `${f}.txt`), 'utf8'));
+    const c = Contra.compile(d, { lines: 1, sets: 3, passes: 3 });
+    check(c.progression.firstBad === -1 && !c.puzzled.length, `${d.title}: three times through, everyone progresses and nobody bumps (${c.puzzled.length} puzzled)`);
+    // (Back in the wave at the end of each time through, one place on.)
+    const end = Contra.poseAt(c, '0.3L', 64), st = c.start['0.3L'];
+    check(Math.abs(Math.abs(end.y - st.y) - 1) < 0.15 && Math.cos(end.a - st.a) > 0.9, `${d.title}: lark 3 ends the time through facing as they started, one place on`);
+  }
+  check(/Long Waves, Larks Face Out/.test(Contra.serialize(Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', 'long-waves-test.txt'), 'utf8')))), 'the wavy formation is written back out by name');
+}
+
+// Plainer words and callers' shorthand (Ryan): N, N1, N2 and P for neighbors and partner; "<who> walk forward",
+// "step back", "walk to the center" (a few steps); "Larks slide right" (only they move: a shift); two figures joined by
+// "as" or "meanwhile". N2 is the 2nd neighbor along the set when the dance comes back to N1 (as 3, 33-33 can be
+// written), and the next neighbors otherwise (Robins on a Wire).
+{
+  const one = l => Contra.parseDance(`A1\n(4) ${l}`).parts[0].calls[0];
+  const is = (l, want) => { const k = one(l); return Object.entries(want).every(([key, v]) => (key === 'with' ? (k.with || []).map(w => `${w.fig}:${w.who}`).join() : k[key]) === v); };
+  const cases = [
+    ['N1 swing', { fig: 'swing', who: 'neighbors' }], ['Swing P', { fig: 'swing', who: 'partners' }], ['N swing', { fig: 'swing', who: 'neighbors' }],
+    ['N2 women allemande right 3/4', { fig: 'allemande', who: 'robins', turns: 0.75 }], ['neighbor #2 swing', { fig: 'swing', who: 'neighbors' }],
+    ['Women walk forward', { fig: 'adjust', who: 'robins', go: 'F' }], ['Robins step back', { fig: 'adjust', who: 'robins', go: 'B' }],
+    ['Robins step forward a little', { fig: 'adjust', go: 'F', steps: 0.5 }], ['Larks walk to the center', { fig: 'adjust', who: 'larks', steps: 1.5 }],
+    ['Everyone walk forward and back', { fig: 'forwardBack' }], ['Larks slide right', { fig: 'shift', who: 'larks', side: 'R' }],
+    ['Men slide one place to the left', { fig: 'shift', who: 'larks', side: 'L' }], ["Rory O'More right", { fig: 'slideWave' }],
+    ['Robins balance the wave as larks slide left', { fig: 'balanceWave', with: 'shift:larks' }],
+    ['Ladies allemande right; meanwhile, men shift left', { fig: 'allemande', who: 'robins', with: 'shift:larks' }],
+    ['Swing as a couple', { fig: 'swing' }],
+  ];
+  const bad = cases.filter(([l, w]) => !is(l, w)).map(([l]) => l);
+  check(!bad.length, `plain words and shorthand read (${cases.length - bad.length} of ${cases.length}${bad.length ? '; not: ' + bad.join(' / ') : ''})`);
+  const a = fs.readFileSync(path.join(__dirname, '..', 'dances', '3-33-33.txt'), 'utf8'), b = a.replace(/\b1st neighbors?\b/gi, 'N1').replace(/\b2nd neighbors?\b/gi, 'N2').replace(/\b3rd neighbors?\b/gi, 'N3');
+  const ca = Contra.compile(Contra.parseDance(a), { lines: 1, sets: 4, passes: 3 }), cb = Contra.compile(Contra.parseDance(b), { lines: 1, sets: 4, passes: 3 });
+  let most = 0; for (let t = 0; t < ca.total; t += 0.5) for (const d of ca.dancers) { const p = Contra.poseAt(ca, d.id, t), q = Contra.poseAt(cb, d.id, t); most = Math.max(most, Math.hypot(p.x - q.x, p.y - q.y)); }
+  check(most < 0.01, `3, 33-33 written with N1, N2, N3 dances just as with "1st, 2nd, 3rd neighbors" (${most.toFixed(2)} m apart at most)`);
+}
+
+// A move with parts (Ryan, Gaye's Groove): a card can give a move's total beats, with its parts indented below, each
+// with its own beats. The parts dance one after another as one move, and are written back out indented.
+{
+  const a = fs.readFileSync(path.join(__dirname, '..', 'dances', '111.txt'), 'utf8');
+  const b = a.replace('(2) Neighbor pull by right\n(2) Men pull by left\n(12) Partner swing',
+    '(16) Pull by and swing\n\t(2) Neighbor pull by right\n\t(2) Men pull by left\n\t(12) Partner swing');
+  const db = Contra.parseDance(b), k = db.parts[2].calls;
+  check(k.length === 1 && k[0].beats === 16 && k[0].subs && k[0].subs.length === 3 && !db.warnings.length,
+    `the parts are read as one 16-beat move with 3 parts (${k.length} move(s), ${db.warnings.length} warning(s))`);
+  const ca = Contra.compile(Contra.parseDance(a), { lines: 1, sets: 3, passes: 2 }), cb = Contra.compile(db, { lines: 1, sets: 3, passes: 2 });
+  let most = 0; for (let t = 0; t < ca.total; t += 0.5) for (const d of ca.dancers) { const p = Contra.poseAt(ca, d.id, t), q = Contra.poseAt(cb, d.id, t); most = Math.max(most, Math.hypot(p.x - q.x, p.y - q.y)); }
+  check(most < 0.01, `"111" with B1 as one move with parts dances just as before (${most.toFixed(2)} m apart at most)`);
+  const out = Contra.serialize(db);
+  check(/\(16\) Pull by and swing\n\t\(2\) Neighbor pull by right\n\t\(2\) Men pull by left\n\t\(12\) Partner swing/.test(out), 'the parts are written back out indented under the move');
+  check(Contra.serialize(Contra.parseDance(out)) === out, 'reading it back gives the same card');
+  const odd = Contra.parseDance('A1\n(16) Pull by and swing\n\t(2) Neighbor pull by right\n\t(2) Men pull by left\n\t(10) Partner swing');
+  check(odd.parts[0].calls[0].beats === 14 && odd.warnings.length === 1, `when the parts don't add up to the total, the parts' beats count and a note says so (${odd.parts[0].calls[0].beats} beats)`);
+  const k2 = Contra.parseDance(b); k2.parts[2].calls[0].beats = 8;
+  check(/\t\(1\) Neighbor pull by right\n\t\(1\) Men pull by left\n\t\(6\) Partner swing/.test(Contra.serialize(k2)), 'changing the total shares the beats out among the parts');
+  const plain = Contra.parseDance('A1\n(8) Neighbor swing\n    (8) Partner swing');
+  check(plain.parts[0].calls.length === 2 && !plain.parts[0].calls[0].subs, 'one indented line on its own is just another move, not a part');
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

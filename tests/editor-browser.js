@@ -144,8 +144,8 @@ const { chromium } = require('playwright');
 
   // Dances panel: the examples are the test dances in dances/; save and load your own; next end effect.
   const fs = require('fs'), files = ['square', 'grid-square', 'circle-mixer', 'triplet', 'tempest'].map(n => fs.readFileSync(path.join(__dirname, '..', 'dances', `${n}-test.txt`), 'utf8').trimEnd());
-  check(await p.evaluate(f => EXAMPLES.slice(2).every((t, i) => t === f[i]), files), 'the example dances match the test dances in dances/');
-  check(await p.evaluate(f => EXAMPLES[0] === f[0] && EXAMPLES[1] === f[1], ['111', '3-33-33'].map(n => fs.readFileSync(path.join(__dirname, '..', 'dances', `${n}.txt`), 'utf8').trimEnd())), 'the featured dances start with 111 (the default) and 3, 33-33');
+  check(await p.evaluate(f => EXAMPLES.slice(3).every((t, i) => t === f[i]), files), 'the example dances match the test dances in dances/');
+  check(await p.evaluate(f => EXAMPLES[0] === f[0] && EXAMPLES[1] === f[1] && EXAMPLES[2] === f[2], ['111', '3-33-33', 'butter'].map(n => fs.readFileSync(path.join(__dirname, '..', 'dances', `${n}.txt`), 'utf8').trimEnd())), 'the featured dances start with 111 (the default), 3, 33-33 and Butter');
   await p.click('#dancesBtn'); await p.click('#dtFeatured'); await p.click('#exampleList .icard:has-text("Simple Square")'); await p.waitForTimeout(150);
   check(await p.evaluate(() => state.c.kind === 'square' && !$('cardBox').open), '♫ Dances opens the dances; a featured dance (an index card) loads from there');
   check((await p.textContent('#starSave')) === '☆', 'a featured dance isn\'t in the card box: ☆');
@@ -175,8 +175,26 @@ const { chromium } = require('playwright');
   await p.click('#dancesClose');
 
   // Journey chart: the timeline's second view; clicking a couple's line follows them and goes to that moment.
-  await p.click('#reset2'); await p.waitForTimeout(150);
-  check(await p.evaluate(() => state.doc.title === '111'), 'the Load button loads the sample dance, 111');
+  // The editor and the card box (Ryan): no "Load 111"; a line says whether the dance is on a card and saved there.
+  check(await p.locator('#reset2, #reset').count() === 0 && !/Load “111”/.test(await p.textContent('.dancecard')), 'the editor has no "Load 111" button');
+  await p.evaluate(() => { loadDance(EXAMPLES[0]); setMode('edit', false); }); await p.click('#tabEditor'); await p.waitForTimeout(200);
+  check(/Not in your card box/.test(await p.textContent('#edCardText')) && (await p.textContent('#edSave')) === 'Save to my card box' && await p.isHidden('#edCopy'),
+    'a featured dance in the editor: "Not in your card box yet", with Save to my card box');
+  await p.click('#edSave'); await p.waitForTimeout(300);
+  check(/On its card/.test(await p.textContent('#edCardText')) && await p.isDisabled('#edSave') && (await p.textContent('#starSave')) === '★', 'Save to my card box puts it on a card: saved, and ★ by its name');
+  await p.evaluate(() => { state.doc.parts[0].calls[0].beats = 7; commit(true); }); await p.waitForTimeout(150);
+  check(/changes not saved/.test(await p.textContent('#edCardText')) && (await p.textContent('#edSave')) === 'Save changes to its card', 'after a change: "changes not saved", and Save changes to its card');
+  await p.click('#edSave'); await p.waitForTimeout(300);
+  check(await p.evaluate(() => /\(7\)/.test(cardBox.cardOf(state.cardId).text)) && /saved\.$/.test(await p.textContent('#edCardText')), 'Save changes puts the change on the card');
+  const cardsBefore = await p.evaluate(() => cardBox.all().length);
+  await p.click('#edCopy'); await p.waitForTimeout(300);
+  check(await p.evaluate(() => cardBox.all().length) === cardsBefore + 1, 'Save as a new card makes a second card');
+  await p.click('#edInfo'); await p.waitForTimeout(300);
+  check(await p.isVisible('#cardBox') && await p.isVisible('#boxDetail'), 'Card details… opens the card in the card box (its ratings, tags and notes)'); await p.click('#boxClose');
+  await p.click('#edOpen'); await p.waitForTimeout(300);
+  check(await p.isVisible('#cardBox') && await p.isVisible('#dpBox'), 'Open from my card box… opens your card box'); await p.click('#boxClose');
+  await p.reload(); await p.waitForTimeout(600);
+  check(/On its card/.test(await p.textContent('#edCardText')), 'after a reload the editor still knows which card the dance is on');
   await p.evaluate(() => { $('danceText').value = EXAMPLES[0]; state.sel = null; build(); commit(true); }); await p.waitForTimeout(150);
   await p.click('#viewJourney'); await p.waitForTimeout(150);
   check(await p.locator('#journeyCanvas').isVisible() && !(await p.locator('#rows').isVisible()), 'Journey swaps the part rows for the couple journey chart');
@@ -194,12 +212,25 @@ const { chromium } = require('playwright');
     'a balance & swing line is one block (the Balance and swing move), lit during its swing');
   await p.evaluate(() => { $('danceText').value = EXAMPLES[0]; state.sel = null; build(); commit(true); }); await p.waitForTimeout(100);
 
+  // A move with parts (Ryan, Gaye's Groove): one block with dashed lines between its parts; its card lists the parts,
+  // one to a line, and editing them changes the move's beats and the indented lines in the text.
+  await p.evaluate(() => { $('danceText').value = 'A1\n(16) Pull by and swing\n\t(2) Neighbor pull by right\n\t(2) Larks pull by left\n\t(12) Partner swing\nA2\n(16) Partners balance and swing'; state.sel = null; build(); });
+  await p.waitForTimeout(100);
+  check(await p.evaluate(() => document.querySelectorAll('.fblk[data-part="0"]').length === 1 && document.querySelectorAll('.fblk[data-part="0"] .subtick').length === 2),
+    'a move with parts is one block, with a dashed line between each part');
+  await p.evaluate(() => { state.sel = { part: 0, index: 0 }; renderBuilder(); }); await p.waitForTimeout(100);
+  check(await p.textContent('#builder .bhead strong') === 'A move with parts' && (await p.inputValue('#bSubs')).split('\n').length === 3, 'its card is "A move with parts", listing its three parts');
+  await p.fill('#bSubs', '(2) Neighbor pull by right\n(2) Larks pull by left\n(8) Partner swing\n(4) Partner balance'); await p.locator('#bSubs').dispatchEvent('change'); await p.waitForTimeout(150);
+  check(await p.evaluate(() => state.doc.parts[0].calls[0].beats === 16 && state.doc.parts[0].calls[0].subs.length === 4 && /\t\(4\) Partner balance/.test($('danceText').value)),
+    'editing the parts changes the move and its indented lines in the text');
+  await p.evaluate(() => { $('danceText').value = EXAMPLES[0]; state.sel = null; renderBuilder(); build(); commit(true); }); await p.waitForTimeout(100);
+
   // Formation and progression, with pictures of the common formations: folded under one line saying what they are.
   check(!(await p.locator('.fpick').first().isVisible()) && !(await p.locator('#formation').isVisible()) && await p.textContent('#setupSum') === 'Improper · single progression',
     'formation, progression and the pictures start folded away under "Formation Improper · single progression"');
   check(await p.locator('#setupPic svg').count() === 1 && /Change/.test(await p.evaluate(() => getComputedStyle(document.querySelector('.sumchange'), '::before').content)), 'the folded line looks like a button: a picture of the formation and "Change ▾"');
   await p.click('#setupBox summary'); await p.waitForTimeout(50);
-  check(await p.locator('.fpick').count() === 6 && await p.locator('.fpick svg rect').count() > 0, 'six common formations are shown as pictures (larks as squares, robins as circles)');
+  check(await p.locator('.fpick').count() === 9 && await p.locator('.fpick svg rect').count() > 0, 'nine common formations are shown as pictures (larks as squares, robins as circles), three of them starting in waves');
   await p.click('.fpick[data-key="becketCW"]'); await p.waitForTimeout(100);
   check(await p.evaluate(() => $('formation').value === 'becketCW' && /Becket/.test($('danceText').value) && document.querySelector('.fpick[aria-pressed="true"]').dataset.key === 'becketCW'), 'clicking the Becket picture sets the formation and marks it');
   check(await p.textContent('#setupSum') === 'Becket (clockwise) · single progression', 'and the folded line says so');

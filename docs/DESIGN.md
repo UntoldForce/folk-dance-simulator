@@ -221,7 +221,10 @@ where a waiting couple should be, they look at the dance: they take the place of
 the hands-four nearest them, one place further toward the end (where the couple arriving at that end, moving one
 place, will look for them), standing and facing as the dancers in the middle do at that moment. In a dance that
 changes neighbors partway through this is worked out at the changeover; if their spot is free they go straight
-there, and if dancers still stand in it they go during the next progression, arriving as their new neighbors do.
+there, and if dancers still stand in it they wait a place further out, clear of them, and step along into it during
+the next progression, arriving as their new neighbors do (Butter, December 2026: after the slide left, the couple out
+at the top had been standing on top of the top hands-four). The floor outlines the hands-fours again at each change
+of neighbors partway through, not only at the start of the time through.
 This replaced the special rules written for A 60th Birthday Dance. Analysis of the 130 Becket dances in the
 library: 101 are fully read, 19 progress right; in every one of the others the couples in the middle go wrong
 before any waiting couple matters (39 end in the middle of the set, 23 don't progress at all, 16 end on the other
@@ -459,6 +462,7 @@ choices (Partners and Neighbors as big buttons, anyone else in an "Other…" men
 - **Role names** are a choice: Larks / Robins (default), Gents / Ladies, or Men / Women. The floor, editor, readout and checks use the chosen names, and new figures are written with them; the dance text keeps its original wording otherwise. Choosing a gendered pair shows an info icon whose tooltip encourages gender-free calling.
 - Every move is a base move plus modifiers: who dances it, which side (hand, shoulder or direction, with an arrow showing the way it turns), how far (fractions such as "once and a half", places around a ring for circles and stars, or half/full), and beats.
 - The move builder at the top of the Moves column sets these with dropdowns, side toggles, a dial showing how far the move goes, and a beats stepper. Clicking a move in the pool sets up a new one (add it to a chosen part, or drag it in by its handle); clicking a figure in the rows changes it in place. Every change rewrites the text, re-runs the dance, and can be undone.
+- **A move with parts** (December 2026, Ryan: Gaye's Groove): a card can give a move's total beats with its parts indented below it, each with its own beats (`(8) Revolving door` then `\t(4) …` lines). It stays one move: one block in the rows, with dashed lines between its parts, danced as its parts one after another. Its beats are its parts' beats (a note says so when the total written differs). Its card in the editor lists the parts, one to a line; changing the move's total beats shares them out among the parts. One indented line on its own is just another move.
 
 ## Motion and flow (the "feel" checks)
 
@@ -698,3 +702,13 @@ before, its last moment turned the couple toward whatever the next figure wanted
 chain's courtesy turn); now only a slight turn (under 45°, as into a ring), and the next figure turns them from there.
 Robins on a Wire runs and progresses; its couples at the ends still come back in awkwardly in the second time through
 (the end robin is left in the middle wave while her partner shifts out), so it is tested from `tests/` until they do.
+
+**Starting in waves (Ryan, December 2026).** Three starting formations put an improper set in waves before the dance
+begins: long waves with larks facing out (neighbors' right hands), long waves with robins facing out (left hands), and
+short waves across the set with the robins in the middle. The simulator dances the wave from improper, unseen, and
+starts there; the hands-fours are the ones they stepped into the waves from. Dancers already standing one place apart
+on the sides keep their places when told to form long waves (everyone in a long wave holds hands on both sides, so
+the named hand is held with whoever is on that side); a dance starting in short waves that ends by forming them again
+forms them with the new neighbors. New neighbors in a short wave stand level with you across the line: what tells a
+dancer they've moved on is that the hands-four as a whole is a place further along the hall.
+
