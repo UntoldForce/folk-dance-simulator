@@ -650,6 +650,8 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
             <option value="allImproper">All improper</option><option value="progressedImproper">Progressed improper</option>
             <option value="reverseImproper">Reverse progression improper</option>
             <option value="becketCW">Becket (clockwise)</option><option value="becketCCW">Becket (counter-clockwise)</option>
+            <option value="longWavesLarksOut">Long waves, larks face out</option><option value="longWavesRobinsOut">Long waves, robins face out</option>
+            <option value="shortWaves">Short waves (robins in the middle)</option>
             <option value="tripleProper">Triple minor (proper)</option><option value="tripleImproper">Triple minor (ones improper)</option>
             <option value="fourFacingFour">Four facing four</option><option value="sicilian">Sicilian circle</option>
             <option value="sixFacingSix">Six facing six</option><option value="singlet">Singlet (one couple)</option>
@@ -1092,7 +1094,13 @@ const Contra = (() => {
         if (fin == null || on.every(i => role(i) === role(fin))) fin = on.slice().sort((a, b) => ps[a].y - ps[b].y)[0];
         const fout = on.find(i => i !== fin), x = ctx.cx + side * ctx.p.partnerGap / 2, inA = side > 0 ? Math.PI : 0;
         // Holding right hands, the dancer facing in has the other on their right.
-        const up = side * hand, h = ctx.p.neighborGap / 2;
+        let up = side * hand;
+        const h = ctx.p.neighborGap / 2;
+        // (Already standing one place apart on their side, they keep their places: everyone in a long wave holds hands
+        // on both sides, so the named hand is just held with the dancer on the other side, as with the next neighbors
+        // when a time through ends in long waves. Ryan, December 2026.)
+        const off = u => Math.abs(ps[fin].x - x) + Math.abs(ps[fout].x - x) + Math.abs(ps[fin].y - (c.y - u * h)) + Math.abs(ps[fout].y - (c.y + u * h));
+        if (role(fin) !== role(fout) && off(-up) < 0.3 && off(-up) < off(up)) up = -up;
         out[fin] = { x, y: c.y - up * h, a: inA };
         out[fout] = { x, y: c.y + up * h, a: inA + Math.PI };
       }
@@ -3488,6 +3496,12 @@ const Contra = (() => {
     circleMixer: { kind: 'square', name: 'Circle Mixer', mixer: true },
     tempest: { kind: 'tempest', name: 'Tempest' },
     gridContra: { kind: 'longways', name: 'Grid Contra - Improper', ones: 1, twos: -1, twosAt: -1, grid: true },
+    // Starting in waves (Ryan): an improper set with everyone already in a wave. `startIn` is how they get there from
+    // improper, without anyone changing places (a long wave holds neighbors' right hands with robins facing in, or
+    // left hands with larks facing in); the simulator dances it before the dance begins.
+    longWavesLarksOut: { kind: 'longways', name: 'Duple Minor - Improper - Long Waves, Larks Face Out', ones: 1, twos: -1, twosAt: -1, startIn: 'Form long waves (NR, robins face in)' },
+    longWavesRobinsOut: { kind: 'longways', name: 'Duple Minor - Improper - Long Waves, Robins Face Out', ones: 1, twos: -1, twosAt: -1, startIn: 'Form long waves (NL, larks face in)' },
+    shortWaves: { kind: 'longways', name: 'Duple Minor - Improper - Short Waves', ones: 1, twos: -1, twosAt: -1, startIn: 'Form a wave of four (NR, WL)' },
   };
   // Longways sets of a fixed size (two to six couples, often English): proper, or improper with the odd couples crossed.
   for (const [n, word] of [[2, 'Two'], [3, 'Three'], [4, 'Four'], [5, 'Five'], [6, 'Six']]) {
@@ -3510,6 +3524,13 @@ const Contra = (() => {
     const size = /doublet|\btwo.couple|\b2.couple/.test(f) ? 2 : /triplet|three.couple|\b3.couple/.test(f) ? 3 : /quadruplet|four.couple|\b4.couple/.test(f) ? 4
       : /quintuplet|five.couple|\b5.couple/.test(f) ? 5 : /sextuplet|six.couple|\b6.couple/.test(f) ? 6 : 0;
     if (size && !/square|circle|horseshoe|triangle/.test(f)) return `set${size}${/improper|crossed/.test(f) || (size === 2 && !/proper/.test(f)) ? 'Improper' : 'Proper'}`;
+    // Starting in waves: "Improper - Long Waves, Larks Face Out", "start in long wavy lines, robins face in", "short waves".
+    if (/\bwav(e|es|y)\b/.test(f) && !/proper|improper/.test(f.replace(/\bimproper\b/g, '')) && !/indecent|progressed|reverse|all improper|becket|triple|square|circle|grid|sicilian|four.fac|set\b/.test(f)) {
+      if (/short|of four|ocean/.test(f)) return 'shortWaves';
+      const out = f.match(/\b(larks?|gents?|men|gentlespoons?|robins?|ladies|women|ladles?)\s+(?:face|facing)\s+(out|in)\b/);
+      const larkWord = w => /^(lark|gent|men|gentlespoon)/.test(w);
+      return out && larkWord(out[1]) === (out[2] === 'in') ? 'longWavesRobinsOut' : 'longWavesLarksOut';
+    }
     // Other formations change how groups form and progress; they aren't supported yet.
     if (/triple|triplet|quadruplet|facing|tempest|circle|mixer|square|quadrille|hexagon|grid|zia|longways set|scatter|doublet|singlet|solo|horseshoe|tri-contra/.test(f)) return null;
     if (/becket/.test(f)) return /ccw|counter/.test(f) ? 'becketCCW' : 'becketCW';
@@ -3666,7 +3687,7 @@ const Contra = (() => {
   }
 
   // Form this time through's groups from where couples stand. Anyone left over is out (at an end).
-  function formGroups(couples, lines, pose, P, F, midway, byFacing, before, stay, toward = {}) {
+  function formGroups(couples, lines, pose, P, F, midway, byFacing, before, stay, toward = {}, wasAt = {}) {
     const groups = [], outs = [], used = new Set(), gap = P.neighborGap;
     const midOf = c => ({ x: (pose[c.lark].x + pose[c.robin].x) / 2, y: (pose[c.lark].y + pose[c.robin].y) / 2 });
     const group = (members, frame, lineK) => {
@@ -3785,7 +3806,11 @@ const Contra = (() => {
         // Travelling past the couple you just danced with: your next neighbors are beyond them, the way you faced them
         // (ones past their twos, twos past their ones). Couples who stood level with theirs (a Becket) may go either way.
         const ahead = (x, y, s) => !knows || !s || (midOf(y).y - midOf(x).y) * s > 0.3 * gap;
-        if (!stay && !(ahead(c, q, toward[c.id]) && ahead(q, c, toward[q.id]))) continue;
+        // (In a short wave across the set your new neighbors stand level with you, in your line: there it's the hands-four
+        // as a whole that has moved on along the hall from where you met your last neighbors.)
+        const level = Math.abs(midOf(q).y - m.y) < 0.3 * gap, cyNew = (m.y + mq.y) / 2;
+        const movedOn = (x, s) => !s || (wasAt[x.id] != null && (cyNew - wasAt[x.id]) * s > 0.3 * gap);
+        if (!stay && !(ahead(c, q, toward[c.id]) && ahead(q, c, toward[q.id])) && !(knows && level && !old && movedOn(c, toward[c.id]) && movedOn(q, toward[q.id]))) continue;
         // Facing each other (after promenading round the set) counts for a lot. (In a dance that changes neighbors
         // partway through, the end of the time through is no change at all: everyone stays with the neighbors they have.)
         let cost = stay && old ? -1 : d;
@@ -3957,6 +3982,12 @@ const Contra = (() => {
     const passes = Math.max(1, Math.round(opts.passes || 1));
     const F = FORMATIONS[dance.formation] || FORMATIONS.improper;
     const { dancers, start, couples, lines } = layoutFloor(opts.lines || 2, opts.sets || 3, P, F);
+    // (A formation that starts in waves: everyone steps into them from improper first, unseen, and starts there.)
+    const layout0 = F.startIn ? { ...start } : null;
+    if (F.startIn && !opts.leadIn) {
+      const pre = compile({ ...parseDance(`A1\n(4) ${F.startIn}`), formation: 'improper' }, { ...opts, passes: 1, loop: false, leadIn: true });
+      for (const id in start) start[id] = { ...pre.final[id] };
+    }
     const segs = {}, lineCx = {};
     let pose = { ...start };
     dancers.forEach(d => { segs[d.id] = []; lineCx[d.id] = lines[d.line].cx; });
@@ -4047,6 +4078,9 @@ const Contra = (() => {
         const k = flat.findIndex((q, i) => marked(q, i)
           || (i < flat.length - 1 && !(endsWithMark && i === flat.length - 2) && NEXT_NEIGHBORS.test(flat[i + 1].call.text) && !NEXT_NEIGHBORS.test(q.call.text) && flat[i + 1].part !== dance.parts[0]));
         if (k >= 0) regroupAfter.add(k);
+        // (A dance that starts in short waves and ends by forming them again forms them with the new neighbors, as
+        // dancers do: the hands-fours change just before.)
+        else if (F.startIn && flat.length > 1) { const q = flat[flat.length - 1].call; if (q.fig === 'formWave' && q.form && q.form.kind === 'short') regroupAfter.add(flat.length - 2); }
         endChange = !regroupAfter.size;
       }
     }
@@ -4069,10 +4103,11 @@ const Contra = (() => {
     //   reaching the top waits out twice and comes back in as ones.
     // - four facing four: a line at the end turns around (each couple turning as a couple) and comes back in.
     const roundTheSet = flat.some(q => q.call.fig === 'promenadeAround');
-    const startPass = (from, t0, midway, prev, stay) => {
+    const startPass = (from, t0, midway, prev, stay, groupFrom) => {
       const before = prev && new Set(prev.groups.flatMap(g => g.members.flatMap(a => g.members.filter(b => b !== a).map(b => a.id + '|' + b.id))));
       const toward = prev ? Object.assign({}, ...prev.groups.map(g => g.toward || {})) : {};
-      const { groups, outs } = formGroups(couples, lines, from, P, F, midway, midway && roundTheSet, before, stay, toward);
+      const wasAt = prev ? Object.fromEntries(prev.groups.flatMap(g => g.members.map(c => [c.id, g.cy]))) : {};
+      const { groups, outs } = formGroups(couples, lines, groupFrom || from, P, F, midway, midway && roundTheSet, before, stay, toward, wasAt);
       // (Staying with the same neighbors, couples keep the direction they had when they met them.)
       if (stay) for (const g of groups) for (const c of g.members) if (toward[c.id] !== undefined && before.has(g.members.map(m => m.id).join('|'))) g.toward[c.id] = toward[c.id];
       for (const g of groups) for (const m of g.members) m.waiting = false;
@@ -4536,7 +4571,8 @@ const Contra = (() => {
       return want;
     };
 
-    let t = 0, pass = startPass(pose, 0), regroupWant = null;
+    // (Starting in waves, the hands-fours are the ones they stepped into the waves from.)
+    let t = 0, pass = startPass(pose, 0, false, null, false, layout0), regroupWant = null;
     pass.k0 = 0;
     // Couples waiting out at an end: the one who came back in is in its group again; the waiting ones count a wait
     // and, if it's time, switch role (done when the hands-fours re-form).
@@ -4581,6 +4617,13 @@ const Contra = (() => {
             endOfWait(pass);
             nextPass = startPass(roundTheSet ? facing : ends, pass.t0, true, pass); nextPass.k0 = k + 1;
             passInfo[p].stages.push({ t0: t1, ...setting(nextPass, ends) });
+            // (Without time to cross over before the time through ends, they cross at the start of the next.)
+            const left = pass.t0 + perPass - t1;
+            for (const o of nextPass.outs) if (o.crossNow && left < crossBeats) {
+              const { lark, robin } = o.couple;
+              o.couple.waitTo = o.later = o.to; o.to = { lark: { ...ends[lark] }, robin: { ...ends[robin] } };
+              delete nextPass.cross[lark]; delete nextPass.cross[robin]; o.crossNow = false;
+            }
             if (nextPass.outs.some(o => o.crossNow)) nextPass.crossFrom = t1;
             if (k === firstChange) regroupWant = expectAfter(nextPass, ends);
           }
@@ -7149,6 +7192,7 @@ function setMeta(key, value) {
 // actually starts everyone: larks as squares, robins as circles, a tick for the way each faces, the band at the top.
 const FORM_PICKS = [
   ['Contra', [['improper', 'Improper'], ['becketCW', 'Becket']]],
+  ['Starting in waves', [['longWavesLarksOut', 'Long waves, larks out'], ['longWavesRobinsOut', 'Long waves, robins out'], ['shortWaves', 'Short waves']]],
   ['English', [['proper', 'Proper'], ['set3Proper', 'Three-couple set']]],
   ['Square & circle', [['square', 'Square'], ['circleMixer', 'Circle mixer']]],
 ];

@@ -662,5 +662,36 @@ for (const k of c.calls) {
   check(top.every(q => Math.hypot(q.x - robin1.x, q.y - robin1.y) > 0.6), 'Butter: the couple out at the top waits clear of the top hands-four');
 }
 
+// Starting in waves (Ryan): long waves with larks or robins facing out, and short waves across the set. Everyone starts
+// already in the wave (from improper, nobody changing places for long waves), dances, and ends in it again one place on.
+{
+  const read = n => Contra.parseDance(`FormationBase: ${n}\nA1\n(8) Neighbor swing`).formation;
+  check(read('Duple Minor - Improper - Long Waves, Larks Face Out') === 'longWavesLarksOut' && read('Duple Minor - Improper - Long Waves, Robins Face Out') === 'longWavesRobinsOut'
+    && read('Duple Minor - Improper - Short Waves') === 'shortWaves' && read('Duple improper, long wavy lines, women facing in') === 'longWavesLarksOut'
+    && read('long waves, ladies face out') === 'longWavesRobinsOut' && read('Becket, long waves') === 'becketCW' && read('Duple Minor - Improper') === 'improper',
+    'wavy starting formations are read from their names (and ones that say who faces in or out)');
+  const startOf = f => { const c = Contra.compile(Contra.parseDance(`FormationBase: ${Contra.FORMATIONS[f].name}\nA1\n(8) Neighbor swing`), { lines: 1, sets: 1, passes: 1 }); return { c, s: c.start }; };
+  const imp = startOf('improper').s;
+  const outward = (q, cx = 0) => Math.cos(q.a) * Math.sign(q.x - cx) > 0.9, inward = q => Math.cos(q.a) * Math.sign(q.x) < -0.9;
+  for (const [f, outRole] of [['longWavesLarksOut', 'L'], ['longWavesRobinsOut', 'R']]) {
+    const { s } = startOf(f), ids = Object.keys(s);
+    check(ids.every(id => Math.hypot(s[id].x - imp[id].x, s[id].y - imp[id].y) < 0.01) && ids.every(id => (id.endsWith(outRole) ? outward : inward)(s[id])),
+      `${Contra.FORMATIONS[f].name}: everyone in their improper place, ${outRole === 'L' ? 'larks' : 'robins'} facing out`);
+  }
+  const sw = startOf('shortWaves').s, order = Object.keys(sw).sort((a, b) => sw[a].x - sw[b].x);
+  check(Object.values(sw).every(q => Math.abs(q.y - sw[order[0]].y) < 0.01) && order[1].endsWith('R') && order[2].endsWith('R')
+    && order.every((id, i) => i === 0 || Math.cos(sw[id].a - sw[order[i - 1]].a) < -0.9),
+    `short waves: a line of four across the set, robins in the middle, facing alternately up and down (${order.join(' ')})`);
+  for (const f of ['long-waves-test', 'long-waves-robins-out-test', 'short-waves-test']) {
+    const d = Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', `${f}.txt`), 'utf8'));
+    const c = Contra.compile(d, { lines: 1, sets: 3, passes: 3 });
+    check(c.progression.firstBad === -1 && !c.puzzled.length, `${d.title}: three times through, everyone progresses and nobody bumps (${c.puzzled.length} puzzled)`);
+    // (Back in the wave at the end of each time through, one place on.)
+    const end = Contra.poseAt(c, '0.3L', 64), st = c.start['0.3L'];
+    check(Math.abs(Math.abs(end.y - st.y) - 1) < 0.15 && Math.cos(end.a - st.a) > 0.9, `${d.title}: lark 3 ends the time through facing as they started, one place on`);
+  }
+  check(/Long Waves, Larks Face Out/.test(Contra.serialize(Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', 'long-waves-test.txt'), 'utf8')))), 'the wavy formation is written back out by name');
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

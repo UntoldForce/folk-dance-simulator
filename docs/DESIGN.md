@@ -701,3 +701,13 @@ before, its last moment turned the couple toward whatever the next figure wanted
 chain's courtesy turn); now only a slight turn (under 45°, as into a ring), and the next figure turns them from there.
 Robins on a Wire runs and progresses; its couples at the ends still come back in awkwardly in the second time through
 (the end robin is left in the middle wave while her partner shifts out), so it is tested from `tests/` until they do.
+
+**Starting in waves (Ryan, December 2026).** Three starting formations put an improper set in waves before the dance
+begins: long waves with larks facing out (neighbors' right hands), long waves with robins facing out (left hands), and
+short waves across the set with the robins in the middle. The simulator dances the wave from improper, unseen, and
+starts there; the hands-fours are the ones they stepped into the waves from. Dancers already standing one place apart
+on the sides keep their places when told to form long waves (everyone in a long wave holds hands on both sides, so
+the named hand is held with whoever is on that side); a dance starting in short waves that ends by forming them again
+forms them with the new neighbors. New neighbors in a short wave stand level with you across the line: what tells a
+dancer they've moved on is that the hands-four as a whole is a place further along the hall.
+
