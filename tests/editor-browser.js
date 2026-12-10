@@ -78,6 +78,12 @@ const { chromium } = require('playwright');
   await p.click('.seg button[data-who="all"]'); await p.click('.seg button[data-go="F"]'); await p.selectOption('#bAmt', '0.5');
   check((await lines('adjust'))[0] === '(2) Everyone adjust a little forward', 'and can be changed to everyone, a little forward');
   await p.click('#bRemove'); await p.fill('#poolSearch', ''); await p.waitForTimeout(150);
+  // Shift by one role: "Larks shift left".
+  await p.fill('#poolSearch', 'shift'); await p.waitForTimeout(150); await p.click('.chip[data-label="Shift"]');
+  await p.click('.seg button[data-who="larks"]'); await p.selectOption('#bPart', '2'); await p.click('#bAdd');
+  check((await lines('shift'))[0] === '(4) Larks shift left', 'Shift: the larks alone shift left');
+  const sh = await p.evaluate(() => state.doc.parts[2].calls.findIndex(k => k.fig === 'shift'));
+  await p.click(`.fblk[data-part="2"][data-index="${sh}"]`); await p.click('#bRemove'); await p.fill('#poolSearch', ''); await p.waitForTimeout(150);
 
   // Dragging a set-up move in by the builder's handle.
   await p.click('.chip:has-text("Pull by")'); await p.click('.seg button[data-side="L"]');

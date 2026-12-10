@@ -37,6 +37,8 @@ const LEADINS = [
   ['Duple Minor - Improper', '(4) Form a wave of four (NR, WL)', 8, 'Spin the top'],
   ['Duple Minor - Improper', '(4) Form a wave of four (NR, WL)', 8, 'Swing through'],
   ['Duple Minor - Improper', '(8) Neighbor swing', 4, 'Box circulate, robins cross'],
+  ['Duple Minor - Becket CW', '(2) Robins walk forward; form long wave in center', 4, 'Larks shift left'],
+  ['Duple Minor - Becket CW', '(2) Robins walk forward; form long wave in center', 4, 'Robins balance the wave || Larks shift left'],
   ['Duple Minor - Improper', '(8) Neighbor swing', 4, 'Box circulate, larks cross'],
   ['Duple Minor - Improper', '(8) In long lines, go forward and back', 4, 'Twos arch, ones dive'],
   ['Duple Minor - Improper', '(8) In long lines, go forward and back', 4, 'Cross trails'],
