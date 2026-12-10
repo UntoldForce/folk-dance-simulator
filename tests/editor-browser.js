@@ -47,10 +47,37 @@ const { chromium } = require('playwright');
   check((await lines('^\\(6\\) circle right 3/4')).length === 1, 'switching the side rewrites it as circle right 3/4');
 
   // A move not animated yet keeps its modifiers.
-  await p.click('.chip:has-text("Do-si-do")'); await p.selectOption('#bAmt', '1.5'); await p.click('#bMore');
+  await p.click('.chip:has-text("Do-si-do")'); await p.selectOption('#bAmt', '1.5'); await p.click('#bMore'); await p.click('#bMore');
   await p.selectOption('#bPart', '2'); await p.click('#bAdd');
   check((await lines('do-si-do'))[0] === '(10) Neighbor do-si-do 1 & 1/2', 'a do-si-do 1½ for 10 beats is added');
   check((await p.locator('#bAmt').inputValue()) === '1.5', 'and reads back as once and a half');
+  // Beats: − and + go one beat at a time (from 1 too), and the number can be typed.
+  await p.fill('#poolSearch', 'long wave in'); await p.waitForTimeout(150); await p.click('.chip:has-text("Long wave in the middle")');
+  for (let i = 0; i < 4; i++) await p.click('#bLess');
+  await p.click('#bMore'); await p.click('#bMore');
+  check((await p.locator('#bBeats').inputValue()) === '3', 'beats go down to 1 and back up one at a time');
+  await p.fill('#bBeats', '7'); await p.press('#bBeats', 'Enter');
+  check((await p.locator('#bBeats').inputValue()) === '7', 'beats can be typed');
+  await p.fill('#poolSearch', ''); await p.waitForTimeout(150);
+  // And on a move already in the dance: the do-si-do just added, now 10 beats.
+  const dsd = await p.evaluate(() => state.doc.parts[2].calls.length - 1);
+  await p.click(`.fblk[data-part="2"][data-index="${dsd}"]`); await p.click('#bLess');
+  check((await lines('do-si-do 1 & 1/2'))[0].startsWith('(9)'), 'a placed move\'s beats go down by one');
+  await p.fill('#bBeats', '12'); await p.press('#bBeats', 'Enter');
+  check((await lines('do-si-do 1 & 1/2'))[0].startsWith('(12)'), 'and can be typed');
+  await p.fill('#bBeats', '10'); await p.press('#bBeats', 'Enter'); await p.click('#bDone');
+
+  // Adjust: who, which way, and how far.
+  await p.fill('#poolSearch', 'adjust'); await p.waitForTimeout(150); await p.click('.chip:has-text("Adjust")');
+  await p.click('.seg button[data-who="larks"]'); await p.click('.seg button[data-go="L"]'); await p.selectOption('#bAmt', '1');
+  await p.selectOption('#bPart', '2'); await p.click('#bAdd');
+  check((await lines('adjust'))[0] === '(2) Larks adjust a step to the left', 'Adjust: larks a step to the left is added');
+  const adj = await p.evaluate(() => state.doc.parts[2].calls.findIndex(k => k.fig === 'adjust'));
+  await p.click(`.fblk[data-part="2"][data-index="${adj}"]`);
+  check(await p.locator('.seg button[data-go="L"]').getAttribute('aria-pressed') === 'true' && (await p.locator('#bAmt').inputValue()) === '1', 'and reads back as left, a step');
+  await p.click('.seg button[data-who="all"]'); await p.click('.seg button[data-go="F"]'); await p.selectOption('#bAmt', '0.5');
+  check((await lines('adjust'))[0] === '(2) Everyone adjust a little forward', 'and can be changed to everyone, a little forward');
+  await p.click('#bRemove'); await p.fill('#poolSearch', ''); await p.waitForTimeout(150);
 
   // Dragging a set-up move in by the builder's handle.
   await p.click('.chip:has-text("Pull by")'); await p.click('.seg button[data-side="L"]');
