@@ -962,6 +962,8 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <dt><a href="https://contradb.com/dances/203" target="_blank" rel="noopener">3, 33-33</a>, by <a href="https://contradb.com/choreographers/118" target="_blank" rel="noopener">Steve Zakon-Anderson</a></dt>
     <dd>One of the featured dances, first published in CDS News, January 1993; Chris Page’s “111” is a remix of it. Shared on ContraDB;
       the <a href="https://www.cambridgefolk.org.uk/contra/dances/steve_zakon/three_33_33.html" target="_blank" rel="noopener">original</a> is at the Cambridge Folk Club’s contra pages.</dd>
+    <dt><a href="https://contradb.com/dances/94" target="_blank" rel="noopener">Butter</a>, by <a href="https://contradb.com/choreographers/8" target="_blank" rel="noopener">Gene Hubert</a></dt>
+    <dd>One of the featured dances, a well-loved Becket dance. Shared everywhere on ContraDB.</dd>
     <dt><a href="https://contralab.org/" target="_blank" rel="noopener">ContraLab</a></dt>
     <dd>The Contra Timing Chart: how many beats each figure usually takes, used for the timing checks.</dd>
     <dt><a href="https://contrafusion.co.uk/" target="_blank" rel="noopener">Contrafusion</a></dt>
@@ -2997,6 +2999,8 @@ const Contra = (() => {
   }
   function parseMain(text) {
     const t = text.toLowerCase().replace(/\bmad robin\b/g, 'mad-rbn')   // so "robin" there isn't read as who
+      // ContraDB's role names.
+      .replace(/\bgentlespoons\b/g, 'larks').replace(/\bgentlespoon\b/g, 'lark').replace(/\bladles\b/g, 'robins').replace(/\bladle\b/g, 'robin')
       // Other spellings and names, as ContraDB and other sources write them.
       .replace(/&/g, 'and').replace(/\bdo[\s-]?s[aie][\s-]?do\b/g, 'do-si-do').replace(/\bsee[\s-]saw\b/g, 'seesaw').replace(/\bgyre\b/g, 'shoulder round')
       .replace(/\bright left through\b/g, 'right and left through').replace(/\bgrand right left\b/g, 'grand right and left')
@@ -3322,6 +3326,24 @@ const Contra = (() => {
   function parseDance(src) {
     // Copied from The Caller's Box with its glossary links ("[Women](https://…#women) [allemande](…)"): the words only.
     src = String(src).replace(/\[([^\]\n]*)\]\((?:https?:)?[^)\s]*\)/g, '$1');
+    // Copied from a ContraDB page: each figure's beats on a line of their own (after the part's name, "A1  2"), the
+    // figure on the next line. Written as "(2) slide left along set".
+    {
+      // (Only once the parts have begun: a dance may be called "111".)
+      const ls = src.split(/\r?\n/), out = [], beatsOnly = /^\s*(?:([A-D][1-4]?)\s+)?(\d+(?:\.\d+)?)\s*$/;
+      let inParts = false;
+      for (let i = 0; i < ls.length; i++) {
+        if (/^\s*[A-D][1-4]?\b/.test(ls[i])) inParts = true;
+        const m = inParts && ls[i].match(beatsOnly);
+        let j = i + 1; while (j < ls.length && !ls[j].trim()) j++;
+        const next = j < ls.length ? ls[j].trim() : '';
+        if (m && next && !beatsOnly.test(next) && !/^[A-D][1-4]?\b/.test(next) && !/^\(/.test(next) && !/^[A-Za-z ]+:/.test(next)) {
+          if (m[1]) out.push(m[1]);
+          out.push(`(${m[2]}) ${next}`); i = j;
+        } else out.push(ls[i]);
+      }
+      src = out.join('\n');
+    }
     const dance = { title: '', author: '', meta: {}, metaLines: [], progression: 1, parts: [], warnings: [] };
     let part = null;
     for (const raw of src.split(/\r?\n/)) {
@@ -3370,6 +3392,7 @@ const Contra = (() => {
         const key = kv[1].trim().toLowerCase();
         dance.meta[key] = kv[2].trim();
         dance.metaLines.push([kv[1].trim(), kv[2].trim()]);
+        if (key === 'by' && !dance.author) dance.author = kv[2].trim();   // ContraDB's "by: Gene Hubert"
         if (key === 'progression') dance.progression = { single: 1, double: 2, triple: 3, quadruple: 4, quintuple: 5 }[kv[2].trim().toLowerCase()] || 1;
         continue;
       }
@@ -4067,7 +4090,7 @@ const Contra = (() => {
         o.flips = F.kind !== 'triple' || c.role === 'ones' || c.waits + 1 >= 2 || xp < 0.75;
         const next = o.flips ? (c.role === 'ones' ? 'twos' : 'ones') : c.role;
         const y0 = (from[lark].y + from[robin].y) / 2;
-        let to;
+        let to, farther = null;
         if (F.kind === 'sicilian' && lines[c.line].center) {
           // A Sicilian circle has no ends either: a couple not facing another couple waits where they are, facing
           // into the circle (rather than being sent to the end of a line that isn't there).
@@ -4103,6 +4126,7 @@ const Contra = (() => {
             // (Only an expert knows how far each change takes them in a double or triple progression; others go a place.)
             const dy = (Math.sign(y0 - ref.cy) || 1) * (xp >= 1 ? step : 1) * P.neighborGap;
             to = { lark: { ...from[R.lark], y: from[R.lark].y + dy }, robin: { ...from[R.robin], y: from[R.robin].y + dy } };
+            farther = { lark: { ...to.lark, y: to.lark.y + dy }, robin: { ...to.robin, y: to.robin.y + dy } };
           }
           // Less experienced dancers waiting at the end: a beginner (25%) just switches sides, the improper rule of thumb;
           // a clueless dancer (under 25%) stands where they are.
@@ -4119,8 +4143,13 @@ const Contra = (() => {
         // next progression, arriving as their new neighbors do.)
         // (Waiting for their spot to be free, partway through a dance, takes an experienced dancer: 75%.)
         if (longSet && regroupAfter.size && xp >= 0.75) {
-          const busy = midway && Object.keys(from).some(id => id !== lark && id !== robin && [to.lark, to.robin].some(q => dist(from[id], q) < P.bodyGap + 0.25));
-          if (midway && busy) c.waitTo = to; else if (midway) { c.waitTo = null; o.crossNow = true; } else if (already && c.waitTo) to = c.waitTo;
+          const taken = spot => Object.keys(from).some(id => id !== lark && id !== robin && [spot.lark, spot.robin].some(q => dist(from[id], q) < P.bodyGap + 0.25));
+          const busy = midway && taken(to);
+          // (Meanwhile they wait a place further out, clear of the couple still standing there, as Butter's couples
+          // out at the top do after the slide left; at the next progression they step along into their place.)
+          if (midway && busy) { c.waitTo = o.later = to; if (farther && !taken(farther)) to = farther; } else if (midway) { c.waitTo = null; o.crossNow = true; }
+          // (Stepping along into their place, they arrive with everyone else: by the time the dance changes neighbors.)
+          else if (already && c.waitTo) { to = c.waitTo; o.beats = Math.min(crossBeats, flat.slice(0, firstChange + 1).reduce((n, e) => n + e.call.beats, 0)) || crossBeats; }
           else if (already) { o.to = { lark: { ...from[lark] }, robin: { ...from[robin] } }; continue; }
         }
         // A dance that progresses by promenading round the set: the waiting couple turns round where they stand
@@ -4132,13 +4161,13 @@ const Contra = (() => {
           continue;
         }
         o.to = to;
-        const swap = dist(from[lark], to.robin) < 0.15 && dist(from[robin], to.lark) < 0.15;
+        const swap = dist(from[lark], to.robin) < 0.15 && dist(from[robin], to.lark) < 0.15, cb = o.beats || crossBeats;
         const stays = dist(from[lark], to.lark) < 0.05 && dist(from[robin], to.robin) < 0.05;
         if (stays) continue;
         if (swap && F.kind !== 'f4f') {
           FIGURES.pullBy.plan([from[lark], from[robin]], { hand: 'R' }, ctx).forEach((f, i) => {
             const id = [lark, robin][i];
-            cross[id] = turnAtEnd(f, faceInFrom(f(1), o.cx), crossBeats);
+            cross[id] = turnAtEnd(f, faceInFrom(f(1), o.cx), cb);
           });
         } else {
           // Move as a couple: the point between them travels while the pair turns together
@@ -4153,7 +4182,7 @@ const Contra = (() => {
               const vx = sign * (v0.x * Math.cos(th) - v0.y * Math.sin(th)), vy = sign * (v0.x * Math.sin(th) + v0.y * Math.cos(th));
               return { x: m.x + vx, y: m.y + vy, a: f0 + th }; };
             const e = to[id === lark ? 'lark' : 'robin'];
-            cross[id] = F.kind === 'f4f' ? f : turnAtEnd(f, e.a != null ? e.a : faceInFrom(e, o.cx), crossBeats);
+            cross[id] = F.kind === 'f4f' ? f : turnAtEnd(f, e.a != null ? e.a : faceInFrom(e, o.cx), cb);
           }
         }
       }
@@ -4361,10 +4390,11 @@ const Contra = (() => {
       const local0 = t0 - (pass.crossFrom != null ? pass.crossFrom : pass.t0), local1 = local0 + call.beats;
       for (const o of pass.outs) {
         const { lark, robin } = o.couple;
-        if (local0 >= 0 && local0 < crossBeats && pass.cross[lark]) {
+        const cb = o.beats || crossBeats;
+        if (local0 >= 0 && local0 < cb && pass.cross[lark]) {
           for (const id of [lark, robin]) {
             const f = pass.cross[id];
-            fns[id] = u => f(clamp01(lerp(local0, local1, u) / crossBeats));
+            fns[id] = u => f(clamp01(lerp(local0, local1, u) / cb));
           }
         } else if (call.fig === 'promenadeAround' && F.kind === 'longways') {
           // Promenading round the set to new neighbors: a couple waiting at an end turns round as a couple
@@ -4484,7 +4514,7 @@ const Contra = (() => {
       }
       for (const o of pass.outs) {
         for (const r of ['lark', 'robin']) {
-          const e = o.to[r], id = o.couple[r];
+          const e = (o.later || o.to)[r], id = o.couple[r];   // (where they wait, or the place they step along into)
           want[id] = { x: e.x, y: e.y, a: e.a != null ? e.a : e.x > o.cx ? Math.PI : 0 };   // facing in across the set
         }
       }
@@ -4516,12 +4546,14 @@ const Contra = (() => {
     };
     for (let p = 0; p < passes; p++) {
       const passStart = t, before = pose;
-      passInfo.push({
-        t0: t, want: expectAfter(pass, pose),
+      // (How the hands-fours stand, for the page to outline them: at the start of the time through, and again at each
+      // change of neighbors partway through it, in stages.)
+      const setting = (pass, pose) => ({
         groups: pass.groups.map(g => ({ line: g.line, cx: g.cx, cy: g.cy, ones: g.ones.id, twos: g.twos ? g.twos.id : null, members: g.members.map(c => c.id), square: g.square, set: !!g.longSet,
           frame: g.frame, pts: Object.values(g.ids).map(id => ({ x: pose[id].x, y: pose[id].y })) })),
         outs: pass.outs.map(o => ({ couple: o.couple.id, end: o.end, to: o.to })),
       });
+      passInfo.push({ t0: t, want: expectAfter(pass, pose), ...setting(pass, pose), stages: [] });
       let k = 0;
       for (const part of dance.parts) {
         const pt0 = t;
@@ -4548,6 +4580,7 @@ const Contra = (() => {
             if (k === firstChange) { if (regroupWant) passInfo[p - 1].check = { ...checkPass(regroupWant, ends), at: t1 }; }
             endOfWait(pass);
             nextPass = startPass(roundTheSet ? facing : ends, pass.t0, true, pass); nextPass.k0 = k + 1;
+            passInfo[p].stages.push({ t0: t1, ...setting(nextPass, ends) });
             if (nextPass.outs.some(o => o.crossNow)) nextPass.crossFrom = t1;
             if (k === firstChange) regroupWant = expectAfter(nextPass, ends);
           }
@@ -4825,6 +4858,30 @@ B1
 B2
 (8) long lines forward & back
 (8) robins do si do 1½ ⁋`;
+// Butter by Gene Hubert, a well-loved Becket dance (shared on ContraDB).
+const SAMPLE_BUTTER = `Butter
+by Gene Hubert
+
+Permission: shared everywhere on ContraDB (https://contradb.com/dances/94)
+
+FormationBase:	Becket
+Progression:	Single
+Figures:
+
+A1
+(2) slide left along the set ⁋
+(6) circle left 3 places
+(8) neighbors swing
+
+A2
+(8) long lines forward & back
+(8) robins chain
+
+B1
+(16) robins start a full hey, rights in the center, lefts on the ends
+
+B2
+(16) partners balance & swing`;
 
 const $ = id => document.getElementById(id);
 const canvas = $('floor'), ctx2d = canvas.getContext('2d');
@@ -4927,8 +4984,8 @@ function roleWords(text) {
   // "Gypsy" is now called a shoulder round; show older dances with the new name.
   text = text.replace(/\bgyps(?:y|ie)\s+(right|left)(\s+shoulders?)?/gi, (w, side) => `${side} shoulder round`).replace(/\bgyps(?:y|ie)\b/gi, w => match(w, 'Shoulder round'));
   return text
-    .replace(/\b(larks|gents|men)\b/gi, w => match(w, L)).replace(/\b(robins|ladies|women)\b/gi, w => match(w, R))
-    .replace(/\b(lark|gent|man)\b/gi, w => match(w, l1)).replace(/\b(robin|lady|woman)\b/gi, w => match(w, r1));
+    .replace(/\b(larks|gents|men|gentlespoons)\b/gi, w => match(w, L)).replace(/\b(robins|ladies|women|ladles)\b/gi, w => match(w, R))
+    .replace(/\b(lark|gent|man|gentlespoon)\b/gi, w => match(w, l1)).replace(/\b(robin|lady|woman|ladle)\b/gi, w => match(w, r1));
 }
 // The move categories, by what a move does to the dancers' positions. Each has a color and an icon.
 const CATEGORIES = [
@@ -5072,7 +5129,9 @@ const POOL = [
   { cat: 8, label: 'Long cast', fig: 'castOff', who: ['ones', 'twos'], d: { who: 'ones' }, beats: 8, say: '{who} long cast down', re: /long cast/, ecd: true },
   { cat: 3, label: 'Cast across', fig: 'castAcross', who: ['robins', 'larks'], d: { who: 'robins' }, beats: 8, say: '{who} lead between and cast across', re: /cast across|lead (between|through) .*cast/, ecd: true },
   { cat: 8, label: 'Cast down', fig: 'castOff', who: ['ones', 'twos'], d: { who: 'ones' }, beats: 4, say: '{who} cast down', re: /cast down/ },
-  { cat: 8, label: 'Shift', fig: 'shift', who: ['all', 'larks', 'robins'], side: 'way', d: { who: 'all', side: 'L' }, beats: 4, say: m => `${m.who && m.who !== 'all' ? `${WHO_LABEL[m.who]} shift` : 'Shift'} ${m.side === 'R' ? 'right' : 'left'}`, re: /^((larks|robins|men|women|gents|ladies) )?shift\b/ },
+  // (Larks or robins alone shift into the places the others leave: the preview first sends the others into a long wave in the center.)
+  { cat: 8, label: 'Shift', fig: 'shift', who: ['all', 'larks', 'robins'], side: 'way', d: { who: 'all', side: 'L' }, beats: 4,
+    setup: m => m.who === 'larks' ? '(2) Robins walk forward; form long wave in center' : m.who === 'robins' ? '(2) Larks walk forward; form long wave in center' : '', say: m => `${m.who && m.who !== 'all' ? `${WHO_LABEL[m.who]} shift` : 'Shift'} ${m.side === 'R' ? 'right' : 'left'}`, re: /^((larks|robins|men|women|gents|ladies) )?shift\b/ },
   { cat: 8, label: 'Veer', fig: 'veer', side: 'way', d: { side: 'L' }, beats: 2, say: 'Veer {side}', re: /^veer\b/ },
   { cat: 8, label: 'Promenade', fig: 'promenade', d: {}, beats: 8, say: 'Promenade home', re: /promenade/, square: 'Square', setup: '(8) Grand right and left' },
   { cat: 8, label: 'Grand right and left', fig: 'grandRL', amount: 'half', d: { amt: 0.5 }, beats: 8, say: m => (m.amt === 1 ? 'Grand right and left all the way' : 'Grand right and left'), re: /grand right/, square: 'Square' },
@@ -5141,9 +5200,9 @@ function newCall(def, m = def.d, beats) {
 }
 const history = { list: [], at: -1 };
 
-// Example dances in the Dances panel: 111 and 3, 33-33, then one test dance for each other kind of formation (the same text as
+// Example dances in the Dances panel: 111, 3, 33-33 and Butter, then one test dance for each other kind of formation (the same text as
 // the files in dances/, which the tests check).
-const EXAMPLES = [SAMPLE, SAMPLE_33,
+const EXAMPLES = [SAMPLE, SAMPLE_33, SAMPLE_BUTTER,
 `Simple Square (test dance)
 by the simulator
 
@@ -5913,7 +5972,7 @@ const APPROX = new Set(['Balance the wave', 'Cross', 'Star through', 'Turn as a 
 const previews = new Map();
 // The little dance a move's preview plays: its set-up (if it needs one) and the move, in the formation it's danced in.
 function previewText(def, m, beats) {
-  let setup = def.setup === 'triplet' || def.setup === 'none' ? '' : def.setup === 'triple' ? '(4) Ones cast off' : def.setup || Contra.SETUP[def.fig] || '';
+  let setup = typeof def.setup === 'function' ? def.setup(m) : def.setup === 'triplet' || def.setup === 'none' ? '' : def.setup === 'triple' ? '(4) Ones cast off' : def.setup || Contra.SETUP[def.fig] || '';
   if (setup === 'pair') setup = `(8) ${WHO_WORD[m.who] || 'Partner'} swing`;
   if (setup === 'facing') setup = `(8) ${m.who === 'partners' ? 'Neighbor' : 'Partner'} swing`;
   // Square moves are shown in a square (passing to the next square needs two squares of a grid).
@@ -6511,8 +6570,11 @@ function drawSetting(g, v, c, t, P) {
   // This time through's hands-fours, and a label beside couples waiting out at the ends. When the groups change at
   // the start of a time through, the old outlines fade out as the new ones fade in, over SETTING_FADE beats;
   // an outline that stays put just stays. The "out" label sits still beside where the couple waits.
-  const p = passAt(t), local = t - c.passes[p].t0, u = Math.min(1, Math.max(0, local / SETTING_FADE)), fadeIn = p > 0 ? u * u * (3 - 2 * u) : 1;
-  const now = settingShapes(c, p), before = fadeIn < 1 ? settingShapes(c, p - 1) : [];
+  // (A dance that changes neighbors partway through changes its hands-fours there too: each change is a stage.)
+  const p = passAt(t), stages = c.passes[p].stages || [], si = stages.filter(st => st.t0 <= t + 1e-6).length;
+  const prev = si > 0 ? [p, si - 1] : p > 0 ? [p - 1, (c.passes[p - 1].stages || []).length] : null;
+  const local = t - (si ? stages[si - 1].t0 : c.passes[p].t0), u = Math.min(1, Math.max(0, local / SETTING_FADE)), fadeIn = prev ? u * u * (3 - 2 * u) : 1;
+  const now = settingShapes(c, p, si), before = fadeIn < 1 && prev ? settingShapes(c, ...prev) : [];
   const keys = new Set(now.map(s => s.key)), oldKeys = new Set(before.map(s => s.key));
   const draws = [...now.map(s => [s, oldKeys.has(s.key) ? 1 : fadeIn]), ...before.filter(s => !keys.has(s.key)).map(s => [s, 1 - fadeIn])];
   g.strokeStyle = tokens.rule; g.lineWidth = 1; g.setLineDash([4, 4]);
@@ -6528,10 +6590,12 @@ function drawSetting(g, v, c, t, P) {
 }
 const SETTING_FADE = 2;
 // The outlines of a time through's hands-fours, and its "out" labels, worked out once per compiled dance.
-function settingShapes(c, p) {
-  c.shapes = c.shapes || [];
-  if (c.shapes[p]) return c.shapes[p];
-  const pass = c.passes[p], out = [], r2 = x => Math.round(x * 50) / 50;
+// Stage 0 is the start of the time through; stage s > 0, the s-th change of neighbors partway through it.
+function settingShapes(c, p, s = 0) {
+  c.shapes = c.shapes || {};
+  const id = `${p}.${s}`;
+  if (c.shapes[id]) return c.shapes[id];
+  const pass = s ? { ...c.passes[p].stages[s - 1] } : c.passes[p], out = [], r2 = x => Math.round(x * 50) / 50;
   for (const grp of pass.groups) {
     // Outline the group around where its dancers stood at the start of this time through, turned with the group.
     const th = grp.frame ? grp.frame.th : 0, c0 = { x: grp.pts.reduce((s, q) => s + q.x, 0) / grp.pts.length, y: grp.pts.reduce((s, q) => s + q.y, 0) / grp.pts.length };
@@ -6541,11 +6605,12 @@ function settingShapes(c, p) {
     out.push({ key: corners.map(([x, y]) => `${r2(x)},${r2(y)}`).join(' '), corners });
   }
   // "out" beside each waiting couple, where they stand at the start of the time through (so it doesn't follow them about).
+  // (Partway through, a couple just left out crosses over to wait: the label goes where they wait.)
   for (const o of pass.outs) {
-    const k = c.couples.find(q => q.id === o.couple), a = Contra.poseAt(c, k.lark, pass.t0), b = Contra.poseAt(c, k.robin, pass.t0);
+    const k = c.couples.find(q => q.id === o.couple), a = s && o.to ? o.to.lark : Contra.poseAt(c, k.lark, pass.t0), b = s && o.to ? o.to.robin : Contra.poseAt(c, k.robin, pass.t0);
     out.push({ key: `out ${o.couple}`, label: 'out', x: Math.min(a.x, b.x) - 0.35, y: (a.y + b.y) / 2 });
   }
-  return (c.shapes[p] = out);
+  return (c.shapes[id] = out);
 }
 
 // Puzzled dancers (Contra.compile's c.puzzled) get a speech bubble: "?" when the simulator can't read the figure

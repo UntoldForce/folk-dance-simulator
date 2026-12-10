@@ -641,5 +641,26 @@ for (const k of c.calls) {
     `the Dance card tab's example card is 3, 33-33, read with its counts (${beats})`);
 }
 
+// Butter (Gene Hubert), just as it copies from a ContraDB page (tests/butter-contradb.txt): each figure's beats on a line of their own, "by:",
+// and ContraDB's ladles and gentlespoons. After the slide left the couples out at the ends wait a place further out,
+// clear of the couple still standing in their spot, and step along into it at the next slide.
+{
+  const d = Contra.parseDance(fs.readFileSync(path.join(__dirname, 'butter-contradb.txt'), 'utf8'));
+  const calls = d.parts.flatMap(p => p.calls);
+  const plain = Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', 'butter.txt'), 'utf8')).parts.flatMap(p => p.calls);
+  check(plain.map(k => [k.beats, k.fig, k.who, k.starter].join()).join('|') === calls.map(k => [k.beats, k.fig, k.who, k.starter].join()).join('|'),
+    'Butter: copied from ContraDB, it reads the same as written out in dances/');
+  check(d.title === 'Butter' && d.author === 'Gene Hubert' && d.parts.map(p => p.name).join() === 'A1,A2,B1,B2'
+    && calls.map(k => k.beats).join() === '2,6,8,8,8,16,16' && calls.every(k => k.fig),
+    `Butter: ContraDB's layout read (${calls.map(k => `${k.beats} ${k.fig}`).join(', ')})`);
+  check(calls[4].fig === 'chain' && calls[4].who === 'robins' && calls[5].fig === 'hey', 'Butter: ladles chain is the robins\' chain');
+  check(Contra.parseDance('111\nby Chris Page\n\nA1\n(8) neighbor swing').title === '111', 'a dance called "111" is still its title, not a count of beats');
+  const c = Contra.compile(d, { lines: 1, sets: 3, passes: 3 });
+  check(c.progression.firstBad === -1 && !c.puzzled.length && !c.warnings.some(w => w.level !== 'info'),
+    `Butter: three times through with nobody bumping or lost (${c.puzzled.length} puzzled, ${c.warnings.filter(w => w.level !== 'info').length} warnings)`);
+  const top = ['0.2L', '0.2R'].map(id => Contra.poseAt(c, id, 8)), robin1 = Contra.poseAt(c, '0.1R', 8);
+  check(top.every(q => Math.hypot(q.x - robin1.x, q.y - robin1.y) > 0.6), 'Butter: the couple out at the top waits clear of the top hands-four');
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

@@ -221,7 +221,10 @@ where a waiting couple should be, they look at the dance: they take the place of
 the hands-four nearest them, one place further toward the end (where the couple arriving at that end, moving one
 place, will look for them), standing and facing as the dancers in the middle do at that moment. In a dance that
 changes neighbors partway through this is worked out at the changeover; if their spot is free they go straight
-there, and if dancers still stand in it they go during the next progression, arriving as their new neighbors do.
+there, and if dancers still stand in it they wait a place further out, clear of them, and step along into it during
+the next progression, arriving as their new neighbors do (Butter, December 2026: after the slide left, the couple out
+at the top had been standing on top of the top hands-four). The floor outlines the hands-fours again at each change
+of neighbors partway through, not only at the start of the time through.
 This replaced the special rules written for A 60th Birthday Dance. Analysis of the 130 Becket dances in the
 library: 101 are fully read, 19 progress right; in every one of the others the couples in the middle go wrong
 before any waiting couple matters (39 end in the middle of the set, 23 don't progress at all, 16 end on the other

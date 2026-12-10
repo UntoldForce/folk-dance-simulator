@@ -144,8 +144,8 @@ const { chromium } = require('playwright');
 
   // Dances panel: the examples are the test dances in dances/; save and load your own; next end effect.
   const fs = require('fs'), files = ['square', 'grid-square', 'circle-mixer', 'triplet', 'tempest'].map(n => fs.readFileSync(path.join(__dirname, '..', 'dances', `${n}-test.txt`), 'utf8').trimEnd());
-  check(await p.evaluate(f => EXAMPLES.slice(2).every((t, i) => t === f[i]), files), 'the example dances match the test dances in dances/');
-  check(await p.evaluate(f => EXAMPLES[0] === f[0] && EXAMPLES[1] === f[1], ['111', '3-33-33'].map(n => fs.readFileSync(path.join(__dirname, '..', 'dances', `${n}.txt`), 'utf8').trimEnd())), 'the featured dances start with 111 (the default) and 3, 33-33');
+  check(await p.evaluate(f => EXAMPLES.slice(3).every((t, i) => t === f[i]), files), 'the example dances match the test dances in dances/');
+  check(await p.evaluate(f => EXAMPLES[0] === f[0] && EXAMPLES[1] === f[1] && EXAMPLES[2] === f[2], ['111', '3-33-33', 'butter'].map(n => fs.readFileSync(path.join(__dirname, '..', 'dances', `${n}.txt`), 'utf8').trimEnd())), 'the featured dances start with 111 (the default), 3, 33-33 and Butter');
   await p.click('#dancesBtn'); await p.click('#dtFeatured'); await p.click('#exampleList .icard:has-text("Simple Square")'); await p.waitForTimeout(150);
   check(await p.evaluate(() => state.c.kind === 'square' && !$('cardBox').open), '♫ Dances opens the dances; a featured dance (an index card) loads from there');
   check((await p.textContent('#starSave')) === '☆', 'a featured dance isn\'t in the card box: ☆');
