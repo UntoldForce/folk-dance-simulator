@@ -111,17 +111,18 @@ const { chromium } = require('playwright');
   const fs = require('fs'), files = ['square', 'grid-square', 'circle-mixer', 'triplet', 'tempest'].map(n => fs.readFileSync(path.join(__dirname, '..', 'dances', `${n}-test.txt`), 'utf8').trimEnd());
   check(await p.evaluate(f => EXAMPLES.slice(2).every((t, i) => t === f[i]), files), 'the example dances match the test dances in dances/');
   check(await p.evaluate(f => EXAMPLES[0] === f[0] && EXAMPLES[1] === f[1], ['111', '3-33-33'].map(n => fs.readFileSync(path.join(__dirname, '..', 'dances', `${n}.txt`), 'utf8').trimEnd())), 'the featured dances start with 111 (the default) and 3, 33-33');
-  await p.click('#dancesOpen'); await p.click('#exampleList .dlist:has-text("Simple Square")'); await p.waitForTimeout(150);
-  check(await p.evaluate(() => state.c.kind === 'square' && !$('dances').open), 'an example loads from the Dances panel');
-  await p.click('#dancesOpen'); await p.click('#saveDance'); await p.waitForTimeout(300);
-  check(/Added “Simple Square.*” to your card box/.test(await p.textContent('#saveNote')), 'Save to my card box (in the Dances panel) adds the dance as a card');
-  await p.click('#dancesClose');
+  await p.click('#nowBtn'); await p.click('#dtFeatured'); await p.click('#exampleList .icard:has-text("Simple Square")'); await p.waitForTimeout(150);
+  check(await p.evaluate(() => state.c.kind === 'square' && !$('cardBox').open), 'tapping the dance\'s name opens Dances; a featured dance (an index card) loads from there');
+  check((await p.textContent('#starSave')) === '☆', 'a featured dance isn\'t in the card box: ☆');
+  await p.click('#starSave'); await p.waitForTimeout(300);
+  check(/Added “Simple Square.*” to your card box/.test(await p.textContent('#saveNote')) && (await p.textContent('#starSave')) === '★', '☆ by the name adds the dance to the card box, and turns to ★');
 
   // Check many dances: load files (one holding two dances), list problems first, step through them with ‹ ›.
   const tmp = require('os').tmpdir(), broken = 'Broken Reel\nA1\n(8) Frobnicate the robins\n(8) Neighbors swing';
   fs.writeFileSync(path.join(tmp, 'two.txt'), `${files[0]}\n\n=====\n\n${broken}`);
   fs.writeFileSync(path.join(tmp, 'one.txt'), fs.readFileSync(path.join(__dirname, '..', 'dances', '111.txt'), 'utf8').replace(/^.*/, 'Second Broken\nA1\n(8) Wibble\n\n=====\n\n$&'));
-  await p.click('#dancesOpen');
+  await p.click('#settingsOpen'); await p.click('#bulkOpen');
+  check(await p.isVisible('#dances') && !(await p.isVisible('#settings')), 'Settings › Check many dances… opens its panel');
   await p.setInputFiles('#bulkFile', [path.join(tmp, 'two.txt'), path.join(tmp, 'one.txt')]);
   await p.waitForFunction(() => bulk.items.length === 4 && !bulk.queue.length);
   check(await p.locator('#bulkList .dlist').count() === 2 && /Can't read: Frobnicate/.test(await p.locator('#bulkList .why').first().textContent()), 'loaded files are checked, and the list shows only the problem dances, saying what is wrong');
@@ -132,9 +133,9 @@ const { chromium } = require('playwright');
   check(await p.evaluate(() => !$('dances').open && /Frobnicate/.test($('danceText').value) && !$('bulkStep').hidden && $('bulkPos').textContent === '1 of 2'), 'clicking one opens it, with ‹ 1 of 2 › at the top');
   await p.click('#bulkNext'); await p.waitForTimeout(150);
   check(await p.evaluate(() => /Wibble/.test($('danceText').value) && $('bulkPos').textContent === '2 of 2' && $('bulkNext').disabled), '› goes to the next problem dance');
-  await p.click('#dancesOpen'); await p.click('#exampleList .dlist >> nth=0'); await p.waitForTimeout(100);
+  await p.click('#nowBtn'); await p.click('#dtFeatured'); await p.click('#exampleList .icard >> nth=0'); await p.waitForTimeout(100);
   check(await p.evaluate(() => $('bulkStep').hidden), 'opening a dance from elsewhere hides ‹ ›');
-  await p.click('#dancesOpen'); await p.click('#bulkClear');
+  await p.click('#settingsOpen'); await p.click('#bulkOpen'); await p.click('#bulkClear');
   check(await p.locator('#bulkList .dlist').count() === 0 && await p.locator('#bulkBar').isHidden(), 'Clear empties the list');
   await p.click('#dancesClose');
 
@@ -262,13 +263,13 @@ const { chromium } = require('playwright');
   // Dance card tab: outside Claude the photo button is hidden and points to the Claude copy; a card typed in as
   // written (shorthand, ditto marks, no beats) loads as a dance.
   {
-    await p.click('#tabCard');
-    check(await p.isHidden('#photoRow') && await p.isVisible('#photoElsewhere') && /claude\.ai/.test(await p.getAttribute('#openInClaude', 'href')), 'Dance card tab: away from Claude, no photo button, and a link to open the simulator in Claude');
+    await p.click('#nowBtn'); await p.click('#dtAdd');
+    check(await p.isHidden('#photoRow') && await p.isVisible('#photoElsewhere') && /claude\.ai/.test(await p.getAttribute('#openInClaude', 'href')), 'Dances › Add a dance: away from Claude, no photo button, and a link to open the simulator in Claude');
     await p.fill('#cardText', 'Sidmouth Swirl    4x4  Bob Isaacs\nA1 Lines F&B; all circle R ½\nA2 corner alle L; grand R&L (starting w/ P)\nB1 all 8 "spin the top": P alle R½, robins star, L orbit to meet P\n" " " " P alle R½, larks star, R " " "\nB2 P B&S');
     await p.click('#cardLoad');
     const st = await p.textContent('#cardStatus'), title = await p.evaluate(() => state.doc.title), n = await p.evaluate(() => state.doc.parts.reduce((s, x) => s + x.calls.length, 0));
-    check(/^Loaded/.test(st) && title === 'Sidmouth Swirl' && n === 7, `a typed dance card loads as the dance (${title}, ${n} moves): ${st}`);
-    await p.click('#tabEditor');
+    check((/^Loaded/.test(st) || !(await p.isVisible('#cardBox'))) && title === 'Sidmouth Swirl' && n === 7, `a typed dance card loads as the dance (${title}, ${n} moves): ${st}`);
+    if (await p.isVisible('#cardBox')) await p.click('#boxClose');
   }
 
   // First visit: the tour opens by itself, steps through the basics lighting up each part, and once finished
@@ -285,7 +286,7 @@ const { chromium } = require('playwright');
       const box = await q.locator('#tourCard').boundingBox(), vp = q.viewportSize();
       if (!(box.x >= 0 && box.y >= 0 && box.x + box.width <= vp.width + 1 && box.y + box.height <= vp.height + 1)) onScreen = false;
     }
-    check(n === (label === 'phone' ? 4 : 10) && onScreen, `${label}: the tour has ${label === 'phone' ? 4 : 10} steps, its card always fully on screen (${n})`);
+    check(n === (label === 'phone' ? 4 : 9) && onScreen, `${label}: the tour has ${label === 'phone' ? 4 : 9} steps, its card always fully on screen (${n})`);
     await q.click('#tourNext'); await q.waitForTimeout(100);
     check(await q.isHidden('#tour'), `${label}: Done closes the tour`);
     await q.reload(); await q.waitForTimeout(1200);
@@ -308,7 +309,7 @@ const { chromium } = require('playwright');
     q.on('pageerror', e => errs.push(e.message));
     await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); if (!sessionStorage.getItem('seeded')) { localStorage.setItem('contra.saved', JSON.stringify({ 'Old Favourite': 'Old Favourite\nby Someone\n\nFormation: Becket\n\nA1\n(8) Long lines forward and back\n(8) Robins chain\nA2\n(8) Circle left 3 places\n(8) Slide left along set\nB1\n(16) Neighbors balance & swing\nB2\n(16) Partners balance & swing\n' })); sessionStorage.setItem('seeded', '1'); } } catch (e) {} });
     await q.goto('file://' + path.join(__dirname, '..', 'index.html')); await q.waitForTimeout(800);
-    await q.click('#boxOpen'); await q.waitForTimeout(300);
+    await q.click('#nowBtn'); await q.click('#dtBox'); await q.waitForTimeout(300);
     check(await q.isVisible('#cardBox') && (await q.locator('#boxGrid .icard').count()) === 1 && /Old Favourite/.test(await q.textContent('#boxGrid')), 'card box: a dance saved the old way has moved in as a card');
     await q.click('#boxAdd'); await q.waitForTimeout(300);
     check((await q.locator('#boxGrid .icard').count()) === 2 && /Added “111”/.test(await q.textContent('#boxNote')), 'card box: "Add the dance on the floor" adds 111 as a card');
@@ -342,18 +343,19 @@ const { chromium } = require('playwright');
     r.on('pageerror', e => errs.push(e.message));
     await r.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} });
     await r.goto('file://' + path.join(__dirname, '..', 'index.html')); await r.waitForTimeout(800);
-    await r.click('#boxOpen'); await r.setInputFiles('#boxImport', { name: 'box.txt', mimeType: 'text/plain', buffer: Buffer.from(allText) }); await r.waitForTimeout(500);
-    check(/Imported 2 cards/.test(await r.textContent('#boxNote')) && (await r.locator('#boxGrid .icard').count()) === 2, 'import the exported file into another card box: both cards');
+    await r.click('#nowBtn'); await r.click('#dtAdd'); await r.setInputFiles('#boxImport', { name: 'box.txt', mimeType: 'text/plain', buffer: Buffer.from(allText) }); await r.waitForTimeout(500);
+    check(/Imported 2 cards/.test(await r.textContent('#boxNote')) && (await r.locator('#boxGrid .icard').count()) === 2 && await r.isVisible('#dpBox'), 'import the exported file into another card box (from Add a dance): both cards, shown in My card box');
     await r.locator('#boxGrid .icard', { hasText: '111' }).click(); await r.waitForTimeout(200);
     check((await r.inputValue('#detailTags')) === 'classic, easy' && (await r.inputValue('#detailNotes')) === 'Good first dance\nTeach the allemande' && (await r.locator('#detailDiff button[aria-pressed="true"]').count()) === 3,
       'an imported card keeps its ratings, tags and notes');
     await r.click('#detailDance'); await r.waitForTimeout(400);
-    check(!(await r.isVisible('#cardBox')) && (await r.evaluate(() => state.doc.title)) === '111', '"Dance it" puts the card\'s dance on the floor');
-    // From the Dance card tab, a typed card goes straight into the box.
-    await r.click('#tabCard'); await r.fill('#cardText', 'Sidmouth Swirl    4x4  Bob Isaacs\nA1 Lines F&B; all circle R ½\nA2 corner alle L; grand R&L (starting w/ P)\nB1 all 8 "spin the top": P alle R½, robins star, L orbit to meet P\n" " " " P alle R½, larks star, R " " "\nB2 P B&S');
+    check(!(await r.isVisible('#cardBox')) && (await r.evaluate(() => state.doc.title)) === '111' && (await r.textContent('#starSave')) === '★', '"Dance it" puts the card\'s dance on the floor, with ★ by its name');
+    // From Add a dance, a typed card goes straight into the box.
+    await r.click('#nowBtn'); await r.click('#dtAdd'); await r.fill('#cardText', 'Sidmouth Swirl    4x4  Bob Isaacs\nA1 Lines F&B; all circle R ½\nA2 corner alle L; grand R&L (starting w/ P)\nB1 all 8 "spin the top": P alle R½, robins star, L orbit to meet P\n" " " " P alle R½, larks star, R " " "\nB2 P B&S');
     await r.click('#cardSave'); await r.waitForTimeout(300);
-    await r.click('#boxOpen'); await r.waitForTimeout(300);
-    check(/Saved “Sidmouth Swirl”/.test(await r.textContent('#cardStatus')) && /Sidmouth Swirl/.test(await r.textContent('#boxGrid')) && /Four facing four/.test(await r.textContent('#boxGrid')), 'Dance card tab: "Save to my card box" adds the card');
+    const savedNote = await r.textContent('#cardStatus');
+    await r.click('#dtBox'); await r.waitForTimeout(300);
+    check(/Saved “Sidmouth Swirl”/.test(savedNote) && /Sidmouth Swirl/.test(await r.textContent('#boxGrid')) && /Four facing four/.test(await r.textContent('#boxGrid')), 'Add a dance: "Save to my card box" adds the card');
     // Backing up by email: the card box says the cards are kept only on this device, and offers to email a backup.
     check(/only on this device/.test(await r.textContent('.boxlocal')) && await r.isVisible('#boxEmail'), 'the card box says cards are kept only on this device, with a button to email a backup');
     const [bk] = await Promise.all([r.waitForEvent('download', { timeout: 3000 }).catch(() => null), r.click('#boxEmail')]);
@@ -367,7 +369,7 @@ const { chromium } = require('playwright');
     q.on('pageerror', e => errs.push(e.message));
     await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} });
     await q.goto('file://' + path.join(__dirname, '..', 'index.html')); await q.waitForTimeout(800);
-    await q.click('#menuOpen'); await q.click('#phoneMenu [data-go="boxOpen"]'); await q.click('#boxAdd'); await q.waitForTimeout(300);
+    await q.click('#menuOpen'); await q.click('#phoneMenu [data-go="boxTab"]'); await q.click('#boxAdd'); await q.waitForTimeout(300);
     const box = await q.locator('#cardBox').boundingBox(), c1 = await q.locator('#boxGrid .icard').first().boundingBox(), vp = q.viewportSize();
     check(box.width >= vp.width - 2 && c1.x >= 0 && c1.x + c1.width <= vp.width, 'card box on a phone: fills the screen, cards fit across');
     await ctx.close();
