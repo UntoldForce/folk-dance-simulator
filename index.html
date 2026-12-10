@@ -318,7 +318,8 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .cvnext.soon small { color: #6b5600; }
 @media (max-width: 1000px) { body.mode-call .callpanel { overflow: visible; } .callpanel .icard.cvcard { overflow: visible; } }
 @media (max-width: 640px) { body.mode-call .stage { display: none; } body.mode-call .callpanel { height: var(--floorCap, 60vh); overflow: hidden; } .callpanel .icard.cvcard { overflow-y: auto !important; } .icard.cvcard { font-size: 22px; --rule-h: 34px; } .cvnext span { font-size: 20px; } .cvnow span { font-size: 16px; } .callpanel .cvhint { display: none; } }
-@media (min-width: 641px) { .phoneonly, .checkdot, .playbar { display: none !important; } }
+@media (min-width: 641px) { .phoneonly, .checkdot, .playbar { display: none !important; } #phoneMenu { inset: 52px 16px auto auto; width: 340px; border-radius: 12px; padding: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.2); } }
+#dancesOpen, #settingsOpen, #helpOpen, #refsOpen { display: none !important; }   /* pressed by the ☰ menu */
 .floorwrap.zoomed .legend { display: none; }   /* zoomed in, the key would sit on the dancers */
 .zoomctl { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; z-index: 3; }
 .zoomctl button { width: 40px; height: 40px; padding: 0; border-radius: 50%; font: 600 22px/1 var(--font-body); background: var(--panel); box-shadow: 0 1px 4px rgba(0,0,0,.15); }
@@ -344,7 +345,7 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
   .phoneonly { display: revert; }
   .playbar { display: flex; }
   .checkdot { display: inline-flex; }
-  #dancesOpen, #boxOpen, #checksOpen, #settingsOpen, #helpOpen, #refsOpen { display: none; }
+  #checksOpen { display: none; }
   .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
   .topbar .nowplaying { order: 3; flex: 1 1 100%; font-size: 15px; }
   .modeseg { order: 4; flex: 1 1 100%; } .modeseg button { flex: 1 1 0; padding: 6px 4px; font-size: 14px; }
@@ -561,9 +562,9 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <span class="tbtools">
     <span class="bulkstep" id="bulkStep" hidden><button type="button" id="bulkPrev" aria-label="Previous dance in the list">‹</button><span id="bulkPos"></span><button type="button" id="bulkNext" aria-label="Next dance in the list">›</button></span>
     <button type="button" id="checkDot" class="phoneonly checkdot" aria-label="Checks"><span></span></button>
-    <button type="button" id="menuOpen" class="pill phoneonly" aria-haspopup="dialog">☰ Menu</button>
     <button type="button" id="dancesOpen" class="pill" aria-haspopup="dialog">♫ Dances</button>
     <button type="button" id="checksOpen" class="pill" aria-haspopup="dialog"><span>Checks</span><span class="lights" id="lights"></span></button>
+    <button type="button" id="menuOpen" class="pill" aria-haspopup="dialog">☰ Menu</button>
     <button type="button" id="settingsOpen" class="pill" aria-haspopup="dialog">⚙ Settings</button>
     <button type="button" id="helpOpen" class="pill" aria-haspopup="dialog">? Help</button>
     <button type="button" id="refsOpen" class="pill" hidden>References</button>
@@ -745,12 +746,10 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 <dialog id="phoneMenu" class="sheet" aria-label="Menu">
   <div class="refshead"><h2>Menu</h2><button type="button" id="menuClose" aria-label="Close">✕</button></div>
   <nav class="menulist">
-    <button type="button" data-go="dancesOpen">♫ Dances <small>featured dances to watch</small></button>
-    <button type="button" data-go="boxTab">🗂 My card box <small>your own dances</small></button>
-    <button type="button" data-go="cardImport">📷 Read a dance card <small>from a photo, or typed in</small></button>
+    <button type="button" data-go="dancesOpen">♫ Dances <small>featured dances, your card box, add a dance</small></button>
     <button type="button" data-go="checksOpen" id="menuChecks">✓ Checks <small id="menuChecksSum"></small></button>
     <button type="button" data-go="settingsOpen">⚙ Settings <small>floor, music, dancers</small></button>
-    <button type="button" data-go="helpOpen">? Help <small>how everything works</small></button>
+    <button type="button" data-go="helpOpen">? Help <small>how everything works, and the tour again</small></button>
     <button type="button" data-go="refsOpen">References and thanks</button>
   </nav>
 </dialog>
@@ -831,7 +830,14 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 <dialog id="helpDialog" class="refs help" aria-labelledby="helpTitle">
   <div class="refshead"><h2 id="helpTitle">How to use the simulator</h2><button type="button" id="helpClose" aria-label="Close">✕</button></div>
   <p>Watch folk dances from above (contras, English country dances, squares and more), build your own, and check that they work. <button type="button" id="helpTour">Show the quick tour again</button> <button type="button" id="helpRefs">References and thanks</button></p>
-  <details open><summary>Watching a dance</summary>
+  <details open><summary>How the page is laid out</summary>
+    <ul>
+      <li><b>Now playing</b> at the top names the dance on the floor. Tap the name for <b>Dances</b>: the featured dances, your own card box, and ways to add a dance. <b>☆</b> beside it saves the dance to your card box (★ when it's there).</li>
+      <li>The switch beside it says what you're doing with the dance: <b>▶ Watch</b> shows the floor; <b>🎤 Call</b> shows the dance card as a caller reads it; <b>✎ Edit</b> shows the editor. It's always the same dance; you're just using it differently. The page remembers your choice on this device.</li>
+      <li><b>Checks</b> (the lights, or the coloured dot on a phone) say whether the dance works. <b>☰ Menu</b> has the rest: Dances, Checks, Settings, this Help, and the references.</li>
+    </ul>
+  </details>
+  <details><summary>Watching a dance (▶ Watch)</summary>
     <ul>
       <li><b>Play</b> starts and stops the dance (or press the space bar). <b>◀ ▶</b> step one beat back or forward (or the arrow keys).</li>
       <li><b>Speed</b> slows the dance down to learn it, or speeds it up. <b>Loop</b> repeats the whole dance, one time through, one part, or just the move you're on.</li>
@@ -840,20 +846,20 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li>Turn on <b>Music</b> in Settings to hear the beat; set the tempo there too.</li>
     </ul>
   </details>
-  <details><summary>Calling the dance (🎤 Caller view)</summary>
+  <details><summary>Calling the dance (🎤 Call)</summary>
     <ul>
-      <li>The dance on a big index card, as a caller reads it: the line being danced is highlighted, and the next one is marked.</li>
-      <li>Beside it (below it on a phone): <b>Now</b>, the move being danced, and <b>Call next</b>, the next move and how many beats until it starts. The Call next box lights up in the last few beats, when a caller gives the call.</li>
-      <li>Play, step a beat with ◀ ▶, and set the speed at the bottom (the space bar plays and pauses too). Set the tempo in Settings to match your band.</li>
+      <li>The dance on a big index card, as a caller reads it, beside the floor (in place of the floor on a phone): the line being danced is highlighted, and the next one is marked.</li>
+      <li>Above the card: <b>Now</b>, the move being danced, and <b>Call next</b>, the next move and how many beats until it starts. The Call next box lights up in the last few beats, when a caller gives the call.</li>
+      <li>Play, step and set the speed as when watching (the space bar plays and pauses too). Set the tempo in Settings to match your band.</li>
     </ul>
   </details>
   <details><summary>On a phone</summary>
     <ul>
-      <li>The page opens for watching: the floor, the parts, and a play bar that stays at the bottom of the screen.</li>
+      <li>The page opens on <b>▶ Watch</b>: the floor, the parts, and a play bar that stays at the bottom of the screen.</li>
       <li>The floor fits on the screen above the play bar. Scroll down for the parts.</li>
-      <li><b>☰ Menu</b> has everything else: featured dances, your card box, the caller view, editing the dance, reading a dance card, checks, settings, help and references.</li>
+      <li><b>✎ Edit</b> puts the editor under the floor; <b>🎤 Call</b> shows the dance card in place of the floor.</li>
       <li>The coloured dot beside the menu sums up the checks: green is fine, amber is worth a look, red is a problem. Tap it to see them.</li>
-      <li><b>More ▾</b> under the floor shows the extra playback controls (loop, hands, journey, times through). <b>✎ Edit this dance</b> opens the editor.</li>
+      <li><b>More ▾</b> under the floor shows the extra playback controls (loop, hands, journey, times through).</li>
     </ul>
   </details>
   <details><summary>The dance floor</summary>
@@ -874,7 +880,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li><b>Journey</b> draws every couple's path along the line through the whole dance; click it to go to that moment, or click a line to follow that couple.</li>
     </ul>
   </details>
-  <details><summary>Building or changing a dance (Editor tab)</summary>
+  <details><summary>Building or changing a dance (✎ Edit, Editor tab)</summary>
     <ul>
       <li><b>＋ New dance</b> starts an empty one. <b>Formation</b> (under the tabs) sets how the dancers line up (improper, Becket, proper, four facing four, squares, sets and more) and the progression.</li>
       <li>The <b>move list</b> has every move the simulator knows, by kind; search it with the box. Tap a move to see it danced and to set it up: who dances it, which hand, how far. Then <b>Add</b> it to a part. On a computer you can also drag it straight into a part row.</li>
@@ -888,17 +894,18 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li>It updates as you edit. Paste a dance here and press <b>Run dance</b> to see it. Callers' shorthand works too: <code>(16) N B&amp;S</code>, <code>(8) P alle R 1½</code>.</li>
     </ul>
   </details>
-  <details><summary>From a dance card or a photo (Dance card tab)</summary>
+  <details><summary>From a dance card or a photo (Dances › ＋ Add a dance)</summary>
     <ul>
-      <li>Type a caller's card in as written: part names with moves on the same line, shorthand, ditto marks, no beats. <b>Load dance</b> writes it out and loads it; each part's 16 beats are shared among its moves.</li>
+      <li>Type a caller's card in as written: part names with moves on the same line, shorthand, ditto marks, no beats. <b>Load dance</b> writes it out and loads it; each part's 16 beats are shared among its moves. <b>Save to my card box</b> keeps it as a card, with its photo if Claude read one.</li>
+      <li>The same tab can start a new dance from scratch, open the Text tab to paste a dance written out, or import a file of cards.</li>
       <li>When the simulator is opened in Claude, <b>Take or choose a photo</b> lets Claude read a card for you. It uses your own Claude account and asks you once to allow it. Check what it wrote against the photo (anything it wasn't sure of is listed), fix it, then Load dance.</li>
       <li>On the public website photos can't be read; use the link there to open the simulator in Claude.</li>
     </ul>
   </details>
-  <details><summary>Your card box (🗂 Card box)</summary>
+  <details><summary>Your card box (Dances › My card box)</summary>
     <ul>
       <li>Your own dances, each on its own index card, kept on this device and separate from the featured dances.</li>
-      <li><b>Adding cards</b>: <i>Add the dance on the floor</i> (or <i>Save to my card box</i> in ♫ Dances); <i>Save to my card box</i> in the Dance card tab, which keeps the photo of your card too; or <i>Import…</i> a text file of dances (one or many, separated by a line of =====).</li>
+      <li><b>Adding cards</b>: ☆ beside the dance's name at the top, or <i>Add the dance on the floor</i>; <i>Save to my card box</i> in ＋ Add a dance, which keeps the photo of your card too; or <i>Import…</i> a text file of dances (one or many, separated by a line of =====).</li>
       <li><b>Finding cards</b>: search titles, choreographers, moves, tags and notes; sort by title, choreographer, type of dance, your difficulty, flow or how hard the progression is; or show just one type of dance, choreographer or tag.</li>
       <li><b>On a card</b>: tap it to see it full size (and the photo, if it has one), rate its difficulty and flow, add tags and notes, <i>Dance it</i> on the floor, export it, or delete it. A dance you open from the box and change is saved back onto its card.</li>
       <li><b>Your cards are kept only on this device</b>, in this browser: nobody else can see them, and nothing is sent anywhere. But clearing the browser’s data, or losing the device, loses them, so back them up now and then.</li>
@@ -907,11 +914,11 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li><b>Saving a file</b>: <i>Export all</i>, or <i>Save as a file</i> on a card, saves the text file without emailing it, in The Caller's Box layout: anyone can import it, or paste a dance into the Text tab.</li>
     </ul>
   </details>
-  <details><summary>Featured dances and checking many (♫ Dances)</summary>
+  <details><summary>Featured dances, and checking many</summary>
     <ul>
-      <li>The featured dances are examples to load and watch.</li>
+      <li>The featured dances (Dances › Featured) come with the simulator: tap one to dance it.</li>
       <li>To share a dance, export its card from your card box, or copy it from the Text tab; the other person imports it, or pastes it into their Text tab.</li>
-      <li><b>Check many dances</b>: load text files or paste several dances (separated by a line of =====) and check them all at once. Open one, then step through the list with ‹ › at the top of the page.</li>
+      <li><b>Check many dances</b> (Settings › Advanced), for testing the simulator: load text files or paste several dances (separated by a line of =====) and check them all at once. Open one, then step through the list with ‹ › at the top of the page.</li>
     </ul>
   </details>
   <details><summary>Does the dance work? (Checks)</summary>
@@ -6794,17 +6801,17 @@ $('tbMore').onclick = () => { const t = document.querySelector('.timeline'), on 
 // Watch · Call · Edit: what you're doing with the dance on the floor. Remembered on this device; a phone starts out
 // watching, a computer editing.
 const MODES = { watch: 'modeWatch', call: 'modeCall', edit: 'modeEdit' };
-function setMode(m) {
+function setMode(m, remember = true) {
   if (!MODES[m]) m = 'watch';
   for (const [k, id] of Object.entries(MODES)) { document.body.classList.toggle('mode-' + k, k === m); $(id).setAttribute('aria-pressed', String(k === m)); }
-  store('contra.mode', m);
+  if (remember) store('contra.mode', m);
   if (m === 'call' && state.doc) callerView.build();
   if (m === 'edit' && PHONE.matches) requestAnimationFrame(() => document.querySelector('.side').scrollIntoView({ behavior: 'smooth', block: 'start' }));
   requestAnimationFrame(() => { fitFloor(); if (state.c) draw(); });
 }
 const setEditing = on => setMode(on ? 'edit' : 'watch');
 for (const [k, id] of Object.entries(MODES)) $(id).onclick = () => setMode(k);
-setMode(recall('contra.mode') || (PHONE.matches ? 'watch' : 'edit'));
+setMode(recall('contra.mode') || (PHONE.matches ? 'watch' : 'edit'), false);
 // On a phone the move card slides up from the bottom of the screen on its own, so it lives outside the editor: tapping a
 // move in the part rows opens it even while the editor is folded away (watching). Elsewhere it sits in the editor.
 // (A tap that opens the card is followed by the phone's own click where the finger was, which can land on the card that
@@ -6825,9 +6832,7 @@ $('phoneMenu').addEventListener('click', e => { if (e.target === $('phoneMenu'))
 for (const b of document.querySelectorAll('#phoneMenu [data-go]')) b.onclick = () => {
   $('phoneMenu').close();
   const go = b.dataset.go;
-  if (go === 'cardImport') cardBox.open('add');
-  else if (go === 'boxTab') cardBox.open('box');
-  else $(go).click();
+  $(go).click();
 };
 
 // ---------- First visit: a quick tour of the basics; Help has the rest ----------
@@ -6837,18 +6842,19 @@ const TOUR = [
   ['#floor', 'The dance floor', () => `You're looking down on the hall, with the band at the top. Each circle is a dancer: ${roleSet()[0].toLowerCase()} and ${roleSet()[1].toLowerCase()} in their own colours, numbered by couple. Tap a dancer to follow their couple through the dance.`],
   ['.tbar', 'Play the dance', 'Play starts the dance. ◀ ▶ step one beat at a time (or use the arrow keys). Slow it down with Speed, and use Loop to repeat one part or one move while you learn it.'],
   ['#rows', 'The dance, part by part', 'Each row is a part (A1, A2, B1, B2) of 16 beats, with its moves as coloured blocks. Tap a block to jump to that move.'],
+  ['#modeSeg', 'Watch, call or edit', 'Watch shows just the floor. Call puts the dance card beside it, as a caller reads it, with the line being danced highlighted and the next call prompted a few beats ahead. Edit puts the editor beside it.'],
   ['.dancecard', 'Change the dance', 'In the Editor, tap a move in the list to see it danced and add it to a part. Text shows the dance written out.'],
-  ['#modeSeg', 'Watch, call or edit', 'Watch shows just the floor. Call puts the dance card beside it, as a caller reads it, with the line being danced highlighted and the next call prompted a few beats ahead. Edit (where you are now) puts the editor beside it.'],
   ['#nowBtn', 'Dances', 'Tap the dance’s name for all the dances: the featured ones, your own card box (search, sort, rate and export your cards), and ways to add one, from a photo of a card, typed in, or from scratch. ☆ saves the dance on the floor to your card box.'],
   ['#checksOpen', 'Does it work?', 'These lights show whether the dance works: green is fine, red is a problem, like dancers bumping or not progressing. Open Checks to see why.'],
-  ['#helpOpen', 'Help is here', 'That’s the basics. Help explains everything in more depth, and can show this tour again. Enjoy the dance!'],
+  ['#menuOpen', 'Everything else', 'The menu has the dances, settings, and Help, which explains everything in more depth and can show this tour again. Enjoy the dance!'],
 ];
 // On a phone, a shorter tour: the floor, the play bar, and the menu with everything else.
 const TOUR_PHONE = [
-  [null, 'Welcome!', 'This simulator shows folk dances (contras, English country dances, squares and more) from above. Three quick things.'],
+  [null, 'Welcome!', 'This simulator shows folk dances (contras, English country dances, squares and more) from above. Four quick things.'],
   ['#floor', 'The dance floor', () => `Looking down on the hall, band at the top. ${roleSet()[0]} and ${roleSet()[1].toLowerCase()} in their own colours. Tap a dancer to follow their couple.`],
   ['#playbar', 'Play the dance', 'Play starts the dance; ◀ ▶ step a beat at a time. It says which part and move you’re on.'],
-  ['#menuOpen', 'Everything else', 'Featured dances, your card box, the caller view, editing the dance, checks, settings and help are all in the menu. Enjoy!'],
+  ['#modeSeg', 'Watch, call or edit', 'Watch shows the floor. Call shows the dance card as a caller reads it, prompting the next call. Edit lets you change the dance.'],
+  ['#menuOpen', 'Everything else', 'Tap the dance’s name (or ☰ Menu › Dances) for other dances and your own card box. The menu also has the checks, settings and help. Enjoy!'],
 ];
 const tour = { i: 0, el: null, steps: TOUR };
 function tourPlace() {
@@ -6885,7 +6891,8 @@ function tourShow(i) {
   requestAnimationFrame(tourPlace);
   $('tourNext').focus();
 }
-function tourStart() { tour.steps = PHONE.matches ? TOUR_PHONE : TOUR; if ($('helpDialog').open) $('helpDialog').close(); if ($('phoneMenu').open) $('phoneMenu').close(); setPlaying(false); $('tour').hidden = false; tourShow(0); }
+function tourStart() { tour.steps = (PHONE.matches ? TOUR_PHONE : TOUR).filter(([sel]) => { const el = sel && document.querySelector(sel); return !sel || (el && el.getClientRects().length); });   // (the editor only in Edit)
+   if ($('helpDialog').open) $('helpDialog').close(); if ($('phoneMenu').open) $('phoneMenu').close(); setPlaying(false); $('tour').hidden = false; tourShow(0); }
 function tourEnd() { $('tour').hidden = true; store('contra.toured', '1'); }
 $('tourNext').onclick = () => (tour.i === tour.steps.length - 1 ? tourEnd() : tourShow(tour.i + 1));
 $('tourBack').onclick = () => tourShow(tour.i - 1);

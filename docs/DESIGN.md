@@ -661,3 +661,21 @@ on the floor (every screen size) zoom in up to 4×, at most to the width of the 
 followed couple, or the middle of the set, and dragging it moves along the set (a drag never counts as a tap on a
 dancer). The key and the band label hide while they would sit on the dancers. The zoom is remembered on the device
 (`contra.zoom`).
+
+**One coherent layout: Dances, Watch · Call · Edit, and ☰ (Ryan, December 2026).** What you could do with a dance had
+spread over seven places: ♫ Dances, 🗂 Card box, the editor's Dance card tab, Text, 🎤 Caller view, and Checks,
+Settings and Help each on their own button; two places to choose a dance, two to read a card photo, and the Caller
+view looked like a window when it's really a way of using the page. Now there are three ideas (this replaces the
+buttons described above):
+- **Dances**, opened by tapping the dance's name at the top ("Now playing: … ▾"): one window, three tabs. *Featured*
+  (the built-in dances, on index cards like the card box's), *My card box* (as before), and *＋ Add a dance* (read a
+  card from a photo or typed in, which was the Dance card tab; start from scratch; paste a dance written out; import a
+  file). It opens on the tab you last used. ☆ beside the name saves the dance on the floor to the card box (★ when it
+  came from a card). *Check many dances* is a testing tool, so it moved to Settings › Advanced.
+- **▶ Watch · 🎤 Call · ✎ Edit**, a switch beside the name: the same dance, used three ways. Watch is the floor alone
+  (the whole width on a computer); Call puts the caller's card beside the floor (in place of it on a phone; the card
+  scrolls itself, never the page), playing along with the floor's own controls; Edit puts the editor beside the floor
+  (below it on a phone). Remembered on the device (`contra.mode`); a phone starts on Watch, a computer on Edit.
+- **☰ Menu** on every screen: Dances, Checks, Settings, Help, References. On a computer the Checks lights stay at the
+  top too, as the phone's coloured dot does.
+

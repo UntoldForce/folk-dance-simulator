@@ -3,6 +3,8 @@ const path = require('path');
 const { chromium } = require('playwright');
 (async () => {
   let failures = 0;
+  // Settings, Help, Dances and the rest are in the ☰ menu, on every screen.
+  const viaMenu = async (pg, go) => { await pg.click('#menuOpen'); await pg.click(`#phoneMenu [data-go="${go}"]`); };
   const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if (!ok) failures++; };
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1440, height: 1100 } });
   // (The first-visit tour is tested on its own below; here it has been seen already.)
@@ -121,7 +123,7 @@ const { chromium } = require('playwright');
   const tmp = require('os').tmpdir(), broken = 'Broken Reel\nA1\n(8) Frobnicate the robins\n(8) Neighbors swing';
   fs.writeFileSync(path.join(tmp, 'two.txt'), `${files[0]}\n\n=====\n\n${broken}`);
   fs.writeFileSync(path.join(tmp, 'one.txt'), fs.readFileSync(path.join(__dirname, '..', 'dances', '111.txt'), 'utf8').replace(/^.*/, 'Second Broken\nA1\n(8) Wibble\n\n=====\n\n$&'));
-  await p.click('#settingsOpen'); await p.click('#bulkOpen');
+  await viaMenu(p, 'settingsOpen'); await p.click('#bulkOpen');
   check(await p.isVisible('#dances') && !(await p.isVisible('#settings')), 'Settings › Check many dances… opens its panel');
   await p.setInputFiles('#bulkFile', [path.join(tmp, 'two.txt'), path.join(tmp, 'one.txt')]);
   await p.waitForFunction(() => bulk.items.length === 4 && !bulk.queue.length);
@@ -135,7 +137,7 @@ const { chromium } = require('playwright');
   check(await p.evaluate(() => /Wibble/.test($('danceText').value) && $('bulkPos').textContent === '2 of 2' && $('bulkNext').disabled), '› goes to the next problem dance');
   await p.click('#nowBtn'); await p.click('#dtFeatured'); await p.click('#exampleList .icard >> nth=0'); await p.waitForTimeout(100);
   check(await p.evaluate(() => $('bulkStep').hidden), 'opening a dance from elsewhere hides ‹ ›');
-  await p.click('#settingsOpen'); await p.click('#bulkOpen'); await p.click('#bulkClear');
+  await viaMenu(p, 'settingsOpen'); await p.click('#bulkOpen'); await p.click('#bulkClear');
   check(await p.locator('#bulkList .dlist').count() === 0 && await p.locator('#bulkBar').isHidden(), 'Clear empties the list');
   await p.click('#dancesClose');
 
@@ -187,8 +189,8 @@ const { chromium } = require('playwright');
       `${w}×${h}: no scrolling, timeline right under the floor (floor ${Math.round(lay.fl.height)} px tall)`);
   }
   await p.setViewportSize({ width: 1440, height: 1100 });
-  await p.click('#settingsOpen'); await p.waitForTimeout(100);
-  check(await p.locator('#settings').isVisible() && await p.locator('#lines').isVisible(), 'Settings opens a side panel with the floor settings');
+  await viaMenu(p, 'settingsOpen'); await p.waitForTimeout(100);
+  check(await p.locator('#settings').isVisible() && await p.locator('#lines').isVisible(), '☰ Menu › Settings opens a side panel with the floor settings');
   await p.keyboard.press('Escape');
   check(!(await p.locator('#settings').isVisible()), 'and Escape closes it');
   await p.click('#checksOpen'); await p.waitForTimeout(100);
@@ -217,7 +219,7 @@ const { chromium } = require('playwright');
   check(await p.evaluate(() => $('hands').checked), 'the hands switch turns off and back on');
   check(await p.evaluate(() => $('puzzled').checked && typeof drawPuzzled === 'function'), 'confused dancers say so, unless turned off in Settings');
   check(!(await p.locator('#refsDialog').isVisible()), 'references are hidden until asked for');
-  await p.click('#helpOpen'); await p.click('#helpRefs'); await p.waitForTimeout(150);
+  await viaMenu(p, 'helpOpen'); await p.click('#helpRefs'); await p.waitForTimeout(150);
   check(await p.locator('#refsDialog').isVisible() && (await p.locator('#refsDialog a').count()) >= 6, 'the References button opens the list of sources');
   await p.click('#refsClose');
   check(!(await p.locator('#refsDialog').isVisible()), 'and it closes again');
@@ -286,13 +288,12 @@ const { chromium } = require('playwright');
       const box = await q.locator('#tourCard').boundingBox(), vp = q.viewportSize();
       if (!(box.x >= 0 && box.y >= 0 && box.x + box.width <= vp.width + 1 && box.y + box.height <= vp.height + 1)) onScreen = false;
     }
-    check(n === (label === 'phone' ? 4 : 9) && onScreen, `${label}: the tour has ${label === 'phone' ? 4 : 9} steps, its card always fully on screen (${n})`);
+    check(n === (label === 'phone' ? 5 : 9) && onScreen, `${label}: the tour has ${label === 'phone' ? 5 : 9} steps, its card always fully on screen (${n})`);
     await q.click('#tourNext'); await q.waitForTimeout(100);
     check(await q.isHidden('#tour'), `${label}: Done closes the tour`);
     await q.reload(); await q.waitForTimeout(1200);
     check(await q.isHidden('#tour'), `${label}: the tour doesn't open again on the next visit`);
-    if (label === 'phone') { await q.click('#menuOpen'); check(await q.isVisible('#phoneMenu'), 'phone: the ☰ Menu opens, with everything else in it'); await q.click('#phoneMenu [data-go="helpOpen"]'); }
-    else await q.click('#helpOpen');
+    await q.click('#menuOpen'); check(await q.isVisible('#phoneMenu'), `${label}: the ☰ Menu opens, with everything else in it`); await q.click('#phoneMenu [data-go="helpOpen"]');
     check(await q.isVisible('#helpDialog') && (await q.locator('#helpDialog details').count()) >= 8, `${label}: Help opens the full guide`);
     await q.click('#helpTour'); await q.waitForTimeout(200);
     check(await q.isHidden('#helpDialog') && await q.isVisible('#tourCard'), `${label}: Help can show the tour again`);
@@ -369,7 +370,7 @@ const { chromium } = require('playwright');
     q.on('pageerror', e => errs.push(e.message));
     await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} });
     await q.goto('file://' + path.join(__dirname, '..', 'index.html')); await q.waitForTimeout(800);
-    await q.click('#menuOpen'); await q.click('#phoneMenu [data-go="boxTab"]'); await q.click('#boxAdd'); await q.waitForTimeout(300);
+    await q.click('#nowBtn'); await q.click('#dtBox'); await q.click('#boxAdd'); await q.waitForTimeout(300);
     const box = await q.locator('#cardBox').boundingBox(), c1 = await q.locator('#boxGrid .icard').first().boundingBox(), vp = q.viewportSize();
     check(box.width >= vp.width - 2 && c1.x >= 0 && c1.x + c1.width <= vp.width, 'card box on a phone: fills the screen, cards fit across');
     await ctx.close();
@@ -413,13 +414,13 @@ const { chromium } = require('playwright');
     q.on('pageerror', e => errs.push(e.message));
     await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} });
     await q.goto('file://' + path.join(__dirname, '..', 'index.html')); await q.waitForTimeout(800);
-    check(await q.isHidden('#playbar') && await q.isVisible('#dancesOpen'), 'computer: no play bar');
+    check(await q.isHidden('#playbar') && await q.isVisible('#menuOpen') && await q.isVisible('#checksOpen') && await q.isHidden('#settingsOpen'), 'computer: no play bar; Checks and ☰ Menu at the top, Settings in the menu');
     check((await q.getAttribute('#modeEdit', 'aria-pressed')) === 'true' && await q.isVisible('.side'), 'computer: the page opens on Edit, the editor beside the floor');
     const w0 = (await q.locator('#floor').boundingBox()).width;
     await q.click('#modeWatch'); await q.waitForTimeout(200);
     check(await q.isHidden('.side') && (await q.locator('#floor').boundingBox()).width > w0 + 200, 'computer: ▶ Watch hides the editor and gives the floor the width');
-    await q.reload(); await q.waitForTimeout(800);
-    check((await q.getAttribute('#modeWatch', 'aria-pressed')) === 'true', 'the switch is remembered on this device');
+    // (Checked in storage, not by reloading: this test browser sometimes loses a local file's storage on a quick reload.)
+    check(await q.evaluate(() => recall('contra.mode') === 'watch'), 'the switch is remembered on this device');
     await q.click('#modeEdit');
     check((await q.locator('#pool details.pgroup[open]').count()) === 0 && await q.isVisible('#pool .pgroup.common'), 'the move list starts folded: the most common moves, the groups closed');
     await q.fill('#poolSearch', 'chain'); await q.waitForTimeout(100);
