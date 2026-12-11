@@ -108,11 +108,21 @@ check(made.every(k => { const r = Contra.parseDance('A1\n(8) ' + Contra.callText
   check(m.passes[2].outs.length === 0 && m.passes[2].groups.length === 3, 'time 3: everyone back in, three hands-fours');
   check(m.passes.every((p, i) => p.groups.length === (i % 2 ? 2 : 3)), `hands-fours keep forming every time through (${m.passes.map(p => p.groups.length).join(', ')})`);
   const mt = (id, t) => Contra.poseAt(m, id, t);
-  check(mt('0.2L', 64 + 8).x < -0.5 && mt('0.2L', 64 + 16).x > 0.5 && mt('0.2R', 64 + 16).x < -0.5, 'couple 2, waiting at the top, does the long lines with its line, then crosses over in the next 8 beats');
+  // Waiting at an end (Ryan): long lines with their line, then out of the way a place beyond the set, side by side facing
+  // into it, each on the side they come back in on; no swing while waiting; they step in over the last 4 beats.
+  const top = Math.max(...m.dancers.map(d => m.start[d.id].y)), ids2 = ['0.2L', '0.2R'];
+  check(mt('0.2L', 64 + 8).x < -0.5 && mt('0.2R', 64 + 8).x > 0.5, 'couple 2, waiting at the top, does the long lines with its line, on its side');
+  const parked = ids2.every(id => { const p = mt(id, 64 + 16); return p.y > top + 0.4 && Math.abs(Math.sin(p.a) + 1) < 0.05 && Math.sign(p.x) === Math.sign(mt(id, 128).x); })
+    && Math.abs(mt('0.2L', 80).y - mt('0.2R', 80).y) < 0.05 && Math.abs(mt('0.2L', 80).x - mt('0.2R', 80).x) < 0.8;
+  check(parked, `then gets out of the way: a place beyond the top of the set, side by side facing down into it, each on the side they come back in on (lark ${mt('0.2L', 80).x.toFixed(2)},${mt('0.2L', 80).y.toFixed(2)})`);
+  const still = ids2.every(id => [80, 90, 100, 106, 110, 120, 124].every(t => Math.hypot(mt(id, t).x - mt(id, 80).x, mt(id, t).y - mt(id, 80).y) < 0.01));
+  check(still, 'the waiting couple just waits (no swing) until 4 beats before the next time through');
+  let close = Infinity;
+  for (let t = 80; t <= 124; t += 0.5) for (const id of ids2) for (const d of m.dancers) if (!ids2.includes(d.id)) close = Math.min(close, Math.hypot(mt(id, t).x - mt(d.id, t).x, mt(id, t).y - mt(d.id, t).y));
+  check(close > 0.8, `waiting, they keep clear of the dancers in the top hands-four (${close.toFixed(2)} m at the closest)`);
   const facesInAt = (id, t) => { const p = mt(id, t); return Math.cos(p.a) * Math.sign(-p.x) > 0.95; };
-  check(facesInAt('0.2L', 64 + 9) && facesInAt('0.2R', 64 + 9), 'after crossing, the waiting couple faces in');
-  const swingGap = Math.hypot(mt('0.2L', 64 + 42).x - mt('0.2R', 64 + 42).x, mt('0.2L', 64 + 42).y - mt('0.2R', 64 + 42).y);
-  check(swingGap < 0.6, `the waiting couple swings with the line in B1 (${swingGap.toFixed(2)} m apart)`);
+  check(ids2.every(id => Math.hypot(mt(id, 126).x - mt(id, 124).x, mt(id, 126).y - mt(id, 124).y) > 0.2 && facesInAt(id, 128)) && Math.abs(mt('0.2L', 128).x - 0.6) < 0.05 && Math.abs(mt('0.2L', 128).y - mt('0.4L', 64).y - 2) < 0.05,
+    'they step into their place over the last 4 beats, arriving facing in as the next time through starts');
   const met = Contra.meetings(m, '0.1').map(x => x.with || 'out ' + x.out).join(', ');
   check(met === '2, 4, 6, 5, 3, out bottom, 2, 4', `couple 1 meets 2, 4, 6, 5, 3 going down, waits at the bottom, then comes back up as a two (${met})`);
   let jump = 0, nan = false;
@@ -562,13 +572,29 @@ for (const k of c.calls) {
   const d111 = Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', '111.txt'), 'utf8'));
   const at = x => Contra.compile(d111, { lines: 1, sets: 3, passes: 4, params: { experience: x } }).progression.firstBad;
   check(at(0) >= 0 && at(0.25) < 0 && at(1) < 0, `111: clueless dancers get lost; beginners and up progress (wrong time: 0% ${at(0) + 1}, 25% ${at(0.25) + 1}, 100% ${at(1) + 1})`);
-  const L111 = Contra.progressionLevel(d111), Lk = Contra.progressionLevel(Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', 'becket-in-the-kitchen.txt'), 'utf8')));
-  check(L111 && L111.name === 'beginner' && Lk && Lk.name === 'experienced', `progression difficulty: 111 for beginners (${L111 && L111.name}), Becket in the Kitchen for experienced dancers (${Lk && Lk.name})`);
+  const L111 = Contra.progressionLevel(d111), Lk = Contra.progressionLevel(Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', 'butter.txt'), 'utf8')));
+  check(L111 && L111.name === 'beginner' && Lk && Lk.name === 'intermediate', `progression difficulty: 111 for beginners (${L111 && L111.name}), Butter for intermediate dancers (${Lk && Lk.name})`);
   // Clueless dancers keep dancing with the same neighbors; a beginner waiting at the end just switches sides.
   const c0 = Contra.compile(d111, { lines: 1, sets: 3, passes: 2, params: { experience: 0 } }), c25 = Contra.compile(d111, { lines: 1, sets: 3, passes: 2, params: { experience: 0.25 } });
   const same = c => c.passes.map(p => p.groups.map(g => g.members.join('+')).sort().join(' '));
   const o25 = c25.passes[1].outs[0], k25 = o25 && c25.couples.find(q => q.id === o25.couple), p25 = k25 && Contra.poseAt(c25, k25.lark, c25.passes[1].t0);
   check(new Set(same(c0)).size === 1 && o25 && Math.abs(o25.to.lark.x + p25.x) < 0.05, 'clueless dancers keep the same neighbors; beginners waiting at the end switch sides');
+}
+
+// Waiting out in a Becket dance that changes neighbors partway through (Becket in the Kitchen, Ryan, December 2026): the
+// couple out at the top waits clear of the set, side by side facing down into it, the robin on the lark's right, and
+// walks into its place over the 4 beats before the hands-fours next change.
+{
+  const c = Contra.compile(Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', 'becket-in-the-kitchen.txt'), 'utf8')), { lines: 1, sets: 3, passes: 3 });
+  const st = c.passes[0].stages[0], o = st && st.outs.find(q => q.end === 'top'), k = o && c.couples.find(q => q.id === o.couple), at = (id, t) => Contra.poseAt(c, id, t);
+  const change = st && c.passes[1].stages[0] ? c.passes[1].stages[0].t0 : null, top = Math.max(...c.dancers.map(d => c.start[d.id].y));
+  const wait = change - 20, L = k && at(k.lark, wait), R = k && at(k.robin, wait);
+  const right = L && ((R.x - L.x) * Math.sin(L.a) - (R.y - L.y) * Math.cos(L.a));
+  check(k && Math.abs(L.y - R.y) < 0.05 && L.y > top + 0.4 && Math.abs(Math.sin(L.a) + 1) < 0.05 && Math.abs(Math.sin(R.a) + 1) < 0.05 && right > 0.5,
+    `Becket in the Kitchen: the couple out at the top waits beyond the set, side by side facing down into it, the robin on the lark's right (${k && o.couple})`);
+  const still = k && [k.lark, k.robin].every(id => Math.hypot(at(id, change - 4).x - at(id, wait).x, at(id, change - 4).y - at(id, wait).y) < 0.01);
+  const arrived = k && [['lark', k.lark], ['robin', k.robin]].every(([r, id]) => Math.hypot(at(id, change).x - o.to[r].x, at(id, change).y - o.to[r].y) < 0.05);
+  check(still && arrived && c.progression.firstBad < 0, `Becket in the Kitchen: they wait there, then walk into their place over the 4 beats before the hands-fours change (beat ${change})`);
 }
 
 // Long lines at the start of a time through (111, Ryan): couples waiting at the ends go forward and back with their

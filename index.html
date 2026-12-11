@@ -728,7 +728,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   </fieldset>
   <fieldset><legend>How it's danced</legend>
     <label for="experience" class="span2">Dancers' experience: <b id="expVal">Expert 100%</b>
-      <span class="info" tabindex="0" role="note" aria-label="About dancers' experience">ⓘ<span class="tip">How well the dancers read the progression. Clueless dancers take hands with whoever is nearest and stand still when out at the end; beginners look for new neighbors and switch sides at the end; intermediate dancers watch the set to see where to stand; experienced dancers also wait for their spot to be free and know a triple minor's double wait; experts also know double and triple progressions.</span></span></label>
+      <span class="info" tabindex="0" role="note" aria-label="About dancers' experience">ⓘ<span class="tip">How well the dancers read the progression. Clueless dancers take hands with whoever is nearest and stand still when out at the end; beginners look for new neighbors and switch sides at the end; intermediate dancers watch the set to see where to stand, wait out of the way and step in just before they're needed; experienced dancers also know a triple minor's double wait; experts also know double and triple progressions.</span></span></label>
     <span class="span2 xprow"><span class="small">Clueless</span><input id="experience" type="range" min="0" max="100" step="25" value="100" aria-describedby="expVal"><span class="small">Expert</span></span>
     <label for="swingRate">Swings turn once every</label><select id="swingRate"><option value="2">2 beats</option><option value="3">3 beats</option><option value="4" selected>4 beats</option><option value="5">5 beats</option><option value="6">6 beats</option></select>
   </fieldset>
@@ -903,7 +903,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li><b>Tap or click a dancer</b> to follow their couple: the others fade, and a box shows where the couple is and, under <i>Every time through</i>, their whole journey. Tap them again (or ✕) to stop.</li>
       <li><b>＋ and −</b> in the corner of the floor zoom in and out. Zoomed in, drag the floor up or down to move along the set; follow a couple and the view moves with them. − goes back to the whole set. The page remembers your zoom on this device.</li>
       <li>In a dance that names neighbors along the set (“2nd neighbors”, “3rd neighbors”, as in 3, 33-33), the box also lists the couple’s 1st, 2nd, and 3rd neighbors this time through, and tags those dancers on the floor: blue tags for the lark’s neighbors, red for the robin’s.</li>
-      <li>Couples at the ends of the line <b>wait out</b> and come back in, as on a real floor. <b>Next end effect ⏭</b> jumps to the next time that happens.</li>
+      <li>Couples at the ends of the line <b>wait out</b> and come back in, as on a real floor: they step out of the way, a place beyond the end, facing into the set, and walk back in about 4 beats before the next couple reaches them. <b>Next end effect ⏭</b> jumps to the next time that happens.</li>
       <li>A dancer with a <b>“?”</b> doesn't know what to do: the move isn't one the simulator knows yet, or it can't work out who they dance it with. An <b>“oof!”</b> means two dancers bumped. (Turn these off in Settings.)</li>
       <li>A <b>trail</b> shows where each dancer has just been; change its length in Settings.</li>
     </ul>
@@ -968,7 +968,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <ul>
       <li>How many lines and hands-fours are on the floor, and how many times through to dance.</li>
       <li>Music and tempo; role names (Larks and Robins, Gents and Ladies, or Men and Women); how fast swings turn; trails; and confused dancers. Settings are remembered on this device.</li>
-      <li><b>Dancers' experience</b>: how well the dancers read the progression. <i>Clueless</i> dancers take hands with whoever is nearest and stand still when out at the end; <i>beginners</i> look for new neighbors and switch sides at the end; <i>intermediate</i> dancers watch the set to see where to stand; <i>experienced</i> dancers also wait for their spot to be free (in dances that change neighbors partway through) and know a triple minor's double wait at the top; <i>experts</i> also know double and triple progressions. Turn it down to see how a dance falls apart on a less experienced floor.</li>
+      <li><b>Dancers' experience</b>: how well the dancers read the progression. <i>Clueless</i> dancers take hands with whoever is nearest and stand still when out at the end; <i>beginners</i> look for new neighbors and switch sides at the end; <i>intermediate</i> dancers watch the set to see where to stand, wait out of the way and step in just before they're needed; <i>experienced</i> dancers also know a triple minor's double wait at the top; <i>experts</i> also know double and triple progressions. Turn it down to see how a dance falls apart on a less experienced floor.</li>
       <li><b>Advanced › Check many dances</b> is for testing the simulator on lots of dances at once (see above).</li>
     </ul>
   </details>
@@ -4139,7 +4139,7 @@ const Contra = (() => {
       // Couples named by number ("1s and 3s circle left"), for sets of a fixed size.
       const nums = [...new Set([...call.text.toLowerCase().matchAll(/\b(1s|2s|3s|4s|5s|6s|ones|twos|threes|fours|fives|sixes|first|second|third|fourth|fifth|sixth|1st|2nd|3rd|4th|5th|6th)\b(?! corner)/g)]
         .map(m => COUPLE_NUM[m[1]]))];
-      return { part, call, fig, who, crew, nums, partnerSwing: call.fig === 'swing' && who === 'partners' };
+      return { part, call, fig, who, crew, nums };
     };
     // (Figures danced at the same time as another, "|| Men shift left", are planned the same way; see planCall.)
     const flat = dance.parts.flatMap(part => danced(part).map(call => {
@@ -4207,6 +4207,42 @@ const Contra = (() => {
     //   reaching the top waits out twice and comes back in as ones.
     // - four facing four: a line at the end turns around (each couple turning as a couple) and comes back in.
     const roundTheSet = flat.some(q => q.call.fig === 'promenadeAround');
+    // A waiting couple's way from where they stand to `to` over `beats`: partners trading places pass by the right;
+    // otherwise they move as a couple, the point between them travelling while the pair turns together counter-clockwise
+    // (like a courtesy turn), so they arrive side by side without crossing paths. They end facing as `to` says (or in).
+    const couplePath = (o, from, to, beats) => {
+      const { lark, robin } = o.couple, out = {};
+      if (dist(from[lark], to.robin) < 0.15 && dist(from[robin], to.lark) < 0.15 && F.kind !== 'f4f') {
+        FIGURES.pullBy.plan([from[lark], from[robin]], { hand: 'R' }, { p: P, cx: o.cx }).forEach((f, i) => {
+          out[o.couple[['lark', 'robin'][i]]] = turnAtEnd(f, faceInFrom(f(1), o.cx), beats);
+        });
+        return out;
+      }
+      const m0 = mid(from[lark], from[robin]), m1 = mid(to.lark, to.robin);
+      const v0 = { x: from[lark].x - m0.x, y: from[lark].y - m0.y }, v1 = { x: to.lark.x - m1.x, y: to.lark.y - m1.y };
+      let turn = wrap(Math.atan2(v1.y, v1.x) - Math.atan2(v0.y, v0.x));
+      if (Math.abs(Math.abs(turn) - Math.PI) < 0.01) turn = Math.PI;
+      const r1 = Math.hypot(v1.x, v1.y) / (Math.hypot(v0.x, v0.y) || 1);   // (closing up or opening out as they go)
+      for (const [id, sign] of [[lark, 1], [robin, -1]]) {
+        const d = from[id], f0 = o.facing != null ? o.facing : d.a == null ? faceInFrom(d, o.cx) : d.a;
+        const f = u => { const s = mj(u), th = turn * s, m = { x: lerp(m0.x, m1.x, s), y: lerp(m0.y, m1.y, s) };
+          const g = lerp(1, r1, s), vx = g * sign * (v0.x * Math.cos(th) - v0.y * Math.sin(th)), vy = g * sign * (v0.x * Math.sin(th) + v0.y * Math.cos(th));
+          return { x: m.x + vx, y: m.y + vy, a: f0 + th }; };
+        const e = to[id === lark ? 'lark' : 'robin'];
+        out[id] = F.kind === 'f4f' ? f : turnAtEnd(f, e.a != null ? e.a : faceInFrom(e, o.cx), beats);
+      }
+      return out;
+    };
+    // Stepping in from where they wait: each walks straight to their place, turning to face in as they arrive.
+    const stepInPath = (o, park, to) => {
+      const out = {};
+      for (const r of ['lark', 'robin']) {
+        const p = park[r], e = to[r], a1 = e.a != null ? e.a : faceInFrom(e, o.cx) ?? p.a;
+        out[o.couple[r]] = u => { const s = mj(u); return { x: lerp(p.x, e.x, s), y: lerp(p.y, e.y, s), a: lerpAngle(p.a, a1, mj((u - 0.35) / 0.65)) }; };
+      }
+      return out;
+    };
+    const near2 = (from, o, at) => dist(from[o.couple.lark], at.lark) < 0.08 && dist(from[o.couple.robin], at.robin) < 0.08;
     const startPass = (from, t0, midway, prev, stay, groupFrom) => {
       const before = prev && new Set(prev.groups.flatMap(g => g.members.flatMap(a => g.members.filter(b => b !== a).map(b => a.id + '|' + b.id))));
       const toward = prev ? Object.assign({}, ...prev.groups.map(g => g.toward || {})) : {};
@@ -4228,7 +4264,13 @@ const Contra = (() => {
         const xp = P.experience ?? 1, longSet = F.kind === 'longways' || F.kind === 'becket';
         o.flips = F.kind !== 'triple' || c.role === 'ones' || c.waits + 1 >= 2 || xp < 0.75;
         const next = o.flips ? (c.role === 'ones' ? 'twos' : 'ones') : c.role;
-        const y0 = (from[lark].y + from[robin].y) / 2;
+        // Waiting out at an end (Ryan), a couple gets out of the way (see `park` below). (A couple already waiting there works
+        // out its place from where it stood when it went out.)
+        // (A couple at the top of a triple minor that waits again before coming back in stands where it is.)
+        const parks = (longSet || (F.kind === 'triple' && o.flips)) && xp >= 0.5 && !roundTheSet;
+        const already = c.waiting; c.waiting = true;
+        if (!already || c.homeY == null) c.homeY = (from[lark].y + from[robin].y) / 2;
+        const y0 = parks ? c.homeY : (from[lark].y + from[robin].y) / 2;
         let to, farther = null;
         if (F.kind === 'sicilian' && lines[c.line].center) {
           // A Sicilian circle has no ends either: a couple not facing another couple waits where they are, facing
@@ -4272,12 +4314,25 @@ const Contra = (() => {
           if (longSet && xp < 0.5) to = xp < 0.25 ? { lark: { ...from[lark] }, robin: { ...from[robin] } }
             : { lark: { ...from[lark], x: 2 * o.cx - from[lark].x }, robin: { ...from[robin], x: 2 * o.cx - from[robin].x } };
         }
+        // Waiting out at an end, a couple gets out of the way of the hands-four beside them (Ryan): a place beyond where
+        // they come back in, side by side facing into the set (down the hall at the top, up it at the bottom), each dancer
+        // on the side of the set they come back in on (partners one above the other on one side, as in a Becket set,
+        // stand as a couple does, the robin on the lark's right). They walk into their place about 4 beats before they're
+        // needed (see timeWaits). (Staying with the same neighbors partway through, a couple already waiting keeps the
+        // place it was going to.)
+        if (parks) {
+          if (already && stay && c.backTo) to = c.backTo;
+          c.backTo = o.to = to;
+          const ln = dancers.filter(q => q.line === c.line && q.id !== lark && q.id !== robin);
+          o.outward = Math.sign(y0 - ln.reduce((s, q) => s + from[q.id].y, 0) / Math.max(1, ln.length)) || 1;
+          continue;
+        }
+        // (Couples that don't get out of the way: those in a dance that promenades round the set.)
         // A dance that changes neighbors partway through counts its time through from there: at the start of the
         // time through a Becket couple already waiting stays where it is (it went to its place when it started waiting).
         // (In a dance that changes neighbors partway through, where to go is worked out when they start waiting,
         // from how the dancers stand at that changeover; they go there during the next progression, arriving as
         // their new neighbors do, at the start of the next time through.)
-        const already = c.waiting; c.waiting = true;
         // (If their spot is free already they go straight there; if dancers still stand in it, they go during the
         // next progression, arriving as their new neighbors do.)
         // (Waiting for their spot to be free, partway through a dance, takes an experienced dancer: 75%.)
@@ -4303,30 +4358,21 @@ const Contra = (() => {
           continue;
         }
         o.to = to;
-        const swap = dist(from[lark], to.robin) < 0.15 && dist(from[robin], to.lark) < 0.15, cb = o.beats || crossBeats;
-        const stays = dist(from[lark], to.lark) < 0.05 && dist(from[robin], to.robin) < 0.05;
-        if (stays) continue;
-        if (swap && F.kind !== 'f4f') {
-          FIGURES.pullBy.plan([from[lark], from[robin]], { hand: 'R' }, ctx).forEach((f, i) => {
-            const id = [lark, robin][i];
-            cross[id] = turnAtEnd(f, faceInFrom(f(1), o.cx), cb);
-          });
-        } else {
-          // Move as a couple: the point between them travels while the pair turns together
-          // counter-clockwise (like a courtesy turn), so they arrive side by side without crossing paths.
-          const m0 = mid(from[lark], from[robin]), m1 = mid(to.lark, to.robin);
-          const v0 = { x: from[lark].x - m0.x, y: from[lark].y - m0.y }, v1 = { x: to.lark.x - m1.x, y: to.lark.y - m1.y };
-          let turn = wrap(Math.atan2(v1.y, v1.x) - Math.atan2(v0.y, v0.x));
-          if (Math.abs(Math.abs(turn) - Math.PI) < 0.01) turn = Math.PI;
-          for (const [id, sign] of [[lark, 1], [robin, -1]]) {
-            const d = from[id], f0 = o.facing != null ? o.facing : d.a == null ? faceInFrom(d, o.cx) : d.a;
-            const f = u => { const s = mj(u), th = turn * s, m = { x: lerp(m0.x, m1.x, s), y: lerp(m0.y, m1.y, s) };
-              const vx = sign * (v0.x * Math.cos(th) - v0.y * Math.sin(th)), vy = sign * (v0.x * Math.sin(th) + v0.y * Math.cos(th));
-              return { x: m.x + vx, y: m.y + vy, a: f0 + th }; };
-            const e = to[id === lark ? 'lark' : 'robin'];
-            cross[id] = F.kind === 'f4f' ? f : turnAtEnd(f, e.a != null ? e.a : faceInFrom(e, o.cx), cb);
-          }
-        }
+        if (dist(from[lark], to.lark) < 0.05 && dist(from[robin], to.robin) < 0.05) continue;
+        Object.assign(cross, couplePath(o, from, to, o.beats || crossBeats));
+      }
+      // Where each couple getting out of the way waits: beyond their place and beyond any other couple waiting at that
+      // end (a triple minor can have two), side by side facing into the set.
+      for (const o of outs) {
+        if (!o.outward) continue;
+        const { to, outward } = o, others = outs.filter(q => q !== o && q.couple.line === o.couple.line && (q.outward || 0) !== -outward);
+        const ys = [to.lark.y, to.robin.y, ...others.flatMap(q => [from[q.couple.lark].y, from[q.couple.robin].y, ...(q.to ? [q.to.lark.y, q.to.robin.y] : [])])]
+          .filter(y => (y - (to.lark.y + to.robin.y) / 2) * outward > -0.3);
+        const edge = outward > 0 ? Math.max(...ys) : Math.min(...ys), a = outward > 0 ? -Math.PI / 2 : Math.PI / 2;
+        const yp = edge + outward * P.neighborGap, cxp = (to.lark.x + to.robin.x) / 2, w = 0.35;
+        // (Each on the side of the set they come back in on; partners one above the other stand with the robin on the lark's right.)
+        const lx = Math.abs(to.lark.x - to.robin.x) > 0.3 ? Math.sign(to.lark.x - to.robin.x) : -Math.sin(a);
+        o.park = { lark: { x: cxp + lx * w, y: yp, a }, robin: { x: cxp - lx * w, y: yp, a } };
       }
       // Neighbors along the set ("1st, 2nd, 3rd neighbors", as in 3, 33-33): your 1st neighbor is your hands-four
       // neighbor beside you on your side; your 2nd and 3rd are the next dancers of their role along your side, on past
@@ -4431,6 +4477,13 @@ const Contra = (() => {
     // Planning a figure: with others danced at the same time ("Women balance the wave || Men shift left"), each is
     // planned from where everyone stands, and each dancer dances the one that names them (larks, robins, ones,
     // twos); one that names nobody in particular is danced by whoever it moves. Everyone else dances the first.
+    // Where a waiting couple's dancer is at time t: still where they stand, getting out of the way, waiting, or stepping in.
+    const waitPose = (o, id, t) => {
+      const { cross: c, stepIn: s } = o;
+      if (s && t >= s.s0) return s.f[id](clamp01((t - s.s0) / (s.s1 - s.s0)));
+      if (c && t >= c.s0) return c.f[id](clamp01((t - c.s0) / (c.s1 - c.s0)));
+      return (c || s).f[id](0);
+    };
     const planCall = (k, from, pass, t0) => {
       const e = flat[k], main = planOne(k, from, pass, t0, e);
       if (!e.with) return main;
@@ -4449,7 +4502,7 @@ const Contra = (() => {
       return main;
     };
     const planOne = (k, from, pass, t0, e) => {
-      const { call, fig, who, crew, partnerSwing } = e, fns = {}, notes = new Set(), holds = [];
+      const { call, fig, who, crew } = e, fns = {}, notes = new Set(), holds = [];
       // Holds come back with dancer ids and times in beats.
       const addHolds = (name, ps, ctx, ids) => {
         if (!HOLDS[name]) return;
@@ -4530,10 +4583,19 @@ const Contra = (() => {
       }
       // (A couple who starts waiting partway through, at a regroup, crosses over from then.)
       const local0 = t0 - (pass.crossFrom != null ? pass.crossFrom : pass.t0), local1 = local0 + call.beats;
+      const during = w => w && t0 < w.s1 - 1e-9 && t0 + call.beats > w.s0 + 1e-9;
       for (const o of pass.outs) {
         const { lark, robin } = o.couple;
         const cb = o.beats || crossBeats;
-        if (local0 >= 0 && local0 < cb && pass.cross[lark]) {
+        // (A couple getting out of the way at an end, or stepping back in: see timeWaits.)
+        if (o.park && (during(o.cross) || during(o.stepIn))) {
+          // (Setting off from wherever they are now: walking with the lines may have taken them elsewhere.)
+          for (const w of [o.cross, o.stepIn]) if (w && t0 <= w.s0 + 1e-9 && [lark, robin].some(id => dist(w.f[id](0), from[id]) > 0.02)) {
+            const q = {}; for (const id of [lark, robin]) q[id] = { ...from[id], a: from[id].a != null ? from[id].a : w.f[id](0).a };
+            w.f = w.make(q);
+          }
+          for (const id of [lark, robin]) fns[id] = u => waitPose(o, id, lerp(t0, t0 + call.beats, u));
+        } else if (!o.park && local0 >= 0 && local0 < cb && pass.cross[lark]) {
           for (const id of [lark, robin]) {
             const f = pass.cross[id];
             fns[id] = u => f(clamp01(lerp(local0, local1, u) / cb));
@@ -4551,21 +4613,29 @@ const Contra = (() => {
           // Down the hall (and back up) is everyone: a couple waiting at an end walks with the lines, so the lines
           // don't walk through them. At the bottom they turn toward each other; at the top they face in again.
           // (Back up only as far as they went down: a couple still crossing over during down the hall stays put.)
-          const dir = call.fig === 'downHall' ? -1 : 1, rest = o.to ? (o.to.lark.y + o.to.robin.y) / 2 : null, y0 = (from[lark].y + from[robin].y) / 2;
+          const at = o.park || o.to, dir = call.fig === 'downHall' ? -1 : 1, y0 = (from[lark].y + from[robin].y) / 2;
+          if (dir < 0) o.hallFrom = y0;
+          const rest = o.hallFrom != null ? o.hallFrom : at ? (at.lark.y + at.robin.y) / 2 : null;
           // (Only when the lines come straight back up: if they stay at the bottom for more, the couple waits where it is.)
-          const after = flat[(k + 1) % flat.length].call.fig, before = flat[(k - 1 + flat.length) % flat.length].call.fig;
-          const walk = dir < 0 ? (after === 'upHall' ? P.hallWalk : 0) : before === 'downHall' && rest != null && rest - y0 > 0.3 ? rest - y0 : 0;
+          // (Looking past a turn at the bottom written as a move of its own: "down the hall, turn as a couple".)
+          const turnOnly = q => q.call.fig === 'turnAsCouple' || q.call.fig === 'turnAlone' || !q.call.beats;
+          let ka = (k + 1) % flat.length, kb = (k - 1 + flat.length) % flat.length;
+          for (let n = 0; n < 3 && turnOnly(flat[ka]); n++) ka = (ka + 1) % flat.length;
+          for (let n = 0; n < 3 && turnOnly(flat[kb]); n++) kb = (kb - 1 + flat.length) % flat.length;
+          const after = flat[ka].call.fig, before = flat[kb].call.fig;
+          // (A couple waiting at the bottom walks down ahead of the lines anyway, so the lines don't walk into them, and
+          // comes back up with them.)
+          const below = dancers.every(q => q.line !== o.couple.line || q.id === lark || q.id === robin || from[q.id].y > y0 + 0.3);
+          const walk = dir < 0 ? (after === 'upHall' || below ? P.hallWalk : 0) : (before === 'downHall' || o.hallFrom != null) && rest != null && rest - y0 > 0.3 ? rest - y0 : 0;
           if (walk) for (const [id, other] of [[lark, robin], [robin, lark]]) {
-            const d = from[id], toward = Math.sign(from[other].x - d.x) || 1, F0 = dir * Math.PI / 2, Fin = faceInFrom(d, o.cx);
+            // (Back where they wait clear of the set, they face into it along the set again.)
+            const d = from[id], toward = Math.sign(from[other].x - d.x) || 1, F0 = dir * Math.PI / 2, pk = o.park && o.park[id === lark ? 'lark' : 'robin'];
+            const Fin = pk && Math.abs(d.x - pk.x) < 0.1 ? pk.a : faceInFrom(d, o.cx);
             // (At the lines' pace: threading the needle, they walk down in the first half and turn after.)
             const w1 = call.thread ? 0.5 : 0.9;
             fns[id] = u => { const t = trap(clamp01((u - 0.1) / (w1 - 0.1)), 0.2), a = settle(d.a, F0, u, 0.15), k = mj(clamp01((u - (call.thread ? 0.6 : 0.75)) / (call.thread ? 0.4 : 0.25)));
               return { x: d.x, y: d.y + dir * walk * t, a: dir < 0 ? a + toward * Math.PI * k : lerpAngle(a, Fin, k) }; };
           }
-        } else if (partnerSwing && (F.kind === 'longways' || F.kind === 'becket')) {
-          const places = [from[lark], from[robin]];
-          FIGURES.swing.plan(places, { ...call, places }, { p: P, cx: o.cx }).forEach((f, i) => (fns[[lark, robin][i]] = f));
-          addHolds('swing', places, { keys: ['L', 'R'] }, [lark, robin]);
         }
       }
       // Long lines are everyone along each side: couples waiting at the ends step forward and back too, and hands
@@ -4573,7 +4643,8 @@ const Contra = (() => {
       if (call.fig === 'longLines' && F.kind !== 'square' && F.kind !== 'set') {
         for (const o of pass.outs) {
           const { lark, robin } = o.couple;
-          if (fns[lark] || fns[robin]) continue;
+          // (Not a couple already waiting clear of the end of the set: they're out of the line.)
+          if (fns[lark] || fns[robin] || (o.park && near2(from, o, o.park))) continue;
           FIGURES.longLines.plan([from[lark], from[robin]], call, { p: P, cx: o.cx }).forEach((f, i) => (fns[[lark, robin][i]] = f));
         }
         for (let i = holds.length - 1; i >= 0; i--) if (holds[i].fig === 'longLines') holds.splice(i, 1);
@@ -4690,7 +4761,7 @@ const Contra = (() => {
       }
       for (const o of pass.outs) {
         for (const r of ['lark', 'robin']) {
-          const e = (o.later || o.to)[r], id = o.couple[r];   // (where they wait, or the place they step along into)
+          const e = (o.rest || o.later || o.to)[r], id = o.couple[r];   // (where they wait, or the place they step along into)
           want[id] = { x: e.x, y: e.y, a: e.a != null ? e.a : e.x > o.cx ? Math.PI : 0 };   // facing in across the set
         }
       }
@@ -4713,8 +4784,68 @@ const Contra = (() => {
     };
 
     // (Starting in waves, the hands-fours are the ones they stepped into the waves from.)
+    // Couples waiting at the ends go forward and back with their line when the lines go forward and back (Ryan), so
+    // they get out of the way after it rather than during it, holding hands across the set; likewise they walk down
+    // the hall and back with the lines first.
+    const leadIn = (ps, k, t) => {
+      let i = k, lead = 0;
+      const withLines = q => q.call.fig === 'longLines' || ((F.kind === 'longways' || F.kind === 'becket') && ['downHall', 'upHall', 'turnAsCouple', 'turnAlone'].includes(q.call.fig));
+      while (i < flat.length && withLines(flat[i]) && lead < perPass) lead += flat[i++].call.beats;
+      // (Only where there's time to cross before the dance comes round again.)
+      if (lead && lead + crossBeats <= perPass) ps.crossFrom = (ps.crossFrom != null ? ps.crossFrom : t) + lead;
+    };
+    // When a couple waiting at an end is next needed, counting on from call k at time t: when the hands-fours next change
+    // and they come back in (`due`), or earlier, when a chain along the set (3, 33-33) reaches them; and when this stage of
+    // the time through ends (`life`), at the end of the time through or a change of neighbors partway through.
+    const waitTimes = (k, t) => {
+      let life = Infinity;
+      for (let n = 0, j = k; n < 2 * flat.length; n++, j = (j + 1) % flat.length) {
+        if (alongSet && /^(2nd|3rd|4th|second|third|fourth)$/i.test(ordWord(flat[j].call.text) || '')) return { life, due: t };
+        t += flat[j].call.beats;
+        const regroup = j < flat.length - 1 && regroupAfter.has(j), end = j === flat.length - 1;
+        if ((regroup || end) && life === Infinity) life = t;
+        if (regroup || (end && endChange)) return { life, due: t };
+      }
+      return { life, due: null };
+    };
+    // Waiting couples' timing (Ryan): at the start of their wait (after long lines with their line) they get out of the
+    // way, a place beyond the set (startPass's `park`), and about 4 beats before they're needed they walk into their place,
+    // arriving as the couple coming to meet them does. A couple that waits again before coming back in (the top of a
+    // triple minor) stays where it is. Without time for both, they go straight to their place.
+    const timeWaits = (ps, k, t) => {
+      const start = ps.crossFrom != null ? ps.crossFrom : t, { life, due } = waitTimes(k, t), from = ps.from0, cb = crossBeats;
+      // (A move of theirs, planned from where they stand: `make` plans it again from wherever they are when it starts.)
+      const going = (o, s0, b, to, q) => { const w = { s0, s1: s0 + b, make: q => couplePath(o, q, to, b) }; w.f = w.make(q); return w; };
+      for (const o of ps.outs) {
+        if (!o.park) continue;
+        const c = o.couple, { lark, robin } = c;
+        // Facing: waiting clear of the set they face along it, into the set; in their place they face in across it.
+        for (const r of ['lark', 'robin']) {
+          const pk = o.park[r], e = o.to[r];
+          ps.inFn[c[r]] = q => (dist(q, pk) < 0.15 ? pk.a : e.a != null && dist(q, e) < 0.15 ? e.a : faceInFrom(q, o.cx));
+        }
+        // (Partway through stepping in as one stage of the time through ends and the next begins: they keep going.)
+        if (c.stepIn && c.stepIn.s0 < t - 1e-9 && c.stepIn.s1 > t + 1e-9) { o.stepIn = c.stepIn; continue; }
+        c.stepIn = null;
+        const atPark = near2(from, o, o.park), comes = o.flips && due != null;
+        if (comes && due - start >= (atPark ? 0 : cb) + 4) {
+          if (!atPark) o.cross = going(o, start, cb, o.park, from);
+          o.stepIn = c.stepIn = { s0: due - 4, s1: due, make: q => stepInPath(o, { lark: q[lark], robin: q[robin] }, o.to) };
+          o.stepIn.f = stepInPath(o, o.park, o.to);
+        } else if (comes) {
+          const b = Math.max(1, Math.min(cb, due - start));
+          if (!near2(from, o, o.to)) o.cross = going(o, start, b, o.to, from);
+        } else {
+          o.rest = o.park;
+          const b = Math.min(cb, life - start);
+          if (!atPark && b >= 1) o.cross = going(o, start, b, o.park, from);
+        }
+      }
+    };
+
     let t = 0, pass = startPass(pose, 0, false, null, false, layout0), regroupWant = null;
     pass.k0 = 0;
+    if (pass.outs.length) { leadIn(pass, 0, 0); timeWaits(pass, 0, 0); }
     // Couples waiting out at an end: the one who came back in is in its group again; the waiting ones count a wait
     // and, if it's time, switch role (done when the hands-fours re-form).
     const endOfWait = pass => {
@@ -4728,7 +4859,7 @@ const Contra = (() => {
       const setting = (pass, pose) => ({
         groups: pass.groups.map(g => ({ line: g.line, cx: g.cx, cy: g.cy, ones: g.ones.id, twos: g.twos ? g.twos.id : null, members: g.members.map(c => c.id), square: g.square, set: !!g.longSet,
           frame: g.frame, pts: Object.values(g.ids).map(id => ({ x: pose[id].x, y: pose[id].y })) })),
-        outs: pass.outs.map(o => ({ couple: o.couple.id, end: o.end, to: o.to })),
+        outs: pass.outs.map(o => ({ couple: o.couple.id, end: o.end, to: o.to, park: o.park })),
       });
       passInfo.push({ t0: t, want: expectAfter(pass, pose), ...setting(pass, pose), stages: [] });
       let k = 0;
@@ -4765,21 +4896,14 @@ const Contra = (() => {
               o.couple.waitTo = o.later = o.to; o.to = { lark: { ...ends[lark] }, robin: { ...ends[robin] } };
               delete nextPass.cross[lark]; delete nextPass.cross[robin]; o.crossNow = false;
             }
-            if (nextPass.outs.some(o => o.crossNow)) nextPass.crossFrom = t1;
+            if (nextPass.outs.some(o => o.crossNow || o.park)) nextPass.crossFrom = t1;
             if (k === firstChange) regroupWant = expectAfter(nextPass, ends);
           }
           if (last) {
             if (endChange) endOfWait(pass);
             nextPass = startPass(ends, t1, false, pass, !endChange); nextPass.k0 = 0;
           }
-          // Couples waiting at the ends go forward and back with their line when the lines go forward and back (Ryan), so
-          // they switch sides after it rather than during it, holding hands across the set.
-          if (nextPass !== pass && nextPass.outs.length) {
-            let i = last ? 0 : k + 1, lead = 0;
-            while (i < flat.length && flat[i].call.fig === 'longLines' && lead < perPass) lead += flat[i++].call.beats;
-            // (Only where there's time to cross before the dance comes round again.)
-            if (lead && lead + crossBeats <= perPass) nextPass.crossFrom = (nextPass.crossFrom != null ? nextPass.crossFrom : t1) + lead;
-          }
+          if (nextPass !== pass && nextPass.outs.length) { leadIn(nextPass, last ? 0 : k + 1, t1); timeWaits(nextPass, last ? 0 : k + 1, t1); }
           // A dance that doesn't loop (a single-move preview) ends without turning toward a next figure.
           const next = last && p === passes - 1 && opts.loop === false ? null : planCall(last ? 0 : k + 1, ends, nextPass, t1).fns;
           const newPose = {}, turned = {};
@@ -6906,7 +7030,7 @@ function settingShapes(c, p, s = 0) {
   // "out" beside each waiting couple, where they stand at the start of the time through (so it doesn't follow them about).
   // (Partway through, a couple just left out crosses over to wait: the label goes where they wait.)
   for (const o of pass.outs) {
-    const k = c.couples.find(q => q.id === o.couple), a = s && o.to ? o.to.lark : Contra.poseAt(c, k.lark, pass.t0), b = s && o.to ? o.to.robin : Contra.poseAt(c, k.robin, pass.t0);
+    const w = o.park || o.to, k = c.couples.find(q => q.id === o.couple), a = s && w ? w.lark : Contra.poseAt(c, k.lark, pass.t0), b = s && w ? w.robin : Contra.poseAt(c, k.robin, pass.t0);
     out.push({ key: `out ${o.couple}`, label: 'out', x: Math.min(a.x, b.x) - 0.35, y: (a.y + b.y) / 2 });
   }
   return (c.shapes[id] = out);

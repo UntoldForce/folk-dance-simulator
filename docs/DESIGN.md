@@ -320,8 +320,7 @@ trails, rang tang); notes in the figure text ("larks take partners", "look for y
 ## End effects (Phase 2 decisions)
 
 - **Hands-fours re-form every time through** from where couples stand: each ones couple takes hands with the twos couple one place below. Anyone left over is out at an end.
-- **Waiting couples cross over at the start of their wait** (the first 8 beats), then face in. At the top a twos couple becomes ones; at the bottom ones become twos.
-- **Waiting couples swing their partner when the line swings partners**, then open back out to their places facing each other. Otherwise they stand facing in.
+- **Waiting couples get out of the way** (Ryan, December 2026; this replaces crossing straight into their place and swinging there): see "Waiting out at the ends" below. At the top a twos couple becomes ones; at the bottom ones become twos.
 - **Times through is adjustable, 1 to 30, default 8.**
 
 ## Formations
@@ -396,7 +395,7 @@ One idea worth borrowing later: it works out hand holds from where dancers stand
 ### Walking on to new waves (Gaye's Groove, December 2026)
 - "Walk forward on right (left) diagonal; form wave of four with N2": from a wave of four across the set everyone walks forward and one place to that side, half a hands-four along the set, into a wave with the dancers coming the other way. The hands-fours change there (the dance's progression).
 - A second walk "with N3" is a visit: the hands-fours stay with N2. A pair figure named with N3 ("N3 neighbor allemande right 3/4") is danced with the dancer of the other role standing beside you (not your partner); at the end of the set, with no one there, dancers dance it with an imaginary neighbor so they finish where everyone else does.
-- Couples waiting out at the ends wait a place further out while the others visit N3, and step into their place at the start of the next time through.
+- Couples waiting out at the ends wait clear of the set while the others visit N3 (now the rule for every dance: see "Waiting out at the ends").
 - Hands in a wave are drawn between whoever stands beside each other in it, across hands-fours, within each line.
 - The floor grows to show couples waiting beyond the start of the set (contra lines only).
 
@@ -570,9 +569,9 @@ triple. Settings > Dancers' experience (0%-100%, in steps of 25) sets how well t
 dancers still only follow the rules, they never rescue a dance whose moves don't progress (Ryan):
 - 0% clueless: take hands with whoever is nearest (even the same couple), and stand still when out at the end.
 - 25% beginner: look for new neighbors, the way they travel; when out at the end, switch sides.
-- 50% intermediate: when out at the end, watch the set and stand where their next role does.
-- 75% experienced: also wait for their spot to be free in a dance that changes neighbors partway through, and wait
-  twice at the top of a triple minor.
+- 50% intermediate: when out at the end, watch the set to see where their next role stands, wait clear of the set,
+  and step into that place just before they're needed (December 2026: see "Waiting out at the ends").
+- 75% experienced: also wait twice at the top of a triple minor.
 - 100% expert: also know how far each change takes them in a double or triple progression.
 A dance's progression difficulty (Checks; the library report) is the least experience from which every more
 experienced floor progresses. In the library: 115 for beginners, 23 intermediate, 37 experienced (mostly Becket dances
@@ -729,3 +728,33 @@ anywhere are asked about: *Keep editing*, *Don't save*, or *Save* (onto its card
 On a card that saves as you edit, a change still waiting is saved at once instead of asking; a dance just read from a
 card isn't kept anywhere yet, so leaving it always asks. Each dance opened starts its own undo history, so undo can't
 bring a different dance back onto a card.
+
+**Waiting out at the ends (Ryan, December 2026).** "When a couple progresses to the top or bottom of the set, have them
+arrange themselves facing down (if at top) or up (if at bottom) ... stay out of the way of active hands-four ... move
+into position about four counts before they're expected by the couple coming at 'em."
+- At the start of its wait a couple steps out of the way, a place beyond the spot where it will come back in, and
+  stands side by side facing into the set: down the hall at the top, up the hall at the bottom.
+- Each dancer stands on the side of the set they come back in on (Ryan: "yes"). In an improper set that's the lark on
+  the right at the top and on the left at the bottom, as seen with the band at the top; in a proper set the lark is on
+  the left at both ends. Partners who come back in one above the other on one side (a Becket set, or a dance that
+  changes neighbors partway through after a slide along the set) stand as a couple does, the robin on the lark's right.
+- They walk into their place over the 4 beats before they're needed: when the hands-fours next change and the couple
+  coming down (or up) the set meets them, at the start of the next time through or partway through (Butter, Gaye's
+  Groove, Becket in the Kitchen); or earlier if a figure reaches along the set to them (3, 33-33's chain: there they
+  switch sides in the first 4 beats, as before, since there's no time to wait clear).
+- While waiting they just wait: no partner swing (Ryan: "just wait").
+- They still go forward and back with their line in long lines at the start of their wait (Ryan: "have them join"),
+  and walk down the hall and back with the lines first, then get out of the way. A couple already waiting clear of
+  the set doesn't join long lines. A couple waiting at the bottom also walks down ahead of the lines when the lines go
+  down the hall and stay there a while, and back up with them. (A turn at the bottom written as a move of its own,
+  "down the hall, turn as a couple", no longer stops the waiting couple walking with the lines.)
+- In a triple minor, a couple at the top that waits twice stands where it is through the first wait and gets out of the
+  way for the second; with two couples waiting at one end, the one getting out of the way goes beyond the other.
+- Beginners and clueless dancers (Settings › Dancers' experience below 50%) behave as before: they don't know to get
+  out of the way. Squares, circle mixers, Sicilian circles, Tempest and four facing four are unchanged.
+- The floor grows to show the couples waiting beyond the ends, so on a phone the whole set is drawn a little smaller
+  (＋ still zooms in).
+- Across the 402 ContraDB dances: dances that progress and have no bumps or lost dancers 209 -> 212, dances with a bump
+  130 -> 106, dances with someone lost 193 -> 190; none got worse. Butter still needs intermediate dancers;
+  Becket in the Kitchen works for beginners (an intermediate dancer used to get lost there, which was a
+  mistake in the simulator, not in the dance).
