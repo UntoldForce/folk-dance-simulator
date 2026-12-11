@@ -92,7 +92,18 @@ const { chromium } = require('playwright');
   check((await lines('^\\(4\\) partner pull by left')).length === 1, 'a set-up pull by left can be dragged into a part');
 
   // New dance: four empty parts; playing an empty dance does nothing; a first move can be built.
-  await p.click('#newDance'); await p.click('#play'); await p.waitForTimeout(400); await p.click('#play');
+  // (111, changed and not in the card box: New dance asks first. Keep editing stays; Don't save goes ahead.)
+  const title0 = await p.locator('#danceTitle').innerText();
+  await p.click('#newDance'); await p.waitForTimeout(150);
+  check(await p.isVisible('#leaveDialog') && /changes that aren't in your card box/.test(await p.textContent('#leaveText')), 'leaving a changed dance that isn\'t in the card box asks first');
+  await p.click('#leaveCancel'); await p.waitForTimeout(100);
+  check(!(await p.isVisible('#leaveDialog')) && (await p.locator('#danceTitle').innerText()) === title0, 'Keep editing stays on the dance');
+  await p.click('#newDance'); await p.waitForTimeout(100); await p.click('#leaveDrop'); await p.waitForTimeout(150);
+  check((await p.locator('#danceTitle').innerText()) === 'New dance', "Don't save goes ahead");
+  // (From here the tests change dances freely; the question is checked again with the card box below.)
+  const askFirst = on => p.evaluate(on => { if (!window.realLeaving) window.realLeaving = leaving; window.leaving = on ? window.realLeaving : () => Promise.resolve(true); }, on);
+  await askFirst(false);
+  await p.click('#play'); await p.waitForTimeout(400); await p.click('#play');
   check((await p.locator('.fblk').count()) === 0 && (await p.locator('#danceTitle').innerText()) === 'New dance', 'New dance starts four empty parts');
   await p.click('.chip:has-text("Circle")'); await p.selectOption('#bAmt', '0.75'); await p.selectOption('#bPart', '0'); await p.click('#bAdd');
   check(/A1\n\(8\) Circle left 3\/4/.test(await p.evaluate(() => $('danceText').value)), 'a first move can be added to the new dance');
@@ -182,10 +193,28 @@ const { chromium } = require('playwright');
     'a featured dance in the editor: "Not in your card box yet", with Save to my card box');
   await p.click('#edSave'); await p.waitForTimeout(300);
   check(/On its card/.test(await p.textContent('#edCardText')) && await p.isDisabled('#edSave') && (await p.textContent('#starSave')) === '★', 'Save to my card box puts it on a card: saved, and ★ by its name');
+  // Saving as you edit (on unless turned off in Settings): a moment after a change, it's on the card.
+  await askFirst(true);
+  const cid = await p.evaluate(() => state.cardId), onCard = re => p.evaluate(([id, re]) => new RegExp(re).test(cardBox.cardOf(id).text), [cid, re]);
   await p.evaluate(() => { state.doc.parts[0].calls[0].beats = 7; commit(true); }); await p.waitForTimeout(150);
-  check(/changes not saved/.test(await p.textContent('#edCardText')) && (await p.textContent('#edSave')) === 'Save changes to its card', 'after a change: "changes not saved", and Save changes to its card');
-  await p.click('#edSave'); await p.waitForTimeout(300);
-  check(await p.evaluate(() => /\(7\)/.test(cardBox.cardOf(state.cardId).text)) && /saved\.$/.test(await p.textContent('#edCardText')), 'Save changes puts the change on the card');
+  check(/saving…/.test(await p.textContent('#edCardText')) && (await p.textContent('#edSave')) === 'Save now', 'saving as you edit: just after a change, "saving…", with Save now');
+  await p.waitForTimeout(1600);
+  check(await onCard('\\(7\\)') && /saved as you edit\.$/.test(await p.textContent('#edCardText')) && await p.isDisabled('#edSave'), 'a moment later the change is on its card');
+  // Turned off, changes wait for Save, and leaving the dance asks first: Save changes saves them on the card.
+  await p.evaluate(() => { $('autoSave').checked = false; $('autoSave').dispatchEvent(new Event('change')); state.doc.parts[0].calls[0].beats = 6; commit(true); }); await p.waitForTimeout(1600);
+  check(/changes not saved/.test(await p.textContent('#edCardText')) && (await p.textContent('#edSave')) === 'Save changes to its card' && await onCard('\\(7\\)'),
+    'with saving as you edit turned off: "changes not saved", and Save changes to its card');
+  await p.click('#newDance'); await p.waitForTimeout(150);
+  check(await p.isVisible('#leaveDialog') && /aren't saved on its card/.test(await p.textContent('#leaveText')) && (await p.textContent('#leaveSave')) === 'Save changes', 'leaving a card with changes not saved asks first');
+  await p.click('#leaveSave'); await p.waitForTimeout(400);
+  check(await onCard('\\(6\\)') && (await p.locator('#danceTitle').innerText()) === 'New dance', 'Save changes saves them on its card, then goes on');
+  await p.evaluate(id => { $('autoSave').checked = true; $('autoSave').dispatchEvent(new Event('change')); loadDance(cardBox.cardOf(id).text, false, id); }, cid); await p.waitForTimeout(200);
+  // (A change made just before opening another dance is saved on its card first.)
+  await p.evaluate(() => { state.doc.parts[0].calls[0].beats = 5; commit(true); });
+  await p.click('#newDance'); await p.waitForTimeout(400);
+  check(await onCard('\\(5\\)') && !(await p.isVisible('#leaveDialog')), 'saving as you edit, opening another dance straight after a change saves it on its card first, without asking');
+  await p.evaluate(id => loadDance(cardBox.cardOf(id).text, false, id), cid); await p.waitForTimeout(200);
+  await askFirst(false);
   const cardsBefore = await p.evaluate(() => cardBox.all().length);
   await p.click('#edCopy'); await p.waitForTimeout(300);
   check(await p.evaluate(() => cardBox.all().length) === cardsBefore + 1, 'Save as a new card makes a second card');
