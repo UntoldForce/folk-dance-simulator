@@ -742,5 +742,31 @@ for (const k of c.calls) {
   check(plain.parts[0].calls.length === 2 && !plain.parts[0].calls[0].subs, 'one indented line on its own is just another move, not a part');
 }
 
+// Gaye's Groove (Rick Mohr), as Ryan pasted it from The Caller's Box (tests/gayes-groove-callersbox.txt): the tabs are lost
+// in pasting, so a move ending in a colon ("(6) Revolving door:") takes the lines after it whose beats add up to its own as
+// its parts. It starts in short waves (FormationDetail), walks forward on the diagonals to waves with N2 and N3, comes back
+// to N2 for the swing, and progresses one place.
+{
+  const raw = Contra.parseDance(fs.readFileSync(path.join(__dirname, 'gayes-groove-callersbox.txt'), 'utf8'));
+  const file = Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', 'gayes-groove.txt'), 'utf8'));
+  const moves = raw.parts.map(p => p.calls.length).join(',');
+  check(moves === '4,3,2,2' && raw.parts[2].calls[0].subs.length === 2 && raw.parts[3].calls[0].subs.length === 2 && raw.parts.every(p => p.calls.reduce((n, k) => n + k.beats, 0) === 16),
+    `Gaye's Groove: Revolving door and the modified right and left through are each one move with two parts (moves per part ${moves})`);
+  check(raw.formation === 'shortWaves' && !raw.warnings.length, `Gaye's Groove: starts in short waves, and every move reads (${raw.warnings.map(w => w.text).join(' / ') || 'no notes'})`);
+  const moveLines = d => Contra.serialize(d).split('Figures:')[1];
+  check(raw.formation === file.formation && moveLines(raw) === moveLines(file), "Gaye's Groove: pasted from The Caller's Box, it reads the same as written out in dances/");
+  for (const [lines, sets] of [[1, 3], [1, 6], [2, 4]]) {
+    const c = Contra.compile(file, { lines, sets, passes: 4 });
+    check(c.progression.firstBad === -1 && !c.puzzled.length, `Gaye's Groove, ${lines} line(s) of ${sets} couples: four times through, everyone progresses and nobody bumps (${c.puzzled.length} puzzled)`);
+  }
+  const c = Contra.compile(file, { lines: 1, sets: 6, passes: 2 }), at = (id, t) => Contra.poseAt(c, id, t);
+  const near = (a, b, t) => Math.hypot(at(a, t).x - at(b, t).x, at(a, t).y - at(b, t).y) < 0.8;
+  // (Couple 5 are ones in the third hands-four: their N1 are couple 6, N2 couple 8 below, N3 couple 10.)
+  check(near('0.5L', '0.6R', 2) && near('0.5L', '0.8R', 10) && near('0.5L', '0.10R', 18) && near('0.5L', '0.8R', 28),
+    "Gaye's Groove: lark 5 is in a wave with his 1st neighbor, then his 2nd, then his 3rd, and swings his 2nd");
+  const s0 = at('0.5L', 0), s1 = at('0.5L', 64);
+  check(Math.abs(s0.x - s1.x) < 0.05 && Math.abs(s0.y - s1.y - c.P.neighborGap) < 0.05, `Gaye's Groove: after a time through lark 5 is back in his place in a wave, one place down the set (${(s0.y - s1.y).toFixed(2)} m)`);
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

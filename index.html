@@ -915,7 +915,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   </details>
   <details><summary>The dance as text (Text tab)</summary>
     <ul>
-      <li>The same dance written out the way The Caller's Box writes dances: a title, “by” the author, a Formation line, then each part's name and one move per line with its beats in brackets, like <code>(8) Neighbors do-si-do</code>. Two moves danced at the same time go on one line with <code>||</code> between them (or “while”, or “as”): <code>(4) Robins balance the wave || Larks shift left</code>; each dancer does the half that names them. Callers’ shorthand works too: N and P for neighbor and partner, and N1, N2, N3 for 1st, 2nd, and 3rd neighbors (N2 alone, with no N1 after it, means the next neighbors). A move broken into parts, as some cards write it, goes on one line with its total beats and its parts indented under it (a tab or a few spaces), each with its own beats: it stays one move, with dashed lines between its parts. Links copied from The Caller's Box are fine; only their words are kept.</li>
+      <li>The same dance written out the way The Caller's Box writes dances: a title, “by” the author, a Formation line, then each part's name and one move per line with its beats in brackets, like <code>(8) Neighbors do-si-do</code>. Two moves danced at the same time go on one line with <code>||</code> between them (or “while”, or “as”): <code>(4) Robins balance the wave || Larks shift left</code>; each dancer does the half that names them. Callers’ shorthand works too: N and P for neighbor and partner, and N1, N2, N3 for 1st, 2nd, and 3rd neighbors (N2 alone, with no N1 after it, means the next neighbors). A move broken into parts, as some cards write it, goes on one line with its total beats and its parts indented under it (a tab or a few spaces), each with its own beats, or, if the indents were lost in pasting, a colon after the move: it stays one move, with dashed lines between its parts. Links copied from The Caller's Box are fine; only their words are kept.</li>
       <li>It updates as you edit. Paste a dance here and press <b>Run dance</b> to see it. Callers' shorthand works too: <code>(16) N B&amp;S</code>, <code>(8) P alle R 1½</code>.</li>
     </ul>
   </details>
@@ -976,6 +976,8 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       the <a href="https://www.cambridgefolk.org.uk/contra/dances/steve_zakon/three_33_33.html" target="_blank" rel="noopener">original</a> is at the Cambridge Folk Club’s contra pages.</dd>
     <dt><a href="https://contradb.com/dances/94" target="_blank" rel="noopener">Butter</a>, by <a href="https://contradb.com/choreographers/8" target="_blank" rel="noopener">Gene Hubert</a></dt>
     <dd>One of the featured dances, a well-loved Becket dance. Shared everywhere on ContraDB.</dd>
+    <dt>Gaye’s Groove, by Rick Mohr</dt>
+    <dd>One of the featured dances, from The Caller’s Box (full permission): waves of four on the diagonal, and moves broken into their parts.</dd>
     <dt><a href="https://contralab.org/" target="_blank" rel="noopener">ContraLab</a></dt>
     <dd>The Contra Timing Chart: how many beats each figure usually takes, used for the timing checks.</dd>
     <dt><a href="https://contrafusion.co.uk/" target="_blank" rel="noopener">Contrafusion</a></dt>
@@ -999,7 +1001,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <dd>The single file promenade, around the hands-four and around the whole set.</dd>
     <dt>Gaye Fifer</dt>
     <dd>The idea of reading a dance from a caller's dance card or a photo of one.</dd>
-    <dt>Nicole Smith</dt>
+    <dt>Nicole Brittany</dt>
     <dd>QA testing: trying the simulator out and finding what needed fixing.</dd>
   </dl>
 </dialog>
@@ -2358,6 +2360,16 @@ const Contra = (() => {
           return { x: lerp(d.x, e.x, s) + Math.cos(F) * b, y: lerp(d.y, e.y, s) + Math.sin(F) * b, a: settle(d.a, F, u, 0.15) }; };
       });
     } },
+    // Walk forward on the right (left) diagonal (Gaye's Groove): from a wave of four across the set, let go and walk
+    // forward and a little to that side, passing the dancer beside you: half a hands-four along the set and one place
+    // across, into a new wave with the dancers coming the other way. Everyone still faces the same way.
+    walkDiagonal: { group: 'four', keepsFacing: true, plan(ps, call, ctx) {
+      const dir = call.side === 'L' ? -1 : 1, go = ctx.p.neighborGap, over = 0.7;
+      return ps.map(d => {
+        const F = d.a == null ? 0 : d.a, e = { x: d.x + Math.cos(F) * go + Math.sin(F) * dir * over, y: d.y + Math.sin(F) * go - Math.cos(F) * dir * over };
+        return u => { const s = mj(u); return { x: lerp(d.x, e.x, s), y: lerp(d.y, e.y, s), a: settle(d.a, F, u, 0.15) }; };
+      });
+    } },
     // Circulate (long waves): those facing in walk straight across the set and stay facing out; those facing out loop
     // into the place of the dancer beside them (round the outside, so right in a right-handed wave) and face in.
     circulate: { group: 'four', keepsFacing: true, plan(ps, call, ctx) {
@@ -3115,6 +3127,8 @@ const Contra = (() => {
       const steps = /two|2 steps/.test(r) ? 2 : /little|bit/.test(r) ? 0.5 : /center|centre|middle/.test(r) ? 1.5 : 1;
       return { fig: 'adjust', who: ['larks', 'robins', 'ones', 'twos'].includes(who) ? who : 'all', go, steps };
     }
+    // "Walk forward on right diagonal" (Gaye's Groove): from a wave, on to a new wave with the next neighbors.
+    if ((m = t.match(/^(?:\S+\s+)?(?:walk|step|move)s?\s+forward\s+(?:on|along|to)\s+(?:the\s+|a\s+|your\s+)?(right|left)\s+diagonal\b/))) return { fig: 'walkDiagonal', who: 'all', side: m[1][0].toUpperCase() };
     // "Robins adjust a little forward", "Everyone adjust a step to the left", "Larks adjust two steps back".
     if ((m = t.match(/\badjust\b(.*)$/))) {
       const r = m[1], go = /\bleft\b/.test(r) ? 'L' : /\bright\b/.test(r) ? 'R' : /\bback/.test(r) ? 'B' : 'F';
@@ -3379,7 +3393,7 @@ const Contra = (() => {
       src = out.join('\n');
     }
     const dance = { title: '', author: '', meta: {}, metaLines: [], progression: 1, parts: [], warnings: [] };
-    let part = null, lastIndent = 0;
+    let part = null, lastIndent = 0, colonParts = 0;
     const rows = src.split(/\r?\n/).filter(r => r.trim()), indentOf = r => r.match(/^[ \t]*/)[0].replace(/\t/g, '    ').length;
     for (const [i, raw] of rows.entries()) {
       const line = raw.trim();
@@ -3387,8 +3401,9 @@ const Contra = (() => {
       // each part on its own line, indented under it, with its own beats. It stays one move, danced as its parts.
       // (A move has two parts or more: one indented line on its own is just another move.)
       const indent = indentOf(raw), top = part && part.calls[part.calls.length - 1], beatLine = r => /^\(\s*\d+(?:\.\d+)?\s*\)/.test(r.trim());
-      const sub = top && indent > lastIndent && (top.subs || (rows[i + 1] && indentOf(rows[i + 1]) > lastIndent && beatLine(rows[i + 1]))) && line.match(/^\(\s*(\d+(?:\.\d+)?)\s*\)\s*(.+)$/);
-      if (sub) { (top.subs = top.subs || []).push({ beats: Number(sub[1]), text: sub[2].trim() }); continue; }
+      const sub = top && (colonParts > 0 || indent > lastIndent && (top.subs || (rows[i + 1] && indentOf(rows[i + 1]) > lastIndent && beatLine(rows[i + 1])))) && line.match(/^\(\s*(\d+(?:\.\d+)?)\s*\)\s*(.+)$/);
+      if (sub) { (top.subs = top.subs || []).push({ beats: Number(sub[1]), text: sub[2].trim() }); colonParts--; continue; }
+      colonParts = 0;
       const label = line.match(/^([A-D][1-4]?)\b\s*(.*)$/);
       const fig = (label ? label[2] : line).match(/^\(\s*(\d+(?:\.\d+)?)\s*\)\s*(.+)$/);
       if (label && (fig || !label[2])) {
@@ -3426,7 +3441,17 @@ const Contra = (() => {
         const unknownPart = steps.length === 1 && steps[0][2];
         const call = { beats: Number(fig[1]), text, ...parseFigure(steps.length > 1 ? steps[0][1] : text), ...(steps.length > 1 ? { steps: steps.length } : {}) };
         if (unknownPart) { call.fig = null; call.unknownPart = unknownPart; }
-        if (!call.fig) dance.warnings.push({ level: 'bad', call, part: part.name, text: `${part.name}: “${call.text}” isn't a figure the simulator knows yet. Dancers stand still for those ${call.beats} beats.` });
+        // (Pasted from The Caller's Box the indents are lost: "(6) Revolving door:", a colon, then its parts on the
+        // lines below, as long as their beats add up to its beats.)
+        if (/:\s*$/.test(text)) {
+          let sum = 0, n = 0;
+          for (let j = i + 1; j < rows.length && sum < call.beats; j++, n++) { const q = rows[j].trim().match(/^\(\s*(\d+(?:\.\d+)?)\s*\)/); if (!q) break; sum += Number(q[1]); }
+          if (n > 1 && Math.abs(sum - call.beats) < 1e-9) {
+            colonParts = n; call.text = text.replace(/\s*:\s*$/, '');
+            const pf = parseFigure(call.text); call.fig = pf.fig; call.who = pf.who; delete call.unknownPart; delete call.steps;
+          }
+        }
+        if (!call.fig && !colonParts) dance.warnings.push({ level: 'bad', call, part: part.name, text: `${part.name}: “${call.text}” isn't a figure the simulator knows yet. Dancers stand still for those ${call.beats} beats.` });
         part.calls.push(call);
         continue;
       }
@@ -3454,6 +3479,14 @@ const Contra = (() => {
     }
     const named = dance.meta.formationbase || dance.meta.formation || '';
     dance.formation = formationOf(named) || 'improper';
+    // (The Caller's Box puts a starting wave in FormationDetail: "Wave of four (NR,WL)" on a duple improper dance, as
+    // Gaye's Groove does, is the short waves start; "Long waves (NR, women face in)", the long waves.)
+    const detail = (dance.meta.formationdetail || '').toLowerCase();
+    if (dance.formation === 'improper' && /\bwav(e|es|y)\b/.test(detail)) {
+      const w = formationOf(detail);
+      const hands = (detail.match(/\(([^)]*)\)/) || [, ''])[1].replace(/\s/g, '');
+      if (w === 'shortWaves' ? /^nr,(wl|rl|ll)$/.test(hands) : /^long/.test(w || '') && /^nr\b/.test(hands)) dance.formation = w;
+    }
     if (!formationOf(named)) dance.warnings.push({ level: 'warn', text: `Formation “${named}” isn't supported yet; showing duple improper.` });
     // "Becket" without a direction (as ContraDB often has it): counter-clockwise if the dance moves that way
     // ("promenade counterclockwise ... to meet new neighbors", "slide right").
@@ -4133,7 +4166,9 @@ const Contra = (() => {
         endChange = endsWithMark || !regroupAfter.size;
       } else {
         // One change: at the first mark partway through, or where "next neighbors" first appear.
-        const k = flat.findIndex((q, i) => marked(q, i)
+        // (A walk on to a new wave "with N2" (Gaye's Groove) meets the next neighbors there; a later one "with N3" is a
+        // visit further on, and the dance comes back to N2.)
+        const k = flat.findIndex((q, i) => marked(q, i) || (i < flat.length - 1 && q.call.fig === 'walkDiagonal' && /\bN2\b|\b(next|new)\b/i.test(q.call.text))
           || (i < flat.length - 1 && !(endsWithMark && i === flat.length - 2) && NEXT_NEIGHBORS.test(flat[i + 1].call.text) && !NEXT_NEIGHBORS.test(q.call.text) && flat[i + 1].part !== dance.parts[0]));
         if (k >= 0) regroupAfter.add(k);
         // (A dance that starts in short waves and ends by forming them again forms them with the new neighbors, as
@@ -4237,7 +4272,8 @@ const Contra = (() => {
         // (Waiting for their spot to be free, partway through a dance, takes an experienced dancer: 75%.)
         if (longSet && regroupAfter.size && xp >= 0.75) {
           const taken = spot => Object.keys(from).some(id => id !== lark && id !== robin && [spot.lark, spot.robin].some(q => dist(from[id], q) < P.bodyGap + 0.25));
-          const busy = midway && taken(to);
+          // (Or dancers walk on into it later in the time through, as in Gaye's Groove's visit to N3.)
+          const busy = midway && (taken(to) || flat.slice(firstChange + 1).some(e => e.call.fig === 'walkDiagonal'));
           // (Meanwhile they wait a place further out, clear of the couple still standing there, as Butter's couples
           // out at the top do after the slide left; at the next progression they step along into their place.)
           // (Not when the change comes with no beats to step along in: "(0) slide left along set ⁋".)
@@ -4468,7 +4504,7 @@ const Contra = (() => {
         }
       }
       // "...; form a wave": the figure takes the first three quarters of its time, then everyone steps into the wave.
-      if (fig && call.form && call.fig !== 'formWave') for (const g of pass.groups) {
+      if (fig && call.form && call.fig !== 'formWave' && call.fig !== 'walkDiagonal') for (const g of pass.groups) {
         if (g.center || g.longSet) continue;
         const keys = Object.keys(g.ids).slice(0, 4), ids = keys.map(k => g.ids[k]), fr = g.frame;
         const fn = id => fns[id] || standStill(from[id]), end = ids.map(id => { const e = fn(id)(1); return fr ? toLocal(fr, e) : e; });
@@ -4550,6 +4586,15 @@ const Contra = (() => {
           const ids = dancers.map(d => d.id).filter(id => lines.reduce((b, M) => (Math.abs(M.cx - end[id].x) < Math.abs(b.cx - end[id].x) ? M : b)) === L);
           for (const [i, j] of middleLine(ids.map(id => end[id]), L.cx, P)) pairs.push([ids[i], ids[j]]);
         }
+        // (A wave of four across the set made of dancers from two hands-fours, as when Gaye's Groove visits N3: hands
+        // are held with whoever is beside you in it.)
+        if (call.fig === 'balanceWave' && F.kind === 'longways') {
+          const held = new Set(holds.filter(h => h.fig === call.fig).flatMap(h => [h.a, h.b]));
+          for (const L of lines) {
+            const ids = dancers.map(d => d.id).filter(id => !held.has(id) && Math.abs(end[id].x - L.cx) < 1.3);
+            for (const [i, j] of waveNeighbours(ids.map(id => ({ ...end[id], a: end[id].a == null ? 0 : end[id].a })))) holds.push({ fig: call.fig, a: ids[i], ah: 'near', b: ids[j], bh: 'near', t0, t1: t0 + call.beats });
+          }
+        }
         if (pairs.length) {
           const inLine = new Set(pairs.flat());
           for (let i = holds.length - 1; i >= 0; i--) if (holds[i].fig === call.fig && (inLine.has(holds[i].a) || inLine.has(holds[i].b))) holds.splice(i, 1);
@@ -4574,6 +4619,31 @@ const Contra = (() => {
             FIGURES[call.fig].plan(ps, call, ctx).forEach((f, i) => (fns[[a, b][i]] = f));
             addHolds(call.fig, ps, ctx, [a, b]);
           } else fns[a] = standStill(from[a]);
+        }
+      }
+      // A neighbor further on met in passing ("N3 neighbor allemande right" after a walk on to a wave "with N3", Gaye's
+      // Groove): each dances with the dancer of the other role beside them now, not their partner.
+      if (!N && fig && fig.group === 'pair' && who === 'neighbors' && !nVisit && /\bN[3-9]\b/.test(call.text)) {
+        const ids = dancers.map(d => d.id), done = new Set(), partnerOf = id => id.slice(0, -1) + (id.endsWith('L') ? 'R' : 'L'), waiting = new Set(pass.outs.flatMap(o => [o.couple.lark, o.couple.robin]));
+        const near = a => ids.filter(b => b[b.length - 1] !== a[a.length - 1] && b !== partnerOf(a) && !waiting.has(b) && dist(from[a], from[b]) < 1.2).sort((p, q) => dist(from[a], from[p]) - dist(from[a], from[q]))[0];
+        holds.length = 0;
+        for (const n of [...notes]) if (/start [\d.]+ m apart/.test(n)) notes.delete(n);
+        for (const a of ids) {
+          if (done.has(a)) continue;
+          const b = near(a);
+          if (!b || done.has(b) || near(b) !== a) {
+            // (With no one there, at the end of the set, they dance it with an imaginary neighbor beside them on the
+            // hand named, as dancers at the ends do, so they finish where the others do.)
+            // (In a wave of four the dancers holding hands stand in its two halves: an end with the center beside it.)
+            const dx = from[a].x - lineCx[a], gx = lineCx[a] + (Math.sign(dx) || 1) * (Math.abs(dx) > 0.7 ? 0.35 : 1.05);
+            const alone = waiting.has(a) || Math.abs(dx) > 1.3 ? null : { x: gx, y: from[a].y, a: angleTo({ x: gx, y: from[a].y }, from[a]) };
+            fns[a] = alone ? FIGURES[call.fig].plan([from[a], alone], call, { p: P, cx: lineCx[a], keys: ['L1', 'R2'] })[0] : standStill(from[a]);
+            continue;
+          }
+          done.add(a); done.add(b);
+          const ps = [from[a], from[b]], ctx = { p: P, cx: lineCx[a], keys: [a.endsWith('L') ? 'L1' : 'R1', b.endsWith('L') ? 'L2' : 'R2'] };
+          FIGURES[call.fig].plan(ps, call, ctx).forEach((f, i) => (fns[[a, b][i]] = f));
+          addHolds(call.fig, ps, ctx, [a, b]);
         }
       }
       // Single file around the whole set: everyone in each line, couples waiting at the ends too.
@@ -4756,6 +4826,12 @@ const Contra = (() => {
     warnings.push(...handChecks(calls.filter(k => k.pass === 0), (id, t) => { const i = calls.findIndex(k => k.t1 >= t), sg = segs[id][Math.max(0, i)]; return sg.f(clamp01((t - sg.t0) / (sg.t1 - sg.t0))); }));
 
     const xs = Object.values(start).map(p => p.x), ys = Object.values(start).map(p => p.y);
+    // (The floor shows where everyone starts, and more where dancers go well beyond it along the set: couples
+    // waiting a place further out at the ends, as in Gaye's Groove.)
+    let lo = Math.min(...ys), hi = Math.max(...ys);
+    if (F.kind === 'longways' || F.kind === 'becket') for (const id in segs) for (const sg of segs[id]) for (const u of [0, 0.5, 1]) { const y = sg.f(u).y; lo = Math.min(lo, y); hi = Math.max(hi, y); }
+    if (lo < Math.min(...ys) - 0.3) ys.push(lo);
+    if (hi > Math.max(...ys) + 0.3) ys.push(hi);
     return {
       P, kind: F.kind, dancers, couples, start, segs, calls, parts, passes: passInfo, perPass, total: t, warnings, final: pose, puzzled,
       progression: summarize(passInfo, nProg),
@@ -4985,6 +5061,40 @@ B1
 
 B2
 (16) partners balance & swing`;
+// Gaye's Groove by Rick Mohr (The Caller's Box, full permission): waves of four on the diagonal, and two moves
+// broken into their parts, as Ryan's card writes them.
+const SAMPLE_GAYE = `Gaye's Groove
+by Rick Mohr
+
+Permission: full
+Source: The Caller's Box (https://www.ibiblio.org/contradance/thecallersbox/), supplied by Ryan
+
+FormationBase:	Duple Minor - Improper
+FormationDetail:	Wave of four (NR,WL)
+Progression:	Single
+Figures:
+A1
+(4) Balance wave of four (NR,WL)
+(4) Walk forward on right diagonal (optional spin); form wave of four with N2
+(4) Balance wave of four (N2L,MR) (L;R)
+(4) Walk forward on left diagonal (optional spin); form wave of four with N3
+
+A2
+(4) Balance wave of four (N3R,WL)
+(4) N3 neighbor allemande right 3/4
+(8) N2 neighbor swing
+
+B1
+(6) Revolving door
+	(4) N2 neighbor star promenade 1/2 (WR)
+	(2) Women allemande right 1/2
+(10) Partner swing
+
+B2
+(8) Modified right and left through with partner
+	(4) Pass through across (N2R)
+	(4) Partner California twirl
+(8) Circle left 3/4 [with N2]; form wave of four`;
 
 const $ = id => document.getElementById(id);
 const canvas = $('floor'), ctx2d = canvas.getContext('2d');
@@ -5181,6 +5291,7 @@ const POOL = [
   { cat: 9, label: 'Balance the wave', fig: 'balanceWave', d: {}, beats: 4, say: 'Balance the wave', re: /balance (the )?(long |short )?wave|wavy line/, setup: '(4) Form a wave of four (NR, WL)' },
   { cat: 9, label: 'Trade the wave', fig: 'tradeWave', d: {}, beats: 6, say: 'Trade the wave', re: /trade the wave/, setup: '(4) Form a wave of four (NR, WL)' },
   { cat: 9, label: 'Slide', fig: 'slideWave', side: 'way', d: { side: 'R' }, beats: 4, say: 'Slide {side}', re: /^slide (right|left)/, setup: '(4) Form a wave of four (NR, WL)' },
+  { cat: 9, label: 'Walk forward on a diagonal', fig: 'walkDiagonal', side: 'way', d: { side: 'R' }, beats: 4, say: 'Walk forward on {side} diagonal; form wave of four with N2', re: /walk forward on (the )?(right|left) diagonal/, setup: '(4) Form a wave of four (NR, WL)' },
   { cat: 9, label: 'Long wave in the middle', fig: 'centerWave', who: ['robins', 'larks', 'all'], d: { who: 'robins' }, beats: 4, say: m => `${m.who === 'larks' ? 'Larks' : m.who === 'all' ? 'Everyone' : 'Robins'} dance in to a long wave in the center`, re: /long wave in the (center|centre|middle)/ },
   { cat: 9, label: 'Swing through', fig: 'swingThrough', d: {}, beats: 8, say: 'Swing through', re: /swing th(r)?(ough|u)/, setup: '(4) Form a wave of four (NR, WL)' },
   { cat: 9, label: 'Spin the top', fig: 'spinTop', d: {}, beats: 8, say: 'Spin the top', re: /spin the top/, setup: '(4) Form a wave of four (NR, WL)' },
@@ -5303,9 +5414,9 @@ function newCall(def, m = def.d, beats) {
 }
 const history = { list: [], at: -1 };
 
-// Example dances in the Dances panel: 111, 3, 33-33 and Butter, then one test dance for each other kind of formation (the same text as
+// Example dances in the Dances panel: 111, 3, 33-33, Butter and Gaye's Groove, then one test dance for each other kind of formation (the same text as
 // the files in dances/, which the tests check).
-const EXAMPLES = [SAMPLE, SAMPLE_33, SAMPLE_BUTTER,
+const EXAMPLES = [SAMPLE, SAMPLE_33, SAMPLE_BUTTER, SAMPLE_GAYE,
 `Simple Square (test dance)
 by the simulator
 

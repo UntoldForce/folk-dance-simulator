@@ -144,8 +144,8 @@ const { chromium } = require('playwright');
 
   // Dances panel: the examples are the test dances in dances/; save and load your own; next end effect.
   const fs = require('fs'), files = ['square', 'grid-square', 'circle-mixer', 'triplet', 'tempest'].map(n => fs.readFileSync(path.join(__dirname, '..', 'dances', `${n}-test.txt`), 'utf8').trimEnd());
-  check(await p.evaluate(f => EXAMPLES.slice(3).every((t, i) => t === f[i]), files), 'the example dances match the test dances in dances/');
-  check(await p.evaluate(f => EXAMPLES[0] === f[0] && EXAMPLES[1] === f[1] && EXAMPLES[2] === f[2], ['111', '3-33-33', 'butter'].map(n => fs.readFileSync(path.join(__dirname, '..', 'dances', `${n}.txt`), 'utf8').trimEnd())), 'the featured dances start with 111 (the default), 3, 33-33 and Butter');
+  check(await p.evaluate(f => EXAMPLES.slice(4).every((t, i) => t === f[i]), files), 'the example dances match the test dances in dances/');
+  check(await p.evaluate(f => f.every((x, i) => EXAMPLES[i] === x), ['111', '3-33-33', 'butter', 'gayes-groove'].map(n => fs.readFileSync(path.join(__dirname, '..', 'dances', `${n}.txt`), 'utf8').trimEnd())), 'the featured dances start with 111 (the default), 3, 33-33, Butter and Gaye\'s Groove');
   await p.click('#dancesBtn'); await p.click('#dtFeatured'); await p.click('#exampleList .icard:has-text("Simple Square")'); await p.waitForTimeout(150);
   check(await p.evaluate(() => state.c.kind === 'square' && !$('cardBox').open), '♫ Dances opens the dances; a featured dance (an index card) loads from there');
   check((await p.textContent('#starSave')) === '☆', 'a featured dance isn\'t in the card box: ☆');
@@ -193,7 +193,8 @@ const { chromium } = require('playwright');
   check(await p.isVisible('#cardBox') && await p.isVisible('#boxDetail'), 'Card details… opens the card in the card box (its ratings, tags and notes)'); await p.click('#boxClose');
   await p.click('#edOpen'); await p.waitForTimeout(300);
   check(await p.isVisible('#cardBox') && await p.isVisible('#dpBox'), 'Open from my card box… opens your card box'); await p.click('#boxClose');
-  await p.reload(); await p.waitForTimeout(600);
+  // (Chromium writes the page's saved settings out in batches: a reload in the same instant can find the older ones.)
+  await p.waitForTimeout(1500); await p.reload(); await p.waitForFunction(() => /On its card/.test(document.getElementById('edCardText').textContent), null, { timeout: 4000 }).catch(() => {});
   check(/On its card/.test(await p.textContent('#edCardText')), 'after a reload the editor still knows which card the dance is on');
   await p.evaluate(() => { $('danceText').value = EXAMPLES[0]; state.sel = null; build(); commit(true); }); await p.waitForTimeout(150);
   await p.click('#viewJourney'); await p.waitForTimeout(150);
