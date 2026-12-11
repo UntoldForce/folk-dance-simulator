@@ -434,6 +434,9 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 640px) { .boxhead h2, #boxCount { order: -2; } #boxClose { order: -1; margin-left: auto; } .boxhead .grow { display: none; } .box { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; padding: 12px; } .boxgrid { grid-template-columns: 1fr; } }
 .refs { width: min(760px, 94vw); max-height: 88vh; padding: 20px 24px; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 12px; }
 .refs::backdrop { background: rgba(10, 16, 14, 0.45); }
+#leaveDialog { width: min(440px, 92vw); }
+#leaveDialog p { margin: 8px 0 16px; line-height: 1.45; }
+#leaveDialog .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .refshead { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
 .refs h2 { font-family: var(--font-display); font-size: 1.25rem; margin: 0; }
 #refsClose { margin-left: auto; border: 0; background: none; color: var(--muted); font-size: 16px; cursor: pointer; }
@@ -729,6 +732,9 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <span class="span2 xprow"><span class="small">Clueless</span><input id="experience" type="range" min="0" max="100" step="25" value="100" aria-describedby="expVal"><span class="small">Expert</span></span>
     <label for="swingRate">Swings turn once every</label><select id="swingRate"><option value="2">2 beats</option><option value="3">3 beats</option><option value="4" selected>4 beats</option><option value="5">5 beats</option><option value="6">6 beats</option></select>
   </fieldset>
+  <fieldset><legend>My card box</legend>
+    <label class="check span2"><input id="autoSave" type="checkbox" checked> Save changes to a dance's card as you edit</label>
+  </fieldset>
   <fieldset><legend>Advanced</legend>
     <button type="button" id="bulkOpen" class="span2">Check many dances…</button>
   </fieldset>
@@ -850,6 +856,11 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <div class="row"><button type="button" id="tourSkip">Skip the tour</button><span class="grow"></span><button type="button" id="tourBack">Back</button><button type="button" id="tourNext" class="primary">Next</button></div>
   </div>
 </div>
+<dialog id="leaveDialog" class="refs" aria-labelledby="leaveTitle">
+  <h2 id="leaveTitle">Keep your changes?</h2>
+  <p id="leaveText"></p>
+  <div class="row"><button type="button" id="leaveCancel">Keep editing</button><button type="button" id="leaveDrop">Don't save</button><button type="button" id="leaveSave" class="primary">Save</button></div>
+</dialog>
 <dialog id="helpDialog" class="refs help" aria-labelledby="helpTitle">
   <div class="refshead"><h2 id="helpTitle">How to use the simulator</h2><button type="button" id="helpClose" aria-label="Close">✕</button></div>
   <p>Watch folk dances from above (contras, English country dances, squares, and more), call them, build your own, and check that they work. <button type="button" id="helpTour">Show the quick tour again</button> <button type="button" id="helpRefs">References and thanks</button></p>
@@ -907,7 +918,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <details><summary>Building or changing a dance (✎ Edit, Editor tab)</summary>
     <ul>
       <li><b>＋ New dance</b> starts an empty one. <b>Formation</b> (under the tabs) sets how the dancers line up (improper, Becket, proper, long or short waves, four facing four, squares, sets, and more) and the progression. You can also start a dance from <b>♫ Dances › ＋ Add a dance</b>.</li>
-      <li>Your card box and the editor: <b>Open from my card box…</b> picks one of your dances to edit. The line under it says whether the dance is on a card and whether your changes are saved there: <b>Save to my card box</b> (or <b>Save changes to its card</b>), <b>Save as a new card</b> to keep both versions, and <b>Card details…</b> for its ratings, tags, and notes.</li>
+      <li>Your card box and the editor: <b>Open from my card box…</b> picks one of your dances to edit. The line under it says whether the dance is on a card and whether your changes are saved there: <b>Save to my card box</b> (or <b>Save changes to its card</b>), <b>Save as a new card</b> to keep both versions, and <b>Card details…</b> for its ratings, tags, and notes. Changes to a dance on a card are saved on it as you edit (you can turn that off in Settings), and before you open another dance, the page asks about changes that aren't saved anywhere.</li>
       <li>The <b>move list</b> has every move the simulator knows, by kind; search it with the box. Tap a move to see it danced and to set it up: who dances it, which hand, and how far. Then <b>Add</b> it to a part. On a computer you can also drag it straight into a part row.</li>
       <li>In the part rows, <b>drag a block</b> to move it, <b>drag its right edge</b> to make it longer or shorter (hold Shift for single beats), and <b>tap it</b> to change it or remove it (or press Delete).</li>
       <li><b>Undo</b> and <b>Redo</b> are at the top right of the panel (Ctrl+Z, Ctrl+Shift+Z).</li>
@@ -5536,12 +5547,13 @@ function renderDances() {
   if (ex.childElementCount) return;
   for (const text of EXAMPLES) {
     const c = cardBox.fromText(text); c.title = c.title.replace(/ \(test dance\)$/, '');
-    const b = cardBox.cardEl(c, false); b.onclick = () => loadDance(text); b.setAttribute('aria-label', `Dance ${c.title}${c.author ? ' by ' + c.author : ''}`); ex.appendChild(b);
+    const b = cardBox.cardEl(c, false); b.onclick = afterAsking(() => loadDance(text)); b.setAttribute('aria-label', `Dance ${c.title}${c.author ? ' by ' + c.author : ''}`); ex.appendChild(b);
   }
 }
 function loadDance(text, fromList = false, cardId = null) {
   if (!fromList) bulk.at = -1;
   state.cardId = cardId;   // a dance from the card box is saved back onto its card
+  freshDance(text);
   $('danceText').value = text; state.sel = null; state.t = 0; build(); commit(true); $('dances').close(); if ($('cardBox').open) $('cardBox').close(); renderBulkStep();
 }
 
@@ -5712,7 +5724,7 @@ const cardBox = (() => {
     $('detailTags').onchange = () => { c.tags = $('detailTags').value.split(',').map(t => t.trim()).filter(Boolean); save(); openCard(id); };
     $('detailNotes').onchange = () => { c.notes = $('detailNotes').value; save(); };
     $('detailLevel').textContent = c.level ? `Progression: works with ${c.level} dancers and up (Settings › Dancers' experience).` : c.levelFor === c.text ? 'Progression: the simulator can’t get this dance to progress yet.' : 'Progression: working it out…';
-    $('detailDance').onclick = () => { $('cardBox').close(); loadDance(c.text, false, c.id); };
+    $('detailDance').onclick = afterAsking(() => { $('cardBox').close(); loadDance(c.text, false, c.id); });
     $('detailExport').onclick = async () => { const r = await saveFile(`${slug(c.title)}.txt`, toText(c)); $('boxNote').textContent = r === 'saved' ? `Exported “${c.title}”.` : r === 'declined' ? '' : 'Couldn’t export here.'; };
     $('detailEmail').onclick = async () => { const name = `${slug(c.title)}.txt`; $('boxNote').textContent = emailNote(await emailFile(name, toText(c), `“${c.title}”`), name); };
     $('detailDelete').onclick = async () => { if (!confirm(`Delete the card for “${c.title}”? This can’t be undone.`)) return; cards = cards.filter(x => x.id !== id); await store.del(id); lsSave(); closeCard(); };
@@ -5829,7 +5841,7 @@ function renderBulk() {
     const [level, why] = bulkWhy(it.r), dot = document.createElement('span'), b = document.createElement('button'), w = document.createElement('div');
     dot.className = 'dot ' + level;
     b.type = 'button'; b.className = 'dlist' + (it === cur ? ' on' : ''); b.textContent = it.r.title + (it.r.author ? ` (${it.r.author})` : '');
-    b.onclick = () => { bulk.at = bulk.items.indexOf(it); loadDance(it.text, true); };
+    b.onclick = afterAsking(() => { bulk.at = bulk.items.indexOf(it); loadDance(it.text, true); });
     w.className = 'why'; w.textContent = why;
     list.append(dot, b, w);
   }
@@ -5848,7 +5860,7 @@ function renderBulkStep() {
 }
 function bulkGo(step) {
   const shown = bulkShown(), it = shown[shown.indexOf(bulk.items[bulk.at]) + step];
-  if (it) { bulk.at = bulk.items.indexOf(it); loadDance(it.text, true); }
+  if (it) afterAsking(() => { bulk.at = bulk.items.indexOf(it); loadDance(it.text, true); })();
 }
 $('bulkPrev').onclick = () => bulkGo(-1);
 $('bulkNext').onclick = () => bulkGo(1);
@@ -5871,12 +5883,55 @@ async function saveDance() {
 // The editor's card line: on a card or not, and whether the dance has changed since it was saved there.
 const sameDance = (a, b) => { try { return Contra.serialize(Contra.parseDance(a)).trim() === Contra.serialize(Contra.parseDance(b)).trim(); } catch (e) { return a.trim() === b.trim(); } };
 function renderEdCard() {
-  const c = state.cardId && cardBox.cardOf(state.cardId), changed = !!c && !sameDance(c.text, $('danceText').value);
-  $('edCard').classList.toggle('changed', changed);
-  $('edCardText').textContent = !c ? 'Not in your card box yet.' : changed ? `★ Editing your card “${c.title}”: changes not saved on it yet.` : `★ On its card in your card box (“${c.title}”), saved.`;
-  for (const id of ['edSave', 'textSave']) { $(id).textContent = !c ? 'Save to my card box' : changed ? 'Save changes to its card' : 'Saved ★'; $(id).disabled = !!c && !changed; }
+  const c = state.cardId && cardBox.cardOf(state.cardId), changed = !!c && !sameDance(c.text, $('danceText').value), auto = autoSaveOn();
+  $('edCard').classList.toggle('changed', changed && !auto);
+  $('edCardText').textContent = !c ? 'Not in your card box yet.'
+    : auto ? (changed ? `★ Editing your card “${c.title}”: saving…` : `★ On its card in your card box (“${c.title}”): changes are saved as you edit.`)
+    : changed ? `★ Editing your card “${c.title}”: changes not saved on it yet.` : `★ On its card in your card box (“${c.title}”), saved.`;
+  for (const id of ['edSave', 'textSave']) { $(id).textContent = !c ? 'Save to my card box' : changed ? (auto ? 'Save now' : 'Save changes to its card') : 'Saved ★'; $(id).disabled = !!c && !changed; }
   $('edCopy').hidden = !c; $('edInfo').hidden = !c;
+  if (changed && auto && !autoSave.t) autoSave();
 }
+// Saving as you edit (Settings › My card box; on unless turned off): a moment after the last change to a dance that's
+// on a card, the change goes onto its card. (Undo works as before; what undo brings back is saved too.)
+const autoSaveOn = () => $('autoSave').checked;
+function autoSave(now = false) {
+  clearTimeout(autoSave.t); autoSave.t = null;
+  const id = state.cardId, c = id && cardBox.cardOf(id);
+  if (!c || !autoSaveOn() || sameDance(c.text, $('danceText').value)) return Promise.resolve();
+  // (Only onto the card it was changed for: another dance may have taken its place by then.)
+  const go = () => { autoSave.t = null; return state.cardId === id ? cardBox.saveFloor().then(() => { if (state.cardId === id) showStar(); }) : Promise.resolve(); };
+  if (now) return go();
+  autoSave.t = setTimeout(go, 1200);
+  return Promise.resolve();
+}
+// Each dance opened starts its own undo history, and remembers how it came (`state.base`: what it was when opened, or
+// '' when it isn't kept anywhere, like a card just read), to tell later whether it has changes that aren't saved.
+function freshDance(base) {
+  clearTimeout(autoSave.t); autoSave.t = null;
+  history.list = []; history.at = -1;
+  state.base = base; store('contra.base', base);
+}
+// Before another dance takes this one's place: changes that aren't saved anywhere are asked about first (on a card
+// that saves as you edit, they're saved straight away instead). Resolves true to go ahead.
+function leaving() {
+  const c = state.cardId && cardBox.cardOf(state.cardId), text = $('danceText').value;
+  if (c && autoSaveOn()) return autoSave(true).then(() => true);
+  const changed = c ? !sameDance(c.text, text) : state.base != null && !sameDance(state.base, text);
+  if (!changed) return Promise.resolve(true);
+  const title = (state.doc && state.doc.title) || 'This dance';
+  $('leaveText').textContent = c ? `Your changes to “${c.title}” aren't saved on its card yet.` : `“${title}” has changes that aren't in your card box. Save it as a card to keep them?`;
+  $('leaveSave').textContent = c ? 'Save changes' : 'Save to my card box';
+  return new Promise(res => {
+    const d = $('leaveDialog'), done = v => { d.onclose = null; d.close(); res(v); };
+    $('leaveCancel').onclick = () => done(false);
+    $('leaveDrop').onclick = () => done(true);
+    $('leaveSave').onclick = async () => { await saveDance(); done(true); };
+    d.onclose = () => res(false);   // (Esc: keep editing)
+    d.showModal();
+  });
+}
+const afterAsking = fn => (...a) => leaving().then(ok => { if (ok) fn(...a); });
 function showStar() {
   store('contra.card', state.cardId || '');
   renderEdCard();
@@ -7151,14 +7206,17 @@ function setupCardImport() {
         : `Claude couldn't read the card (${(e && e.message) || 'something went wrong'}). Try again, or type it in.`);
     }
   };
-  $('cardLoad').onclick = () => {
+  $('cardLoad').onclick = async () => {
     const raw = $('cardText').value.trim();
     if (!raw) { status('Type the card in, or take a photo of it, first.'); return; }
     const text = Contra.fromCard(raw), d = Contra.parseDance(text), unread = d.parts.flatMap(p => p.calls.filter(k => !k.fig).map(k => `${p.name}: ${k.text}`));
     if (!d.parts.length) { status('No parts found. Start each part with its name: A1, A2, B1, B2.'); return; }
+    if (!await leaving()) return;
     $('cardText').value = text;
+    // (Read from a card, it isn't kept anywhere yet: leaving it asks first.)
+    state.cardId = null; freshDance('');
     $('danceText').value = text; state.sel = null; build(); commit(true);
-    state.cardId = null; showStar();
+    showStar();
     if (!unread.length) { status(''); $('cardBox').close(); return; }
     status(unread.length ? `Loaded. The simulator can't do ${unread.length === 1 ? 'one move' : unread.length + ' moves'} yet; they stand still there: ${unread.join('; ')}.` : 'Loaded. Press play to watch it, or switch to the Editor to change it.');
   };
@@ -7376,7 +7434,7 @@ $('ruler').addEventListener('pointerdown', e => scrubFrom(e, null));
 // On a phone, start with one line so the dancers aren't tiny (until a choice is remembered).
 if (window.innerWidth < 640 && recall('contra.set.lines') == null) $('lines').value = '1';
 // Remember the settings on this device.
-for (const id of ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience', 'trailLen', 'speed', 'loop', 'music', 'melody', 'puzzled']) {
+for (const id of ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience', 'trailLen', 'speed', 'loop', 'music', 'melody', 'puzzled', 'autoSave']) {
   const el = $(id), v = recall('contra.set.' + id), box = el.type === 'checkbox';
   if (v != null) { if (box) el.checked = v === 'on'; else el.value = v; }
   el.addEventListener('change', () => store('contra.set.' + id, box ? (el.checked ? 'on' : 'off') : el.value));
@@ -7433,7 +7491,8 @@ $('setupBox').open = recall('contra.setupBox') === 'open';
 $('setupBox').addEventListener('toggle', () => store('contra.setupBox', $('setupBox').open ? 'open' : 'closed'));
 $('formation').onchange = e => { setMeta('FormationBase', Contra.FORMATIONS[e.target.value].name); state.sel = null; commit(true); };
 $('progression').onchange = e => { setMeta('Progression', ['Single', 'Double', 'Triple'][+e.target.value - 1]); commit(true); };
-$('newDance').onclick = () => { state.cardId = null; state.doc = { title: 'New dance', author: '', meta: {}, metaLines: [['FormationBase', 'Duple Minor - Improper'], ['Progression', 'Single']], parts: [], warnings: [] }; ensureParts(state.doc); state.sel = null; state.t = 0; commit(true); };
+$('newDance').onclick = afterAsking(() => { state.cardId = null; state.doc = { title: 'New dance', author: '', meta: {}, metaLines: [['FormationBase', 'Duple Minor - Improper'], ['Progression', 'Single']], parts: [], warnings: [] }; ensureParts(state.doc); state.sel = null; state.t = 0;
+  freshDance(Contra.serialize(state.doc)); commit(true); });
 $('undo').onclick = () => undoTo(history.at - 1);
 $('redo').onclick = () => undoTo(history.at + 1);
 
@@ -7525,6 +7584,10 @@ new MutationObserver(readTokens).observe(document.documentElement, { attributes:
 
 $('danceText').value = recall('contra.dance') || SAMPLE;
 state.cardId = (recall('contra.dance') && recall('contra.card')) || null;   // (still on the card it was on)
+state.base = recall('contra.dance') ? recall('contra.base') : null;
+if (state.base == null) state.base = $('danceText').value;
+addEventListener('pagehide', () => autoSave(true));   // (and a change still waiting to be saved goes onto its card now)
+$('autoSave').addEventListener('change', showStar);
 cardBox.ready().then(showStar);
 readTokens();
 if (ROLE_SETS[recall('contra.roles')]) $('roleNames').value = recall('contra.roles');

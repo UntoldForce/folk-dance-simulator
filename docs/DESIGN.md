@@ -720,3 +720,12 @@ the named hand is held with whoever is on that side); a dance starting in short 
 forms them with the new neighbors. New neighbors in a short wave stand level with you across the line: what tells a
 dancer they've moved on is that the hands-four as a whole is a place further along the hall.
 
+
+**Keeping changes safe (Ryan, December 2026).** A dance that's on a card saves its changes onto the card as you edit,
+a moment after the last change (Settings › My card box, on unless turned off; the line under the editor says
+"saving…", then that changes are saved as you edit). Before another dance takes the floor's place (a featured dance,
+a card from the box, a card read in, New dance, stepping through Check many dances), changes that aren't saved
+anywhere are asked about: *Keep editing*, *Don't save*, or *Save* (onto its card, or to the card box as a new card).
+On a card that saves as you edit, a change still waiting is saved at once instead of asking; a dance just read from a
+card isn't kept anywhere yet, so leaving it always asks. Each dance opened starts its own undo history, so undo can't
+bring a different dance back onto a card.
