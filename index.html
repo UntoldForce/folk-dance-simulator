@@ -1346,10 +1346,12 @@ const Contra = (() => {
   }
   // Do-si-do (side -1, right shoulders) and seesaw (side 1, left shoulders): around each other, always facing the same way.
   function dosidoPlan([p, q], side, turns, ctx) {
-    const c = mid(p, q), r0 = dist(p, q) / 2, sweep = side * (turns || 1) * TAU;
+    const c = mid(p, q), r0 = dist(p, q) / 2, sweep = side * (turns || 1) * TAU, rh = Math.min(r0, ctx.p.dosidoGap / 2);
+    // (A do si do 1¼ ends across the line it started on, as the allemande ¾ does: at arm's length there.)
+    const odd = Math.abs((((turns || 1) % 0.5) + 0.5) % 0.5 - 0.25) < 0.05, re = odd ? Math.max(rh, r0 - 0.8) : r0;
     return [[p, q], [q, p]].map(([d, o]) => {
       const a0 = angleTo(c, d), face = angleTo(d, o);
-      return u => { const ang = a0 + sweep * trap(u, 0.15), r = lerp(r0, ctx.p.dosidoGap / 2, Math.sin(Math.PI * clamp01(u)) ** 0.6);
+      return u => { const ang = a0 + sweep * trap(u, 0.15), r = lerp(u > 0.5 ? re : r0, ctx.p.dosidoGap / 2, Math.sin(Math.PI * clamp01(u)) ** 0.6);
         return { x: c.x + r * Math.cos(ang), y: c.y + r * Math.sin(ang), a: settle(d.a, face, u, 0.2) }; };
     });
   }
@@ -1582,12 +1584,15 @@ const Contra = (() => {
       const c = mid(p, q), r0 = dist(p, q) / 2, rh = Math.min(r0, ctx.p.allemandeGap / 2);
       const dir = handOf(call, p, q) === 'L' ? 1 : -1;            // left hand turns counter-clockwise seen from above
       const sweep = dir * call.turns * TAU;
+      // A quarter or three quarters round ends across the line they started on, where others stand: from far
+      // apart within a four (say robins on the diagonal), they finish at arm's length there rather than back out at that distance.
+      const odd = Math.abs(((call.turns % 0.5) + 0.5) % 0.5 - 0.25) < 0.05, re = odd ? Math.max(rh, r0 - 0.8) : r0;
       // They face each other as they meet, then turn close together looking partly at each other.
       return [p, q].map(d => {
         const a0 = angleTo(c, d);
         return u => {
           const ang = a0 + sweep * trap(u, 0.25);
-          const r = lerp(r0, rh, u < 0.2 ? mj(u / 0.2) : u > 0.8 ? mj((1 - u) / 0.2) : 1);
+          const r = lerp(u > 0.5 ? re : r0, rh, u < 0.2 ? mj(u / 0.2) : u > 0.8 ? mj((1 - u) / 0.2) : 1);
           const toward = ang + Math.PI, turning = toward - dir * ctx.p.allemandeLook;
           const face = u < 0.2 ? lerpAngle(toward, turning, mj(u / 0.2)) : turning;
           return { x: c.x + r * Math.cos(ang), y: c.y + r * Math.sin(ang), a: settle(d.a, face, u) };
@@ -3491,6 +3496,9 @@ const Contra = (() => {
     // wave is formed, so they go with forming it, and the balance follows.)
     const fb = /^\s*(?:form|make)\b/i.test(text) && text.match(/^(.*\b(?:wave|wavy lines?))\s*(?:&|and)\s*balance(?: the wave)?\s+-\s*(.+?)\s*$/i);
     if (fb && !/\bbalance\b/i.test(fb[2])) text = `${fb[1]} - ${fb[2]} & balance`;
+    // ("Balance & Rory O'More right": a Rory O'More is danced in a wave, so the balance before it is balancing the wave,
+    // everyone keeping their facing, not a balance with partners.)
+    text = text.replace(/^(\s*)balance\s*(?:&|and)\s*(?=(?:\S+\s+)?rory\b)/i, '$1balance the wave & ');
     const kept = [], masked = text.replace(/\s+-\s+(?=balance\b)/i, ' & ').replace(KEEP, m => `\u0001${kept.push(m) - 1}\u0002`);
     const raw = masked.split(/\s*(?:&|\band\b|,?\s*\bthen\b|;)\s*/i).map(p => p.replace(/\u0001(\d+)\u0002/g, (m, i) => kept[+i]).trim()).filter(Boolean);
     if (raw.length < 2) return [[beats, text]];
@@ -4355,9 +4363,20 @@ const Contra = (() => {
     const F = FORMATIONS[dance.formation] || FORMATIONS.improper;
     const { dancers, start, couples, lines } = layoutFloor(opts.lines || 2, opts.sets || 3, P, F);
     // (A formation that starts in waves: everyone steps into them from improper first, unseen, and starts there.)
-    const layout0 = F.startIn ? { ...start } : null;
-    if (F.startIn && !opts.leadIn) {
-      const pre = compile({ ...parseDance(`A1\n(4) ${F.startIn}`), formation: 'improper' }, { ...opts, passes: 1, loop: false, leadIn: true });
+    // (So does an improper dance that begins in a wave, "balance & Rory O'More right" first, as Galena does: the wave its
+    // last line forms, often written "(0) form an ocean wave - robins by left hands …", or else a wave of four with
+    // neighbors, robins in the middle.)
+    let startIn = F.startIn;
+    const firstCall = dance.parts[0] && dance.parts[0].calls[0], danceCalls = dance.parts.flatMap(p => p.calls), lastCall = danceCalls[danceCalls.length - 1];
+    if (!startIn && (dance.formation === 'improper' || !dance.formation) && firstCall && /\brory o'? ?more\b|^balance (?:the |your )?wave\b/i.test(firstCall.text))
+      startIn = !lastCall || lastCall === firstCall ? 'Form a wave of four (NR, WL)'
+        : lastCall.fig === 'formWave' ? lastCall.text.replace(/[⁋+*]+\s*$/, '').trim()
+        // (A last figure that ends in waves, "robins chain to long wavy line - robins face in": those waves.)
+        : lastCall.form && lastCall.form.kind === 'long' ? (lastCall.form.faceIn === 'L' ? 'Form long waves (NL, larks face in)' : 'Form long waves (NR, robins face in)')
+        : lastCall.form && lastCall.form.centers === 'L' ? 'Form a wave of four (NL, MR)' : 'Form a wave of four (NR, WL)';
+    const layout0 = startIn ? { ...start } : null;
+    if (startIn && !opts.leadIn) {
+      const pre = compile({ ...parseDance(`A1\n(4) ${startIn}`), formation: 'improper' }, { ...opts, passes: 1, loop: false, leadIn: true });
       for (const id in start) start[id] = { ...pre.final[id] };
     }
     const segs = {}, lineCx = {};
@@ -4370,12 +4389,24 @@ const Contra = (() => {
     // of that figure (which then finishes in the wave), not as a figure of its own.
     const seq = dance.parts.flatMap(q => q.calls), endsIn = new Map();
     seq.forEach((k, i) => { if (k.beats === 0 && k.fig === 'formWave' && k.form && i > 0) endsIn.set(seq[i - 1], k.form); });
+    // "Larks allemande left ¾ to / (0) larks form a long wave in the center": the figure itself ends in the long
+    // wave, so the dancers finish there rather than jumping to it afterwards.
+    const endsCenter = new Map(), centerEnd = (k, i) => k.beats === 0 && k.fig === 'centerWave' && i > 0 && seq[i - 1].beats > 0 && !endsIn.has(seq[i - 1]);
+    seq.forEach((k, i) => { if (centerEnd(k, i)) endsCenter.set(seq[i - 1], k.who); });
     const danced = part => part.calls.flatMap(call => {
       if (call.beats === 0 && call.fig === 'formWave' && call.form && seq.indexOf(call) > 0) return [];
+      if (centerEnd(call, seq.indexOf(call))) return [];
       // (A move with parts is danced as its parts, as a line with several figures is danced as its steps.)
       const src = seq.indexOf(call), steps = call.subs ? call.subs.map(q => [q.beats, q.text]) : call.steps ? splitLine(call.text, call.beats) : [], form = endsIn.get(call);
       const out = steps.length > 1 || call.subs ? steps.map(([beats, text]) => ({ ...call, ...parseFigure(text), beats, text, src, line: call.text, steps: undefined, subs: undefined })) : [{ ...call, src }];
       if (form) out[out.length - 1] = { ...out[out.length - 1], form };
+      if (endsCenter.has(call)) out[out.length - 1] = { ...out[out.length - 1], centerEnd: endsCenter.get(call) };
+      // ("Larks allemande right ¾ to a fleeting long line": the same, said on the one line.)
+      const q = out[out.length - 1];
+      if (!q.centerEnd && !q.form && q.fig && q.fig !== 'centerWave' && (q.who === 'larks' || q.who === 'robins') && /\bto (?:a |an |the )?(?:fleeting |brief |short |momentary )?long (?:line|wave)\b/i.test(q.text)) out[out.length - 1] = { ...q, centerEnd: q.who };
+      // (A progression mark on the folded-in "(0) form ..." line stays with the figure that now ends there.)
+      const folded = seq[src + 1];
+      if ((form || endsCenter.has(call)) && folded && /⁋/.test(folded.text) && !/⁋/.test(out[out.length - 1].text)) out[out.length - 1] = { ...out[out.length - 1], text: out[out.length - 1].text + ' ⁋' };
       return out;
     });
     const allCalls = dance.parts.flatMap(danced);
@@ -4474,7 +4505,7 @@ const Contra = (() => {
         if (k >= 0) regroupAfter.add(k);
         // (A dance that starts in short waves and ends by forming them again forms them with the new neighbors, as
         // dancers do: the hands-fours change just before.)
-        else if (F.startIn && flat.length > 1) { const q = flat[flat.length - 1].call; if (q.fig === 'formWave' && q.form && q.form.kind === 'short') regroupAfter.add(flat.length - 2); }
+        else if (startIn && flat.length > 1) { const q = flat[flat.length - 1].call; if (q.fig === 'formWave' && q.form && q.form.kind === 'short') regroupAfter.add(flat.length - 2); }
         endChange = !regroupAfter.size;
       }
       // A zipper: each pull by across the set and the one on the diagonal after it progress once ("Zipper 2" is a
@@ -4927,6 +4958,19 @@ const Contra = (() => {
           fns[id] = u => { const p = f(Math.min(1, u / 0.85)), k = mj(clamp01((u - 0.7) / 0.3)); return { x: lerp(p.x, T.x, k), y: lerp(p.y, T.y, k), a: lerpAngle(p.a == null ? T.a : p.a, T.a, k) }; };
         });
         for (const [i, j] of waveNeighbours(t)) holds.push({ fig: 'wave', a: ids[i], ah: 'near', b: ids[j], bh: 'near', t0: t0 + 0.85 * call.beats, t1: t0 + call.beats });
+      }
+      // "...to / (0) form a long wave in the center": likewise into the long wave over the last part of the figure.
+      if (fig && call.centerEnd && call.fig !== 'centerWave' && F.kind !== 'square' && F.kind !== 'set') for (const g of groups) {
+        if (g.center || g.longSet) continue;
+        const keys = Object.keys(g.ids).slice(0, 4), ids = keys.map(k => g.ids[k]), fr = g.frame;
+        const fn = id => fns[id] || standStill(from[id]), end = ids.map(id => { const e = fn(id)(1); return fr ? toLocal(fr, e) : e; });
+        const t = FIGURES.centerWave.plan(end, { ...call, fig: 'centerWave', who: call.centerEnd }, { p: P, cx: fr ? 0 : g.cx, keys }).map(f => f(1));
+        ids.forEach((id, i) => {
+          if (dist(t[i], end[i]) < 0.02 && (t[i].a == null || end[i].a == null || Math.abs(wrap(t[i].a - end[i].a)) < 0.05)) return;
+          const f = fn(id), T = fr ? toWorld(fr, t[i]) : t[i];
+          fns[id] = u => { const p = f(Math.min(1, u / 0.85)), k = mj(clamp01((u - 0.7) / 0.3)); return { x: lerp(p.x, T.x, k), y: lerp(p.y, T.y, k), a: lerpAngle(p.a == null ? T.a : p.a, T.a, k) }; };
+        });
+        for (const [i, j] of middleLine(t, fr ? 0 : g.cx, P)) holds.push({ fig: 'centerWave', a: ids[i], ah: 'near', b: ids[j], bh: 'near', t0: t0 + 0.85 * call.beats, t1: t0 + call.beats });
       }
       // (A couple who starts waiting partway through, at a regroup, crosses over from then.)
       const local0 = t0 - (pass.crossFrom != null ? pass.crossFrom : pass.t0), local1 = local0 + call.beats;
