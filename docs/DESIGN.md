@@ -194,6 +194,22 @@ be narrowed by kind of problem and by formation; opening one puts ‹ 3 of 41 �
 The list lasts until the page closes. `tools/bundle-library.js` puts the whole library in one file
 (`library/all-dances.txt`) to load this way.
 
+**Zig zag, the zipper, and a custom who (December 2026, Ryan and Nicole).**
+- *Who › Other* in a move's card: every choice has a name (Shadows showed as "undefined"), and *Custom…* takes the
+  caller's own words, written before the move: "Same-role N2 pull by right", "N2 neighbor pull by left". A placed move
+  whose who isn't one of the usual choices opens with Custom… and its words, kept as written.
+- *Zig zag* ("zig left zag right", "weave the line", "veer left, then right") is a progression: the two couples of the
+  four trade places along the set, each dancer passing the one on their own side (right shoulders for zig left), then
+  back into their lane, facing in. Rockin' Robin and Frock's Rockin' Frolic now progress. In Becket dances (Boys From
+  Brooklyn, Walking on Air, Where Gnome Ann Has Gone Before) it doesn't yet: they still lose dancers, as before.
+  Leave the Wine's "weave the line … to third neighbor" goes two places and isn't read.
+- *Zipper* (Dan Pearl's, from Beneficial Tradition): "(16) Zipper 2", or "* Zipper 2:" with its pull-bys under it, is
+  one move of pull-bys across the set and on the slight diagonal in turn; "same-role neighbor" on a diagonal is a
+  dancer of your own role there. After a pull by on the diagonal the hands-fours are mixed up, so the next one across
+  is with whoever stands across; each across-and-diagonal pair progresses once ("Zipper 2" is a double progression).
+  In the middle of the set everyone ends where they should; couples reaching the ends don't yet (what they do there is
+  Ryan's question). Where the diagonals go both ways (XYZ zips back in B2), the progression isn't counted this way.
+
 **Reading every word (December 2026, Ryan: "improve the overall parsing of the contra terms").** Most library
 failures were silent misreads: a figure was read but a detail in the line was ignored, so the simulator danced a plain
 version. Now:
