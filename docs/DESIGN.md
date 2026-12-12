@@ -732,8 +732,8 @@ bring a different dance back onto a card.
 **Waiting out at the ends (Ryan, December 2026).** "When a couple progresses to the top or bottom of the set, have them
 arrange themselves facing down (if at top) or up (if at bottom) ... stay out of the way of active hands-four ... move
 into position about four counts before they're expected by the couple coming at 'em."
-- At the start of its wait a couple steps out of the way, a place beyond the spot where it will come back in, and
-  stands side by side facing into the set: down the hall at the top, up the hall at the bottom.
+- At the start of its wait a couple steps out of the way, a little beyond the spot where it will come back in (0.6 m;
+  at first a whole place, which Ryan found "comically far out"), and stands side by side facing into the set: down the hall at the top, up the hall at the bottom.
 - Each dancer stands on the side of the set they come back in on (Ryan: "yes"). In an improper set that's the lark on
   the right at the top and on the left at the bottom, as seen with the band at the top; in a proper set the lark is on
   the left at both ends. Partners who come back in one above the other on one side (a Becket set, or a dance that

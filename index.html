@@ -903,7 +903,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li><b>Tap or click a dancer</b> to follow their couple: the others fade, and a box shows where the couple is and, under <i>Every time through</i>, their whole journey. Tap them again (or ✕) to stop.</li>
       <li><b>＋ and −</b> in the corner of the floor zoom in and out. Zoomed in, drag the floor up or down to move along the set; follow a couple and the view moves with them. − goes back to the whole set. The page remembers your zoom on this device.</li>
       <li>In a dance that names neighbors along the set (“2nd neighbors”, “3rd neighbors”, as in 3, 33-33), the box also lists the couple’s 1st, 2nd, and 3rd neighbors this time through, and tags those dancers on the floor: blue tags for the lark’s neighbors, red for the robin’s.</li>
-      <li>Couples at the ends of the line <b>wait out</b> and come back in, as on a real floor: they step out of the way, a place beyond the end, facing into the set, and walk back in about 4 beats before the next couple reaches them. <b>Next end effect ⏭</b> jumps to the next time that happens.</li>
+      <li>Couples at the ends of the line <b>wait out</b> and come back in, as on a real floor: they step just beyond the end of the set, out of the way, facing into it, and walk back in about 4 beats before the next couple reaches them. <b>Next end effect ⏭</b> jumps to the next time that happens.</li>
       <li>A dancer with a <b>“?”</b> doesn't know what to do: the move isn't one the simulator knows yet, or it can't work out who they dance it with. An <b>“oof!”</b> means two dancers bumped. (Turn these off in Settings.)</li>
       <li>A <b>trail</b> shows where each dancer has just been; change its length in Settings.</li>
     </ul>
@@ -4314,7 +4314,7 @@ const Contra = (() => {
           if (longSet && xp < 0.5) to = xp < 0.25 ? { lark: { ...from[lark] }, robin: { ...from[robin] } }
             : { lark: { ...from[lark], x: 2 * o.cx - from[lark].x }, robin: { ...from[robin], x: 2 * o.cx - from[robin].x } };
         }
-        // Waiting out at an end, a couple gets out of the way of the hands-four beside them (Ryan): a place beyond where
+        // Waiting out at an end, a couple gets out of the way of the hands-four beside them (Ryan): a little beyond where
         // they come back in, side by side facing into the set (down the hall at the top, up it at the bottom), each dancer
         // on the side of the set they come back in on (partners one above the other on one side, as in a Becket set,
         // stand as a couple does, the robin on the lark's right). They walk into their place about 4 beats before they're
@@ -4369,7 +4369,7 @@ const Contra = (() => {
         const ys = [to.lark.y, to.robin.y, ...others.flatMap(q => [from[q.couple.lark].y, from[q.couple.robin].y, ...(q.to ? [q.to.lark.y, q.to.robin.y] : [])])]
           .filter(y => (y - (to.lark.y + to.robin.y) / 2) * outward > -0.3);
         const edge = outward > 0 ? Math.max(...ys) : Math.min(...ys), a = outward > 0 ? -Math.PI / 2 : Math.PI / 2;
-        const yp = edge + outward * P.neighborGap, cxp = (to.lark.x + to.robin.x) / 2, w = 0.35;
+        const yp = edge + outward * 0.6 * P.neighborGap, cxp = (to.lark.x + to.robin.x) / 2, w = 0.35;
         // (Each on the side of the set they come back in on; partners one above the other stand with the robin on the lark's right.)
         const lx = Math.abs(to.lark.x - to.robin.x) > 0.3 ? Math.sign(to.lark.x - to.robin.x) : -Math.sin(a);
         o.park = { lark: { x: cxp + lx * w, y: yp, a }, robin: { x: cxp - lx * w, y: yp, a } };
@@ -4809,7 +4809,7 @@ const Contra = (() => {
       return { life, due: null };
     };
     // Waiting couples' timing (Ryan): at the start of their wait (after long lines with their line) they get out of the
-    // way, a place beyond the set (startPass's `park`), and about 4 beats before they're needed they walk into their place,
+    // way, just beyond the set (startPass's `park`), and about 4 beats before they're needed they walk into their place,
     // arriving as the couple coming to meet them does. A couple that waits again before coming back in (the top of a
     // triple minor) stays where it is. Without time for both, they go straight to their place.
     const timeWaits = (ps, k, t) => {

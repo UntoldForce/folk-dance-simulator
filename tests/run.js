@@ -108,13 +108,13 @@ check(made.every(k => { const r = Contra.parseDance('A1\n(8) ' + Contra.callText
   check(m.passes[2].outs.length === 0 && m.passes[2].groups.length === 3, 'time 3: everyone back in, three hands-fours');
   check(m.passes.every((p, i) => p.groups.length === (i % 2 ? 2 : 3)), `hands-fours keep forming every time through (${m.passes.map(p => p.groups.length).join(', ')})`);
   const mt = (id, t) => Contra.poseAt(m, id, t);
-  // Waiting at an end (Ryan): long lines with their line, then out of the way a place beyond the set, side by side facing
+  // Waiting at an end (Ryan): long lines with their line, then out of the way just beyond the set, side by side facing
   // into it, each on the side they come back in on; no swing while waiting; they step in over the last 4 beats.
   const top = Math.max(...m.dancers.map(d => m.start[d.id].y)), ids2 = ['0.2L', '0.2R'];
   check(mt('0.2L', 64 + 8).x < -0.5 && mt('0.2R', 64 + 8).x > 0.5, 'couple 2, waiting at the top, does the long lines with its line, on its side');
   const parked = ids2.every(id => { const p = mt(id, 64 + 16); return p.y > top + 0.4 && Math.abs(Math.sin(p.a) + 1) < 0.05 && Math.sign(p.x) === Math.sign(mt(id, 128).x); })
     && Math.abs(mt('0.2L', 80).y - mt('0.2R', 80).y) < 0.05 && Math.abs(mt('0.2L', 80).x - mt('0.2R', 80).x) < 0.8;
-  check(parked, `then gets out of the way: a place beyond the top of the set, side by side facing down into it, each on the side they come back in on (lark ${mt('0.2L', 80).x.toFixed(2)},${mt('0.2L', 80).y.toFixed(2)})`);
+  check(parked, `then gets out of the way: just beyond the top of the set, side by side facing down into it, each on the side they come back in on (lark ${mt('0.2L', 80).x.toFixed(2)},${mt('0.2L', 80).y.toFixed(2)})`);
   const still = ids2.every(id => [80, 90, 100, 106, 110, 120, 124].every(t => Math.hypot(mt(id, t).x - mt(id, 80).x, mt(id, t).y - mt(id, 80).y) < 0.01));
   check(still, 'the waiting couple just waits (no swing) until 4 beats before the next time through');
   let close = Infinity;
