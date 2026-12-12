@@ -972,5 +972,30 @@ for (const k of c.calls) {
     'half poussette - larks pull partners back then left: clockwise, as the card that says both has it');
 }
 
+// Zig zag and the zipper (Ryan, December 2026).
+{
+  const one = t => Contra.parseDance(`A1\n(8) ${t}`).parts[0].calls[0];
+  check(['zig left zag right', 'zig left, zag right into a ring', 'weave the line', 'veer left, then right'].every(t => one(t).fig === 'zigzag' && one(t).side === 'L')
+    && one('shadows zig right zag left').side === 'R', 'zig left zag right, weave the line, and a veer left then right are one move, a zig zag (zig right: the other way)');
+  // The two couples of each four trade places along the set, each dancer staying on their own side, passing the one
+  // on that side by the right shoulder.
+  const zc = Contra.compile(Contra.parseDance('Formation: improper\nA1\n(6) zig left zag right ⁋\n(10) neighbors swing'), { lines: 1, sets: 3, passes: 1 });
+  const mid = zc.dancers.map(d => d.id).filter(id => /^0\.[34]/.test(id));
+  const swapped = mid.every(id => { const a = Contra.poseAt(zc, id, 0), b = Contra.poseAt(zc, id, 6), other = mid.find(j => j !== id && Math.sign(Contra.poseAt(zc, j, 0).x) === Math.sign(a.x));
+    const o = Contra.poseAt(zc, other, 0); return Math.sign(b.x) === Math.sign(a.x) && Math.abs(b.y - o.y) < 0.15; });
+  check(swapped, 'a zig zag: the couples of a four trade places along the set, everyone on their own side');
+  // "* Zipper 2:" with its pull-bys below, or just "(16) Zipper 2": one move of four pull-bys, across and on the diagonal in turn.
+  const zd = Contra.parseDance('A1\n* Zipper 2:\n(4) Neighbor pull by left\n(4) On right diagonal, same-role neighbor pull by right [W with N1, M with N2]\n(4) N2 neighbor pull by left\n(4) On right diagonal, same-role neighbor pull by right [W with N2, M with N3]');
+  const zk = zd.parts[0].calls;
+  check(zk.length === 1 && zk[0].text === 'Zipper 2' && zk[0].beats === 16 && zk[0].subs.length === 4, '"* Zipper 2:" and the four pull-bys under it are one move, Zipper 2, 16 beats');
+  const zb = Contra.parseDance('A1\n(16) Zipper 2').parts[0].calls[0];
+  check(zb.subs && zb.subs.length === 4 && zb.subs.every(q => q.beats === 4) && /across/.test(zb.subs[0].text) && /right diagonal, same-role/.test(zb.subs[1].text), '"(16) Zipper 2" on its own is written out as its four pull-bys');
+  const sr = one('On right diagonal, same-role neighbor pull by right');
+  check(sr.fig === 'pullBy' && sr.diag === 'R' && sr.sameRole, 'a same-role neighbor on the right diagonal is a pull by on that diagonal with your own role');
+  // Danced in a Becket set: every couple meets new neighbors twice, two places on (a double progression).
+  const zt = Contra.compile(Contra.parseDance('Formation: Becket\nA1\n(8) circle left 4 places\n(8) neighbors swing\nA2\n(8) long lines forward & back\n(8) partners swing\nB1\n(8) circle left 4 places\n(8) right and left through\nB2\n(16) Zipper 2'), { lines: 1, sets: 6, passes: 1 });
+  check(zt.progression.expected === 2 && zt.progression.good === zt.progression.total, `Zipper 2 in a Becket set progresses twice, everyone in place after once through (${zt.progression.good}/${zt.progression.total})`);
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
