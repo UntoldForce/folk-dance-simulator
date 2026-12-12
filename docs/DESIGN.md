@@ -790,3 +790,14 @@ round), "robins forward and back" (the robins only, as "robins to the middle and
 center" on its own (they walk in) and "larks go back" or "back out" (straight back to their side, or out to the ring in
 a circle), and an allemande that doesn't name a hand ("handy hand allemande", ContraDB's blank "allemande ____"): by
 the handy hand, the one on the side the other dancer stands, as each faces (right when it's even).
+
+**No extremely fast hand holding (Ryan, December 2026).** "In Trip to Brown the couples that are out alternate hands
+very rapidly. Can you write a check that prevents extremely fast hand holding?" Two causes, both fixed. Hands held
+"by the nearer hand" were chosen afresh at every moment, and two dancers nearly face to face (the couple out at the
+end, crossing the middle to switch sides) are about as near by either hand, so the hand flipped many times a beat. Now
+each hold takes the hand that is nearer most of the time it is held, once, and a dancer holding two people at once
+gives them a hand each. And a touch in passing (a pull by in a grand right and left, a hand in a hey) could be held for
+a tenth of a beat; now every hold lasts at least a beat (taking hold and letting go included), within its figure.
+Couples waiting out at the ends aren't joined into a long wave in the center. The check (tests/run.js) watches every
+hand in every test dance a tenth of a beat at a time: once a hand takes hold of someone it holds them at least half a
+beat. In the shared ContraDB dances, 130 of 402 had such quick hands somewhere; now none do.

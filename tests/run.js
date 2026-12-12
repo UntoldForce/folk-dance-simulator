@@ -875,5 +875,33 @@ for (const k of c.calls) {
   check(Math.abs(s0.x - s1.x) < 0.05 && Math.abs(s0.y - s1.y - c.P.neighborGap) < 0.05, `Gaye's Groove: after a time through lark 5 is back in his place in a wave, one place down the set (${(s0.y - s1.y).toFixed(2)} m)`);
 }
 
+// No extremely fast hand holding (Ryan: in Trip to Brown University the couples out at the ends alternated hands very
+// rapidly). Watching every hand in every test dance, a tenth of a beat at a time, two times through: once a hand takes
+// hold of someone it holds them for at least half a beat, and doesn't flick between them and someone else (or
+// between its own two hands) in the meantime.
+{
+  const fastHands = c => {
+    const runs = {}, out = [];
+    for (let t = 0; t <= c.total + 1e-9; t += 0.1) {
+      const H = Contra.handsAt(c, t);
+      for (const id in H) for (const h of ['L', 'R']) {
+        const s = H[id][h].held ? String(H[id][h].with) : '-', r = runs[id + h] || (runs[id + h] = []);
+        if (!r.length || r[r.length - 1].s !== s) r.push({ s, t });
+      }
+    }
+    for (const k in runs) { const r = runs[k]; for (let i = 1; i < r.length - 1; i++) if (r[i].s !== '-' && r[i + 1].t - r[i].t < 0.5 - 1e-9) out.push(`${k.slice(0, -1)}'s ${k.slice(-1) === 'L' ? 'left' : 'right'} hand holds ${r[i].s} for ${(r[i + 1].t - r[i].t).toFixed(1)} beats at beat ${r[i].t.toFixed(1)} (${c.calls[Contra.callIndexAt(c, r[i].t)].text})`); }
+    return out;
+  };
+  const files = [...fs.readdirSync(path.join(__dirname, '..', 'dances')).map(f => path.join(__dirname, '..', 'dances', f)), ...fs.readdirSync(__dirname).filter(f => f.endsWith('.txt')).map(f => path.join(__dirname, f))];
+  for (const f of files) {
+    const c = Contra.compile(Contra.parseDance(fs.readFileSync(f, 'utf8')), { lines: 1, sets: 3, passes: 2 }), bad = fastHands(c);
+    check(!bad.length, `${path.basename(f)}: no hand is held for less than half a beat or flicks between people${bad.length ? ` (${bad.length}: ${bad[0]})` : ''}`);
+  }
+  // (The check itself: a hand that flicks on and off is caught.)
+  const c = Contra.compile(Contra.parseDance(fs.readFileSync(path.join(__dirname, 'trip-to-brown-contradb.txt'), 'utf8')), { lines: 1, sets: 3, passes: 2 });
+  const k = c.calls[0], flick = { ...k, holds: [...k.holds, ...[0, 1, 2].map(i => ({ fig: 'test', a: c.dancers[0].id, ah: 'L', b: c.dancers[1].id, bh: 'R', t0: k.t0 + 1 + i, t1: k.t0 + 1.6 + i }))] };
+  check(fastHands({ ...c, calls: [flick, ...c.calls.slice(1)] }).length > 0, 'the fast-hands check catches a hand that flicks on and off');
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

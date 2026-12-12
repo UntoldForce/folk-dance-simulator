@@ -2925,6 +2925,7 @@ const Contra = (() => {
   // halfway between the two shoulders (stretched toward it if that's out of reach); a free hand hangs by the side.
   // A hold eases in and out over 0.4 beats. `poseOf(id)` gives each dancer's pose at time t.
   const SHOULDER = 0.17, REACH = 0.6;
+  const MIN_HOLD = 1;   // beats: the shortest a hand is held (taking hold and letting go included)
   // Holds where crossing an arm in front of or behind the body is part of the figure.
   const CROSSED_ON_PURPOSE = new Set(['downHall', 'swing', 'courtesyTurn', 'promenade', 'promenadeAcross', 'promenadeAround', 'dixieTwirl', 'boxTheGnat', 'swatTheFlea', 'californiaTwirl', 'starThrough', 'chain', 'rightLeftThrough', 'poussette', 'twoHandTurn']);
   function shoulder(p, h) { const s = h === 'R' ? 1 : -1; return { x: p.x + s * SHOULDER * Math.sin(p.a), y: p.y - s * SHOULDER * Math.cos(p.a) }; }
@@ -4701,9 +4702,10 @@ const Contra = (() => {
       if ((call.fig === 'centerWave' || call.fig === 'balanceWave') && F.kind !== 'square' && F.kind !== 'set') {
         const at = call.fig === 'centerWave' ? 1 : 0, u0 = call.fig === 'centerWave' ? 0.7 : 0;
         const end = {}; for (const d of dancers) end[d.id] = fns[d.id] ? fns[d.id](at) : from[d.id];
-        const pairs = [];
+        const pairs = [], waitingNow = new Set(pass.outs.flatMap(o => [o.couple.lark, o.couple.robin]));
         for (const L of lines) {
-          const ids = dancers.map(d => d.id).filter(id => lines.reduce((b, M) => (Math.abs(M.cx - end[id].x) < Math.abs(b.cx - end[id].x) ? M : b)) === L);
+          // (A couple waiting out at an end isn't in the wave, even while crossing the middle to switch sides.)
+          const ids = dancers.map(d => d.id).filter(id => !waitingNow.has(id) && lines.reduce((b, M) => (Math.abs(M.cx - end[id].x) < Math.abs(b.cx - end[id].x) ? M : b)) === L);
           for (const [i, j] of middleLine(ids.map(id => end[id]), L.cx, P)) pairs.push([ids[i], ids[j]]);
         }
         // (A wave of four across the set made of dancers from two hands-fours, as when Gaye's Groove visits N3: hands
@@ -4996,7 +4998,39 @@ const Contra = (() => {
     // either side of it.
     for (const pi of passInfo) if (pi.check.at != null) for (const id of pi.check.off) puzzled.push({ id, t0: pi.check.at - 4, t1: pi.check.at + 4, why: 'lost' });
     joinHolds(calls);
-    warnings.push(...handChecks(calls.filter(k => k.pass === 0), (id, t) => { const i = calls.findIndex(k => k.t1 >= t), sg = segs[id][Math.max(0, i)]; return sg.f(clamp01((t - sg.t0) / (sg.t1 - sg.t0))); }));
+    const poseThen = (id, t) => { const i = calls.findIndex(k => k.t1 >= t), sg = segs[id][Math.max(0, i)]; return sg.f(clamp01((t - sg.t0) / (sg.t1 - sg.t0))); };
+    // A hold "by the nearer hands" keeps the same hands all the way through (Ryan: hands shouldn't alternate very
+    // rapidly). Two dancers nearly face to face are about as near by either hand, and choosing afresh every moment
+    // flips between them; so each hold takes the hand that is nearer most of the time it is held, once.
+    // And no hold is shorter than a beat (Ryan: no extremely fast hand holding): a touch in passing (a pull by in a grand
+    // right and left, a hand in a hey) is held for a beat about its middle, within its figure's time, so the hand
+    // is seen to take hold and let go rather than flash.
+    for (const k of calls) for (const h of k.holds || []) {
+      const len = h.t1 - h.t0;
+      if (len >= MIN_HOLD - 1e-9) continue;
+      const m = (h.t0 + h.t1) / 2, half = Math.min(MIN_HOLD, k.t1 - k.t0) / 2, c = Math.max(k.t0 + half, Math.min(k.t1 - half, m));
+      h.t0 = Math.min(h.t0, c - half); h.t1 = Math.max(h.t1, c + half);
+    }
+    // (A dancer holding two people at once with "nearer hands" gives them one hand each.)
+    for (const k of calls) {
+      const taken = [], free = (id, hand, h) => !taken.some(q => q.id === id && q.hand === hand && q.h.t0 < h.t1 && h.t0 < q.h.t1 && q.with !== (id === h.a ? h.b : h.a));
+      const pick = (id, vote, h) => { const want = vote >= 0 ? 'R' : 'L', other = want === 'R' ? 'L' : 'R'; return free(id, want, h) || !free(id, other, h) ? want : other; };
+      for (const h of k.holds || []) if (!h.center) {
+        if (h.ah !== 'near') taken.push({ id: h.a, hand: h.ah, h, with: h.b });
+        if (h.b != null && h.bh !== 'near' && !BODY_SPOTS.has(h.bh)) taken.push({ id: h.b, hand: h.bh, h, with: h.a });
+      }
+      for (const h of k.holds || []) {
+        if (h.center || (h.ah !== 'near' && h.bh !== 'near')) continue;
+        const a0 = h.t0 + Math.min(0.4, (h.t1 - h.t0) / 4), a1 = h.t1 - Math.min(0.4, (h.t1 - h.t0) / 4), votes = { a: 0, b: 0 };
+        for (let i = 0; i < 7; i++) {
+          const t = lerp(a0, a1, i / 6), pa = poseThen(h.a, t), pb = poseThen(h.b, t);
+          votes.a += nearHand(pa, pb) === 'R' ? 1 : -1; votes.b += nearHand(pb, pa) === 'R' ? 1 : -1;
+        }
+        if (h.ah === 'near') { h.ah = pick(h.a, votes.a, h); taken.push({ id: h.a, hand: h.ah, h, with: h.b }); }
+        if (h.bh === 'near') { h.bh = pick(h.b, votes.b, h); taken.push({ id: h.b, hand: h.bh, h, with: h.a }); }
+      }
+    }
+    warnings.push(...handChecks(calls.filter(k => k.pass === 0), poseThen));
 
     const xs = Object.values(start).map(p => p.x), ys = Object.values(start).map(p => p.y);
     // (The floor shows where everyone starts, and more where dancers go well beyond it along the set: couples
