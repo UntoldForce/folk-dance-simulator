@@ -85,6 +85,16 @@ const { chromium } = require('playwright');
   const sh = await p.evaluate(() => state.doc.parts[2].calls.findIndex(k => k.fig === 'shift'));
   await p.click(`.fblk[data-part="2"][data-index="${sh}"]`); await p.click('#bRemove'); await p.fill('#poolSearch', ''); await p.waitForTimeout(150);
 
+  // Facing star: who walks forward, which way it turns, how many places (Ryan).
+  await p.fill('#poolSearch', 'facing'); await p.waitForTimeout(150); await p.click('.chip[data-label="Facing star"]');
+  check(/Walks forward/.test(await p.textContent('.bgrid')), 'Facing star: the card asks who walks forward');
+  await p.click('.seg button[data-who="robins"]'); await p.click('.seg button[data-side="L"]'); await p.selectOption('#bPart', '2'); await p.click('#bAdd');
+  check((await lines('facing star'))[0] === '(8) Facing star counterclockwise 3 places, robins walk forward', `Facing star: robins forward, counter-clockwise, is added (${(await lines('facing star'))[0]})`);
+  const fst = await p.evaluate(() => state.doc.parts[2].calls.findIndex(k => k.fig === 'facingStar'));
+  await p.click(`.fblk[data-part="2"][data-index="${fst}"]`);
+  check(await p.locator('.seg button[data-who="robins"]').getAttribute('aria-pressed') === 'true' && await p.locator('.seg button[data-side="L"]').getAttribute('aria-pressed') === 'true', 'and reads back as robins forward, counter-clockwise');
+  await p.click('#bRemove'); await p.fill('#poolSearch', ''); await p.waitForTimeout(150);
+
   // Dragging a set-up move in by the builder's handle.
   await p.click('.chip:has-text("Pull by")'); await p.click('.seg button[data-side="L"]');
   const h = await p.locator('#bDrag').boundingBox(), a1 = await p.locator('.ptrack[data-part="0"]').boundingBox();
