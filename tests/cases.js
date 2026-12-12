@@ -6,7 +6,7 @@ const FIGS = [
   [4, 'Partner California twirl'], [4, 'Neighbor star through'], [4, 'Partner roll away with a half sashay'], [4, 'Partner half sashay'],
   [8, 'Neighbor do-si-do 1 & 1/2'], [8, 'Partner seesaw'], [8, 'Mad robin clockwise around neighbor'], [4, 'Set to partner'],
   [4, 'Turn single right'], [4, 'Balance the wave'], [4, 'Balance the ring'], [8, 'Star right 1'], [8, 'Star left 3/4'], [8, 'Facing star clockwise 3 places, larks walk forward'], [8, 'Facing star counterclockwise 4 places, robins walk forward'],
-  [4, 'Petronella turn'], [8, 'Partner poussette clockwise 1/2'], [4, 'Broken circle left 1/4'], [8, 'Single file promenade left 3 places'], [8, 'Single file promenade right 4 places'], [8, 'Whole set single file promenade left 2 places'], [8, 'Whole set single file promenade right 1 place'], [4, 'Star promenade 1/2'], [8, 'Weathervane 1/2'],
+  [4, 'Petronella turn'], [8, 'Partner poussette clockwise 1/2'], [6, 'Half poussette - robins pull partners back then left'], [8, 'Larks allemande left 1½ while the robins orbit clockwise ½'], [8, 'Robins allemande left 1½ while larks loop back over their right shoulders'], [8, 'Left diagonal robins chain'], [8, 'Right diagonal robins chain'], [4, 'Pull by right diagonal'], [8, 'Down the hall forward then backward'], [8, 'Up the hall forward then backward'], [8, 'Partners swing on robin\'s side'], [12, 'Larks start a hey - lefts in center, rights on ends - until partners meet the second time'], [4, 'Form an ocean wave & balance - larks by right hands and partners by left hands'], [8, 'Mad robin, larks in front'], [8, 'Mad robin, robins in front'], [4, 'Broken circle left 1/4'], [8, 'Single file promenade left 3 places'], [8, 'Single file promenade right 4 places'], [8, 'Whole set single file promenade left 2 places'], [8, 'Whole set single file promenade right 1 place'], [4, 'Star promenade 1/2'], [8, 'Weathervane 1/2'],
   [4, 'Partner courtesy turn'], [4, 'Partner turn as a couple'], [4, 'Neighbor gate counterclockwise 1/2'], [4, 'Partner butterfly whirl'],
   [8, 'Robins chain'], [8, 'Larks chain'], [8, 'Right and left through'], [8, 'Flutterwheel'], [8, 'Reverse flutterwheel'],
   [8, 'Square through 2'], [16, 'Square through 4'], [4, 'Robins give and take'], [8, 'Half hey, robins pass right to start'],
@@ -21,7 +21,7 @@ const FIGS = [
   [8, 'First lark crosses for a hey for three with the robins'], [16, 'Double figure eight, 2s cross up as 1s cast down'],
 ];
 // English figures, run again in a proper set.
-const ENGLISH = /side|siding|double|fall back|honour|hole in the wall|hand turn|turn by|bentley|back to back|draw poussette|rights and lefts|corners|chevron|dolphin|cast|hey for three|turn single/i;
+const ENGLISH = /(?<!'s )side|siding|double|fall back|honour|hole in the wall|hand turn|turn by|bentley|back to back|draw poussette|rights and lefts|corners|chevron|dolphin|cast|hey for three|turn single/i;
 // Moves that need a particular lead-in: [formation, lead-in, beats, figure].
 const LEADINS = [
   ['Triple Minor - Proper', '(4) Ones cast off', 16, 'Ones turn contra corners'],

@@ -942,5 +942,35 @@ for (const k of c.calls) {
   check(fastHands({ ...c, calls: [flick, ...c.calls.slice(1)] }).length > 0, 'the fast-hands check catches a hand that flicks on and off');
 }
 
+// Reading every word of a line (December 2026).
+{
+  const one = t => Contra.parseDance(`A1\n(8) ${t}`).parts[0].calls[0];
+  const pr = Contra.parseDance('A1\n(8) partners promenade along the set on the right\n(8) neighbors swing');
+  check(pr.parts[0].calls[0].partial && pr.parts[0].calls[0].partial.includes('along the set') && pr.warnings.some(w => w.partial),
+    'a line read without one of its details is flagged as only partly read');
+  check(!one('neighbors balance & swing').partial && !one('robins chain to shadow').partial, 'fully read lines, and lines naming who you end up with, are not flagged');
+  check(one('shadows allemande right 1½').who === 'shadows', 'shadows is a who');
+  const ch = one('left diagonal robins chain');
+  check(ch.fig === 'chain' && ch.diag === 'L', 'left diagonal robins chain: a chain on the left diagonal');
+  check(one('pull by right diagonal').diag === 'R' && !one('partners courtesy turn to face across (ID next neighbors on left diagonal)').diag, 'diagonal on figures that can be danced on one, not on notes');
+  const mr = one('mad robin, larks in front');
+  check(mr.fig === 'madRobin' && mr.front === 'L' && mr.who === 'along', 'mad robin, larks in front: with the one beside you, larks pass in front');
+  const pu = one('half poussette - robins pull neighbors back then left');
+  check(pu.who === 'neighbors' && pu.pull === 'R' && pu.pullTo === 'L', 'half poussette - robins pull neighbors back then left: neighbors, robins pull, then left');
+  const ob = Contra.parseDance('A1\n(8) larks allemande left once around while the robins orbit clockwise ½ around').parts[0].calls[0];
+  check(ob.turns === 1 && ob.with && ob.with[0].fig === 'orbit' && ob.with[0].who === 'robins' && ob.with[0].turns === 0.5 && !ob.partial, 'allemande orbit: the larks turn once while the robins orbit half way');
+  const hy = one('larks start a hey - lefts in center, rights on ends - until partners meet the second time');
+  check(hy.until && hy.until.who === 'partners' && hy.until.n === 2, 'a hey until partners meet the second time');
+  check(one('partners swing on robin\'s side').onSide === 'R' && one('twos swing in the center, ends facing up').end > 0, 'swing on robin\'s side; ends facing up');
+  check(one('down the hall forward then backward').backward, 'down the hall forward then backward');
+  const fw = Contra.parseDance('A1\n(4) form an ocean wave & balance - larks by right hands and partners by left hands').parts[0].calls[0];
+  check(fw.fig === 'formWave' && fw.steps === 2 && fw.form.centers === 'L' && fw.form.rel === 'P', 'form an ocean wave & balance - (hands): the wave as the hands say, then the balance');
+  // Danced: "larks pull partners back then left" goes the way A Thing of Trust's card says it does (clockwise).
+  const pd = cw => `Formation: improper\nA1\n(6) half poussette - larks pull partners back then left${cw}\n(10) neighbors swing`;
+  const [pa, pb] = ['', ' clockwise'].map(cw => Contra.compile(Contra.parseDance(pd(cw)), { lines: 1, sets: 2, passes: 1 }));
+  check(pa.dancers.every(d => { const a = Contra.poseAt(pa, d.id, 2), b = Contra.poseAt(pb, d.id, 2); return Math.hypot(a.x - b.x, a.y - b.y) < 0.01; }),
+    'half poussette - larks pull partners back then left: clockwise, as the card that says both has it');
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
