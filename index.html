@@ -4368,7 +4368,7 @@ const Contra = (() => {
     // neighbors, robins in the middle.)
     let startIn = F.startIn;
     const firstCall = dance.parts[0] && dance.parts[0].calls[0], danceCalls = dance.parts.flatMap(p => p.calls), lastCall = danceCalls[danceCalls.length - 1];
-    if (!startIn && (dance.formation === 'improper' || !dance.formation) && firstCall && /\brory o'? ?more\b|^balance (?:the |your )?wave\b/i.test(firstCall.text))
+    if (!startIn && (dance.formation === 'improper' || dance.formation === 'reverseImproper' || !dance.formation) && firstCall && /\brory o'? ?more\b|^balance (?:the |your )?wave\b/i.test(firstCall.text))
       startIn = !lastCall || lastCall === firstCall ? 'Form a wave of four (NR, WL)'
         : lastCall.fig === 'formWave' ? lastCall.text.replace(/[⁋+*]+\s*$/, '').trim()
         // (A last figure that ends in waves, "robins chain to long wavy line - robins face in": those waves.)
@@ -4376,7 +4376,7 @@ const Contra = (() => {
         : lastCall.form && lastCall.form.centers === 'L' ? 'Form a wave of four (NL, MR)' : 'Form a wave of four (NR, WL)';
     const layout0 = startIn ? { ...start } : null;
     if (startIn && !opts.leadIn) {
-      const pre = compile({ ...parseDance(`A1\n(4) ${startIn}`), formation: 'improper' }, { ...opts, passes: 1, loop: false, leadIn: true });
+      const pre = compile({ ...parseDance(`A1\n(4) ${startIn}`), formation: F.startIn ? 'improper' : dance.formation || 'improper' }, { ...opts, passes: 1, loop: false, leadIn: true });
       for (const id in start) start[id] = { ...pre.final[id] };
     }
     const segs = {}, lineCx = {};
@@ -4501,7 +4501,9 @@ const Contra = (() => {
         // (A walk on to a new wave "with N2" (Gaye's Groove) meets the next neighbors there; a later one "with N3" is a
         // visit further on, and the dance comes back to N2.)
         const k = flat.findIndex((q, i) => marked(q, i) || (i < flat.length - 1 && q.call.fig === 'walkDiagonal' && /\bN2\b|\b(next|new)\b/i.test(q.call.text))
-          || (i < flat.length - 1 && !(endsWithMark && i === flat.length - 2) && NEXT_NEIGHBORS.test(flat[i + 1].call.text) && !NEXT_NEIGHBORS.test(q.call.text) && flat[i + 1].part !== dance.parts[0]));
+          || (i < flat.length - 1 && !(endsWithMark && i === flat.length - 2) && NEXT_NEIGHBORS.test(flat[i + 1].call.text) && !NEXT_NEIGHBORS.test(q.call.text) && flat[i + 1].part !== dance.parts[0]
+            // (Not before a walk on "to the next neighbor": that is the move on, and the change comes after it.)
+            && !(marked(flat[i + 1], i + 1) && /\b(to|meet) (the |your )?(next|new)\b/i.test(flat[i + 1].call.text))));
         if (k >= 0) regroupAfter.add(k);
         // (A dance that starts in short waves and ends by forming them again forms them with the new neighbors, as
         // dancers do: the hands-fours change just before.)
