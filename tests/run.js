@@ -667,6 +667,21 @@ for (const k of c.calls) {
     `the Dance card tab's example card is 3, 33-33, read with its counts (${beats})`);
 }
 
+// Every pair in a swing swings at the same pace (Ryan, December 2026: in Butter the couple just back in from the top swung
+// their new neighbor a whole turn slower than everyone else).
+{
+  const c = Contra.compile(Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', 'butter.txt'), 'utf8')), { lines: 1, sets: 3, passes: 4 });
+  const turns = (k, a, b) => { let tot = 0, prev = null;
+    for (let t = k.t0; t <= k.t1 + 1e-9; t += 0.1) { const A = Contra.poseAt(c, a, t), B = Contra.poseAt(c, b, t), g = Math.atan2(B.y - A.y, B.x - A.x); if (prev != null) tot += wrap(g - prev); prev = g; }
+    return Math.abs(tot) / (2 * Math.PI); };
+  let spread = 0;
+  for (const k of c.calls.filter(q => q.fig === 'swing')) {
+    const ts = [...new Map(k.holds.filter(h => h.fig === 'swing' && h.b).map(h => [[h.a, h.b].sort().join(), [h.a, h.b]])).values()].map(([a, b]) => turns(k, a, b));
+    spread = Math.max(spread, Math.max(...ts) - Math.min(...ts));
+  }
+  check(spread < 0.25, `Butter: every pair in each swing turns the same number of times, four times through (${spread.toFixed(2)} turns apart at most)`);
+}
+
 // Butter (Gene Hubert), just as it copies from a ContraDB page (tests/butter-contradb.txt): each figure's beats on a line of their own, "by:",
 // and ContraDB's ladles and gentlespoons. After the slide left the couples out at the ends wait a place further out,
 // clear of the couple still standing in their spot, and step along into it at the next slide.

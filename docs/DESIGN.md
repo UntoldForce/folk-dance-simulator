@@ -758,3 +758,11 @@ into position about four counts before they're expected by the couple coming at 
   130 -> 106, dances with someone lost 193 -> 190; none got worse. Butter still needs intermediate dancers;
   Becket in the Kitchen works for beginners (an intermediate dancer used to get lost there, which was a
   mistake in the simulator, not in the dance).
+
+**Every pair swings at the same pace (Ryan, December 2026: "why some dancers swing slower in Butter").** A swing turns
+the whole number of times nearest the dancers' usual pace (Settings › swing speed) that still ends them where they
+should be. In Butter's neighbor swing the two nearest choices are almost equally near, 2½ turns or 1½ in 8 beats, and
+the couple just back in from waiting at the top starts a few centimetres differently from everyone else, so they took
+1½ while everyone else took 2½. Now a near tie always goes to the brisker choice. Across the 402 ContraDB dances,
+dances with a pair swinging a turn faster or slower than the rest 100 -> 18 (all but one of those already lose their
+place, so their dancers start the swing from the wrong spots); nothing else changed.
