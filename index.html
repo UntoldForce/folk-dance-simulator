@@ -431,6 +431,7 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .icard footer { display: flex; gap: 10px; font: 500 12px var(--font-body); color: #5b6673; padding-top: 4px; flex-wrap: wrap; }
 .icard .itag { background: #eef2f7; border-radius: 999px; padding: 0 7px; }
 .icard .istar { color: #c99700; }
+.icard .ibits:empty, .icard .ilevel:empty { display: none; }
 @media (max-width: 640px) { .boxhead h2, #boxCount { order: -2; } #boxClose { order: -1; margin-left: auto; } .boxhead .grow { display: none; } .box { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; padding: 12px; } .boxgrid { grid-template-columns: 1fr; } }
 .refs { width: min(760px, 94vw); max-height: 88vh; padding: 20px 24px; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 12px; }
 .refs::backdrop { background: rgba(10, 16, 14, 0.45); }
@@ -6030,6 +6031,37 @@ function loadDance(text, fromList = false, cardId = null) {
 // available), separate from the featured dances. Searchable and sortable by type of dance, choreographer, tags and the
 // caller's own ratings; each card, or the whole box, exports as a text file in The Caller's Box layout, with the
 // card's ratings, tags and notes as extra lines ("Difficulty: 3"), which the importer reads back.
+// A card's progression difficulty takes the engine a moment (up to half a second for a tricky dance), so the card box
+// works it out in the background: in a worker, with its own copy of the engine, so the page never stops to wait.
+// Where a worker isn't allowed, it is worked out here instead, in the gaps while nobody is tapping.
+const levelWorker = (() => {
+  let w = null, failed = false, next = 0, lastTouch = 0;
+  const waiting = new Map();
+  const here = text => { try { const L = Contra.progressionLevel(Contra.parseDance(text)); return L ? L.name : null; } catch (e) { return null; } };
+  const giveUp = () => { failed = true; if (w) w.terminate(); w = null; const all = [...waiting.values()]; waiting.clear(); for (const f of all) f(undefined); };
+  function start() {
+    if (w || failed) return w;
+    try {
+      const src = $('engine').textContent + `
+self.onmessage = e => { let level = null;
+  try { const L = Contra.progressionLevel(Contra.parseDance(e.data.text)); level = L ? L.name : null; } catch (err) { level = null; }
+  self.postMessage({ id: e.data.id, level }); };`;
+      w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      w.onmessage = e => { const f = waiting.get(e.data.id); waiting.delete(e.data.id); if (f) f(e.data.level); };
+      w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); giveUp(); };
+    } catch (e) { giveUp(); }
+    return w;
+  }
+  for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { lastTouch = Date.now(); }, { capture: true, passive: true });
+  const quietly = text => new Promise(res => { const go = () => Date.now() - lastTouch < 1500 ? setTimeout(go, 500) : res(here(text)); setTimeout(go, 30); });
+  const level = text => new Promise(res => {
+    const ww = start();
+    if (!ww) return quietly(text).then(res);
+    const id = ++next; waiting.set(id, lv => lv === undefined ? quietly(text).then(res) : res(lv)); ww.postMessage({ id, text });
+  });
+  return { level, inWorker: () => !!start() };
+})();
+
 const cardBox = (() => {
   const LS = 'contra.box', META = /^(Difficulty|Flow|Tags|Notes|Added)\s*:/i;
   let dbp = null, cards = [], loaded = false, openId = null, showPhoto = false;
@@ -6118,8 +6150,7 @@ const cardBox = (() => {
     const head = document.createElement('header');
     for (const [cls, t] of [['ititle', c.title], ['iform', formName(c.form)], ['iby', c.author]]) if (t) { const sp = document.createElement('span'); sp.className = cls; sp.textContent = roleWords(t); head.appendChild(sp); }
     const body = document.createElement('div'); body.className = 'ilines';
-    let d; try { d = Contra.parseDance(c.text); } catch (e) { d = { parts: [] }; }
-    for (const part of d.parts) part.calls.forEach((k, i) => {
+    for (const part of linesOf(c.text)) part.calls.forEach((k, i) => {
       const line = document.createElement('div'); line.className = 'iline';
       const pl = document.createElement('span'); pl.className = 'ipart'; pl.textContent = i ? '' : part.name;
       const tx = document.createElement('span'); tx.className = 'itext'; tx.textContent = roleWords(k.text);
@@ -6128,12 +6159,25 @@ const cardBox = (() => {
     });
     const foot = document.createElement('footer');
     const bits = [c.difficulty ? `Difficulty <span class="istar">${'★'.repeat(c.difficulty)}</span>` : '', c.flow ? `Flow <span class="istar">${'★'.repeat(c.flow)}</span>` : '',
-      c.level ? `Progression: ${c.level}` : '', c.photo ? '📷' : ''].filter(Boolean);
-    foot.innerHTML = bits.join(' · ');
+      c.photo ? '📷' : ''].filter(Boolean);
+    const bs = document.createElement('span'); bs.className = 'ibits'; bs.innerHTML = bits.join(' · ');
+    const lv = document.createElement('span'); lv.className = 'ilevel'; lv.textContent = c.level ? `Progression: ${c.level}` : '';
+    foot.append(bs, lv);
     for (const t of c.tags) { const sp = document.createElement('span'); sp.className = 'itag'; sp.textContent = t; foot.appendChild(sp); }
     el.append(head, body, foot);
-    if (!full) { el.setAttribute('aria-label', `${c.title}${c.author ? ' by ' + c.author : ''}`); el.onclick = () => openCard(c.id); }
+    if (!full) { el.setAttribute('aria-label', `${c.title}${c.author ? ' by ' + c.author : ''}`); el.onclick = () => openCard(c.id); el.dataset.id = c.id; }
     return el;
+  }
+  // The lines written on a card, remembered for each dance's text, so a box of hundreds of cards draws quickly.
+  const linesCache = new Map();
+  function linesOf(text) {
+    let parts = linesCache.get(text);
+    if (!parts) {
+      let d; try { d = Contra.parseDance(text); } catch (e) { d = { parts: [] }; }
+      parts = d.parts.map(p => ({ name: p.name, calls: p.calls.map(k => ({ text: k.text, beats: k.beats })) }));
+      linesCache.set(text, parts);
+    }
+    return parts;
   }
   const LEVEL_ORDER = { clueless: 0, beginner: 1, intermediate: 2, experienced: 3, expert: 4 };
   function fillSelect(id, label, values, nice = v => v) {
@@ -6160,18 +6204,28 @@ const cardBox = (() => {
     for (const c of list) grid.appendChild(cardEl(c, false));
     queueLevels();
   }
-  // The simulator's own progression difficulty for each card, worked out a card at a time in the background.
-  let leveling = false;
+  // The simulator's own progression difficulty for each card, worked out a card at a time in the background. Only that
+  // card's "Progression" line changes when it arrives: the box isn't drawn again, so a card being tapped stays put.
+  let leveling = false, levelsMoved = false;
+  const levelText = c => c.level ? `Progression: works with ${c.level} dancers and up (Settings › Dancers' experience).` : c.levelFor === c.text ? 'Progression: the simulator can’t get this dance to progress yet.' : 'Progression: working it out…';
+  function showLevel(c) {
+    const el = [...$('boxGrid').children].find(x => x.dataset && x.dataset.id === c.id), lv = el && el.querySelector('.ilevel');
+    if (lv) lv.textContent = c.level ? `Progression: ${c.level}` : '';
+    if (openId === c.id) $('detailLevel').textContent = levelText(c);
+  }
   function queueLevels() {
     if (leveling) return;
     const c = cards.find(x => x.levelFor !== x.text);
-    if (!c) return;
+    if (!c) {   // all done: if the box is sorted by progression, put the cards in their new order
+      if (levelsMoved && $('cardBox').open && !openId && $('boxSort').value === 'level') render();
+      levelsMoved = false; return;
+    }
     leveling = true;
-    setTimeout(async () => {
-      try { const L = Contra.progressionLevel(Contra.parseDance(c.text)); c.level = L ? L.name : null; } catch (e) { c.level = null; }
-      c.levelFor = c.text; await store.put(c); leveling = false;
-      if ($('cardBox').open && !openId) render(); else queueLevels();
-    }, 30);
+    const text = c.text;
+    levelWorker.level(text).then(async level => {
+      if (c.text === text && cards.includes(c)) { c.level = level; c.levelFor = text; levelsMoved = true; showLevel(c); try { await store.put(c); } catch (e) { /* kept in memory */ } }
+      leveling = false; queueLevels();
+    });
   }
   function stars(id, value, set) {
     const box = $(id); box.innerHTML = '';
@@ -6191,7 +6245,7 @@ const cardBox = (() => {
     $('detailTags').value = c.tags.join(', '); $('detailNotes').value = c.notes;
     $('detailTags').onchange = () => { c.tags = $('detailTags').value.split(',').map(t => t.trim()).filter(Boolean); save(); openCard(id); };
     $('detailNotes').onchange = () => { c.notes = $('detailNotes').value; save(); };
-    $('detailLevel').textContent = c.level ? `Progression: works with ${c.level} dancers and up (Settings › Dancers' experience).` : c.levelFor === c.text ? 'Progression: the simulator can’t get this dance to progress yet.' : 'Progression: working it out…';
+    $('detailLevel').textContent = levelText(c);
     $('detailDance').onclick = afterAsking(() => { $('cardBox').close(); loadDance(c.text, false, c.id); });
     $('detailExport').onclick = async () => { const r = await saveFile(`${slug(c.title)}.txt`, toText(c)); $('boxNote').textContent = r === 'saved' ? `Exported “${c.title}”.` : r === 'declined' ? '' : 'Couldn’t export here.'; };
     $('detailEmail').onclick = async () => { const name = `${slug(c.title)}.txt`; $('boxNote').textContent = emailNote(await emailFile(name, toText(c), `“${c.title}”`), name); };
@@ -6209,9 +6263,12 @@ const cardBox = (() => {
   }
   async function importText(text) {
     await load();
-    let added = 0, same = 0;
-    for (const t of Contra.splitDances(text)) { const c = fromText(t); if (cards.some(x => x.text === c.text)) { same++; continue; } await add(c); added++; }
-    return { added, same };
+    // (All the new cards are saved together, in one go: one at a time, a big file took seconds.)
+    const seen = new Set(cards.map(x => x.text)), fresh = [];
+    let same = 0;
+    for (const t of Contra.splitDances(text)) { const c = fromText(t); if (seen.has(c.text)) { same++; continue; } seen.add(c.text); fresh.push(c); }
+    if (fresh.length) { cards.push(...fresh); await req('readwrite', st => { for (const c of fresh) st.put(c); }).catch(() => {}); lsSave(); }
+    return { added: fresh.length, same };
   }
   // Dances, in three tabs: the featured dances, your own (the card box), and ways to add one. It opens where you were.
   const TABS = { featured: ['dtFeatured', 'dpFeatured'], box: ['dtBox', 'dpBox'], add: ['dtAdd', 'dpAdd'] };

@@ -636,6 +636,12 @@ paper, a red line under the heading, blue rules, handwriting), in a library sepa
 - Search (title, choreographer, type of dance, moves, tags, notes); sort by newest, title, choreographer, type of
   dance, the caller's difficulty, flow, or the simulator's progression difficulty (worked out in the background);
   filter by type of dance, choreographer or tag.
+- A big box stays quick (Ryan, December 2026: after importing 400 dances, tapping a card did nothing for minutes).
+  Each card's progression difficulty takes the engine up to half a second, and the whole box used to be drawn again
+  after every one, so the card being tapped was replaced before the tap landed. Now it is worked out in a background
+  worker (its own copy of the engine), only that card's "Progression" line changes when it arrives, and an import
+  saves all its cards in one go. Where a worker isn't allowed, it is worked out on the page in the gaps while nobody
+  is tapping. A card's lines are remembered, so searching a big box redraws it quickly.
 - A card opens full size (or as its photo), with the caller's difficulty and flow (1-5 stars), tags, notes, Dance it,
   Export this card and Delete.
 - Export: one card, or the whole box in one file, as text in The Caller's Box layout with extra lines for the card's
