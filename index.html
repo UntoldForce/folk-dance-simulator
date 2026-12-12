@@ -1629,7 +1629,9 @@ const Contra = (() => {
       // far to go: robin on the lark's right facing in puts the lark nearer the foot on the right side, the head on the left.)
       const half0 = ctx.p.partnerGap / 2, gy = ctx.gc && ctx.everyone ? ctx.gc.y : mid(lark, robin).y, hn = ctx.p.neighborGap / 2;
       const cost = r => dist(lark, { x: ctx.cx + (r ? half0 : -half0), y: gy + (r ? -hn : hn) }) + dist(robin, { x: ctx.cx + (r ? half0 : -half0), y: gy + (r ? hn : -hn) });
-      const onRight = Math.abs(m0.x - ctx.cx) > 0.1 ? m0.x > ctx.cx : Math.abs(lark.y - robin.y) > 0.3 ? cost(true) < cost(false) : lark.x > ctx.cx;
+      // ("Partners swing on robin's side": the couple finishes on the side of the set the robin is on.)
+      const onRight = call.onSide ? (call.onSide === 'L' ? lark : robin).x > ctx.cx
+        : Math.abs(m0.x - ctx.cx) > 0.1 ? m0.x > ctx.cx : Math.abs(lark.y - robin.y) > 0.3 ? cost(true) < cost(false) : lark.x > ctx.cx;
       const F = call.end != null ? call.end : (onRight ? Math.PI : 0);
       const half = P.partnerGap / 2, places = call.places;
       // Ending facing across, the couple drifts back to its side of the set while swinging.
@@ -1988,7 +1990,22 @@ const Contra = (() => {
     // ---------- Weaves ----------
     // Hey for four: everyone follows one track, a figure eight with an extra loop, a quarter of the way apart.
     // The two named dancers start by passing in the middle by the named shoulder.
-    hey: { group: 'four', plan: (ps, call, ctx) => heyPlan(ps, call, ctx) },
+    // "... until partners meet the second time": the whole hey is planned, and danced up to just before that meeting
+    // (the next figure starts there), over the beats given.
+    hey: { group: 'four', plan(ps, call, ctx) {
+      if (!call.until) return heyPlan(ps, call, ctx);
+      const full = heyPlan(ps, { ...call, turns: 1 }, ctx), idx = {};
+      (ctx.keys || []).forEach((k, i) => { if (k) idx[k] = i; });
+      const pairs = whoSets(call.until.who, idx).filter(q => q.length === 2 && q.every(i => i != null));
+      if (!pairs.length) return full;
+      const N = 400, d = k => Math.min(...pairs.map(([i, j]) => dist(full[i](k / N), full[j](k / N))));
+      const meets = [];
+      for (let k = 1; k < N; k++) if (k / N > 0.04 && d(k) < 0.9 && d(k) <= d(k - 1) && d(k) < d(k + 1)) meets.push(k / N);
+      const u1 = meets[(call.until.n || 1) - 1];
+      if (u1 == null) return full;
+      const stop = Math.max(0.05, u1 - 0.02);
+      return full.map(f => u => f(u * stop));
+    } },
     // Figure eight: the active couple cross diagonally through the other couple and cast around them;
     // a half figure eight ends on the other side of the set.
     figureEight: { group: 'four', plan(ps, call, ctx) {
@@ -2170,6 +2187,9 @@ const Contra = (() => {
             return { x: mx + off * Math.cos(th), y: yb + off * Math.sin(th), a: -Math.PI / 2 + th }; };
         });
       }
+      // (Forward then backward: halfway down each turns about, toward the middle of the line, and backs on down.)
+      if (call.backward) return ps.map((d, i) => { const f = down(d, i), toward = Math.sign(ctx.cx - slot[i]) || 1;
+        return u => { const p = f(u); return u < 0.4 ? p : { ...p, a: -Math.PI / 2 + toward * Math.PI * mj((u - 0.4) / 0.25) }; }; });
       if (!call.thread) return ps.map(down);
       const yb = c.y - ctx.p.hallWalk, wide = ctx.p.bodyGap + 0.05;
       return ps.map((d, i) => {
@@ -2195,9 +2215,12 @@ const Contra = (() => {
       return ps.map(d => {
         const side = d.x > ctx.cx ? 1 : -1, isEnd = ps.filter(q => Math.sign(q.x - ctx.cx) === side).every(q => Math.abs(q.x - ctx.cx) <= Math.abs(d.x - ctx.cx) + 1e-6);
         const fin = { x: ctx.cx + side * half, y: y1 + (isEnd ? h : -h) };
+        const toward = Math.sign(ctx.cx - d.x) || 1;
         return u => { const t = trap(clamp01(u / 0.75), 0.2), s = mj((u - 0.75) / 0.25);
           const x = u < 0.75 ? d.x : lerp(d.x, fin.x, s), y = u < 0.75 ? lerp(d.y, y1, t) : lerp(y1, fin.y, s);
-          return { x, y, a: settle(d.a, Math.PI / 2, u, 0.15) }; };
+          // (Forward then backward: halfway up each turns about and backs on up, ending facing down.)
+          const a = call.backward && u > 0.3 ? Math.PI / 2 - toward * Math.PI * mj((u - 0.3) / 0.25) : settle(d.a, Math.PI / 2, u, 0.15);
+          return { x, y, a }; };
       });
     } },
     // Cast off: the active couple turn away from each other and go down the outside one place;
@@ -2675,7 +2698,7 @@ const Contra = (() => {
     // A step is 0.4 m; "a little" is half that.
     adjust: { group: 'four', any: true, keepsFacing: true, plan(ps, call, ctx) {
       const role = call.who === 'larks' ? 'L' : call.who === 'robins' ? 'R' : null, num = call.who === 'ones' ? '1' : call.who === 'twos' ? '2' : null;
-      const len = 0.4 * (call.steps || 0.5), turn = { F: 0, L: Math.PI / 2, B: Math.PI, R: -Math.PI / 2 }[call.go] || 0;
+      const len = call.onward ? ctx.p.neighborGap : 0.4 * (call.steps || 0.5), turn = { F: 0, L: Math.PI / 2, B: Math.PI, R: -Math.PI / 2 }[call.go] || 0;
       return ps.map((d, i) => {
         const key = ctx.keys[i] || '';
         if ((role && key[0] !== role) || (num && key[1] !== num)) return () => ({ ...d });
@@ -3121,10 +3144,10 @@ const Contra = (() => {
     { name: 'end facing', re: /\b(end|ends|ending|finish|finishes|finishing)( up)?,? (facing|to face) (up|down)\b/, used: k => k.end != null },
     { name: 'while others', re: /\bwhile\b|\bmeanwhile\b/, used: k => !!(k.with && k.with.length) || !!k.others || k.fig === 'centerWave' || k.fig === 'boxCirculate' },
     { name: 'orbit', re: /\borbit/, used: k => !!k.others || k.fig === 'orbit' },
-    { name: 'until', re: /\buntil\b|\btill?\b/, used: k => k.until != null },
+    { name: 'until', re: /\buntil\b|\btill?\b/, used: k => k.until != null || (['star', 'circle', 'poussette', 'allemande', 'promenadeAround'].includes(k.fig) && /\b\d+\s+places?\b|[½¼¾⅞]|\d\s*\/\s*\d/.test(k.text || '')) },
     { name: 'pull back', re: /\bpulls? \S+ back\b/, used: k => !!k.pull },
     { name: 'loop', re: /\bloops?\b|\blooping\b/, used: k => k.fig === 'boxCirculate' || !!k.loop || (k.fig === 'turnAlone' && !!k.side) },
-    { name: 'drop out', re: /\bdrops? out\b/, used: k => !!k.dropOut },
+    { name: 'drop out', re: /\bdrops? out\b/, used: k => !!k.dropOut || (k.fig === 'star' && /\b\d+\s+places?\b/.test(k.text || '') && !/continue/.test(k.text || '')) },
     { name: 'shadow', re: /^(?:\S+\s+)?shadows?\b(?!\s*(?:#|\)))|\b(?:then|and|while)\s+shadows?\b/, used: k => k.who === 'shadows' || k.roller && k.who === 'shadows' || !!k.toShadow },
     { name: 'forward then back', re: /\bforward then backward\b|\bbackward\b/, used: k => !!k.backward },
     { name: 'cloverleaf', re: /\bcloverleaf\b/, used: k => k.turn === 'cloverleaf' || !!k.cloverleaf },
@@ -3158,7 +3181,7 @@ const Contra = (() => {
     if (form && !/[a-z]/i.test(main)) return { fig: 'formWave', who: form.kind === 'long' ? (form.faceIn === 'L' ? 'larks' : 'robins') : form.centers === 'any' ? 'all' : form.centers === 'mix' ? 'partners' : form.centers === 'L' ? 'larks' : 'robins', side: form.hand, form };
     const r = parseMain(main);
     // "…swing, end facing down (up)": the couple finishes in the middle of the set facing down (up) the hall.
-    const ef = main.toLowerCase().match(/\b(end|ending|finish(ing)?)( up)? (facing|to face) (up|down)\b/);
+    const ef = main.toLowerCase().match(/\b(ends?|ending|finish(es|ing)?)( up)?,? (facing|to face) (up|down)\b/);
     if (ef && r.fig === 'swing') r.end = ef[5] === 'up' ? Math.PI / 2 : -Math.PI / 2;
     // "Left diagonal robins chain", "pull by right diagonal": danced with the couple (or the dancer) across the set and
     // one place along, on that side as you face across.
@@ -3219,6 +3242,10 @@ const Contra = (() => {
     if (/trade the wave/.test(t)) return { fig: 'tradeWave', who: 'all' };
     // "Slide left along the set" (to new neighbors) is a shift along the line, not the wave figure.
     if (!/in the wave/.test(t) && (m = t.match(/^slide (right|left)\b.*\b(along|down|up|to (new|next))\b/))) return { fig: 'shift', who: 'all', side: m[1][0].toUpperCase() };
+    // Zig zag (ContraDB, "zig left zag right, trailing two catching hands"): couples side by side step off on the
+    // diagonal past the couple across and back in beside the next one, ending in a ring with them; shown as a slide
+    // along the set that way.
+    if ((m = t.match(/^(?:\S+\s+)?zig (left|right),? zag (?:right|left)\b/))) return { fig: 'shift', who: 'all', side: m[1][0].toUpperCase(), zig: true };
     // "Larks slide right", "Men slide one place to the left": only they move, a place along their side (a shift). In a
     // wave everyone slides together (Rory O'More).
     if (['larks', 'robins', 'ones', 'twos'].includes(who) && !/wave/.test(t) && (m = t.match(/^(?:\S+\s+)?slides?\b.*?\b(right|left)\b/))) return { fig: 'shift', who, side: m[1][0].toUpperCase() };
@@ -3228,6 +3255,8 @@ const Contra = (() => {
     if (/\bcirculate\b/.test(t)) return { fig: 'circulate', who: 'all' };
     if (/spin the top/.test(t)) return { fig: 'spinTop', who: 'all' };
     if (/double (full )?figure.?(8|eight)/.test(t)) return { fig: 'doubleFigureEight', who: 'all', castFirst: /\b(1s|ones|first couples?) cross/.test(t) ? '2' : '1' };
+    // ("Balance forward and back" is a balance: in a wave, the wave's balance.)
+    if (/^(?:\S+ )?balance forward (and|&) back\b/.test(t)) return { fig: 'balance', who: who || 'all' };
     if (/forward (and|&) back/.test(t)) return { fig: 'forwardBack', who: ['heads', 'sides', 'larks', 'robins'].includes(who) ? who : 'all' };
     // "Robins to the middle and back (out)": one role forward and back.
     if (/\b(in)?to (the )?(middle|center|centre) (and|&) back\b|\b(in)?to (the )?(middle|center|centre) (and|&) (back )?out\b/.test(t)) return { fig: 'forwardBack', who: who === 'larks' || who === 'robins' ? who : 'all' };
@@ -3312,6 +3341,9 @@ const Contra = (() => {
     if (/half sashay/.test(t)) return { fig: 'halfSashay', who };
     // A pass through that doesn't say with whom: along the set or across it if it says so, otherwise worked out
     // from the figure before (see compile).
+    // "Walk forward to ⁋" out of a wave (ContraDB): drop hands and everyone walks on about a place, to meet the next
+    // wave's dancers halfway.
+    if (/^(?:all |everyone |everybody )?(?:walk|move|step)s? forward(?: to)?(?: (?:a |the )?(?:next|new) (?:ocean )?(?:wave|wavy line|neighbou?rs?))?(?: \(progression\))?[\s⁋+*]*$/.test(t)) return { fig: 'adjust', who: 'all', go: 'F', ...(/\bsteps? forward/.test(t) ? { steps: 1 } : { onward: true }) };
     if (/pass (through|thru)/.test(t)) return { fig: 'passThrough', who: who || (/\bacross\b/.test(t) ? 'across' : /\b(along|up (and|or) down|to (the |your )?(next|new))\b/.test(t) ? 'along' : 'facing'), side: lr() };
     if (/\btrade\b/.test(t)) return { fig: 'trade', who, side: lr() };
     if (/\bcross\b/.test(t) && !/cross trail/.test(t)) return { fig: 'cross', who, side: lr() };
@@ -3333,7 +3365,8 @@ const Contra = (() => {
     if (/balance (the )?(long |short )?wave|balance.*wavy line|wavy lines?,? balance/.test(t)) return { fig: 'balanceWave', who: 'all' };
     if (/balance (the )?ring/.test(t)) return { fig: 'balanceRing', who: 'all' };
     if (/balance/.test(t)) return { fig: 'balance', who, hand: handTag ? handTag[0].toUpperCase() : null };
-    if (/swing/.test(t)) return { fig: 'swing', who };
+    if (/swing/.test(t)) { const os = t.match(/\bon (?:the )?(larks?|robins?|gents?|ladies|lady|men|man|women|woman)'?s?'? side\b/);
+      return { fig: 'swing', who, ...(os ? { onSide: /^(lark|gent|men|man)/.test(os[1]) ? 'L' : 'R' } : {}) }; }
     if (/star promenade|weathervane/.test(t)) return { fig: 'starPromenade', who: 'all', turns: amount(/weathervane/.test(t) ? 1 : 0.5) };   // a weathervane goes once around
     // Facing star (Ryan): who walks forward ("larks walk forward", or "robins … backing up"), which way it turns
     // ("clockwise", "CCW"; or from a hand in the middle: "robins putting their left hands in and backing up" turns
@@ -3399,15 +3432,21 @@ const Contra = (() => {
       // and go back where they came from. "Robins ricochet" is every time they meet in the middle; "... second time" one.
       const ricochet = [...t.matchAll(/\b(robins|ladies|women|larks|gents|men|ones|twos)\s+ricochet(?:\s+(?:the\s+)?(first|second|1st|2nd)\s+time)?/g)]
         .map(r => ({ who: /robins|ladies|women/.test(r[1]) ? 'robins' : /larks|gents|men/.test(r[1]) ? 'larks' : r[1], time: r[2] ? (/first|1st/.test(r[2]) ? 1 : 2) : 0 }));
-      return { fig: 'hey', who: 'all', starter, side, turns: /half|1\/2/.test(t) ? 0.5 : amount(1), ...(ricochet.length ? { ricochet } : {}) };
+      // "... until partners meet the second time" (ContraDB): where the hey stops.
+      const um = t.match(/\b(?:until|till?)\s+(?:the\s+)?(larks?|robins?|gents|ladies|men|women|partners?|neighbou?rs?)\s+(?:meet|pass|face)(?:\s+(?:each other|neighbou?rs?|partners?))?(?:\s+(?:for\s+)?(?:the\s+|a\s+)?(first|second|third|1st|2nd|3rd)\s+time)?/);
+      const until = um ? { who: /robins|ladies|women/.test(um[1]) ? 'robins' : /larks|gents|men/.test(um[1]) ? 'larks' : /partner/.test(um[1]) ? 'partners' : 'neighbors', n: um[2] ? (/first|1st/.test(um[2]) ? 1 : /second|2nd/.test(um[2]) ? 2 : 3) : 1 } : null;
+      return { fig: 'hey', who: 'all', starter, side, turns: /half|1\/2/.test(t) ? 0.5 : amount(1), ...(ricochet.length ? { ricochet } : {}), ...(until ? { until } : {}) };
     }
     if (/figure (8|eight)/.test(t)) return { fig: 'figureEight', who: who === 'twos' ? 'twos' : 'ones', turns: /half|1\/2/.test(t) ? 0.5 : 1 };
     if (/\bslice\b/.test(t)) return { fig: 'slice', who: 'all', side: lr('L') };
     if (/^((larks|robins|men|women|gents|ladies|ones|twos|1s|2s|everyone|all) )?shift\b/.test(t)) return { fig: 'shift', who: ['larks', 'robins', 'ones', 'twos'].includes(who) ? who : 'all', side: lr('L') };
     if (/^veer\b/.test(t)) return { fig: 'veer', who: 'all', side: lr('L') };
     if ((m = t.match(/lead (down|up)/))) return { fig: 'leadDown', who: who === 'twos' ? 'twos' : 'ones', dir: m[1] };
-    if (/down the (hall|center)/.test(t)) return { fig: 'downHall', who: 'all', ...(/thread the needle/.test(t) ? { thread: true } : /turn as (a )?couples?/.test(t) ? { turn: 'couple' } : /turn alone/.test(t) ? { turn: 'alone' } : {}) };
-    if (/up the (hall|center)|come back/.test(t)) return { fig: 'upHall', who: 'all' };
+    // "Down the hall forward then backward" (the Gay Gordons step): four steps forward, turn about, four steps
+    // backward still travelling the same way.
+    const gay = /forward,? (?:and )?then backwards?\b|\bgay gordons?\b/.test(t) ? { backward: true } : {};
+    if (/down the (hall|center)/.test(t)) return { fig: 'downHall', who: 'all', ...(/thread the needle/.test(t) ? { thread: true } : /turn as (a )?couples?/.test(t) ? { turn: 'couple' } : /turn alone/.test(t) ? { turn: 'alone' } : gay) };
+    if (/up the (hall|center)|come back/.test(t)) return { fig: 'upHall', who: 'all', ...gay };
     if (/cast across|lead (between|through) .*cast/.test(t)) return { fig: 'castAcross', who: who === 'larks' ? 'larks' : 'robins' };
     if (/cast (off|down|up)/.test(t)) return { fig: 'castOff', who: who === 'twos' ? 'twos' : 'ones', long: /long cast/.test(t) };
     return { fig: null, who };
@@ -3419,13 +3458,17 @@ const Contra = (() => {
   // dancers if they don't name their own ("…balance & swing" is the neighbors' swing), and share out the beats: each
   // but the last gets its usual length, the last gets the rest. Names with "and" in them stay whole, and so does
   // "larks back out and robins walk in…" (one move: the one coming in, the others making room).
-  const KEEP = /\b(forward|up|down|in|out|back|across|turn) (and|&) (back|out|forth|in|turn)\b|\brights? (and|&) lefts?\b|\bright (and|&) left\b|\bgive (and|&) take\b|\bwalk (and|&) dodge\b|\bdip (and|&) dive\b|\barch (and|&) dive\b|\b(and|&) thread the needle\b|\bchase (and|&) |\bsplit (and|&) |\b(?:and|&) (?:back|return)\b|\b(?:\d+|once|twice)\s*(?:and|&)\s*(?:an?\s+)?(?:\d+\s*\/\s*\d+|half|quarter|three[- ]quarters?)\b|\b(?:backs?|dances?|steps?|walks?|goes?) out (?:and|&) (?=(?:the )?\S+ (?:walk|dance|step|come|go|move)s? in\b)|\bback,? (?:and )?then (?:left|right)\b/gi;
+  const KEEP = /\b(forward|up|down|in|out|back|across|turn) (and|&) (back|out|forth|in|turn)\b|\brights? (and|&) lefts?\b|\bright (and|&) left\b|\bgive (and|&) take\b|\bwalk (and|&) dodge\b|\bdip (and|&) dive\b|\barch (and|&) dive\b|\b(and|&) thread the needle\b|\bchase (and|&) |\bsplit (and|&) |\b(?:and|&) (?:back|return)\b|\b(?:\d+|once|twice)\s*(?:and|&)\s*(?:an?\s+)?(?:\d+\s*\/\s*\d+|half|quarter|three[- ]quarters?)\b|\b(?:backs?|dances?|steps?|walks?|goes?) out (?:and|&) (?=(?:the )?\S+ (?:walk|dance|step|come|go|move)s? in\b)|\bback,? (?:and )?then (?:left|right)\b|\b\w+ (?:by|with) (?:the )?(?:right|left) hands? (?:and|&) \w+ (?:by|with) (?:the )?(?:right|left) hands?\b|\([^()]*\)/gi;
   function splitLine(text, beats) {
     // ("… - balance the wave": a balance after a dash is a figure of its own; other dashes start notes.)
+    // ("Form an ocean wave & balance - larks by right hands and partners by left hands" (ContraDB): the hands say how the
+    // wave is formed, so they go with forming it, and the balance follows.)
+    const fb = /^\s*(?:form|make)\b/i.test(text) && text.match(/^(.*\b(?:wave|wavy lines?))\s*(?:&|and)\s*balance(?: the wave)?\s+-\s*(.+?)\s*$/i);
+    if (fb && !/\bbalance\b/i.test(fb[2])) text = `${fb[1]} - ${fb[2]} & balance`;
     const kept = [], masked = text.replace(/\s+-\s+(?=balance\b)/i, ' & ').replace(KEEP, m => `\u0001${kept.push(m) - 1}\u0002`);
     const raw = masked.split(/\s*(?:&|\band\b|,?\s*\bthen\b|;)\s*/i).map(p => p.replace(/\u0001(\d+)\u0002/g, (m, i) => kept[+i]).trim()).filter(Boolean);
     if (raw.length < 2) return [[beats, text]];
-    const whoWord = (raw[0].match(/^(.*?\b(?:partners?|neighbou?rs?|shadows?|larks?|robins?|gents|ladies|men|women|ones|twos|1s|2s|corners?|first corners|second corners|heads|sides|N[1-9]?|P)\b)/i) || [])[1];
+    const whoWord = /^\s*(form|make)\b/i.test(raw[0]) ? null : (raw[0].match(/^(.*?\b(?:partners?|neighbou?rs?|shadows?|larks?|robins?|gents|ladies|men|women|ones|twos|1s|2s|corners?|first corners|second corners|heads|sides|N[1-9]?|P)\b)/i) || [])[1];
     const reads = p => { const f = parseFigure(p); return f.fig ? f : null; };
     // Join back any piece that isn't a figure on its own (or ends a figure in a wave) to the one before it.
     const pieces = [];
@@ -3434,7 +3477,7 @@ const Contra = (() => {
       // ("…, go forward and back" says how the figure before is danced: long lines, up a double.)
       // (Words that say how a figure ends or what to look for next aren't figures: "bend into a ring", "face the
       // next", "look for your partner", "meet new neighbors".)
-      const modifier = /^(form|make|step to|to|end|ending|facing|face|bend|look|find|id|identify|meet|keep|stay|remain|continue|come back|straight back|return to|back out|go back)\b|^(go )?forward (and|&) back|\bto (start|begin)$/i.test(p);
+      const modifier = (pieces.length > 0 || !/^(form|make)\b/i.test(p) || !reads(p)) && /^(form|make|step to|to|end|ending|facing|face|bend|look|find|id|identify|meet|keep|stay|remain|continue|come back|straight back|return to|back out|go back)\b|^(go )?forward (and|&) back|\bto (start|begin)$/i.test(p);
       const own = modifier ? null : reads(p) || (whoWord && !WHO.some(([re]) => re.test(p.toLowerCase())) && reads(`${whoWord} ${p}`));
       // A part that names something the simulator doesn't know ("balance & box circulate") makes the line unknown,
       // rather than quietly dancing just the part it does know.
