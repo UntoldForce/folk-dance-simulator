@@ -629,6 +629,37 @@ const { chromium } = require('playwright');
     await ctx.close();
   }
 
+  // A big import (Ryan: "clicking on the card does nothing for a while"): 200 cards, then a card opens on the first tap
+  // while their progression is still being worked out in the background, and each card's line fills in.
+  {
+    const fs = require('fs'), dir = path.join(__dirname, '..', 'dances');
+    const texts = fs.readdirSync(dir).filter(f => f.endsWith('.txt')).map(f => fs.readFileSync(path.join(dir, f), 'utf8').trim());
+    const many = Array.from({ length: 200 }, (_, i) => texts[i % texts.length].replace(/^.*/, l => `${l} (copy ${i + 1})`)).join('\n=====\n');
+    const ctx = await b.newContext({ viewport: { width: 1200, height: 900 } }), q = await ctx.newPage();
+    q.on('pageerror', e => errs.push(e.message));
+    await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} });
+    await q.goto('file://' + path.join(__dirname, '..', 'index.html')); await q.waitForTimeout(500);
+    await q.evaluate(() => cardBox.open('box'));
+    const t0 = Date.now();
+    await q.setInputFiles('#boxImport', { name: 'many.txt', mimeType: 'text/plain', buffer: Buffer.from(many) });
+    await q.waitForFunction(() => /Imported 200 cards/.test($('boxNote').textContent), null, { timeout: 30000 });
+    const took = Date.now() - t0;
+    check(took < 3000, `card box: 200 dances import in ${took} ms`);
+    let slowest = 0;
+    for (let i = 0; i < 6; i++) {
+      const t1 = Date.now();
+      await q.locator('#boxGrid .icard').nth(i).click({ timeout: 2000 });
+      const opened = await q.waitForFunction(() => !$('boxDetail').hidden, null, { timeout: 2000 }).then(() => true, () => false);
+      slowest = Math.max(slowest, opened ? Date.now() - t1 : Infinity);
+      await q.click('#detailBack');
+    }
+    const rated = await q.evaluate(() => cardBox.all().filter(c => c.levelFor === c.text).length);
+    check(slowest < 1000 && rated < 200, `card box: while ${200 - rated} cards wait for their progression, a tapped card opens at once (slowest ${slowest} ms)`);
+    await q.waitForFunction(() => [...document.querySelectorAll('#boxGrid .ilevel')].some(x => x.textContent), null, { timeout: 30000 }).catch(() => {});
+    check(await q.evaluate(() => [...document.querySelectorAll('#boxGrid .ilevel')].some(x => /^Progression: /.test(x.textContent))), 'card box: progression shows on the cards as it is worked out');
+    await ctx.close();
+  }
+
   check(errs.length === 0, `no page errors ${errs.join(' | ')}`);
   await b.close();
   console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
