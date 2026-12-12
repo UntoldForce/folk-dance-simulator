@@ -13,7 +13,8 @@ const files = fs.existsSync(root) ? fs.readdirSync(root, { recursive: true }).fi
 if (!files.length) { console.log('No dances in library/. Run: node tools/fetch-contradb.js'); process.exit(0); }
 
 const unread = new Map(), formations = new Map(), problems = { crash: [], progression: [], bump: [], hands: [], length: [] };
-let clean = 0, allRead = 0;
+let clean = 0, allRead = 0, partlyDances = 0;
+const partly = new Map();   // details the simulator doesn't use yet ("diagonal", "until") -> [lines, an example]
 const levels = new Map();   // progression difficulty (how experienced the dancers must be) -> dances
 // A figure's text with who and amounts taken out, so the same figure is counted together.
 const shape = t => t.toLowerCase().replace(/\b(partners?|neighbou?rs?|shadows?|larks?|robins?|ones|twos|1s|2s|first|second|next|new|original)\b/g, '')
@@ -29,6 +30,9 @@ for (const f of files) {
   const calls = dance.parts.flatMap(p => p.calls), miss = calls.filter(k => !k.fig);
   for (const k of miss) { const s = shape(k.text); unread.set(s, [(unread.get(s) || [0])[0] + 1, k.text]); }
   if (!miss.length) allRead++;
+  const part = calls.filter(k => k.partial);
+  if (part.length) partlyDances++;
+  for (const k of part) for (const d of k.partial) partly.set(d, [(partly.get(d) || [0])[0] + 1, k.text]);
   const bad = c.progression.firstBad !== -1, bumps = c.warnings.filter(w => w.bump), hands = c.warnings.filter(w => w.hands && w.level === 'warn');
   const long = c.perPass !== 64;
   if (!miss.length && bad) problems.progression.push(`${name} (${dance.title}): goes wrong in time ${c.progression.firstBad + 1}`);
@@ -48,7 +52,9 @@ const pct = n => `${Math.round((100 * n) / files.length)}%`;
 const lines = [`${files.length} dances. Every figure read: ${allRead} (${pct(allRead)}). Read, progress correctly, no bumps or hand problems: ${clean} (${pct(clean)}).`, '',
   'Formations: ' + [...formations].sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(', '), '',
   'Figures not read yet (times seen, an example):',
-  ...[...unread].sort((a, b) => b[1][0] - a[1][0]).slice(0, verbose ? 400 : 60).map(([s, [n, ex]]) => `  ${String(n).padStart(4)}  ${ex}`), ''];
+  ...[...unread].sort((a, b) => b[1][0] - a[1][0]).slice(0, verbose ? 400 : 60).map(([s, [n, ex]]) => `  ${String(n).padStart(4)}  ${ex}`), '',
+  `Partly read (the figure is read, but a detail in the line isn't used yet): ${[...partly.values()].reduce((s, [n]) => s + n, 0)} lines in ${partlyDances} dances (detail, lines, an example):`,
+  ...[...partly].sort((a, b) => b[1][0] - a[1][0]).map(([d, [n, ex]]) => `  ${d.padEnd(18)} ${String(n).padStart(4)}  ${ex}`), ''];
 lines.push('Progression difficulty (the least experienced dancers it works for; Settings > Dancers\' experience):',
   ...[...levels].sort((a, b) => parseInt(a[0]) - parseInt(b[0])).flatMap(([k, list]) => [`  ${k}: ${list.length}`, ...list.slice(0, verbose ? 1000 : 5).map(s => '    ' + s)]), '');
 for (const [k, label] of [['crash', 'Crashes'], ['progression', 'Progression goes wrong (every figure read)'], ['bump', 'Dancers bump'], ['hands', 'Hand problems'], ['length', 'Not 64 beats (often the transcription)']])
