@@ -642,7 +642,8 @@ for (const k of c.calls) {
 }
 
 // 3, 33-33 on every time through (Ryan): when couples wait out at the ends (the 2nd, 4th ... times), they switch sides
-// quickly and join the chain where it reaches them, so the 3rd neighbors still meet, side by side, for the box the gnat.
+// in the first 4 beats, ready for the 2nd neighbors coming to them, and dance in the chain, so the 3rd neighbors still
+// meet for the box the gnat.
 {
   const d = Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', '3-33-33.txt'), 'utf8'));
   for (const [lines, sets] of [[1, 2], [1, 3], [1, 4], [2, 3], [1, 6]]) {
@@ -656,6 +657,25 @@ for (const k of c.calls) {
   const c = Contra.compile(d, { lines: 1, sets: 3, passes: 2 }), out = c.passes[1].outs.map(o => o.couple);
   const moved = out.every(id => { const k = c.couples.find(q => q.id === id); return c.calls.some(q => q.pass === 1 && /3rd neighbors box/.test(q.text) && (q.holds || []).some(h => h.a === k.lark || h.b === k.lark || h.a === k.robin || h.b === k.robin)); });
   check(out.length === 2 && moved, `couples waiting at the ends (${out.join(', ')}) join the chain: the 3rd neighbors' box the gnat reaches them`);
+}
+
+// 3, 33-33's chain wraps round the ends of the set (Ryan, December 2026): a dancer reaching an end with nobody further
+// along their side takes hands with whoever is at the end of the other side, across the set, often their partner (a
+// partner can be a neighbor here), and couples waiting out at the ends are in the chain. So nobody stands about.
+{
+  const d = Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', '3-33-33.txt'), 'utf8'));
+  for (const [lines, sets] of [[1, 3], [1, 4], [2, 3]]) {
+    const c = Contra.compile(d, { lines, sets, passes: 4 }), idle = [];
+    for (const k of c.calls.filter(q => /^(2nd|3rd) neighbors/.test(q.text) && q.beats >= 4)) for (const dd of c.dancers) {
+      const a = Contra.poseAt(c, dd.id, k.t0);
+      if ([0.25, 0.5, 0.75, 1].every(u => { const b = Contra.poseAt(c, dd.id, k.t0 + u * k.beats); return Math.hypot(a.x - b.x, a.y - b.y) < 0.05; })) idle.push(`${dd.id} at ${k.t0}`);
+    }
+    check(!idle.length && c.progression.firstBad < 0, `3, 33-33, ${lines} line(s) of ${sets}: everyone dances every 2nd and 3rd neighbor move, four times through (${idle.slice(0, 4).join(', ') || 'nobody stands'})`);
+  }
+  const c = Contra.compile(d, { lines: 1, sets: 3, passes: 1 }), k = c.calls.find(q => q.text === '2nd neighbors pull by left');
+  const across = (k.holds || []).filter(h => h.b && h.a.slice(0, -1) === h.b.slice(0, -1)).map(h => h.a.slice(0, -1));
+  const swapped = across.length && across.every(id => Math.sign(Contra.poseAt(c, id + 'L', k.t0).x) === -Math.sign(Contra.poseAt(c, id + 'L', k.t1).x));
+  check(swapped && new Set(across).size === 2, `the couples at the two ends pull by their partner across the end of the set at the 2nd neighbors (${[...new Set(across)].join(', ')})`);
 }
 
 // The Dance card tab's example card (3, 33-33): a count after a move, "(4)", is its beats; a swing on its own is 8.
