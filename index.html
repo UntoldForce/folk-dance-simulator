@@ -1829,14 +1829,14 @@ const Contra = (() => {
     poussette: { group: 'four', plan(ps, call, ctx) {
       const c = centroid(ps), pairs = whoSets(call.who === 'neighbors' ? 'neighbors' : 'partners', { L1: 0, R1: 1, L2: 2, R2: 3 });
       let dir = call.side === 'L' ? 1 : -1;
-      // Who pulls whom back, and then which way: each couple first moves the way the one pulled walks backward, then to
-      // that one's left (or right); that says which way round they go (unless the card says clockwise or not).
+      // Who pulls whom back, and then which way: each couple first moves the way the puller walks backward, then to
+      // the puller's left (or right); that says which way round they go (unless the card says clockwise or not).
       if (call.pull && !call.sideSaid) {
         let s = 0;
         for (const [i, j] of pairs) {
           const [a, b] = (ctx.keys[i] || '')[0] === call.pull ? [i, j] : [j, i], m = mid(ps[i], ps[j]), r = { x: m.x - c.x, y: m.y - c.y };
-          const back = { x: ps[b].x - ps[a].x, y: ps[b].y - ps[a].y }, side = call.pullTo === 'R' ? -1 : 1;
-          const lft = { x: back.y * side, y: -back.x * side };   // (the one pulled faces the puller, -back; their left is that turned a quarter counter-clockwise)
+          const back = { x: ps[a].x - ps[b].x, y: ps[a].y - ps[b].y }, side = call.pullTo === 'R' ? -1 : 1;
+          const lft = { x: back.y * side, y: -back.x * side };   // (the puller faces the one pulled, -back; their left is that turned a quarter counter-clockwise)
           const cross = v => r.x * v.y - r.y * v.x;
           s += Math.sign(cross(back)) * 2 + Math.sign(cross(lft));
         }
@@ -3242,10 +3242,6 @@ const Contra = (() => {
     if (/trade the wave/.test(t)) return { fig: 'tradeWave', who: 'all' };
     // "Slide left along the set" (to new neighbors) is a shift along the line, not the wave figure.
     if (!/in the wave/.test(t) && (m = t.match(/^slide (right|left)\b.*\b(along|down|up|to (new|next))\b/))) return { fig: 'shift', who: 'all', side: m[1][0].toUpperCase() };
-    // Zig zag (ContraDB, "zig left zag right, trailing two catching hands"): couples side by side step off on the
-    // diagonal past the couple across and back in beside the next one, ending in a ring with them; shown as a slide
-    // along the set that way.
-    if ((m = t.match(/^(?:\S+\s+)?zig (left|right),? zag (?:right|left)\b/))) return { fig: 'shift', who: 'all', side: m[1][0].toUpperCase(), zig: true };
     // "Larks slide right", "Men slide one place to the left": only they move, a place along their side (a shift). In a
     // wave everyone slides together (Rory O'More).
     if (['larks', 'robins', 'ones', 'twos'].includes(who) && !/wave/.test(t) && (m = t.match(/^(?:\S+\s+)?slides?\b.*?\b(right|left)\b/))) return { fig: 'shift', who, side: m[1][0].toUpperCase() };
@@ -3385,9 +3381,9 @@ const Contra = (() => {
     }
     if (/(^|\s)star (right|left)|hands across/.test(t)) return { fig: 'star', who: who === 'larks' || who === 'robins' ? who : 'all', side: lr(), turns: amount(1) };
     if (/petronella/.test(t)) return { fig: 'petronella', who: 'all' };
-    // "Half poussette - robins pull partners back then left": the robins draw their partners, who walk backward, then
-    // the couples go to the partners' left round each other. (So A Thing of Trust's "larks pull partners back then
-    // left clockwise" agrees with itself.)
+    // "Half poussette - robins pull partners back then left": the robins walk backward, drawing their partners after
+    // them, then the couples go to the robins' left round each other. (A Thing of Trust's "larks pull partners back
+    // then left clockwise" and Songbird's two poussettes agree with this.)
     if (/poussette/.test(t)) {
       const pm = t.match(/\b(larks?|robins?|gents?|ladies|men|women)\s+(?:pull|draw|push)s?\s+(?:their\s+)?(partners?|neighbou?rs?|shadows?)?\s*back(?:\s*,?\s*(?:and\s+)?then\s+(left|right))?/);
       const pw = pm && pm[2] ? (/^n/.test(pm[2]) ? 'neighbors' : /^s/.test(pm[2]) ? 'shadows' : 'partners') : who === 'neighbors' ? 'neighbors' : 'partners';

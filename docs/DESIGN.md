@@ -194,6 +194,38 @@ be narrowed by kind of problem and by formation; opening one puts ‹ 3 of 41 �
 The list lasts until the page closes. `tools/bundle-library.js` puts the whole library in one file
 (`library/all-dances.txt`) to load this way.
 
+**Reading every word (December 2026, Ryan: "improve the overall parsing of the contra terms").** Most library
+failures were silent misreads: a figure was read but a detail in the line was ignored, so the simulator danced a plain
+version. Now:
+- *Partly read.* A line that is read but has a detail the simulator doesn't use yet (a diagonal, "until", "along the
+  set", "drop out" ...) gets a warning in the Checks ("only partly read: ... danced as a plain ...") and is counted in
+  `library/report.txt`. Library: 225 such lines before this work, 56 after.
+- *Shadows* are a who: the nearest dancer of the other role who is neither your partner nor your neighbor in this
+  hands-four. ("Chain to shadow", "with shadow" only say who you end up with; they aren't flagged.)
+- *Diagonals.* "Left (right) diagonal" is as you face across the set. A figure led by one role (a chain) goes to
+  whoever of that role is across and a place along on that side, which in a couple facing a couple is often in your
+  own hands-four (a robin's left diagonal is the other robin: "left diagonal robins chain" in a Becket set is the
+  usual chain). A figure for two couples goes to the next couple along. A figure for two ("pull by right diagonal")
+  pairs person by person. Not when the line names next or previous neighbors, or marks the progression (⁋): the
+  change of hands-fours already does it.
+- *Mad robin* is danced with the one of the other role beside you on your side (usually your neighbor); "larks in
+  front" says who passes nearer the middle of the set first, which sets the direction; "1¼ around" is read.
+- *Half poussette - X pull Y back then left (right).* The ones pulling walk backward, then the couples go to the
+  pullers' left (right): checked against A Thing of Trust, whose card also says "clockwise", and Songbird.
+- *Allemande orbit.* "... while the robins orbit clockwise ½" is a new Orbit move (walk round the outside of the
+  group); "loop back over your right shoulder" is a turn alone that way.
+- *Hey until.* "... until partners meet the second time": the whole hey is planned and danced up to just before that
+  meeting, over the beats given.
+- *Swing.* "On robin's side" finishes on the side the robin is on; "ends facing up" is read like "end facing up".
+- *Down (up) the hall forward then backward* (the Gay Gordons step): turn about halfway and keep going the same way.
+- *Walk forward to ⁋* out of a wave: everyone walks on about a place to meet the next wave halfway.
+- *Form an ocean wave & balance - larks by right hands and partners by left hands*: the hands go with forming the
+  wave and the balance is danced (it used to be dropped). "Balance forward and back" is a balance.
+- Not read on purpose, because a guess would mislead: zig zag (as a slide it sends couples facing up or down across
+  the set), promenade "along the set on the right", rang tang, a star where one role drops out partway.
+- Known trade-offs: XYZ (a zig-zag of diagonal pull-bys) and Spin Blend used to pass only because the old reading
+  was wrong (everything with partners); now they're read as written and the set's ends don't cope yet.
+
 **A 60th Birthday Dance (for Chris Deephouse), reviewed with Ryan.** What it taught the simulator:
 - "Partners promenade counterclockwise around set one place to meet new neighbors": in a Becket set (Ryan: "the
   progression is on a diagonal") each couple goes half a place along its own side, the right side up and the left
