@@ -1627,7 +1627,10 @@ const Contra = (() => {
       const faceEnd = places ? (sameSide ? [Fin, Fin] : [af + Math.PI, af]) : [Fend, Fend];
       const nominal = -(call.beats / P.swingBeatsPerTurn) * TAU; // swings turn clockwise
       const base = wrap(af - a0);
-      const sweep = base - Math.round((base - nominal) / TAU) * TAU;
+      // (The whole turns nearest the dancers' usual pace that end them where they should. When two choices are nearly
+      // equally near, half a turn either side, as with Butter's neighbor swing, every pair takes the brisker one, so a
+      // slightly different start doesn't leave one pair swinging a whole turn slower than everyone else.)
+      const sweep = base - Math.round((base - nominal) / TAU + 0.1) * TAU;
       const r0 = dist(lark, robin) / 2;
       const radius = u => (u < 0.15 ? lerp(r0, P.swingRadius, mj(u / 0.15))
         : u > 0.85 ? lerp(P.swingRadius, rEnd, mj((u - 0.85) / 0.15)) : P.swingRadius);
