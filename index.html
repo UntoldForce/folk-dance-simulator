@@ -4396,40 +4396,44 @@ const Contra = (() => {
     };
 
     // A chain along the set ("1st neighbors pull by right, 2nd neighbors pull by left, 3rd neighbors box the gnat", as in
-    // 3, 33-33): followed the way dancers follow it, rather than by counting. From the start of the time through, each
-    // dancer's place along their side and the way they're going: they set off toward their 1st neighbor; a pull by
-    // passes them on, a box the gnat swaps them and turns everyone back the way they came; at each later step two dancers
-    // of opposite roles, next to each other and coming toward each other, take hands. Anyone with nobody coming (near an
-    // end of the set, or when the couples there are out) waits for the chain to come back. null: the moves
-    // since the start of the time through aren't a chain, so it can't be followed.
+    // 3, 33-33): followed the way dancers follow it, rather than by counting. The dancers of each line stand in one loop:
+    // down one side of the set and up the other, so a dancer reaching an end with nobody further along their side wraps
+    // round it and takes hands with whoever is at the end of the other side, across the set (often their partner: in a
+    // chain a partner can be a neighbor too; Ryan, December 2026). Couples waiting at the ends are in the loop. From the
+    // start of the time through, each dancer's place in the loop and the way they're going round it: they set off toward
+    // their 1st neighbor; a pull by passes them on, a box the gnat swaps them and turns everyone back the way they came;
+    // at each later step two dancers of opposite roles, next to each other in the loop and coming toward each other,
+    // take hands. null: the moves since the start of the time through aren't a chain, so it can't be followed.
     const chainPairs = (k, pass) => {
       if (!pass.from0 || F.kind !== 'longways' || pass.k0 == null || k < pass.k0) return null;
-      const waiting = new Set(pass.outs.flatMap(o => [o.couple.lark, o.couple.robin])), sides = [], dir = {};
+      const waiting = new Set(pass.outs.flatMap(o => [o.couple.lark, o.couple.robin])), loops = [], dir = {};
       // (Couples waiting at the ends join from where they go to wait, across the set from where they were.)
       const from = { ...pass.from0 };
       for (const o of pass.outs) if (o.to) { from[o.couple.lark] = o.to.lark; from[o.couple.robin] = o.to.robin; }
       const first = {};
       for (const g of pass.groups) { const { L1, R1, L2, R2 } = g.ids; if (!L2) continue; for (const [a, b] of [[L1, R2], [L2, R1]]) if (Math.abs(from[a].x - from[b].x) < 0.3) { first[a] = b; first[b] = a; } }
-      for (const L of lines) for (const sg of [-1, 1]) {
-        // (Couples waiting at the ends are still standing in the line: the chain reaches them too. They face into the set.)
-        const order = dancers.map(d => d.id).filter(id => (first[id] || waiting.has(id)) && lines.reduce((b, M) => (Math.abs(M.cx - from[id].x) < Math.abs(b.cx - from[id].x) ? M : b)) === L && Math.sign(from[id].x - L.cx) === sg)
-          .sort((a, b) => from[a].y - from[b].y);
-        const mid = order.length ? (from[order[0]].y + from[order[order.length - 1]].y) / 2 : 0;
-        for (const id of order) dir[id] = first[id] ? Math.sign(from[first[id]].y - from[id].y) : Math.sign(mid - from[id].y) || 1;
-        if (order.length) sides.push(order);
+      for (const L of lines) {
+        const inLine = dancers.map(d => d.id).filter(id => (first[id] || waiting.has(id)) && lines.reduce((b, M) => (Math.abs(M.cx - from[id].x) < Math.abs(b.cx - from[id].x) ? M : b)) === L);
+        if (!inLine.length) continue;
+        const side = id => (from[id].x > L.cx ? 1 : -1), ys = inLine.map(id => from[id].y), mid = (Math.min(...ys) + Math.max(...ys)) / 2;
+        // (Round the loop: down the +x side, top to bottom, then up the -x side, bottom to top. A dancer's way round is +1
+        // going that way, -1 the other; waiting dancers face into the set.)
+        const loop = [...inLine.filter(id => side(id) > 0).sort((a, b) => from[b].y - from[a].y), ...inLine.filter(id => side(id) < 0).sort((a, b) => from[a].y - from[b].y)];
+        for (const id of loop) { const up = first[id] ? Math.sign(from[first[id]].y - from[id].y) : Math.sign(mid - from[id].y) || 1; dir[id] = side(id) > 0 ? -up : up; }
+        loops.push(loop);
       }
       const role = id => id.slice(-1), ordOf = q => ordWord(q.call.text);
       const step = (q, apply) => {
         const fig = q.call.fig, ord = ordOf(q), moves = fig === 'pullBy' || fig === 'boxTheGnat';
-        const pairs = new Map();
-        for (const order of sides) {
-          if (!ord || /^(1st|first)$/i.test(ord)) { for (let i = 0; i < order.length; i++) { const a = order[i], b = first[a]; const j = order.indexOf(b); if (j === i + 1 || j === i - 1) pairs.set(a, b); } }
-          else for (let i = 0; i + 1 < order.length; i++) { const a = order[i], b = order[i + 1]; if (role(a) !== role(b) && dir[a] > 0 && dir[b] < 0 && !pairs.has(a) && !pairs.has(b)) { pairs.set(a, b); pairs.set(b, a); } }
-          if (!apply) continue;
-          if (moves) for (let i = 0; i + 1 < order.length; i++) { const a = order[i], b = order[i + 1]; if (pairs.get(a) === b) { order[i] = b; order[i + 1] = a; i++; } }
+        const pairs = new Map(), swaps = [];
+        for (const loop of loops) {
+          const n = loop.length, at = i => loop[(i + n) % n];
+          if (!ord || /^(1st|first)$/i.test(ord)) { for (let i = 0; i < n; i++) { const a = loop[i], b = first[a]; if (b && (at(i + 1) === b || at(i - 1) === b)) { pairs.set(a, b); if (at(i + 1) === b) swaps.push([loop, i]); } } }
+          else if (n > 2) for (let i = 0; i < n; i++) { const a = loop[i], b = at(i + 1); if (role(a) !== role(b) && dir[a] > 0 && dir[b] < 0 && !pairs.has(a) && !pairs.has(b)) { pairs.set(a, b); pairs.set(b, a); swaps.push([loop, i]); } }
           // At the box the gnat everyone turns back the way they came, those waiting for it too.
-          if (fig === 'boxTheGnat') for (const id of order) dir[id] = -dir[id];
+          if (apply && fig === 'boxTheGnat') for (const id of loop) dir[id] = -dir[id];
         }
+        if (apply && moves) for (const [loop, i] of swaps) { const j = (i + 1) % loop.length; [loop[i], loop[j]] = [loop[j], loop[i]]; }
         return pairs;
       };
       for (let j = pass.k0; j < k; j++) {
@@ -5297,7 +5301,9 @@ function followTags() {
     const nb = namedNeighbors(c, who, p), ns = Object.keys(nb).map(Number).sort();
     if (!ns.length) continue;
     ns.forEach(n => tags.push({ id: nb[n], text: nthWord(n), color, row: 0 }));
-    lines.push(`${dancerName(c, who).replace(/^./, ch => ch.toUpperCase())}'s neighbors: ${ns.map(n => `${nthWord(n)} ${dancerName(c, nb[n])}`).join(' · ')}`);
+    // (At an end of the set a chain wraps round, and a dancer's 2nd or 3rd neighbor can be their own partner.)
+    const partner = q => k.lark === q || k.robin === q;
+    lines.push(`${dancerName(c, who).replace(/^./, ch => ch.toUpperCase())}'s neighbors: ${ns.map(n => `${nthWord(n)} ${dancerName(c, nb[n])}${partner(nb[n]) ? ' (partner)' : ''}`).join(' · ')}`);
   }
   return { tags, lines };
 }

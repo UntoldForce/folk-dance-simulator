@@ -555,6 +555,10 @@ const { chromium } = require('playwright');
     await q.evaluate(() => { state.highlight = state.c.couples.find(k => k.num === 3).id; showJourney(); seek(2); }); await q.waitForTimeout(200);
     const txt = await q.textContent('#followNbrs');
     check(/Lark 3's neighbors: 1st robin 4 · 2nd robin 6 · 3rd robin 8/.test(txt) && /Robin 3's neighbors: 1st lark 4/.test(txt), `following couple 3 names their 1st, 2nd and 3rd neighbors (${txt.replace(/\n/g, ' / ')})`);
+    // At an end the chain wraps round the set: couple 2's 2nd neighbor is their own partner, and the box says so.
+    await q.evaluate(() => { state.highlight = state.c.couples.find(k => k.num === 2).id; showJourney(); seek(2); }); await q.waitForTimeout(200);
+    const end = await q.textContent('#followNbrs');
+    check(/Lark 2's neighbors: 1st robin 1 · 2nd robin 2 \(partner\)/.test(end), `at the top of the set, couple 2's 2nd neighbor is their partner, across the end of the set (${end.replace(/\n/g, ' / ')})`);
     await ctx.close();
   }
 

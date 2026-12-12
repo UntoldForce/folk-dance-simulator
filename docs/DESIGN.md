@@ -636,7 +636,7 @@ by Steve Zakon-Anderson (CDS News, January 1993; on ContraDB as dance 203; the o
 contra pages). The original is now the dance on the floor at first and the first featured dance; 111 follows it, and
 both are credited in References and thanks. Its "1st, 2nd, 3rd neighbors" are read as neighbors along the set: at the
 start of each time through, a dancer's 1st neighbor is their hands-four neighbor on their side, and their 2nd and 3rd
-are the next dancers of that role along their side, on past the 1st (couples waiting at the ends aren't in the chain).
+are the next dancers of that role along their side, on past the 1st (couples waiting at the ends aren't in the chain; but see "The chain wraps round the ends of the set" below).
 A line naming 2nd, 3rd or 4th neighbors pairs dancers that way, across hands-fours; anyone whose neighbor would be past
 the end of the set waits for the chain to come back. Before, 2nd and 3rd neighbors were read as the same neighbor, so a
 lark pulled by one robin back and forth instead of chaining down the set past three.
@@ -766,3 +766,15 @@ the couple just back in from waiting at the top starts a few centimetres differe
 1½ while everyone else took 2½. Now a near tie always goes to the brisker choice. Across the 402 ContraDB dances,
 dances with a pair swinging a turn faster or slower than the rest 100 -> 18 (all but one of those already lose their
 place, so their dancers start the swing from the wrong spots); nothing else changed.
+
+**The chain wraps round the ends of the set (Ryan, December 2026).** "The 2nd and 3rd neighbors should be looking for
+the neighbor who is out; importantly, a partner can be a neighbor in this context. This means that pull by movements
+can cause wrap-around effects in the set." The dancers of each line now stand in one loop for a chain along the set
+(3, 33-33): down one side and up the other. A dancer reaching an end with nobody further along their side wraps round
+it and takes hands with whoever is at the end of the other side, across the set: in the first time through of 3,
+33-33, the couples at the two ends pull by their own partner across the end at the 2nd neighbors, and the 3rd
+neighbors' box the gnat wraps the same way. Couples waiting out at the ends are in the loop: they pull by each other
+to switch sides in the first 4 beats (the 4 beats before the 2nd neighbors come to them) and then dance every step of
+the chain. Before, anyone with nobody further along their side stood still: 8 of 12 dancers during the first box the
+gnat. Now nobody does, for any size of set. (Other dances that name 2nd and 3rd neighbors for allemandes or swings,
+such as Four Have Sprung and Dar Trek, aren't followed as a chain yet.)
