@@ -678,6 +678,52 @@ for (const k of c.calls) {
   check(swapped && new Set(across).size === 2, `the couples at the two ends pull by their partner across the end of the set at the 2nd neighbors (${[...new Set(across)].join(', ')})`);
 }
 
+// Trip to Brown University (Linda Leslie), as it copies from ContraDB: any line with a long wave and the center (or
+// middle) is dancers stepping into a long wave down the middle (Ryan). "Ladles dance out while gentlespoons dance in to
+// a long wave in the center - balance the wave" is the gentlespoons going in (the ladles backing out is part of it),
+// then a balance.
+{
+  const d = Contra.parseDance(fs.readFileSync(path.join(__dirname, 'trip-to-brown-contradb.txt'), 'utf8')), calls = d.parts.flatMap(p => p.calls);
+  check(calls.every(k => k.fig) && calls[0].fig === 'centerWave' && calls[0].who === 'robins' && calls[0].steps === 2
+    && calls[1].fig === 'centerWave' && calls[1].who === 'larks' && calls[1].steps === 2,
+    `Trip to Brown University: every line read; the ladles, then the gentlespoons, dance in to a long wave in the center and balance (${calls.slice(0, 2).map(k => `${k.fig} ${k.who}`).join(', ')})`);
+  const c = Contra.compile(d, { lines: 1, sets: 3, passes: 3 }), at = (id, t) => Contra.poseAt(c, id, t);
+  check(c.progression.firstBad === -1 && !c.puzzled.length && !c.warnings.some(w => w.level !== 'info'),
+    `Trip to Brown University: three times through with nobody bumping or lost (${c.puzzled.length} puzzled, ${c.warnings.filter(w => w.level !== 'info').map(w => w.text).join(' / ')})`);
+  const cx = c.dancers.reduce((s, q) => s + c.start[q.id].x, 0) / c.dancers.length;
+  const inMiddle = (role, t) => c.dancers.filter(q => q.role === role).every(q => Math.abs(at(q.id, t).x - cx) < 0.2);
+  const onSides = (role, t) => c.dancers.filter(q => q.role === role).every(q => Math.abs(at(q.id, t).x - cx) > 0.4);
+  check(inMiddle('robin', 6) && onSides('lark', 6) && inMiddle('lark', 14) && onSides('robin', 14),
+    'Trip to Brown University: the robins balance in the middle while the larks stay on the sides, then the other way round');
+}
+// Moves we know, written another way (Ryan: "look at other moves that might include variations on moves that we
+// already have"), from the shared ContraDB dances.
+{
+  const read = t => Contra.parseDance(`A1\n(8) ${t}`).parts[0].calls[0];
+  const cases = [
+    ['larks back out and robins walk in to a long wavy line of robins', k => k.fig === 'centerWave' && k.who === 'robins' && !k.steps],
+    ['robins to the middle to a long wave', k => k.fig === 'centerWave' && k.who === 'robins'],
+    ['ones form a long wave in the center', k => k.fig !== 'centerWave'],
+    ['balance the long wave in the center', k => k.fig === 'balanceWave'],
+    ['right left grand', k => k.fig === 'grandRL'],
+    ['star-thru corners', k => k.fig === 'starThrough'],
+    ['3rd neighbors left shoulders around', k => k.fig === 'shoulderRound' && k.side === 'L'],
+    ['robins forward and back', k => k.fig === 'forwardBack' && k.who === 'robins'],
+    ['larks to the center', k => k.fig === 'adjust' && k.who === 'larks' && k.go === 'F'],
+    ['larks go back', k => k.fig === 'adjust' && k.who === 'larks' && k.go === 'H'],
+    ['robins to middle & back out', k => k.fig === 'forwardBack' && k.who === 'robins' && !k.steps],
+    ['larks allemande ____ 1½ (look for next neighbor)', k => k.fig === 'allemande' && k.hand === 'handy' && k.turns === 1.5],
+    ['handy hand allemande neighbor 1 1/2', k => k.fig === 'allemande' && k.hand === 'handy' && k.who === 'neighbors' && k.turns === 1.5],
+  ];
+  for (const [t, ok] of cases) { const k = read(t); check(ok(k), `read “${t}” (${k.fig} ${k.who || ''} ${k.side || k.hand || k.go || ''})`); }
+  // The handy hand is the hand held in the wave: right in long waves holding right hands with neighbors, left in left ones.
+  for (const [form, hand] of [['Long Waves, Larks Face Out', 'right'], ['Long Waves, Robins Face Out', 'left']]) {
+    const dn = t => Contra.compile(Contra.parseDance(`FormationBase: Duple Minor - Improper - ${form}\nA1\n(8) ${t}`), { lines: 1, sets: 2, passes: 1 });
+    const a = dn('neighbors allemande ____ once'), b = dn(`neighbors allemande ${hand} once`);
+    check(a.dancers.every(q => Math.hypot(Contra.poseAt(a, q.id, 3).x - Contra.poseAt(b, q.id, 3).x, Contra.poseAt(a, q.id, 3).y - Contra.poseAt(b, q.id, 3).y) < 1e-6),
+      `a handy-hand allemande in long waves (${form.toLowerCase()}) turns by the ${hand} hand, the one already held`);
+  }
+}
 // The Dance card tab's example card (3, 33-33): a count after a move, "(4)", is its beats; a swing on its own is 8.
 {
   const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), ph = html.match(/id="cardText"[^>]*placeholder="([^"]*)"/)[1]

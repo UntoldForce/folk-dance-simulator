@@ -1081,6 +1081,13 @@ const Contra = (() => {
   const dist = (p, q) => Math.hypot(q.x - p.x, q.y - p.y);
   const angleTo = (p, q) => Math.atan2(q.y - p.y, q.x - p.x);
   const mid = (p, q) => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 });
+  // The handy hand for a turn with someone: the hand on the side they stand, as each dancer faces (their two views
+  // added, so a dancer facing them straight on goes by the other's view); right when it's even.
+  const handyHand = (p, q) => {
+    const side = (d, o) => (d.a == null ? 0 : Math.cos(d.a) * (o.y - d.y) - Math.sin(d.a) * (o.x - d.x));
+    return side(p, q) + side(q, p) > 0.05 ? 'L' : 'R';
+  };
+  const handOf = (call, p, q) => (call.hand === 'handy' ? handyHand(p, q) : call.hand);
   // Smooth start-to-stop progress (zero speed and acceleration at both ends).
   const mj = u => { u = clamp01(u); return u * u * u * (10 + u * (-15 + 6 * u)); };
   // Progress that ramps up over the first `r` of the figure, cruises, then ramps down.
@@ -1552,7 +1559,7 @@ const Contra = (() => {
 
     allemande: { group: 'pair', plan([p, q], call, ctx) {
       const c = mid(p, q), r0 = dist(p, q) / 2, rh = Math.min(r0, ctx.p.allemandeGap / 2);
-      const dir = call.hand === 'L' ? 1 : -1;            // left hand turns counter-clockwise seen from above
+      const dir = handOf(call, p, q) === 'L' ? 1 : -1;            // left hand turns counter-clockwise seen from above
       const sweep = dir * call.turns * TAU;
       // They face each other as they meet, then turn close together looking partly at each other.
       return [p, q].map(d => {
@@ -2603,6 +2610,10 @@ const Contra = (() => {
         const key = ctx.keys[i] || '';
         if ((role && key[0] !== role) || (num && key[1] !== num)) return () => ({ ...d });
         const f = d.a != null ? d.a : d.x > ctx.cx ? Math.PI : 0, h = f + turn;
+        // Back to their side ("larks go back"): straight across to the side of the set they are on, keeping their facing.
+        // (In a circle or a square, back out to the ring, along the line from its center.)
+        if (call.go === 'H' && ctx.sq) { const r = Math.hypot(d.x, d.y) || 1, k = ctx.sq.R / r; return u => ({ x: lerp(d.x, d.x * k, mj(u)), y: lerp(d.y, d.y * k, mj(u)), a: f }); }
+        if (call.go === 'H') { const ex = ctx.cx + (Math.sign(d.x - ctx.cx) || 1) * ctx.p.partnerGap / 2; return u => ({ x: lerp(d.x, ex, mj(u)), y: d.y, a: f }); }
         return u => { const s = len * mj(u); return { x: d.x + s * Math.cos(h), y: d.y + s * Math.sin(h), a: f }; };
       });
     } },
@@ -2771,7 +2782,7 @@ const Contra = (() => {
   // Pairs of partners (L1 with R1 ...) among the dancers of a plan, by their keys.
   const partnerPairs = ctx => (ctx.keys || []).flatMap((k, i) => (k[0] === 'L' && ctx.keys.indexOf('R' + k.slice(1)) >= 0 ? [[i, ctx.keys.indexOf('R' + k.slice(1))]] : []));
   const HOLDS = {
-    allemande: (ps, call) => sameHand(call.hand, 0.12, 0.88)(ps),
+    allemande: (ps, call) => sameHand(handOf(call, ps[0], ps[1]), 0.12, 0.88)(ps),
     armTurn: (ps, call) => sameHand(call.side, 0.12, 0.88)(ps),
     handTurn: (ps, call) => sameHand(call.side, 0.08, 0.92)(ps),
     bentleyAllemande: (ps, call) => sameHand(call.side, 0.1, 0.9)(ps),
@@ -3027,10 +3038,21 @@ const Contra = (() => {
       centers: /^(P|N)/.test(b) ? 'mix' : /^(M|G|L)/.test(b) ? 'L' : 'R', centerRel: /^P/.test(b) ? 'P' : /^N/.test(b) ? 'N' : null, faceIn: /\b(men|gents|larks)\s+face in/i.test(m[2]) ? 'L' : 'R' };
   }
   function parseFigure(text) {
-    // "Robins dance in to a long wave in the center": they step into the middle of the set, a wave down the center
-    // (read before "…to a long wave", which forms waves on the sides).
-    const cw = text.toLowerCase().match(/\b(larks?|robins?|gents|ladies|men|women|everyone|all|both)\s+(?:(?:dances?|steps?|comes?|walks?)\s+(?:in|forward)|to the (?:center|centre|middle))\b.*\blong wav(?:e|y lines?)\b|\b(larks?|robins?|gents|ladies|men|women|everyone|all|both)\s+form (?:a )?long wave in (?:the )?(center|centre|middle)/);
-    if (cw) return { fig: 'centerWave', who: /everyone|all|both/.test(cw[1] || cw[3]) ? 'all' : /robin|lad|wom/.test(cw[1] || cw[3]) ? 'robins' : 'larks' };
+    // A long wave in the center (or middle) of the set: any line that says both (Ryan), or that has dancers walk in to
+    // a long wave ("larks back out and robins walk in to a long wavy line of robins"), is the named dancers stepping
+    // into a long wave down the middle ("Robins dance in to a long wave in the center", "ladles dance out while
+    // gentlespoons dance in to a long wave in the center": the gentlespoons; the ladles backing out is part of it).
+    // The dancers are the role named last before "long wave" (or anywhere, if none is); robins if none is named.
+    // (Not when the line is doing something else in that wave: "balance the long wave in the middle".)
+    const lw = text.toLowerCase().replace(/\bgentlespoons?\b/g, 'larks').replace(/\bladles?\b/g, 'robins');
+    const lwAt = lw.search(/\blong[\s-]wav(?:e|es|y[\s-]lines?)\b/);
+    if (lwAt >= 0 && (/\b(center|centre|middle)\b/.test(lw) || /\b(?:walks?|dances?|steps?|comes?|goes?|moves?)\s+in(?:to)?\b/.test(lw.slice(0, lwAt)))
+      && !/\b(balance|allemande|swing|slide|shift|circulate|trade|pass|pull|scoot|dodge|star|circle|hey|chain)\b/.test(lw.slice(0, lwAt).replace(/\bwhile\b.*$/, ''))) {
+      const ROLE = /\b(larks?|robins?|gents|ladies|men|women|everyone|all|both|ones|twos|1s|2s)\b/g;
+      const named = [...lw.slice(0, lwAt).matchAll(ROLE)].pop() || [...lw.matchAll(ROLE)][0], w = named ? named[1] : 'robins';
+      // (The ones or the twos in a long wave down the middle isn't danced yet.)
+      if (!/^(ones|twos|1s|2s)$/.test(w)) return { fig: 'centerWave', who: /everyone|all|both/.test(w) ? 'all' : /robin|lad|wom/.test(w) ? 'robins' : 'larks' };
+    }
     // "(In) short wavy lines" on its own is forming a wave of four across the set ("…, balance" balances it).
     if (/^\s*(in(to)?\s+)?(short\s+)?wavy lines?\b/i.test(text) && !/balance/i.test(text)) text = 'form ' + text.replace(/^\s*in(to)?\s+/i, '');
     const form = parseForm(text), main = form ? text.replace(FORM_RE, '').trim() : text;
@@ -3047,7 +3069,8 @@ const Contra = (() => {
       .replace(/\bgentlespoons\b/g, 'larks').replace(/\bgentlespoon\b/g, 'lark').replace(/\bladles\b/g, 'robins').replace(/\bladle\b/g, 'robin')
       // Other spellings and names, as ContraDB and other sources write them.
       .replace(/&/g, 'and').replace(/\bdo[\s-]?s[aie][\s-]?do\b/g, 'do-si-do').replace(/\bsee[\s-]saw\b/g, 'seesaw').replace(/\bgyre\b/g, 'shoulder round')
-      .replace(/\bright left through\b/g, 'right and left through').replace(/\bgrand right left\b/g, 'grand right and left')
+      .replace(/\bright left through\b/g, 'right and left through').replace(/\bgrand right left\b|\bright left grand\b/g, 'grand right and left')
+      .replace(/\bstar[\s-]+thr(?:u|ough)\b/g, 'star through').replace(/\b(right|left) shoulders? a?round\b/g, '$1 shoulder round')
       .replace(/\bpass by\b/g, 'pass through by')
       // "N2 neighbor swing", "mad robin around neighbor N2": which neighbor (the second met in the dance) isn't part
       // of the figure; where neighbors change is read from it when the dance is put together.
@@ -3102,7 +3125,7 @@ const Contra = (() => {
     if (/\bcirculate\b/.test(t)) return { fig: 'circulate', who: 'all' };
     if (/spin the top/.test(t)) return { fig: 'spinTop', who: 'all' };
     if (/double (full )?figure.?(8|eight)/.test(t)) return { fig: 'doubleFigureEight', who: 'all', castFirst: /\b(1s|ones|first couples?) cross/.test(t) ? '2' : '1' };
-    if (/forward (and|&) back/.test(t)) return { fig: 'forwardBack', who: who === 'heads' || who === 'sides' ? who : 'all' };
+    if (/forward (and|&) back/.test(t)) return { fig: 'forwardBack', who: ['heads', 'sides', 'larks', 'robins'].includes(who) ? who : 'all' };
     // "Robins to the middle and back (out)": one role forward and back.
     if (/\b(in)?to (the )?(middle|center|centre) (and|&) back\b|\b(in)?to (the )?(middle|center|centre) (and|&) (back )?out\b/.test(t)) return { fig: 'forwardBack', who: who === 'larks' || who === 'robins' ? who : 'all' };
     if (/grand right (and|&) left|grand chain/.test(t)) return { fig: 'grandRL', who: 'all', turns: /all the way|full|home/.test(t) ? 1 : amount(0.5) };
@@ -3129,6 +3152,9 @@ const Contra = (() => {
     if (/promenade/.test(t) && !/star promenade/.test(t)) return { fig: 'promenade', who: who === 'heads' || who === 'sides' || who === 'neighbors' ? who : 'partners', turns: /home/.test(t) ? null : amount(null) };
     if (/bentley/.test(t)) return { fig: 'bentleyAllemande', who: who || 'partners', side: lr() };
     if ((m = t.match(/allemande\s+(left|right)(.*)/))) return { fig: 'allemande', who, hand: m[1][0].toUpperCase(), turns: parseTurns(m[2], 1) };
+    // An allemande that doesn't say which hand ("handy hand allemande neighbor 1½"; ContraDB writes a blank,
+    // "larks allemande ____ 1½"): by the handy hand, the one nearer the other dancer (see handyHand).
+    if (/\ballemande\b/.test(t) && !/\b(left|right)[- ]hand/.test(t)) return { fig: 'allemande', who, hand: 'handy', turns: parseTurns(t.replace(/^.*?\ballemande\b/, '').replace(/\bhandy[- ]hand(ed)?\b|_+/g, ' '), 1) };
     if (/shoulder a?round|gyps(y|ie)/.test(t)) return { fig: 'shoulderRound', who, side: lr(), turns: amount(1) };
     if (/sharp siding|swirly siding/.test(t)) return { fig: 'sharpSiding', who: who || 'partners' };
     if (/\bsiding\b|^((partners?|neighbou?rs?|corners?) )?side (right|left)\b(?! and)/.test(t)) return { fig: 'siding', who: who || 'partners', side: lr() };
@@ -3141,6 +3167,10 @@ const Contra = (() => {
       const steps = /two|2 steps/.test(r) ? 2 : /little|bit/.test(r) ? 0.5 : /center|centre|middle/.test(r) ? 1.5 : 1;
       return { fig: 'adjust', who: ['larks', 'robins', 'ones', 'twos'].includes(who) ? who : 'all', go, steps };
     }
+    // "Larks to the center" on its own (no "and back", no wave): they walk in, about as far as the middle (the Adjust
+    // move); "larks go back" (or "back out", "return to place") then takes them straight back to their side.
+    if (['larks', 'robins', 'ones', 'twos'].includes(who) && (m = t.match(/^\S+\s+(?:(?:go|come|walk|dance|step|move)s?\s+)?(?:in\s+)?to (?:the )?(?:center|centre|middle)$/))) return { fig: 'adjust', who, go: 'F', steps: 1.5 };
+    if (['larks', 'robins', 'ones', 'twos'].includes(who) && /^\S+\s+(?:(?:go|come|walk|dance|step|move)s?\s+back(?: out| home| to (?:place|your side|their side|the side))?|back out|return (?:home|to (?:place|your side|their side|the side)))$/.test(t)) return { fig: 'adjust', who, go: 'H' };
     // "Walk forward on right diagonal" (Gaye's Groove): from a wave, on to a new wave with the next neighbors.
     if ((m = t.match(/^(?:\S+\s+)?(?:walk|step|move)s?\s+forward\s+(?:on|along|to)\s+(?:the\s+|a\s+|your\s+)?(right|left)\s+diagonal\b/))) return { fig: 'walkDiagonal', who: 'all', side: m[1][0].toUpperCase() };
     // "Robins adjust a little forward", "Everyone adjust a step to the left", "Larks adjust two steps back".
@@ -3249,8 +3279,9 @@ const Contra = (() => {
   // A line can hold more than one figure ("Neighbors balance & swing", "Circle left 3/4 and pass through"). Split it
   // where "&", "and", "then" or ";" joins two parts that each read as a figure, give the later ones the same
   // dancers if they don't name their own ("…balance & swing" is the neighbors' swing), and share out the beats: each
-  // but the last gets its usual length, the last gets the rest. Names with "and" in them stay whole.
-  const KEEP = /\b(forward|up|down|in|out|back|across|turn) (and|&) (back|out|forth|in|turn)\b|\brights? (and|&) lefts?\b|\bright (and|&) left\b|\bgive (and|&) take\b|\bwalk (and|&) dodge\b|\bdip (and|&) dive\b|\barch (and|&) dive\b|\b(and|&) thread the needle\b|\bchase (and|&) |\bsplit (and|&) |\b(?:and|&) (?:back|return)\b|\b(?:\d+|once|twice)\s*(?:and|&)\s*(?:an?\s+)?(?:\d+\s*\/\s*\d+|half|quarter|three[- ]quarters?)\b/gi;
+  // but the last gets its usual length, the last gets the rest. Names with "and" in them stay whole, and so does
+  // "larks back out and robins walk in…" (one move: the one coming in, the others making room).
+  const KEEP = /\b(forward|up|down|in|out|back|across|turn) (and|&) (back|out|forth|in|turn)\b|\brights? (and|&) lefts?\b|\bright (and|&) left\b|\bgive (and|&) take\b|\bwalk (and|&) dodge\b|\bdip (and|&) dive\b|\barch (and|&) dive\b|\b(and|&) thread the needle\b|\bchase (and|&) |\bsplit (and|&) |\b(?:and|&) (?:back|return)\b|\b(?:\d+|once|twice)\s*(?:and|&)\s*(?:an?\s+)?(?:\d+\s*\/\s*\d+|half|quarter|three[- ]quarters?)\b|\b(?:backs?|dances?|steps?|walks?|goes?) out (?:and|&) (?=(?:the )?\S+ (?:walk|dance|step|come|go|move)s? in\b)/gi;
   function splitLine(text, beats) {
     // ("… - balance the wave": a balance after a dash is a figure of its own; other dashes start notes.)
     const kept = [], masked = text.replace(/\s+-\s+(?=balance\b)/i, ' & ').replace(KEEP, m => `\u0001${kept.push(m) - 1}\u0002`);
@@ -3265,7 +3296,7 @@ const Contra = (() => {
       // ("…, go forward and back" says how the figure before is danced: long lines, up a double.)
       // (Words that say how a figure ends or what to look for next aren't figures: "bend into a ring", "face the
       // next", "look for your partner", "meet new neighbors".)
-      const modifier = /^(form|make|step to|to|end|ending|facing|face|bend|look|find|id|identify|meet|keep|stay|remain|continue|come back|straight back)\b|^(go )?forward (and|&) back|\bto (start|begin)$/i.test(p);
+      const modifier = /^(form|make|step to|to|end|ending|facing|face|bend|look|find|id|identify|meet|keep|stay|remain|continue|come back|straight back|return to|back out|go back)\b|^(go )?forward (and|&) back|\bto (start|begin)$/i.test(p);
       const own = modifier ? null : reads(p) || (whoWord && !WHO.some(([re]) => re.test(p.toLowerCase())) && reads(`${whoWord} ${p}`));
       // A part that names something the simulator doesn't know ("balance & box circulate") makes the line unknown,
       // rather than quietly dancing just the part it does know.
@@ -3525,7 +3556,7 @@ const Contra = (() => {
   }
   // The line for a figure, from its settings; used when the editor creates or changes a figure.
   function callText(k) {
-    const who = WHO_TEXT[k.who] ? WHO_TEXT[k.who] + ' ' : '', side = h => (h === 'L' ? 'left' : 'right');
+    const who = WHO_TEXT[k.who] ? WHO_TEXT[k.who] + ' ' : '', side = h => (h === 'L' ? 'left' : h === 'handy' ? 'handy hand' : 'right');
     switch (k.fig) {
       case 'longLines': return 'In long lines, go forward and back';
       case 'shortLines': return k.fb ? 'In short lines, go forward and back' : 'Form short lines';
@@ -5436,7 +5467,7 @@ const POOL = [
   { cat: 9, label: 'Trade the wave', fig: 'tradeWave', d: {}, beats: 6, say: 'Trade the wave', re: /trade the wave/, setup: '(4) Form a wave of four (NR, WL)' },
   { cat: 9, label: 'Slide', fig: 'slideWave', side: 'way', d: { side: 'R' }, beats: 4, say: 'Slide {side}', re: /^slide (right|left)/, setup: '(4) Form a wave of four (NR, WL)' },
   { cat: 9, label: 'Walk forward on a diagonal', fig: 'walkDiagonal', side: 'way', d: { side: 'R' }, beats: 4, say: 'Walk forward on {side} diagonal; form wave of four with N2', re: /walk forward on (the )?(right|left) diagonal/, setup: '(4) Form a wave of four (NR, WL)' },
-  { cat: 9, label: 'Long wave in the middle', fig: 'centerWave', who: ['robins', 'larks', 'all'], d: { who: 'robins' }, beats: 4, say: m => `${m.who === 'larks' ? 'Larks' : m.who === 'all' ? 'Everyone' : 'Robins'} dance in to a long wave in the center`, re: /long wave in the (center|centre|middle)/ },
+  { cat: 9, label: 'Long wave in the middle', fig: 'centerWave', who: ['robins', 'larks', 'all'], d: { who: 'robins' }, beats: 4, say: m => `${m.who === 'larks' ? 'Larks' : m.who === 'all' ? 'Everyone' : 'Robins'} dance in to a long wave in the center`, re: /long[\s-]wav(e|es|y[\s-]lines?)\b.*\b(center|centre|middle)\b|\b(center|centre|middle)\b.*\blong[\s-]wav(e|es|y[\s-]lines?)\b/ },
   { cat: 9, label: 'Swing through', fig: 'swingThrough', d: {}, beats: 8, say: 'Swing through', re: /swing th(r)?(ough|u)/, setup: '(4) Form a wave of four (NR, WL)' },
   { cat: 9, label: 'Spin the top', fig: 'spinTop', d: {}, beats: 8, say: 'Spin the top', re: /spin the top/, setup: '(4) Form a wave of four (NR, WL)' },
   { cat: 9, label: 'Circulate', fig: 'circulate', d: {}, beats: 4, say: 'Circulate', re: /\bcirculate\b/, setup: '(4) Form long waves (NR, robins face in)' },
@@ -5509,7 +5540,7 @@ const amtText = (def, a) => {
 };
 // Write a move with its modifiers as a line of dance text.
 function sayMove(def, m) {
-  const side = def.side && m.side ? SIDES[def.side].words[m.side === 'L' ? 0 : 1] : '';
+  const side = def.side && m.side ? (m.side === 'handy' ? 'handy hand' : SIDES[def.side].words[m.side === 'L' ? 0 : 1]) : '';
   let t = typeof def.say === 'function' ? def.say(m)
     : def.say.replace('{who_l}', m.who ? WHO_WORD[m.who].toLowerCase() : '').replace('{who}', m.who ? WHO_WORD[m.who] : '')
       .replace('{side}', side).replace('{amt}', amtText(def, m.amt));
