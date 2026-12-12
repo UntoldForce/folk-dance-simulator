@@ -251,7 +251,11 @@ the test: a reading that makes more real dances progress is the better one. Fixe
   of the set, each facing the opposite wall from the dancer beside them, hands joined all the way along (across
   hands-fours too), evenly spaced. Anyone of the other role in the middle backs out to the side they came from and
   faces in; dancers on the sides wait while the line balances. "Robins … balance the wave and remain", then "larks
-  dance in": the robins stay, and everyone shares the line.
+  dance in": the robins stay, and everyone shares the line. Any line that says "long wave" and "center" (or
+  "middle") is this move (Ryan, December 2026), and so is walking "in to a long wave": the dancers are the role
+  named last before "long wave" ("ladles dance out while gentlespoons dance in to a long wave in the center" is the
+  gentlespoons'; the ladles backing out is part of the move). Not when the line does something else in the wave
+  ("balance the long wave in the middle"), or names the ones or twos (not danced yet).
 Clean dances: 97 -> 116. Still to settle: contra corners, the figure eight, the mad robin.
 
 **Lines (Ryan, November 2026).** Long lines are everyone along each side: hands are held with whoever is beside
@@ -778,3 +782,22 @@ to switch sides in the first 4 beats (the 4 beats before the 2nd neighbors come 
 the chain. Before, anyone with nobody further along their side stood still: 8 of 12 dancers during the first box the
 gnat. Now nobody does, for any size of set. (Other dances that name 2nd and 3rd neighbors for allemandes or swings,
 such as Four Have Sprung and Dar Trek, aren't followed as a chain yet.)
+
+**Moves we know, written another way (Ryan, December 2026).** "Look at other moves that might include variations on
+moves that we already have, but are slightly different." From the shared ContraDB dances, these now read as the moves
+they are: "right left grand" (grand right and left), "star-thru" (star through), "left shoulders around" (shoulder
+round), "robins forward and back" (the robins only, as "robins to the middle and back" already was), "larks to the
+center" on its own (they walk in) and "larks go back" or "back out" (straight back to their side, or out to the ring in
+a circle), and an allemande that doesn't name a hand ("handy hand allemande", ContraDB's blank "allemande ____"): by
+the handy hand, the one on the side the other dancer stands, as each faces (right when it's even).
+
+**No extremely fast hand holding (Ryan, December 2026).** "In Trip to Brown the couples that are out alternate hands
+very rapidly. Can you write a check that prevents extremely fast hand holding?" Two causes, both fixed. Hands held
+"by the nearer hand" were chosen afresh at every moment, and two dancers nearly face to face (the couple out at the
+end, crossing the middle to switch sides) are about as near by either hand, so the hand flipped many times a beat. Now
+each hold takes the hand that is nearer most of the time it is held, once, and a dancer holding two people at once
+gives them a hand each. And a touch in passing (a pull by in a grand right and left, a hand in a hey) could be held for
+a tenth of a beat; now every hold lasts at least a beat (taking hold and letting go included), within its figure.
+Couples waiting out at the ends aren't joined into a long wave in the center. The check (tests/run.js) watches every
+hand in every test dance a tenth of a beat at a time: once a hand takes hold of someone it holds them at least half a
+beat. In the shared ContraDB dances, 130 of 402 had such quick hands somewhere; now none do.
