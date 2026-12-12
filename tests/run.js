@@ -875,6 +875,45 @@ for (const k of c.calls) {
   check(Math.abs(s0.x - s1.x) < 0.05 && Math.abs(s0.y - s1.y - c.P.neighborGap) < 0.05, `Gaye's Groove: after a time through lark 5 is back in his place in a wave, one place down the set (${(s0.y - s1.y).toFixed(2)} m)`);
 }
 
+// Facing star (Ryan): like a star, but in pairs (neighbors or partners) facing each other. One role walks forward
+// round the star, the other backs up facing them; they put different hands in the middle and hold their free hands.
+{
+  const read = t => Contra.parseDance(`A1\n(8) ${t}`).parts[0].calls[0];
+  const cases = [
+    ['facing star clockwise 3 places with robins putting their left hands in and backing up', 'larks', 'R', 0.75],
+    ['facing star counter-clockwise 3 places with robins putting their right hands in and backing up', 'larks', 'L', 0.75],
+    ['facing star CW 2 places, robins walk forward', 'robins', 'R', 0.5],
+    ['facing star 3 places with larks putting their left hands in and walking forward', 'larks', 'L', 0.75],
+    ['facing star 3 places with robins putting their right hands in and backing up', 'larks', 'L', 0.75],
+  ];
+  for (const [t, who, side, turns] of cases) { const k = read(t); check(k.fig === 'facingStar' && k.who === who && k.side === side && k.turns === turns, `read “${t}” (${k.fig}: ${k.who} forward, ${k.side === 'L' ? 'counter-clockwise' : k.side === 'R' ? 'clockwise' : '?'}, ${k.turns})`); }
+  check(read('star left 3 places').fig === 'star', 'a plain star is still a star');
+  const dn = t => Contra.compile(Contra.parseDance(`A1\n(8) Neighbor swing\n(8) ${t}`), { lines: 1, sets: 1, passes: 1 });
+  for (const [t, fwd, spin] of [['Facing star clockwise 3 places, larks walk forward', 'lark', -1], ['Facing star counterclockwise 3 places, robins walk forward', 'robin', 1]]) {
+    const c = dn(t), k = c.calls[1], at = (id, u) => Contra.poseAt(c, id, k.t0 + (k.t1 - k.t0) * u), ids = c.dancers.map(q => q.id);
+    const cx = u => ids.reduce((s, id) => s + at(id, u).x, 0) / 4, cy = u => ids.reduce((s, id) => s + at(id, u).y, 0) / 4;
+    const pairs = k.holds.filter(h => !h.center), centers = k.holds.filter(h => h.center);
+    const role = id => c.dancers.find(q => q.id === id).role;
+    const fh = spin < 0 ? 'R' : 'L', bh = fh === 'R' ? 'L' : 'R';
+    check(centers.length === 4 && centers.every(h => h.ah === (role(h.a) === fwd ? fh : bh)),
+      `facing star (${t}): those walking forward put their ${fh === 'R' ? 'right' : 'left'} hands in the middle, those backing up their ${bh === 'R' ? 'right' : 'left'}`);
+    const faces = pairs.every(h => { const p = at(h.a, 0.5), q = at(h.b, 0.5), d = Math.hypot(q.x - p.x, q.y - p.y);
+      return role(h.a) !== role(h.b) && h.ah !== centers.find(x => x.a === h.a).ah && ((q.x - p.x) * Math.cos(p.a) + (q.y - p.y) * Math.sin(p.a)) / d > 0.9 && ((p.x - q.x) * Math.cos(q.a) + (p.y - q.y) * Math.sin(q.a)) / d > 0.9; });
+    check(pairs.length === 2 && faces, `facing star (${t}): two pairs, each facing each other, holding their free hands`);
+    // Which way each walks: round the star the way it turns, the forward role facing the way they go, the others backing.
+    const ok = ids.every(id => { const p = at(id, 0.45), q = at(id, 0.55), vx = q.x - p.x, vy = q.y - p.y, rx = p.x - cx(0.5), ry = p.y - cy(0.5);
+      const turnWay = Math.sign(rx * vy - ry * vx), along = vx * Math.cos(p.a) + vy * Math.sin(p.a);
+      return turnWay === spin && (role(id) === fwd ? along > 0 : along < 0); });
+    check(ok, `facing star (${t}): it turns ${spin < 0 ? 'clockwise' : 'counter-clockwise'}, the ${fwd}s walking forward and the others backing up`);
+    check(!c.warnings.some(w => w.bump || w.hands), `facing star (${t}): no bumps or hand problems (${c.warnings.filter(w => w.bump || w.hands).map(w => w.text).join(' / ')})`);
+  }
+  // With no way to turn given, it turns so that the dancers named face each other.
+  for (const face of ['neighbors', 'partners']) {
+    const c = dn(`${face === 'neighbors' ? 'Neighbors' : 'Partners'} facing star 3 places, larks walk forward`), k = c.calls[1];
+    const pairs = k.holds.filter(h => !h.center), num = id => id.split('.')[1].slice(0, -1);
+    check(pairs.length === 2 && pairs.every(h => (num(h.a) === num(h.b)) === (face === 'partners')), `“${face} facing star”: ${face} face each other`);
+  }
+}
 // No extremely fast hand holding (Ryan: in Trip to Brown University the couples out at the ends alternated hands very
 // rapidly). Watching every hand in every test dance, a tenth of a beat at a time, two times through: once a hand takes
 // hold of someone it holds them for at least half a beat, and doesn't flick between them and someone else (or

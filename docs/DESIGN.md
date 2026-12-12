@@ -801,3 +801,18 @@ a tenth of a beat; now every hold lasts at least a beat (taking hold and letting
 Couples waiting out at the ends aren't joined into a long wave in the center. The check (tests/run.js) watches every
 hand in every test dance a tenth of a beat at a time: once a hand takes hold of someone it holds them at least half a
 beat. In the shared ContraDB dances, 130 of 402 had such quick hands somewhere; now none do.
+
+**Facing star (Ryan, December 2026).** "It's similar to a hands across star, but with either neighbors (or partners)
+facing each other. Because of this, larks and robins use different hands and different roles will have different
+forward and backward directions of travel. The overall behavior is similar to a regular star for the sake of the
+simulator... In addition to the hands held in the middle, the outside/free hands hold with the dancer being faced. In
+caller notes, this can be specified as CW or CCW or larks/robins walk forward. Options: Direction: Larks forward OR
+Robins forward." Built as its own move (`facingStar`). It goes round like a star, everyone the same distance from the
+middle. The role walking forward faces the way the star turns and the other role backs up, each pair 60 degrees apart
+round the ring looking straight at each other. Turning clockwise, those walking forward put their right hands in and
+those backing up their left (counter-clockwise, the other way round), and each holds their free hand with the one they
+face. Read from: who walks forward ("larks walk forward"; "robins … backing up" means the larks walk forward), which way
+("clockwise", "CCW"; or from a hand in the middle: "robins putting their left hands in and backing up" turns clockwise).
+With no way given, it turns so that the dancers named face each other ("neighbors facing star"), else clockwise. The
+move editor asks who walks forward, which way, and how many places.
+
