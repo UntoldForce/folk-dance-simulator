@@ -85,6 +85,20 @@ const { chromium } = require('playwright');
   const sh = await p.evaluate(() => state.doc.parts[2].calls.findIndex(k => k.fig === 'shift'));
   await p.click(`.fblk[data-part="2"][data-index="${sh}"]`); await p.click('#bRemove'); await p.fill('#poolSearch', ''); await p.waitForTimeout(150);
 
+  // Who › Other (Nicole): every choice has a name, and Custom… takes the caller's own words ("Same-role N2"), kept
+  // when the move is opened again.
+  await p.fill('#poolSearch', 'pull by'); await p.waitForTimeout(150); await p.click('.chip[data-label="Pull by"]');
+  const whoOpts = await p.locator('#bWho option').allTextContents();
+  check(!whoOpts.some(o => /undefined/.test(o)) && whoOpts.includes('Shadows') && whoOpts[whoOpts.length - 1] === 'Custom…', `Pull by: Who › Other has no "undefined", has Shadows, and ends with Custom… (${whoOpts.join(', ')})`);
+  await p.selectOption('#bWho', 'custom'); await p.waitForTimeout(100);
+  await p.fill('#bWhoText', 'Same-role N2'); await p.press('#bWhoText', 'Tab'); await p.click('.seg button[data-side="R"]');
+  check(/^\(\d+\) Same-role N2 pull by right$/.test(await p.locator('#bLine').innerText()), `Custom… writes the caller's own words for who (${await p.locator('#bLine').innerText()})`);
+  await p.selectOption('#bPart', '2'); await p.click('#bAdd');
+  const pb = await p.evaluate(() => state.doc.parts[2].calls.findIndex(k => /same-role n2/i.test(k.text)));
+  await p.click(`.fblk[data-part="2"][data-index="${pb}"]`);
+  check(await p.locator('#bWho').inputValue() === 'custom' && await p.locator('#bWhoText').inputValue() === 'Same-role N2', 'a placed move with a custom who opens with Custom… and its words');
+  await p.click('#bRemove'); await p.fill('#poolSearch', ''); await p.waitForTimeout(150);
+
   // Facing star: who walks forward, which way it turns, how many places (Ryan).
   await p.fill('#poolSearch', 'facing'); await p.waitForTimeout(150); await p.click('.chip[data-label="Facing star"]');
   check(/Walks forward/.test(await p.textContent('.bgrid')), 'Facing star: the card asks who walks forward');

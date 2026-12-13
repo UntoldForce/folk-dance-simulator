@@ -2147,6 +2147,27 @@ const Contra = (() => {
       const fs = sidestepPlan(ps, call, ctx, 0), only = { larks: k => k[0] === 'L', robins: k => k[0] === 'R', ones: k => k[1] === '1', twos: k => k[1] === '2' }[call.who];
       return only ? fs.map((f, i) => (only(ctx.keys[i] || '') ? f : () => ({ ...ps[i] }))) : fs;
     } },
+    // Zig zag (zig left, zag right; "weave the line"; a veer left then right): a progression. The two couples of the
+    // four trade places along the set, each dancer passing the one on their own side of the set: turning to face the
+    // way they go, they veer left (right shoulders pass; "zig right" passes left), then right back into their lane,
+    // and face in again. Each couple drifts to its left together, so the inner pair across the set pass clear too.
+    zigzag: { group: 'four', plan(ps, call, ctx) {
+      const side = call.side === 'R' ? -1 : 1, gap = ctx.p.bodyGap + 0.06;
+      return ps.map((d, i) => {
+        const mine = Math.sign(d.x - ctx.cx) || 1;
+        const j = ps.findIndex((q, k) => k !== i && (Math.sign(q.x - ctx.cx) || 1) === mine);
+        const F = mine > 0 ? Math.PI : 0;
+        if (j < 0) return u => ({ ...d, a: settle(d.a, F, u) });
+        const e = ps[j], dy = e.y - d.y, go = dy > 0 ? Math.PI / 2 : -Math.PI / 2;
+        // Veering left toward the wall or toward the middle: room to pass the one on your side (gap) and the one
+        // across the set veering the other way.
+        const lx = Math.cos(go + side * Math.PI / 2), outward = Math.sign(lx) === mine;
+        const W = Math.abs(d.x - ctx.cx) * 2, inner = Math.max(0.05, Math.min(gap / 2, (W - gap) / 2)), amt = outward ? Math.max(gap / 2, gap - inner) : inner;
+        return u => { const s = mj(u), b = amt * bump(u);
+          const a = u < 0.25 ? settle(d.a, go, u, 0.2) : u < 0.8 ? go : lerpAngle(go, F, mj((u - 0.8) / 0.2));
+          return { x: lerp(d.x, e.x, s) + lx * b, y: lerp(d.y, e.y, s), a }; };
+      });
+    } },
     // Veer: as couples, two steps forward and to the named side.
     veer: { group: 'four', plan(ps, call, ctx) {
       return ps.map(d => { const f = d.a == null ? (d.x > ctx.cx ? Math.PI : 0) : d.a, side = call.side === 'L' ? 1 : -1;
@@ -3149,7 +3170,7 @@ const Contra = (() => {
     { name: 'pull back', re: /\bpulls? \S+ back\b/, used: k => !!k.pull },
     { name: 'loop', re: /\bloops?\b|\blooping\b/, used: k => k.fig === 'boxCirculate' || !!k.loop || (k.fig === 'turnAlone' && !!k.side) },
     { name: 'drop out', re: /\bdrops? out\b/, used: k => !!k.dropOut || (k.fig === 'star' && /\b\d+\s+places?\b/.test(k.text || '') && !/continue/.test(k.text || '')) },
-    { name: 'shadow', re: /^(?:\S+\s+)?shadows?\b(?!\s*(?:#|\)))|\b(?:then|and|while)\s+shadows?\b/, used: k => k.who === 'shadows' || k.roller && k.who === 'shadows' || !!k.toShadow },
+    { name: 'shadow', re: /^(?:\S+\s+)?shadows?\b(?!\s*(?:#|\)))|\b(?:then|and|while)\s+shadows?\b/, used: k => k.who === 'shadows' || k.roller && k.who === 'shadows' || !!k.toShadow || k.fig === 'zigzag' },
     { name: 'forward then back', re: /\bforward then backward\b|\bbackward\b/, used: k => !!k.backward },
     { name: 'cloverleaf', re: /\bcloverleaf\b/, used: k => k.turn === 'cloverleaf' || !!k.cloverleaf },
     { name: 'single file', re: /\bsingle[- ]file\b/, used: k => k.fig === 'singleFile' },
@@ -3188,6 +3209,9 @@ const Contra = (() => {
     // one place along, on that side as you face across.
     const dg = main.toLowerCase().match(/\b(?:half[- ])?(left|right)[- ]diagonal\b|\bdiagonal(?:ly)?[- ](left|right)\b/);
     if (dg && DIAG_FIGS.has(r.fig)) r.diag = (dg[1] || dg[2])[0].toUpperCase();
+    // ("On right diagonal, same-role neighbor pull by right", in a zipper: whoever is on that diagonal, a dancer of your
+    // own role there.)
+    if (r.diag && /\bsame[- ]role\b/i.test(main)) { r.who = 'diagonal'; r.sameRole = true; }
     return form ? { ...r, form } : r;
   }
   function parseMain(text) {
@@ -3437,6 +3461,11 @@ const Contra = (() => {
     if (/figure (8|eight)/.test(t)) return { fig: 'figureEight', who: who === 'twos' ? 'twos' : 'ones', turns: /half|1\/2/.test(t) ? 0.5 : 1 };
     if (/\bslice\b/.test(t)) return { fig: 'slice', who: 'all', side: lr('L') };
     if (/^((larks|robins|men|women|gents|ladies|ones|twos|1s|2s|everyone|all) )?shift\b/.test(t)) return { fig: 'shift', who: ['larks', 'robins', 'ones', 'twos'].includes(who) ? who : 'all', side: lr('L') };
+    // Zig zag: "zig left zag right", "weave the line", "veer left, then right" (a progression).
+    // (Leave the Wine's "weave the line: zig past 1st neighbors, zag past 2nd neighbors, zig to third neighbor" goes on
+    // two places, so isn't this one-place progression.)
+    if (!/\b(2nd|second|3rd|third)\s+neighbou?r/.test(t) && (m = t.match(/\bzig[- ]?(left|right)?\b.*\bzag\b|\bzig-?zag\b(?:\s+(left|right))?|\bweave the line\b|\bveer (left|right),? (?:and |then )*(?:veer )?(?:left|right)\b/)))
+      return { fig: 'zigzag', who: 'all', side: (m[1] || m[2] || m[3] || 'left')[0].toUpperCase() };
     if (/^veer\b/.test(t)) return { fig: 'veer', who: 'all', side: lr('L') };
     if ((m = t.match(/lead (down|up)/))) return { fig: 'leadDown', who: who === 'twos' ? 'twos' : 'ones', dir: m[1] };
     // "Down the hall forward then backward" (the Gay Gordons step): four steps forward, turn about, four steps
@@ -3455,7 +3484,7 @@ const Contra = (() => {
   // dancers if they don't name their own ("…balance & swing" is the neighbors' swing), and share out the beats: each
   // but the last gets its usual length, the last gets the rest. Names with "and" in them stay whole, and so does
   // "larks back out and robins walk in…" (one move: the one coming in, the others making room).
-  const KEEP = /\b(forward|up|down|in|out|back|across|turn) (and|&) (back|out|forth|in|turn)\b|\brights? (and|&) lefts?\b|\bright (and|&) left\b|\bgive (and|&) take\b|\bwalk (and|&) dodge\b|\bdip (and|&) dive\b|\barch (and|&) dive\b|\b(and|&) thread the needle\b|\bchase (and|&) |\bsplit (and|&) |\b(?:and|&) (?:back|return)\b|\b(?:\d+|once|twice)\s*(?:and|&)\s*(?:an?\s+)?(?:\d+\s*\/\s*\d+|half|quarter|three[- ]quarters?)\b|\b(?:backs?|dances?|steps?|walks?|goes?) out (?:and|&) (?=(?:the )?\S+ (?:walk|dance|step|come|go|move)s? in\b)|\bback,? (?:and )?then (?:left|right)\b|\b\w+ (?:by|with) (?:the )?(?:right|left) hands? (?:and|&) \w+ (?:by|with) (?:the )?(?:right|left) hands?\b|\([^()]*\)/gi;
+  const KEEP = /\b(forward|up|down|in|out|back|across|turn) (and|&) (back|out|forth|in|turn)\b|\brights? (and|&) lefts?\b|\bright (and|&) left\b|\bgive (and|&) take\b|\bwalk (and|&) dodge\b|\bdip (and|&) dive\b|\barch (and|&) dive\b|\b(and|&) thread the needle\b|\bchase (and|&) |\bsplit (and|&) |\b(?:and|&) (?:back|return)\b|\b(?:\d+|once|twice)\s*(?:and|&)\s*(?:an?\s+)?(?:\d+\s*\/\s*\d+|half|quarter|three[- ]quarters?)\b|\b(?:backs?|dances?|steps?|walks?|goes?) out (?:and|&) (?=(?:the )?\S+ (?:walk|dance|step|come|go|move)s? in\b)|\bback,? (?:and )?then (?:left|right)\b|\bveer (?:left|right),? (?:and |then )*(?:veer )?(?:left|right)\b|\b\w+ (?:by|with) (?:the )?(?:right|left) hands? (?:and|&) \w+ (?:by|with) (?:the )?(?:right|left) hands?\b|\([^()]*\)/gi;
   function splitLine(text, beats) {
     // ("… - balance the wave": a balance after a dash is a figure of its own; other dashes start notes.)
     // ("Form an ocean wave & balance - larks by right hands and partners by left hands" (ContraDB): the hands say how the
@@ -3627,6 +3656,13 @@ const Contra = (() => {
       const sub = top && (colonParts > 0 || indent > lastIndent && (top.subs || (rows[i + 1] && indentOf(rows[i + 1]) > lastIndent && beatLine(rows[i + 1])))) && line.match(/^\(\s*(\d+(?:\.\d+)?)\s*\)\s*(.+)$/);
       if (sub) { (top.subs = top.subs || []).push({ beats: Number(sub[1]), text: sub[2].trim() }); colonParts--; continue; }
       colonParts = 0;
+      // ("* Zipper 2:", a move's name on a line of its own, then its parts on the lines below, with their beats.)
+      const named = part && line.match(/^[*•]\s*(.+?)\s*:\s*$/);
+      if (named) {
+        let n = 0; while (rows[i + 1 + n] && beatLine(rows[i + 1 + n])) n++;
+        const z = named[1].match(/^zipper\s+(\d+)\b/i); if (z) n = Math.min(n, 2 * Number(z[1]));
+        if (n > 1) { part.calls.push({ beats: 0, text: named[1], ...parseFigure(named[1]), subs: [] }); colonParts = n; continue; }
+      }
       const label = line.match(/^([A-D][1-4]?)\b\s*(.*)$/);
       const fig = (label ? label[2] : line).match(/^\(\s*(\d+(?:\.\d+)?)\s*\)\s*(.+)$/);
       if (label && (fig || !label[2])) {
@@ -3692,6 +3728,16 @@ const Contra = (() => {
     }
     // (A move with parts: its beats are its parts' beats; it's read as its first part where its own name isn't a
     // figure the simulator knows, "Revolving door", for its colour; only parts it can't read are reported.)
+    // A zipper written on its own ("(16) Zipper 2", Beneficial Tradition's signature figure): each time through the
+    // figure is a pull by across the set by the left, then one on the right diagonal by the right, with a dancer of
+    // your own role there. It progresses once each time.
+    for (const p of dance.parts) for (const call of p.calls) {
+      const z = !call.subs && call.text.match(/^zipper(?:\s+(\d+))?\s*[⁋+*]*$/i);
+      if (!z) continue;
+      const n = Number(z[1] || 1), b = call.beats / (2 * n);
+      call.subs = Array.from({ length: n }, () => [{ beats: b, text: 'Pull by left across the set' }, { beats: b, text: 'On right diagonal, same-role neighbor pull by right' }]).flat();
+      if (/⁋/.test(call.text)) call.subs[call.subs.length - 1].text += ' ⁋';
+    }
     for (const p of dance.parts) for (const call of p.calls) if (call.subs) {
       const total = call.subs.reduce((n, q) => n + q.beats, 0);
       if (Math.abs(total - call.beats) > 1e-9) dance.warnings.push({ level: 'warn', call, part: p.name, text: `${p.name}: the parts of “${call.text}” add up to ${total} beats; it says ${call.beats}. It's danced as its parts.` });
@@ -4380,6 +4426,17 @@ const Contra = (() => {
       if (call.with) e.with = call.with.map(w => entryOf(part, { ...w, src: call.src }));
       return e;
     }));
+    // A zipper (Beneficial Tradition, XYZ): pull-bys across the set and on the diagonal in turn. After one on the
+    // diagonal the hands-fours are mixed up, so the next across the set is with whoever stands across from you.
+    // (Its last pull by often carries the progression mark: "pull by right diagonal ⁋" is still on the diagonal.)
+    for (let i = 1; i < flat.length; i++) {
+      const a = flat[i - 1].call, b = flat[i].call;
+      if (a.fig !== 'pullBy' || b.fig !== 'pullBy' || !(a.diag || b.diag)) continue;
+      flat[i - 1].zip = flat[i].zip = true;
+      if (!b.diag && a.diag) flat[i].across = true;
+    }
+    // (One across the set naming nobody, "pull by left across the set": whoever is across from you.)
+    for (const q of flat) if (q.zip && !q.call.diag && (!q.call.who || q.call.who === 'all')) q.across = true;
     const perPass = flat.reduce((s, k) => s + k.call.beats, 0);
     // Which neighbor a figure names: "2nd neighbors" (as in 3, 33-33), or in The Caller's Box shorthand N1, N2, N3. N2 is
     // the 2nd neighbor along the set when the dance comes back to N1 later in the time through (a visit); otherwise
@@ -4397,7 +4454,7 @@ const Contra = (() => {
       // In A1 a mark on a figure that stays put ("long lines forward & back ⁋"), or a figure danced with the "new
       // neighbors", means they met at the start of the time through; only a move along the set (a slide, a slice, a
       // pass through) moves them on there.
-      const along = q => ['shift', 'slice', 'passThrough', 'promenadeAround'].includes(q.call.fig);
+      const along = q => ['shift', 'slice', 'passThrough', 'promenadeAround', 'zigzag'].includes(q.call.fig);
       // ("... to new neighbor ⁋" as the last figure progresses at the end, as usual: it isn't a change partway through.)
       const endsWithMark = flat.length > 0 && PROGRESS_AFTER.test(flat[flat.length - 1].call.text);
       // Every mark partway through is a change of neighbors (a double progression has two: Awesome Double Progression
@@ -4419,6 +4476,15 @@ const Contra = (() => {
         // dancers do: the hands-fours change just before.)
         else if (F.startIn && flat.length > 1) { const q = flat[flat.length - 1].call; if (q.fig === 'formWave' && q.form && q.form.kind === 'short') regroupAfter.add(flat.length - 2); }
         endChange = !regroupAfter.size;
+      }
+      // A zipper: each pull by across the set and the one on the diagonal after it progress once ("Zipper 2" is a
+      // double progression), meeting new neighbors there.
+      // (Only where every diagonal goes the same way: XYZ zips back the other way in B2.)
+      const zipAt = flat.map((q, i) => i).filter(i => i > 0 && flat[i].zip && flat[i].call.diag && flat[i - 1].zip && !flat[i - 1].call.diag);
+      if (zipAt.length && new Set(flat.filter(q => q.zip && q.call.diag).map(q => q.call.diag)).size === 1) {
+        regroupAfter.clear();
+        for (const i of zipAt) if (i < flat.length - 1) regroupAfter.add(i);
+        endChange = zipAt.includes(flat.length - 1) || !regroupAfter.size;
       }
     }
     // How many places the dance progresses each time through: one for each change of neighbors (or as the dance says,
@@ -4786,7 +4852,9 @@ const Contra = (() => {
       };
       // On a diagonal: each couple's half on one side with the next group's half on the other side (see diagGroups).
       const useDiag = call.diag && fig && (F.kind === 'longways' || F.kind === 'becket') && (fig.group === 'four' || ['diagonal', 'larks', 'robins'].includes(who))
-        && !/\b(next|new|prev(ious)?)\s+neighbou?rs?\b/i.test(call.text) && !PROGRESS_AFTER.test(call.text);
+        && !/\b(next|new|prev(ious)?)\s+neighbou?rs?\b/i.test(call.text) && (e.zip || !PROGRESS_AFTER.test(call.text));
+      // (In a zipper, a pull by across the set after one on the diagonal: with whoever is straight across.)
+      const across = !call.diag && e.across && fig && fig.group === 'pair' && (F.kind === 'longways' || F.kind === 'becket');
       const groups = useDiag && fig.group === 'four' ? diagGroups(pass.groups, from, call.diag, call.fig === 'chain' ? (who === 'larks' ? 'L' : 'R') : null) : pass.groups;
       if (fig) for (const g of groups) {
         const size = Object.keys(g.ids).length;
@@ -5016,11 +5084,11 @@ const Contra = (() => {
       // A figure for two on a diagonal ("pull by right diagonal", "larks pull by right - next lark is on left
       // diagonal"): each dances with whoever stands across the set and a place along on that side (as they face
       // across), of the role named if one is.
-      if (useDiag && fig.group === 'pair') {
-        const ids = dancers.map(d => d.id), waiting = new Set(pass.outs.flatMap(o => [o.couple.lark, o.couple.robin])), step = call.diag === 'L' ? 1 : -1;
+      if ((useDiag || across) && fig.group === 'pair') {
+        const ids = dancers.map(d => d.id), waiting = new Set(e.zip ? [] : pass.outs.flatMap(o => [o.couple.lark, o.couple.robin])), step = across ? 0 : call.diag === 'L' ? 1 : -1;
         const role = who === 'larks' ? 'L' : who === 'robins' ? 'R' : null, row = P.neighborGap;
         const target = a => { const left = from[a].x < lineCx[a]; return { x: 2 * lineCx[a] - from[a].x, y: from[a].y + (left ? step : -step) * row }; };
-        const pick = a => ids.filter(b => b !== a && !waiting.has(b) && lineCx[b] === lineCx[a] && (from[b].x < lineCx[b]) !== (from[a].x < lineCx[a]) && (!role || b.endsWith(role)))
+        const pick = a => ids.filter(b => b !== a && !waiting.has(b) && lineCx[b] === lineCx[a] && (from[b].x < lineCx[b]) !== (from[a].x < lineCx[a]) && (!role || b.endsWith(role)) && (!call.sameRole || b.slice(-1) === a.slice(-1)))
           .map(b => [b, dist(from[b], target(a))]).filter(([, d]) => d < 0.6 * row).sort((x, y) => x[1] - y[1])[0]?.[0];
         for (const id of ids) if (!role || id.endsWith(role)) { fns[id] = undefined; }
         for (let i = holds.length - 1; i >= 0; i--) if (!role || holds[i].a.endsWith(role)) holds.splice(i, 1);
@@ -5696,7 +5764,7 @@ const icon = cat => `<svg class="cicon" viewBox="0 0 16 16" aria-hidden="true" f
 // and how far. `say` writes the move as a line of dance text; modifiers fill in {who}, {side} and {amt}.
 const PAIR = ['partners', 'neighbors', 'shadows', 'corners', 'firstCorners', 'secondCorners', 'larks', 'robins', 'ones', 'twos', 'threes'];
 const WHO_WORD = { all: 'Everyone', partners: 'Partner', neighbors: 'Neighbor', shadows: 'Shadow', corners: 'Corner', firstCorners: 'First corners', secondCorners: 'Second corners', larks: 'Larks', robins: 'Robins', ones: 'Ones', twos: 'Twos', threes: 'Threes', heads: 'Heads', sides: 'Sides' };
-const WHO_LABEL = { all: 'Everyone', partners: 'Partners', neighbors: 'Neighbors', corners: 'Corners', firstCorners: 'First corners', secondCorners: 'Second corners', larks: 'Larks', robins: 'Robins', ones: 'Ones', twos: 'Twos', threes: 'Threes', heads: 'Heads', sides: 'Sides' };
+const WHO_LABEL = { all: 'Everyone', partners: 'Partners', neighbors: 'Neighbors', shadows: 'Shadows', corners: 'Corners', firstCorners: 'First corners', secondCorners: 'Second corners', larks: 'Larks', robins: 'Robins', ones: 'Ones', twos: 'Twos', threes: 'Threes', heads: 'Heads', sides: 'Sides' };
 // Sides are stored as 'L' or 'R'. `spin` is the way the move turns seen from above: 1 counter-clockwise, -1 clockwise.
 const SIDES = {
   hand: { words: ['left', 'right'], labels: ['Left hand', 'Right hand'], spin: [1, -1] },
@@ -5843,11 +5911,19 @@ const amtText = (def, a) => {
   const whole = Math.floor(a + 1e-9), f = ['', '1/4', '1/2', '3/4'][Math.round((a - whole) * 4)];
   return whole && f ? `${whole} & ${f}` : f || String(whole);
 };
+// Who a move is danced by, as written: one of the usual words, or the caller's own ("Custom…": "Same-role N2").
+const whoWord = m => (m.who === 'custom' ? m.whoText || '' : WHO_WORD[m.who] || '');
+// Whether words before a move ("Neighbors", "the larks") are just one of the usual choices, any role names.
+const usualWho = w => {
+  const norm = x => x.toLowerCase().replace(/^the\s+/, '').replace(/s$/, '');
+  const words = [...Object.values(WHO_WORD), ...Object.values(WHO_LABEL), ...Object.values(ROLE_SETS).flat(), 'all', '1s', '2s'].map(norm);
+  return words.includes(norm(w));
+};
 // Write a move with its modifiers as a line of dance text.
 function sayMove(def, m) {
   const side = def.side && m.side ? (m.side === 'handy' ? 'handy hand' : SIDES[def.side].words[m.side === 'L' ? 0 : 1]) : '';
   let t = typeof def.say === 'function' ? def.say(m)
-    : def.say.replace('{who_l}', m.who ? WHO_WORD[m.who].toLowerCase() : '').replace('{who}', m.who ? WHO_WORD[m.who] : '')
+    : def.say.replace('{who_l}', m.who ? whoWord(m).toLowerCase() : '').replace('{who}', m.who ? whoWord(m) : '')
       .replace('{side}', side).replace('{amt}', amtText(def, m.amt));
   t = t.replace(/\s+/g, ' ').trim();
   return roleWords(t.charAt(0).toUpperCase() + t.slice(1));
@@ -5865,6 +5941,13 @@ function readMods(def, k) {
   const t = k.text.toLowerCase(), m = { ...def.d };
   const kw = k.fig === 'hey' ? k.starter : k.who;
   if (def.who) { const w = kw && def.who.includes(kw) ? kw : def.who.find(w => new RegExp(`\\b${w.replace(/s$/, '')}`).test(t)); if (w) m.who = w; }
+  // (Someone the usual choices don't name, "Same-role N2 pull by right", "N2 neighbor pull by left": a custom who,
+  // the words before the move, kept as written.)
+  if (def.who && typeof def.say === 'string' && /^\{who\}\s/.test(def.say)) {
+    const phrase = def.say.replace(/^\{who\}\s+/, '').split('{')[0].trim().toLowerCase(), at = phrase ? t.indexOf(phrase) : -1;
+    const before = at > 0 ? k.text.slice(0, at).trim() : '';
+    if (before && !usualWho(before)) { m.who = 'custom'; m.whoText = before; }
+  }
   if (def.side) {
     if (k.fig && ('side' in k || 'hand' in k || 'dir' in k)) m.side = 'side' in k ? k.side : 'hand' in k ? k.hand : k.dir;
     else if (def.side === 'rot') m.side = /counter-?clockwise|ccw/.test(t) ? 'L' : /clockwise|\bcw\b/.test(t) ? 'R' : m.side;
@@ -6882,6 +6965,9 @@ const spinIcon = s => (s > 0 ? '↺' : s < 0 ? '↻' : '');
 // The builder's preview canvas: one, moved into each new builder (some browsers, Safari especially, are slow to
 // give back the memory of a canvas thrown away, and blank every canvas on the page when it runs out).
 const bPrevCanvas = Object.assign(document.createElement('canvas'), { id: 'bPrev' });
+// (Which move card has Custom… open for who, before anything is typed: "new" or the move's place in the dance.)
+let whoCustomOpen = null;
+const builderKey = () => (state.sel ? `${state.sel.part}.${state.sel.index}` : 'new');
 function renderBuilder() {
   const box = $('builder'), sel = state.sel, k = sel && state.doc.parts[sel.part] && state.doc.parts[sel.part].calls[sel.index];
   let def, m, beats, editing = !!k;
@@ -6909,12 +6995,15 @@ function renderBuilder() {
     html += `<div class="bgrid">`;
     // Who: big buttons when there are only a few choices (partners / neighbors), a menu when there are many.
     const whoName = w => (w === 'larks' ? roleSet()[0] : w === 'robins' ? roleSet()[1] : WHO_LABEL[w]);
+    const customWho = m.who === 'custom' || whoCustomOpen === builderKey();
     if (def.who && (def.who.length <= 4 || def.whoButtons)) html += `<span class="blabel">${def.whoLabel || 'Who'}</span><div class="seg" role="group" aria-label="Who">${def.who.map(w => `<button type="button" data-who="${w}" aria-pressed="${m.who === w}">${whoName(w)}</button>`).join('')}</div>`;
     else if (def.who) {
       // Many choices: the everyday ones (partners, neighbors) as buttons, everyone else in a menu beside them.
       const big = ['partners', 'neighbors'].filter(w => def.who.includes(w)), other = def.who.filter(w => !big.includes(w));
       html += `<span class="blabel">Who</span><div class="seg" role="group" aria-label="Who">${big.map(w => `<button type="button" data-who="${w}" aria-pressed="${m.who === w}">${whoName(w)}</button>`).join('')}
-        <select id="bWho" aria-label="Someone else"${big.includes(m.who) ? '' : ' class="on"'}><option value=""${big.includes(m.who) ? ' selected' : ''}>Other…</option>${other.map(w => `<option value="${w}"${m.who === w ? ' selected' : ''}>${whoName(w)}</option>`).join('')}</select></div>`;
+        <select id="bWho" aria-label="Someone else"${big.includes(m.who) && !customWho ? '' : ' class="on"'}><option value=""${big.includes(m.who) && !customWho ? ' selected' : ''}>Other…</option>${other.map(w => `<option value="${w}"${m.who === w && !customWho ? ' selected' : ''}>${whoName(w)}</option>`).join('')}<option value="custom"${customWho ? ' selected' : ''}>Custom…</option></select></div>`;
+      // Custom: the caller's own words for who, written before the move ("Same-role N2", "N2 neighbors").
+      if (customWho) html += `<label for="bWhoText">Who exactly</label><input id="bWhoText" type="text" placeholder="Same-role N2, N2 neighbors…" value="${(m.who === 'custom' ? m.whoText || '' : whoWord(m)).replace(/"/g, '&quot;')}">`;
     }
     if (def.side) {
       const S = SIDES[def.side], opts = [...(S.none ? [[null, S.none, 0]] : []), ['L', S.labels[0], S.spin[0]], ['R', S.labels[1], S.spin[1]]];
@@ -6954,8 +7043,12 @@ function renderBuilder() {
       commit(true);
     } else { state.build = { def, m: nm, beats: nb }; renderBuilder(); }
   };
-  if ($('bWho')) $('bWho').onchange = e => { if (e.target.value) apply({ ...m, who: e.target.value }, beats); };
-  box.querySelectorAll('.seg button[data-who]').forEach(b => (b.onclick = () => apply({ ...m, who: b.dataset.who }, beats)));
+  if ($('bWho')) $('bWho').onchange = e => {
+    if (e.target.value === 'custom') { whoCustomOpen = builderKey(); renderBuilder(); const w = $('bWhoText'); if (w) { w.focus(); w.select(); } return; }
+    whoCustomOpen = null; if (e.target.value) apply({ ...m, who: e.target.value, whoText: undefined }, beats);
+  };
+  if ($('bWhoText')) $('bWhoText').onchange = e => { const w = e.target.value.trim(); if (w) apply({ ...m, who: 'custom', whoText: w }, beats); };
+  box.querySelectorAll('.seg button[data-who]').forEach(b => (b.onclick = () => { whoCustomOpen = null; apply({ ...m, who: b.dataset.who, whoText: undefined }, beats); }));
   box.querySelectorAll('.seg button[data-side]').forEach(b => (b.onclick = () => apply({ ...m, side: b.dataset.side === 'null' ? null : b.dataset.side }, beats)));
   box.querySelectorAll('.seg button[data-go]').forEach(b => (b.onclick = () => apply({ ...m, go: b.dataset.go }, beats)));
   box.querySelectorAll('.seg button[data-rico]').forEach(b => (b.onclick = () => apply({ ...m, rico: b.dataset.rico === 'null' ? null : b.dataset.rico }, beats)));
