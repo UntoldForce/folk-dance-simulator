@@ -397,6 +397,7 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .menulist { display: flex; flex-direction: column; gap: 6px; }
 .menulist button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 10px 14px; font: 600 16px var(--font-display); border-radius: 10px; }
 .menulist small { font: 400 13px var(--font-body); color: var(--muted); }
+.buildstamp { color: var(--muted); font-variant-numeric: tabular-nums; margin: 12px 0 0; }
 @media (max-width: 640px) {
   .phoneonly { display: revert; }
   .playbar { display: flex; }
@@ -840,6 +841,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <button type="button" data-go="helpOpen">? Help <small>how everything works, and the tour again</small></button>
     <button type="button" data-go="refsOpen">References and thanks</button>
   </nav>
+  <p class="small buildstamp" data-build></p>
 </dialog>
 
 <dialog id="cardBox" class="box" aria-labelledby="boxTitle">
@@ -1033,6 +1035,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     </ul>
   </details>
   <p class="small">Words the simulator uses: <b>larks</b> and <b>robins</b> are the two roles; a <b>hands-four</b> is two couples dancing together; a <b>time through</b> is once through the whole dance, after which everyone has progressed to new neighbors. Shoulder round is what some older cards call a gypsy.</p>
+  <p class="small buildstamp" data-build></p>
 </dialog>
 <dialog id="refsDialog" class="refs" aria-labelledby="refsTitle">
   <div class="refshead"><h2 id="refsTitle">References and thanks</h2><button type="button" id="refsClose" aria-label="Close">✕</button></div>
@@ -5762,6 +5765,15 @@ const Contra = (() => {
 </script>
 
 <script>
+// The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
+// `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
+const BUILD = { number: 45, date: '2026-12-13', commit: '' };
+const buildText = () => {
+  const [y, m, d] = BUILD.date.split('-').map(Number);
+  const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
+  return `Build ${BUILD.number} · ${d} ${month} ${y}${BUILD.commit ? ` · preview of ${BUILD.commit}` : ''}`;
+};
+for (const el of document.querySelectorAll('[data-build]')) el.textContent = buildText();
 // The sample dance: 111 by Chris Page. (3, 33-33 by Steve Zakon-Anderson, which 111 remixes, is the next featured
 // dance; Ryan will make it the sample once a caller has checked it.)
 const SAMPLE = `111
@@ -6173,10 +6185,11 @@ function renderNerds() {
     ['warnings', Object.entries(warnBy).map(([kk, v]) => `${v} ${kk}`).join(' · ') || 'none'],
     ['puzzled moments', Object.entries(puzBy).map(([kk, v]) => `${v} ${kk}`).join(' · ') || 'none'],
     ['compile', `${nf(state.compileMs, 1)} ms · drawing ${nf(state.fps, 0)} frames/s`],
+    ['build', nerdEsc(buildText())],
   ];
   $('nerdEngine').innerHTML = `<div class="nkv">${eng.map(([a, v]) => `<span>${a}</span><span>${v}</span>`).join('')}</div>`;
   $('nerdParams').innerHTML = `<div class="nkv">${Object.entries(c.P).map(([kk, v]) => `<span>${nerdEsc(kk)}</span><span>${nerdEsc(typeof v === 'number' ? +v.toFixed(3) : v)}</span>`).join('')}</div>`;
-  snap.engine = Object.fromEntries(eng.map(([a, v]) => [a, v.replace(/<[^>]+>/g, '')])); snap.P = c.P;
+  snap.build = { ...BUILD }; snap.engine = Object.fromEntries(eng.map(([a, v]) => [a, v.replace(/<[^>]+>/g, '')])); snap.P = c.P;
   NERD.snap = snap;
 }
 // Four small graphs, stacked, for this time through: speed, acceleration, spin, partners apart (or, for the whole floor,

@@ -311,6 +311,7 @@ const { chromium } = require('playwright');
   check(await p.evaluate(() => /whole floor/.test($('nerdWho').textContent) && /dancers moving/.test($('nerdStatus').textContent)), 'with nobody followed, Stats for nerds describes the whole floor');
   await p.evaluate(() => $('nerdClose').click());
   check(await p.evaluate(() => $('nerds').hidden && !document.querySelector('.floorwrap').classList.contains('nerding')), 'Stats for nerds closes');
+  check(await p.evaluate(() => [...document.querySelectorAll('[data-build]')].length >= 2 && [...document.querySelectorAll('[data-build]')].every(e => /^Build \d+ · \d+ [A-Z][a-z]+ \d{4}/.test(e.textContent))), 'the Menu and Help show the build number and date');
 
   // Workspace: nothing scrolls on a computer screen; the timeline sits right under the floor.
   await p.evaluate(() => { $('danceText').value = EXAMPLES[0]; state.sel = null; build(); commit(true); }); await p.waitForTimeout(200);
