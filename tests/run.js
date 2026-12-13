@@ -997,5 +997,22 @@ for (const k of c.calls) {
   check(zt.progression.expected === 2 && zt.progression.good === zt.progression.total, `Zipper 2 in a Becket set progresses twice, everyone in place after once through (${zt.progression.good}/${zt.progression.total})`);
 }
 
+// Walking forward out of a wave to the next wave (Nicole's "stays home" list, December 2026).
+{
+  const prog = (text, sets = 3) => { const c = Contra.compile(Contra.parseDance(text), { lines: 1, sets, passes: 3 }); return c.progression; };
+  // A wave, a balance and a walk on in the first part: the walk is the move on, even in A1.
+  const p1 = prog('Formation: improper\nA1\n(4) balance the wave\n(4) walk forward to new wave ⁋\n(4) form an ocean wave & balance - robins by left hands and neighbors by right hands\n(4) neighbors allemande right ½\nA2\n(16) partners balance & swing\nB1\n(8) larks allemande left 1½\n(8) neighbors swing\nB2\n(8) long lines forward & back\n(4) circle left 2 places\n(4) larks roll away partners with a half sashay\n(0) form an ocean wave - robins by left hands and neighbors by right hands');
+  check(p1.firstBad < 0, `"walk forward to new wave ⁋" in A1 moves everyone on to new neighbors (${p1.good}/${p1.total})`);
+  // "Form an ocean wave & balance - … hands and walk forward to ⁋": form, balance, then walk on (not pulled back into the old wave).
+  const steps = Contra.parseDance('A1\n(4) form an ocean wave & balance - robins by left hands and neighbors by right hands and walk forward to ⁋').parts[0].calls[0];
+  const p2 = prog('Formation: Becket\nA1\n(8) circle left 3 places\n(8) neighbors do si do 1¼ to\nA2\n(4) form an ocean wave & balance - robins by left hands and neighbors by right hands and walk forward to ⁋\n(12) next neighbors swing\nB1\n(8) larks allemande left 1½ to face partner\n(8) partners start a half hey - rights on ends, lefts in center\nB2\n(16) partners balance & swing');
+  check(steps.steps === 3 && p2.firstBad < 0, `a walk on after the hands of a wave comes after the balance, and progresses (${p2.good}/${p2.total})`);
+  // "Step forward ⁋" out of a wave is the walk on, not a single step.
+  check(Contra.parseDance('A1\n(4) step forward ⁋').parts[0].calls[0].onward && !Contra.parseDance('A1\n(4) everyone step forward').parts[0].calls[0].onward, '"step forward ⁋" walks on to the next wave; a plain "step forward" is a step');
+  // From long waves a box circulate leaves long waves, and a Rory O'More in long waves slides everyone a place along the set.
+  const p3 = prog('Formation: Becket\nA1\n(8) circle left 3 places\n(8) neighbors swing\nA2\n(16) larks start a full hey - lefts in center, rights on ends - larks ricochet second time\nB1\n(0) form long waves - larks face in, robins face out with right hand to partner\n(8) balance & box circulate - larks cross while robins loop right\n(8) balance & Rory O\'More right ⁋\nB2\n(8) balance & box circulate - robins cross while larks loop right\n(8) partners swing');
+  check(p3.firstBad < 0, `a box circulate from long waves keeps the waves, and a Rory O'More in them moves everyone on (${p3.good}/${p3.total})`);
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
