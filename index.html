@@ -352,6 +352,10 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .nerds .nlab, .nerds summary { color: #8fe3c0; font: 600 12px var(--font-body); margin-bottom: 4px; cursor: default; }
 .nerds summary { cursor: pointer; }
 .nerds .nmute { color: #93a59f; font-weight: 400; }
+.nerds .nkey { margin-top: 6px; color: #b6c4bf; font: 12px/1.45 var(--font-body); }
+.nerds .nkey .sws { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-bottom: 4px; color: #e6efeb; }
+.nerds .nkey i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 6px; }
+.nerds .nkey p { margin: 2px 0 0; }
 .nerds .ngrid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr); gap: 1px 10px; font-variant-numeric: tabular-nums; }
 .nerds .ngrid > span:nth-child(3n+1) { color: #a9b9b4; }
 .nerds .ngrid .h { font-weight: 700; }
@@ -643,7 +647,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
         <div id="nerdNow" class="nsec"></div>
         <div id="nerdStatus" class="nsec"></div>
         <div id="nerdKin" class="nsec"></div>
-        <div class="nsec"><div class="nlab">This time through <span class="nmute" id="nerdGraphNote"></span></div><canvas id="nerdGraph" aria-label="Graphs of speed, acceleration, turning and distance to partner through this time through"></canvas></div>
+        <div class="nsec"><div class="nlab">Graphs of this time through the dance</div><canvas id="nerdGraph" aria-label="Graphs of speed, acceleration, turning and distance to partner through this time through"></canvas><div class="nkey" id="nerdKey"></div></div>
         <div id="nerdFun" class="nsec"></div>
         <details class="nsec" id="nerdEngineBox" open><summary>Engine</summary><div id="nerdEngine"></div></details>
         <details class="nsec"><summary>Physics settings (P)</summary><div id="nerdParams"></div></details>
@@ -6186,10 +6190,10 @@ function drawNerdGraph(c, couple, p, t) {
   if (couple) {
     const s = nerdSeries(c, couple, p); t0 = s.t0; t1 = s.t1;
     series = [
-      ['speed m/s', s.rows.map(q => [q.t, q.L.speed, q.R.speed]), false],
-      ['acceleration m/s²', s.rows.map(q => [q.t, q.L.acc, q.R.acc]), false],
-      ['spin °/s', s.rows.map(q => [q.t, deg(q.L.w), deg(q.R.w)]), true],
-      ['partners apart m', s.rows.map(q => [q.t, q.gap, null]), false]];
+      ['Speed (metres a second)', s.rows.map(q => [q.t, q.L.speed, q.R.speed]), false],
+      ['Acceleration (m/s²)', s.rows.map(q => [q.t, q.L.acc, q.R.acc]), false],
+      ['Spin (degrees a second)', s.rows.map(q => [q.t, deg(q.L.w), deg(q.R.w)]), true],
+      ['Distance between partners (m)', s.rows.map(q => [q.t, q.gap, null]), false]];
   } else {
     const key = `floor ${p}`; c.nerd = c.nerd || {};
     if (!c.nerd[key]) {
@@ -6198,7 +6202,7 @@ function drawNerdGraph(c, couple, p, t) {
       c.nerd[key] = { a, z, rows };
     }
     const f = c.nerd[key]; t0 = f.a; t1 = f.z;
-    series = [['speed m/s', f.rows, false]];
+    series = [['Speed (metres a second)', f.rows, false]];
   }
   const X = tt => padL + (tt - t0) / Math.max(1e-6, t1 - t0) * (W - padL - padR), n = series.length, H = (r.height - 14) / n;
   g.font = '11px ui-monospace, Menlo, monospace'; g.textBaseline = 'top';
@@ -6216,18 +6220,26 @@ function drawNerdGraph(c, couple, p, t) {
     if (signed) { g.strokeStyle = '#ffffff30'; g.beginPath(); g.moveTo(padL, Y(0)); g.lineTo(W - padR, Y(0)); g.stroke(); }
     const line = (j, col) => { g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath(); let on = false; for (const q of rows) { if (q[j] == null || !isFinite(q[j])) { on = false; continue; } const x = X(q[0]), y = Y(q[j]); on ? g.lineTo(x, y) : g.moveTo(x, y); on = true; } g.stroke(); };
     if (couple) { line(1, LC); if (rows.some(q => q[2] != null)) line(2, RC); else line(1, MINT); } else { line(1, MINT); line(2, RC); }
-    // Now, and the values at now.
-    const q = rows.reduce((a, b) => (Math.abs(b[0] - t) < Math.abs(a[0] - t) ? b : a), rows[0]);
-    g.fillStyle = '#a9b9b4'; g.textAlign = 'left'; g.fillText(`${name}  max ${nf(top1, top1 < 10 ? 2 : 0)}${trimmed ? ' (jolts cut off)' : ''}`, padL, top);
-    g.textAlign = 'right';
-    if (couple && q[2] != null) { g.fillStyle = RC; g.fillText(nf(q[2], 2), W - padR, top); g.fillStyle = LC; g.fillText(nf(q[1], 2), W - padR - 52, top); }
-    else { g.fillStyle = couple ? MINT : RC; g.fillText(nf(q[couple ? 1 : 2], 2), W - padR, top); if (!couple) { g.fillStyle = MINT; g.fillText(nf(q[1], 2), W - padR - 52, top); } }
+    // (The values now are in the tables above; here, the title and the biggest value this time through.)
+    g.fillStyle = '#a9b9b4'; g.textAlign = 'left'; g.fillText(`${name} · top ${nf(top1, top1 < 10 ? 2 : 0)}${trimmed ? ' (spikes cut off)' : ''}`, padL, top);
   });
   if (t >= t0 && t <= t1 + 1e-9) { g.strokeStyle = '#ffffffc0'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(X(t), 14); g.lineTo(X(t), r.height - 14); g.stroke(); }
   g.fillStyle = '#93a59f'; g.textAlign = 'center';
   const parts = []; for (const q of calls) if (!parts.some(x => x.part === q.part)) parts.push(q);
   for (const q of parts) g.fillText(q.part, Math.min(W - 12, X(q.t0) + 10), r.height - 12);
-  $('nerdGraphNote').textContent = couple ? `· ${roleSet()[2].toLowerCase()} blue, ${roleSet()[3].toLowerCase()} pink · ticks are figure starts` : '· everyone’s average mint, the fastest pink · ticks are figure starts';
+  const [, , l1, r1] = roleSet(), sw = (col, txt) => `<span><i style="background:${col}"></i>${nerdEsc(txt)}</span>`;
+  const key = (couple
+    ? `<div class="sws">${sw(LC, `${l1} ${couple.num}`)}${sw(RC, `${r1} ${couple.num}`)}${sw(MINT, 'how far apart they are (last graph)')}</div>
+       <p>Each graph runs from the start of this time through (left) to the end (right). The white line is now; the faint
+       lines are where each figure starts, with A1, A2, B1, B2 along the bottom.</p>
+       <p>Spin: above the middle line is turning left (anticlockwise); below it is turning right (clockwise, the way a swing goes).</p>`
+    : `<div class="sws">${sw(MINT, 'average speed of all the dancers')}${sw(RC, 'the fastest dancer at that moment')}</div>
+       <p>The graph runs from the start of this time through (left) to the end (right). The white line is now; the faint
+       lines are where each figure starts, with A1, A2, B1, B2 along the bottom. When the two lines are close, everyone is
+       moving at about the same speed; when the pink one jumps above, a few dancers are moving much faster than the rest.</p>`)
+    + `<p>If one moment is far bigger than the rest (a sudden jump where one figure hands over to the next), its peak is
+       cut off so the rest stays readable; the title says so, and still gives the biggest value.</p>`;
+  if (NERD.key !== key) $('nerdKey').innerHTML = NERD.key = key;   // (only when it changes: this runs every update)
 }
 $('nerdsBtn').onclick = () => nerdsToggle();
 $('nerdClose').onclick = () => nerdsToggle(false);
