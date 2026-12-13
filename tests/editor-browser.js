@@ -308,7 +308,11 @@ const { chromium } = require('playwright');
   check(nerd.open && /couple/.test(nerd.who) && nerd.speed && nerd.chips > 0 && nerd.graph && nerd.snap && nerd.snap.couple.dancers.every(d => isFinite(d.speed) && isFinite(d.acc) && isFinite(d.w)) && nerd.fl >= 0,
     'Stats for nerds shows the followed couple\'s speed, status and graphs beside the floor');
   await p.evaluate(() => { state.highlight = null; draw(); nerdsTick(true); });
-  check(await p.evaluate(() => /whole floor/.test($('nerdWho').textContent) && /dancers moving/.test($('nerdStatus').textContent)), 'with nobody followed, Stats for nerds describes the whole floor');
+  check(await p.evaluate(() => /whole floor/.test($('nerdWho').textContent) && $('nerdStatus').querySelectorAll('.ntiles > div').length === 9 && NERD.strip.length === state.c.couples.length && /holding hands/i.test(NERD.snap && 'holding hands') && NERD.snap.floor.sofar.walked > 0),
+    'with nobody followed, Stats for nerds shows the whole floor: tiles, a speed bar for every couple, running totals');
+  await p.evaluate(() => { const h = NERD.strip[1], r = $('nerdStrip').getBoundingClientRect(); $('nerdStrip').dispatchEvent(new MouseEvent('click', { clientX: r.left + (h.x0 + h.x1) / 2, clientY: r.top + 20, bubbles: true })); });
+  check(await p.evaluate(() => state.highlight === NERD.strip[1].couple && /couple/.test($('nerdWho').textContent)), 'clicking a couple in the speed strip follows them');
+  await p.evaluate(() => { state.highlight = null; draw(); nerdsTick(true); });
   await p.evaluate(() => $('nerdClose').click());
   check(await p.evaluate(() => $('nerds').hidden && !document.querySelector('.floorwrap').classList.contains('nerding')), 'Stats for nerds closes');
   check(await p.evaluate(() => [...document.querySelectorAll('[data-build]')].length >= 2 && [...document.querySelectorAll('[data-build]')].every(e => /^Build \d+ · \d+ [A-Z][a-z]+ \d{4}/.test(e.textContent))), 'the Menu and Help show the build number and date');
