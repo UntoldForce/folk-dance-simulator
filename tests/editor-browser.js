@@ -294,9 +294,11 @@ const { chromium } = require('playwright');
   await p.click('.fpick[data-key="improper"]'); await p.waitForTimeout(100);
   await p.click('#setupBox summary');
 
-  // Floor outlines: worked out once per time through; "out" labels stay put (they don't follow the couple about).
-  check(await p.evaluate(() => { const c = state.c, a = settingShapes(c, 1); return a.some(s => s.corners) && a.some(s => s.label === 'out') && settingShapes(c, 1) === a; }),
-    'hands-four outlines and "out" labels are fixed for each time through');
+  // Floor outlines: each figure's temporary hands-fours, worked out once and drawn round the dancers where they are;
+  // "out" labels stay put for each time through (they don't follow the couple about).
+  check(await p.evaluate(() => { const c = state.c, k = c.calls.findIndex(q => q.pass === 1), a = fourShapes(c, k), o = settingShapes(c, 1);
+    return a.length > 0 && a.every(s => s.ids.length >= 2) && fourShapes(c, k) === a && o.some(s => s.label === 'out') && settingShapes(c, 1) === o; }),
+    'hands-four outlines come from each figure\'s fours, and "out" labels are fixed for each time through');
 
   // Workspace: nothing scrolls on a computer screen; the timeline sits right under the floor.
   await p.evaluate(() => { $('danceText').value = EXAMPLES[0]; state.sel = null; build(); commit(true); }); await p.waitForTimeout(200);

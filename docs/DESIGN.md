@@ -913,3 +913,19 @@ the fallback); "next neighbors" on the following figure says where the change is
 5); "walk to the next neighbor ⁋" is the move on itself; the zipper's two changes (a double progression, which the
 fallback doesn't cover); and Gaye's Groove's "N2". ContraDB library: unchanged at 288 of 402, and Chuck the Budgie now
 works as written instead of through the fallback.
+
+**Outlining the temporary hands-fours (Ryan, December 2026).** "Take another look at the code that draws a box or
+parallelogram around each temporary hands four." The outlines used to be dashed rectangles fixed where each hands-four
+stood at the start of the time through: they didn't move with the dancers (a star, a slide or a hey left them behind),
+and a visit to other neighbors (Gaye's Groove's waves with the 2nd and 3rd neighbors) was still drawn round the home
+hands-four, stretched across two waves. Now:
+- *Who*: the engine records, for every figure, who it has dancing together (`fours` on each call): a hands-four whose
+  dancers stay within it is that hands-four; where dancers reach into another (2nd or 3rd neighbors, a diagonal, a wave
+  across two hands-fours, read from the hands they hold) the fours are the ones they make there, and pairs dancing
+  outside their own hands-four go with the nearest such pair. Whole-set figures (long lines) keep the hands-fours.
+- *Where*: each four is a soft rounded outline round where its dancers are at that moment (averaged over a beat either
+  side, so a swing doesn't make it wobble), so it travels with them.
+- *Telling them apart*: fours next to each other along a line are shaded alternately.
+- *Changes*: when the next figure puts dancers with someone else (a change of neighbors, or a visit), the old outlines
+  fade out and the new ones fade in over the last 2 beats of the move that takes them there. The "out" labels beside
+  couples waiting at the ends stay put as before.
