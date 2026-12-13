@@ -1041,6 +1041,14 @@ for (const k of c.calls) {
   // Butter: after the slide along the set, the fours are the new hands-fours.
   const bu = load('butter.txt'), circle = bu.calls.find(k => k.pass === 1 && /circle left/.test(k.text)), newHomes = new Set(bu.passes[1].stages[0].groups.map(g => key(idsOf(bu, g))));
   check(once(bu) && circle.fours.every(f => newHomes.has(key(f))), 'Butter: after the slide along the set, the circle is outlined with the new neighbors');
+  // 3, 33-33 in a short set: each 3rd-neighbor four is the two couples meeting (the couples waiting out included), never
+  // larks in one place and robins in another; nothing outlined is stretched along the set.
+  const t3 = Contra.compile(Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', '3-33-33.txt'), 'utf8')), { lines: 2, sets: 3, passes: 2 });
+  const spread = (c, k, ids) => Math.max(...[k.t0, (k.t0 + k.t1) / 2, k.t1].map(t => Math.max(...ids.flatMap(a => ids.map(b => { const p = Contra.poseAt(c, a, t), q = Contra.poseAt(c, b, t); return Math.hypot(p.x - q.x, p.y - q.y); })))));
+  const gnat = t3.calls.find(k => k.pass === 1 && /box the gnat/.test(k.text)), coupleSet = f => [...new Set(f.map(id => id.slice(0, -1)))].sort().join('+');
+  const heldTogether = gnat.holds.filter(h => h.b != null && h.a.slice(0, -1) !== h.b.slice(0, -1)).every(h => gnat.fours.some(f => f.includes(h.a) && f.includes(h.b)));
+  check(once(t3) && heldTogether && gnat.fours.every(f => f.length === 4 || coupleSet(f).split('+').length === 1) && t3.calls.every(k => k.fours.every(f => spread(t3, k, f) <= 3.5)),
+    '3, 33-33: the 3rd neighbors box the gnat in compact fours of the couples meeting, and no outline stretches along the set');
 }
 
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');

@@ -774,6 +774,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   </fieldset>
   <fieldset><legend>How it looks</legend>
     <label class="check"><input id="puzzled" type="checkbox" checked> Confused dancers say so (“?”, “oof!”)</label>
+    <label class="check"><input id="fours" type="checkbox" checked> Show the hands-fours (a faint shade round each group dancing together)</label>
     <label for="trailLen">Trail</label><span class="inline"><input id="trailLen" type="range" min="0" max="8" step="0.5" value="3" aria-describedby="trailVal"><span class="small" id="trailVal">3 beats</span></span>
     <label for="roleNames">Role names</label><span class="inline"><select id="roleNames"><option value="larks">Larks / Robins</option><option value="gents">Gents / Ladies</option><option value="men">Men / Women</option></select>
       <span class="info" id="genderNote" hidden tabindex="0" role="note" aria-label="About gender-free calling">ⓘ<span class="tip">Many dance communities now call gender-free, with Larks and Robins, so anyone can dance either role. Give it a try!</span></span></span>
@@ -4940,21 +4941,40 @@ const Contra = (() => {
     // make there, and pairs dancing with someone outside their own hands-four go with the nearest such pair.
     // (Whole-set figures, like long lines, and anything larger than a hands-four keep the hands-fours as they are.)
     // (Hands held across hands-fours, as in a wave with the 3rd neighbors, say who is together better than the figure.)
-    const foursOf = (planned, holds, pass, from) => {
+    const FOUR_REACH = 2, FOUR_SPAN = 3.4;   // (m: dancers further than this from everyone else in a group aren't dancing with it)
+    // Split some dancers into lots dancing near each other (each within `reach` of another in the same lot at the start,
+    // middle or end of the figure: `at` is where everyone is at those moments).
+    const nearby = (ids, at, reach) => {
+      const lots = [], close = (a, b) => at.some(q => dist(q[a], q[b]) < reach);
+      for (const id of ids) {
+        const near = lots.filter(l => l.some(o => close(o, id))), lot = [id, ...near.flat()];
+        for (const l of near) lots.splice(lots.indexOf(l), 1);
+        lots.push(lot);
+      }
+      return lots;
+    };
+    const foursOf = (planned, holds, pass, at) => {
+      const from = at[at.length - 1];
       const home = {}; for (const g of pass.groups) for (const id of Object.values(g.ids)) home[id] = g;
       const held = holds.filter(h => h.b != null && !h.center && h.fig !== 'longLines').map(h => [h.a, h.b]);
       const together = held.some(([a, b]) => home[a] && home[b] && home[a] !== home[b]) ? held : [...planned, ...held];
       const root = {}, find = a => (root[a] === undefined || root[a] === a ? a : (root[a] = find(root[a])));
       for (const set of together) for (const id of set.slice(1)) { const x = find(set[0]), y = find(id); if (x !== y) root[x] = y; }
-      const comps = {}; for (const set of together) for (const id of set) (comps[find(id)] = comps[find(id)] || new Set()).add(id);
+      const comps0 = {}; for (const set of together) for (const id of set) (comps0[find(id)] = comps0[find(id)] || new Set()).add(id);
+      // (A figure can name two couples whose dancers are in different places, as when larks and robins meet their 3rd
+      // neighbors at opposite ends: each lot standing together is its own group, not one spread across the set.)
+      const comps = {}; let nc = 0;
+      for (const set of Object.values(comps0)) for (const part of nearby([...set], at, FOUR_REACH)) comps[nc++] = new Set(part);
+      const compOf = {}; for (const set of Object.values(comps)) for (const id of set) compOf[id] = set;
       const out = [], placed = new Set(), loose = [];
       for (const g of pass.groups) {
         const ids = Object.values(g.ids), mine = new Set(ids);
-        const reach = ids.some(id => comps[find(id)] && [...comps[find(id)]].some(o => !mine.has(o)));
+        const reach = ids.some(id => compOf[id] && [...compOf[id]].some(o => !mine.has(o)));
         if (!reach || g.longSet || g.center) { if (!g.longSet) { out.push(ids); ids.forEach(id => placed.add(id)); } }
       }
       for (const c of Object.values(comps)) {
-        const ids = [...c].filter(id => !placed.has(id) && home[id]);
+        // (A couple waiting out at an end joins in when someone in the set dances with them, as with 3rd neighbors in a short set.)
+        const ids = [...c].some(id => home[id]) ? [...c].filter(id => !placed.has(id)) : [];
         if (!ids.length) continue;
         if (ids.length >= 3 && ids.length <= 6) { out.push(ids); ids.forEach(id => placed.add(id)); } else loose.push(ids);
       }
@@ -4966,7 +4986,11 @@ const Contra = (() => {
       for (const [a, b, d] of options) if (!used.has(a) && !used.has(b) && d < 2.5 * P.neighborGap) { used.add(a); used.add(b); out.push([...a, ...b]); [...a, ...b].forEach(id => placed.add(id)); }
       // Anyone left (standing by while their hands-four reaches out): with whoever of their own hands-four is left.
       for (const g of pass.groups) { const rest = Object.values(g.ids).filter(id => !placed.has(id)); if (rest.length && !g.longSet) { out.push(rest); rest.forEach(id => placed.add(id)); } }
-      return out;
+      // (Nothing stretched along the set: a long wave down the middle, or a pull by on a long diagonal, isn't a
+      // hands-four, so it isn't outlined, as long lines aren't. A hands-four as it stands, or a square, always is.)
+      const span = ids => Math.max(...at.map(q => Math.max(...ids.flatMap(a => ids.map(b => dist(q[a], q[b]))))));
+      const homes = new Set(pass.groups.map(g => Object.values(g.ids).sort().join()));
+      return out.filter(ids => homes.has(ids.slice().sort().join()) || span(ids) <= FOUR_SPAN);
     };
     const planCall = (k, from, pass, t0) => {
       const e = flat[k], main = planOne(k, from, pass, t0, e);
@@ -5520,7 +5544,7 @@ const Contra = (() => {
             if (typical && call.beats < typical) warnings.push({ level: 'info', text: `${part.name}: “${call.text}” gets ${call.beats} beats; ${SOURCE[call.fig] || 'the ContraLab timing chart'} gives it ${typical}. Expect it to feel quick.` });
             if ((call.beats === 8 && t0 % 8) || (call.beats === 16 && t0 % 16)) warnings.push({ level: 'info', text: `${part.name}: “${call.text}” is ${call.beats} beats but starts partway through a musical phrase.` });
           }
-          calls.push({ ...flat[k].call, part: part.name, pass: p, t0, t1, flagged: notes.size > 0 || !fig, holds, fours: foursOf(together, holds, pass, pose) });
+          calls.push({ ...flat[k].call, part: part.name, pass: p, t0, t1, flagged: notes.size > 0 || !fig, holds, fours: foursOf(together, holds, pass, [0, 0.5, 1].map(u => Object.fromEntries(dancers.map(d => [d.id, room.fs[d.id](u)])))) });
           t = t1; k++;
           pass = nextPass;
         }
@@ -7930,7 +7954,7 @@ function view(cv = canvas, b = state.c.bounds, pad) {
 function draw() {
   const nowMs = performance.now(); if (state.lastDraw) state.fps = 0.9 * (state.fps || 60) + 0.1 * (1000 / Math.max(1, nowMs - state.lastDraw)); state.lastDraw = nowMs;
   const ft = state.highlight ? followTags() : null;
-  drawFloor(canvas, state.c, state.t, { trail: +$('trailLen').value, focus: state.highlight, full: true, hands: $('hands').checked, puzzled: $('puzzled').checked, tags: ft && ft.tags });
+  drawFloor(canvas, state.c, state.t, { trail: +$('trailLen').value, focus: state.highlight, full: true, hands: $('hands').checked, puzzled: $('puzzled').checked, fours: $('fours').checked, tags: ft && ft.tags });
   if (!$('journeyView').hidden) drawJourney();
   nerdsTick();
 }
@@ -7946,7 +7970,7 @@ function drawFloor(cv, c, t, o) {
   if (cv === canvas && !o.bounds) $('zoomIn').disabled = state.zoom >= v.room - 0.01;   // grey out ＋ once it can't make the dancers bigger
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
   g.clearRect(0, 0, v.w, v.h);
-  if (o.full) drawSetting(g, v, c, t, P);
+  if (o.full) drawSetting(g, v, c, t, P, o.fours !== false);
   drawDancers(g, v, c, t, o);
   if (o.tags) drawTags(g, v, c, t, o.tags);
 }
@@ -7962,7 +7986,7 @@ function drawTags(g, v, c, t, tags) {
   g.textBaseline = 'alphabetic';
 }
 
-function drawSetting(g, v, c, t, P) {
+function drawSetting(g, v, c, t, P, fours = true) {
   g.fillStyle = tokens.muted; g.font = '600 11px "Instrument Sans", system-ui, sans-serif'; g.textAlign = 'center';
   // (Zoomed in, only while the top of the set is in view: otherwise it would sit on the dancers.)
   const bandY = v.Y(c.bounds.maxY + (v.w < 640 ? 0.85 : 1.3));
@@ -7978,8 +8002,8 @@ function drawSetting(g, v, c, t, P) {
   const ks = c.calls.map((k, i) => i).filter(i => c.calls[i].t1 > c.calls[i].t0 && c.calls[i].fours);
   let at = ks.length - 1; while (at > 0 && c.calls[ks[at]].t0 > t + 1e-6) at--;
   const k0 = ks[at], k1 = ks[at + 1], cur = k0 == null ? [] : fourShapes(c, k0);
-  let draws = cur.map(sh => [sh, 1]);
-  if (k1 != null) {
+  let draws = fours ? cur.map(sh => [sh, 1]) : [];
+  if (k1 != null && fours) {
     const call = c.calls[k0], w = Math.max(0.5, Math.min(SETTING_FADE, call.t1 - call.t0)), x = (t - (call.t1 - w)) / w;
     if (x > 0) {
       const kx = Math.min(1, x) ** 2 * (3 - 2 * Math.min(1, x)), then = fourShapes(c, k1);
@@ -7987,16 +8011,14 @@ function drawSetting(g, v, c, t, P) {
       draws = [...cur.map(sh => [sh, thenKeys.has(sh.key) ? 1 : 1 - kx]), ...then.filter(sh => !nowKeys.has(sh.key)).map(sh => [sh, kx])];
     }
   }
-  // (Quiet, so it doesn't pull the eye from the dancers: a thin line in the floor's rule colour, and every other four
-  // just faintly shaded.)
-  const pad = HANDS_FOUR_PAD * v.s, ink = rgb(tokens.ink).join(','), rule = rgb(tokens.rule).join(',');
-  g.lineWidth = 1; g.lineJoin = 'round';
+  // (Quiet, so it doesn't pull the eye from the dancers: no line, just a faint shade of the ink, a touch deeper on
+  // every other four along a line so you can tell where one ends and the next begins. Settings can turn it off.)
+  const pad = HANDS_FOUR_PAD * v.s, ink = rgb(tokens.ink).join(',');
   for (const [sh, alpha] of draws) {
     if (alpha <= 0.01) continue;
     const pts = sh.ids.map(id => { let x = 0, y = 0; for (const dt of HANDS_FOUR_SMOOTH) { const q = Contra.poseAt(c, id, Math.max(0, Math.min(c.total, t + dt))); x += q.x; y += q.y; } return [v.X(x / HANDS_FOUR_SMOOTH.length), v.Y(y / HANDS_FOUR_SMOOTH.length)]; });
     roundedHull(g, pts, pad);
-    if (sh.shade) { g.fillStyle = `rgba(${ink},${0.04 * alpha})`; g.fill(); }
-    g.strokeStyle = `rgba(${rule},${alpha})`; g.stroke();
+    g.fillStyle = `rgba(${ink},${(sh.shade ? 0.045 : 0.028) * alpha})`; g.fill();
   }
   // A label beside couples waiting out at the ends: it sits still beside where the couple waits, and changes with the
   // hands-fours at each change of neighbors.
@@ -8592,7 +8614,7 @@ $('ruler').addEventListener('pointerdown', e => scrubFrom(e, null));
 // On a phone, start with one line so the dancers aren't tiny (until a choice is remembered).
 if (window.innerWidth < 640 && recall('contra.set.lines') == null) $('lines').value = '1';
 // Remember the settings on this device.
-for (const id of ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience', 'trailLen', 'speed', 'loop', 'music', 'melody', 'puzzled', 'autoSave']) {
+for (const id of ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience', 'trailLen', 'speed', 'loop', 'music', 'melody', 'puzzled', 'fours', 'autoSave']) {
   const el = $(id), v = recall('contra.set.' + id), box = el.type === 'checkbox';
   if (v != null) { if (box) el.checked = v === 'on'; else el.value = v; }
   el.addEventListener('change', () => store('contra.set.' + id, box ? (el.checked ? 'on' : 'off') : el.value));
@@ -8656,6 +8678,7 @@ $('redo').onclick = () => undoTo(history.at + 1);
 
 for (const id of ['lines', 'sets', 'swingRate', 'passes']) $(id).onchange = build;
 $('puzzled').addEventListener('change', () => draw());
+$('fours').addEventListener('change', () => draw());
 $('hands').onchange = () => { store('contra.hands', $('hands').checked ? 'on' : 'off'); draw(); };
 if (recall('contra.hands') === 'off') $('hands').checked = false;
 const XP_NAMES = ['Clueless', 'Beginner', 'Intermediate', 'Experienced', 'Expert'];
