@@ -559,7 +559,13 @@ from the compiled dance alone, so it shows exactly what the engine did:
   of now (numerical derivatives).
 - **Graphs** of this time through: speed, acceleration, spin and partners apart (lark blue, robin pink; figure starts
   as ticks, parts labelled). A jolt where one figure hands over to the next can be ten times anything else, so the
-  scale fits the usual range and says when a jolt is cut off.
+  scale fits the usual range and says when a jolt is cut off. A key under the graphs says in words what each colour
+  is and how to read them (Ryan found "everyone's average mint" obtuse): the white line is now, the faint lines are
+  figure starts, and which way the spin graph turns. The values now aren't repeated on the graphs; they're in the
+  tables above.
+- *Room to read* (Nicole: "a little bit more space for readability"): roomier padding, line spacing and section
+  gaps, slightly larger text, a wider column (490 px beside the floor), taller graphs with a clear gap under each
+  title, and the measures grouped (where, speed, acceleration, spin, who's near) with space between the groups.
 - **So far this dance**: metres walked, turns spun, top speed, peak sideways g, couples met as neighbors, dancers
   whose hands they've held.
 - **Engine**: formation, set size, times through and length, where neighbors change (and whether the engine found
