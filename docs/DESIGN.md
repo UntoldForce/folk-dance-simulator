@@ -542,6 +542,35 @@ The engine always computes everything; the interface only decides what to show.
 - **Basic:** the animation, the A1/A2/B1/B2 timeline, tempo, play/scrub, and red/yellow flags on the timeline where something is too fast, too abrupt, or reverses flow.
 - **Advanced settings:** floor dimensions, every threshold, which checks are on, number and placement of lines, figures and checks between lines (e.g. lines too close together), per-dancer graphs of speed and acceleration over time.
 
+## Stats for nerds (December 2026, Ryan's request)
+
+A **Stats for nerds** button (next to Next end effect; in the ☰ Menu too) opens a dark panel over the floor (on a
+wide screen it gets its own column and the floor moves over; on a phone it sits in the lower half). It is worked out
+from the compiled dance alone, so it shows exactly what the engine did:
+- **Now**: time in beats and seconds (at the Settings tempo, not the playback speed), the part, beat and bar, the
+  figure as written and as read (`fig`, who, beats), how far through it, and the next one.
+- **Status** chips for each dancer of the followed couple: in their hands-four or visiting another couple (from the
+  figure's temporary hands-fours), waiting out at the top or bottom, dancing as ones or twos, puzzled (bump, lost,
+  can't read), looking for their next neighbors (the last beats before neighbors change), each hand and who holds it
+  (and how far the arm is stretched), standing still.
+- **Measures** for lark and robin side by side: position, facing and heading (up the hall is north), speed,
+  velocity, acceleration split into along-the-path and sideways (in g), jerk, spin (°/s and turns a minute), spin
+  acceleration, nearest dancer, partners apart. These come from the dancers' paths a twentieth of a beat either side
+  of now (numerical derivatives).
+- **Graphs** of this time through: speed, acceleration, spin and partners apart (lark blue, robin pink; figure starts
+  as ticks, parts labelled). A jolt where one figure hands over to the next can be ten times anything else, so the
+  scale fits the usual range and says when a jolt is cut off.
+- **So far this dance**: metres walked, turns spun, top speed, peak sideways g, couples met as neighbors, dancers
+  whose hands they've held.
+- **Engine**: formation, set size, times through and length, where neighbors change (and whether the engine found
+  that moment itself), this time's progression check, the difficulty level, the experience setting, the stage, the
+  figure's temporary fours and hand-holds, warnings and puzzled moments by kind, compile time and drawing speed; and
+  every physics setting (`P`).
+With nobody followed, it describes the floor: dancers moving, average and top speed, fastest spinner, closest two,
+hands held, puzzled, hands-fours and couples out, with a graph of average and top speed. **Copy JSON** copies a
+snapshot of all of it. The panel updates about eight times a second while playing; the graphs and running totals are
+worked out once per dance and couple.
+
 ## Figure vocabulary reference
 
 contradb (github.com/contradb/contra, AGPL) defines these figure types, used here as a checklist for the figure library (vocabulary only; no code copied): allemande, allemande orbit, arch & dive, balance, balance the ring, box circulate, box the gnat, butterfly whirl, California twirl, chain, circle, contra corners, cross trails, do-si-do, dolphin hey, down/up the hall, figure 8, form long waves / a long wave / an ocean wave, gate, give & take, facing star, gyre, hey, long lines, mad robin, pass by, pass through, petronella, poussette, promenade, pull by (dancers / direction), revolving door, right left through, Rory O'More, roll away, slice, slide along set, square through, star, star promenade, stand still, swing, turn alone, zig zag.
