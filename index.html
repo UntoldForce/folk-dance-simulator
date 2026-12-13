@@ -3754,7 +3754,14 @@ const Contra = (() => {
         if (n > 1) { part.calls.push({ beats: 0, text: named[1], ...parseFigure(named[1]), subs: [] }); colonParts = n; continue; }
       }
       const label = line.match(/^([A-D][1-4]?)\b\s*(.*)$/);
-      const fig = (label ? label[2] : line).match(/^\(\s*(\d+(?:\.\d+)?)\s*\)\s*(.+)$/);
+      let fig = (label ? label[2] : line).match(/^\(\s*(\d+(?:\.\d+)?)\s*\)\s*(.+)$/);
+      // ("(8) larks allemande left once / (0) MEANWHILE robins cross the set": a line of no beats that starts with
+      // meanwhile is danced during the move above it, as if written on its line with "meanwhile".)
+      const above = !label && part && part.calls[part.calls.length - 1], meanwhile = /^(?:meanwhile|at the same time)\b,?\s*/i;
+      if (fig && above && Number(fig[1]) === 0 && above.beats > 0 && !above.subs && meanwhile.test(fig[2])) {
+        part.calls.pop(); dance.warnings = dance.warnings.filter(w => w.call !== above);
+        fig = [fig[0], String(above.beats), above.text + ' meanwhile ' + fig[2].replace(meanwhile, '')];
+      }
       if (label && (fig || !label[2])) {
         part = { name: label[1], calls: [] }; dance.parts.push(part);
         if (!fig) continue;
@@ -4524,7 +4531,7 @@ const Contra = (() => {
     // wave, so the dancers finish there rather than jumping to it afterwards.
     const endsCenter = new Map(), centerEnd = (k, i) => k.beats === 0 && k.fig === 'centerWave' && i > 0 && seq[i - 1].beats > 0 && !endsIn.has(seq[i - 1]);
     seq.forEach((k, i) => { if (centerEnd(k, i)) endsCenter.set(seq[i - 1], k.who); });
-    const danced = part => part.calls.flatMap(call => {
+    const dancedAsWritten = part => part.calls.flatMap(call => {
       if (call.beats === 0 && call.fig === 'formWave' && call.form && seq.indexOf(call) > 0) return [];
       if (centerEnd(call, seq.indexOf(call))) return [];
       // (A move with parts is danced as its parts, as a line with several figures is danced as its steps.)
@@ -4542,6 +4549,21 @@ const Contra = (() => {
       if ((form || endsCenter.has(call)) && folded && /⁋/.test(folded.text) && !/⁋/.test(out[out.length - 1].text)) out[out.length - 1] = { ...out[out.length - 1], text: out[out.length - 1].text + ' ⁋' };
       return out;
     });
+    // A move the card gives no beats of its own ("(8) circle left 3 places / (0) pass through"): it takes its usual time
+    // (at most 2 beats, and no more than a quarter of it) out of the move before it in the part, as dancers do, rather
+    // than happening in no time at all (everyone would jump). First in its part ("(0) neighbors pull by left into /
+    // (12) celtic hey"), it takes it from the start of the move after it. ("(0) form long waves" is the end of the move
+    // before, above.)
+    const danced = part => {
+      const out = dancedAsWritten(part), usable = q => q && q.fig && q.beats > 0;
+      for (let i = 0; i < out.length; i++) {
+        const k = out[i], j = usable(out[i - 1]) ? i - 1 : usable(out[i + 1]) ? i + 1 : -1;
+        if (k.beats > 0 || !k.fig || j < 0) continue;
+        const typical = typeof TYPICAL_BEATS[k.fig] === 'function' ? TYPICAL_BEATS[k.fig](k) : TYPICAL_BEATS[k.fig], b = Math.min(typical || 2, 2, out[j].beats / 4);
+        out[j] = { ...out[j], beats: out[j].beats - b }; out[i] = { ...k, beats: b, shared: true };
+      }
+      return out;
+    };
     const allCalls = dance.parts.flatMap(danced);
     const entryOf = (part, call) => {
       const flatPrev = () => allCalls[(allCalls.findIndex(q => q.src === call.src && q.text === call.text) - 1 + allCalls.length) % allCalls.length];
@@ -5561,7 +5583,7 @@ const Contra = (() => {
               warnings.push({ level: 'warn', bump: true, text: `${part.name}: “${call.text}”: ${who(b.a)} and ${who(b.b)} bump into each other${room.bumps.length > 1 ? `, and ${room.bumps.length - 1} other pair${room.bumps.length > 2 ? 's' : ''}` : ''} (${b.d.toFixed(2)} m apart, beat ${(b.u * call.beats).toFixed(1)}).` });
             }
             const typical = typeof TYPICAL_BEATS[call.fig] === 'function' ? TYPICAL_BEATS[call.fig](call) : TYPICAL_BEATS[call.fig];
-            if (typical && call.beats < typical) warnings.push({ level: 'info', text: `${part.name}: “${call.text}” gets ${call.beats} beats; ${SOURCE[call.fig] || 'the ContraLab timing chart'} gives it ${typical}. Expect it to feel quick.` });
+            if (typical && call.beats < typical && !call.shared) warnings.push({ level: 'info', text: `${part.name}: “${call.text}” gets ${call.beats} beats; ${SOURCE[call.fig] || 'the ContraLab timing chart'} gives it ${typical}. Expect it to feel quick.` });
             if ((call.beats === 8 && t0 % 8) || (call.beats === 16 && t0 % 16)) warnings.push({ level: 'info', text: `${part.name}: “${call.text}” is ${call.beats} beats but starts partway through a musical phrase.` });
           }
           calls.push({ ...flat[k].call, part: part.name, pass: p, t0, t1, flagged: notes.size > 0 || !fig, holds, fours: foursOf(together, holds, pass, [0, 0.5, 1].map(u => Object.fromEntries(dancers.map(d => [d.id, room.fs[d.id](u)])))) });
