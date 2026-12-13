@@ -900,3 +900,16 @@ neighbors, so here they change neighbors after …"), so a caller can fix the ca
 figure names or wording: it only watches where dancers end up. The search is worked out once per dance and remembered;
 a dance where no moment works costs about a second the first time. ContraDB library: dances that run cleanly and
 progress 229 -> 288 of 402, none broken.
+
+**Formations made with whoever is there (December 2026).** A wave formed at the end of a move ("walk forward to ⁋ /
+(0) form an ocean wave … next neighbors") used to be made with the old hands-four, so the engine had a wording
+exception: after a walk on, a Rory O'More or a slide, a wave naming "next neighbors" wasn't folded into the move. Now,
+when the neighbors change straight after the move, the wave is made with the new hands-fours, worked out from where the
+move leaves everyone (the same dancer's intuition as at the change itself), and the exception is gone. Likewise "a dance
+that starts in short waves and ends by forming them again" became the general "a wave formed as the last move of the
+time through is formed with the new neighbors, since the next time through starts in it". Tried and kept, since each
+still does work the general rules don't: marks in A1 count only on a move along the set (without it 12 more dances need
+the fallback); "next neighbors" on the following figure says where the change is (removing it helps 4 dances and hurts
+5); "walk to the next neighbor ⁋" is the move on itself; the zipper's two changes (a double progression, which the
+fallback doesn't cover); and Gaye's Groove's "N2". ContraDB library: unchanged at 288 of 402, and Chuck the Budgie now
+works as written instead of through the fallback.

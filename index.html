@@ -4444,10 +4444,8 @@ const Contra = (() => {
     // ContraDB's "(0) form long waves - larks face in" says how the figure before it ends: it is danced as the end
     // of that figure (which then finishes in the wave), not as a figure of its own.
     const seq = dance.parts.flatMap(q => q.calls), endsIn = new Map();
-    // (Not a wave "with next neighbors" after a walk on or a slide ("walk forward to ⁋ / (0) form an ocean wave … next
-    // neighbors", The Fabulous Couple; a Rory O'More, Apples and Concord Grapes): that move itself brings them into it,
-    // with the new neighbors, and the hands-fours change after it.)
-    seq.forEach((k, i) => { if (k.beats === 0 && k.fig === 'formWave' && k.form && i > 0 && !((seq[i - 1].fig === 'adjust' && seq[i - 1].onward || seq[i - 1].fig === 'slideWave' || /\brory\b/i.test(seq[i - 1].text)) && /\b(next|new)\s+neighbou?rs?\b/i.test(k.text))) endsIn.set(seq[i - 1], k.form); });
+    // (After a walk on, the wave is made with the new neighbors: see formWith in planOne.)
+    seq.forEach((k, i) => { if (k.beats === 0 && k.fig === 'formWave' && k.form && i > 0) endsIn.set(seq[i - 1], k.form); });
     // "Larks allemande left ¾ to / (0) larks form a long wave in the center": the figure itself ends in the long
     // wave, so the dancers finish there rather than jumping to it afterwards.
     const endsCenter = new Map(), centerEnd = (k, i) => k.beats === 0 && k.fig === 'centerWave' && i > 0 && seq[i - 1].beats > 0 && !endsIn.has(seq[i - 1]);
@@ -4566,9 +4564,9 @@ const Contra = (() => {
             // (Not before a walk on "to the next neighbor": that is the move on, and the change comes after it.)
             && !(marked(flat[i + 1], i + 1) && /\b(to|meet) (the |your )?(next|new)\b/i.test(flat[i + 1].call.text))));
         if (k >= 0) regroupAfter.add(k);
-        // (A dance that starts in short waves and ends by forming them again forms them with the new neighbors, as
-        // dancers do: the hands-fours change just before.)
-        else if (startIn && flat.length > 1) { const q = flat[flat.length - 1].call; if (q.fig === 'formWave' && q.form && q.form.kind === 'short') regroupAfter.add(flat.length - 2); }
+        // (A wave formed as the last move of the time through is formed with the new neighbors, since the next time
+        // through starts in it: the hands-fours change just before.)
+        else if (flat.length > 1) { const q = flat[flat.length - 1].call; if (q.fig === 'formWave' && q.form) regroupAfter.add(flat.length - 2); }
         endChange = !regroupAfter.size;
       }
       // A zipper: each pull by across the set and the one on the diagonal after it progress once ("Zipper 2" is a
@@ -5011,7 +5009,17 @@ const Contra = (() => {
         }
       }
       // "...; form a wave": the figure takes the first three quarters of its time, then everyone steps into the wave.
-      if (fig && call.form && call.fig !== 'formWave' && call.fig !== 'walkDiagonal') for (const g of groups) {
+      // (The wave is made with whoever is there as the figure ends: where the neighbors change straight after it, that is
+      // the new hands-fours, worked out from where the figure leaves everyone, as at the change itself.)
+      const formWith = () => {
+        const changes = (F.kind === 'longways' || F.kind === 'becket') && (k < flat.length - 1 ? regroupAfter.has(k) : endChange);
+        if (!changes) return groups;
+        const ends = {}; for (const d of dancers) { const e = (fns[d.id] || standStill(from[d.id]))(1); ends[d.id] = { x: e.x, y: e.y }; }
+        const before = new Set(pass.groups.flatMap(g => g.members.flatMap(a => g.members.filter(b => b !== a).map(b => a.id + '|' + b.id))));
+        const toward = Object.assign({}, ...pass.groups.map(g => g.toward || {})), wasAt = Object.fromEntries(pass.groups.flatMap(g => g.members.map(c => [c.id, g.cy])));
+        return formGroups(couples, lines, ends, P, F, k < flat.length - 1, false, before, false, toward, wasAt).groups;
+      };
+      if (fig && call.form && call.fig !== 'formWave' && call.fig !== 'walkDiagonal') for (const g of formWith()) {
         if (g.center || g.longSet) continue;
         const keys = Object.keys(g.ids).slice(0, 4), ids = keys.map(k => g.ids[k]), fr = g.frame;
         const fn = id => fns[id] || standStill(from[id]), end = ids.map(id => { const e = fn(id)(1); return fr ? toLocal(fr, e) : e; });
