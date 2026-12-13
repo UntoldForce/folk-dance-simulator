@@ -29,3 +29,4 @@ Read `docs/DESIGN.md` first; it holds the agreed decisions. The original brief i
 - A first-visit tour (`TOUR`, remembered as `contra.toured`; `?notour` skips it) and the Help dialog explain the page; browser tests mark the tour as seen.
 - Progression is one general rule, the dancer's intuition (formGroups and startPass; see DESIGN.md): `P.experience` (Settings > Dancers' experience) sets how well dancers read it, and `Contra.progressionLevel` gives a dance's progression difficulty (Checks, `tests/library.js`).
 - The card box (`cardBox` in the page script) is the caller's own library of dances as index cards, in IndexedDB; publish the preview with `capabilities: {sample: {images: true}, downloads: true}` so exports work inside Claude.
+- **Stats for nerds** (`#nerdsBtn`, `#nerds`, `renderNerds` in the page script) shows the followed couple's motion (numerical derivatives of `poseAt`), status and the engine's view; `NERD.snap` is what Copy JSON copies.

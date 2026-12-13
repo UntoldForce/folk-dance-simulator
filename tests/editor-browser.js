@@ -300,6 +300,18 @@ const { chromium } = require('playwright');
     return a.length > 0 && a.every(s => s.ids.length >= 2) && fourShapes(c, k) === a && o.some(s => s.label === 'out') && settingShapes(c, 1) === o; }),
     'hands-four outlines come from each figure\'s fours, and "out" labels are fixed for each time through');
 
+  // Stats for nerds: opens beside the floor, follows a couple, shows their numbers and graphs, and closes again.
+  await p.evaluate(() => { $('nerdsBtn').click(); state.highlight = state.c.couples[1].id; state.t = state.c.perPass + 9.5; draw(); nerdsTick(true); });
+  const nerd = await p.evaluate(() => ({ open: !$('nerds').hidden && $('nerdsBtn').getAttribute('aria-pressed') === 'true', who: $('nerdWho').textContent,
+    speed: [...$('nerdKin').querySelectorAll('.ngrid > span')].find(e => /speed \(m\/s\)/.test(e.textContent)), chips: $('nerdStatus').querySelectorAll('.chip').length,
+    graph: $('nerdGraph').width > 0, snap: NERD.snap, fl: $('floor').getBoundingClientRect().left - $('nerds').getBoundingClientRect().right }));
+  check(nerd.open && /couple/.test(nerd.who) && nerd.speed && nerd.chips > 0 && nerd.graph && nerd.snap && nerd.snap.couple.dancers.every(d => isFinite(d.speed) && isFinite(d.acc) && isFinite(d.w)) && nerd.fl >= 0,
+    'Stats for nerds shows the followed couple\'s speed, status and graphs beside the floor');
+  await p.evaluate(() => { state.highlight = null; draw(); nerdsTick(true); });
+  check(await p.evaluate(() => /whole floor/.test($('nerdWho').textContent) && /dancers moving/.test($('nerdStatus').textContent)), 'with nobody followed, Stats for nerds describes the whole floor');
+  await p.evaluate(() => $('nerdClose').click());
+  check(await p.evaluate(() => $('nerds').hidden && !document.querySelector('.floorwrap').classList.contains('nerding')), 'Stats for nerds closes');
+
   // Workspace: nothing scrolls on a computer screen; the timeline sits right under the floor.
   await p.evaluate(() => { $('danceText').value = EXAMPLES[0]; state.sel = null; build(); commit(true); }); await p.waitForTimeout(200);
   for (const [w, h] of [[1440, 900], [1366, 768], [1920, 1080]]) {
@@ -391,7 +403,9 @@ const { chromium } = require('playwright');
     await p.click('#nowBtn'); await p.click('#dtAdd');
     check(await p.isHidden('#photoRow') && await p.isVisible('#photoElsewhere') && /claude\.ai/.test(await p.getAttribute('#openInClaude', 'href')), 'Dances › Add a dance: away from Claude, no photo button, and a link to open the simulator in Claude');
     await p.fill('#cardText', 'Sidmouth Swirl    4x4  Bob Isaacs\nA1 Lines F&B; all circle R ½\nA2 corner alle L; grand R&L (starting w/ P)\nB1 all 8 "spin the top": P alle R½, robins star, L orbit to meet P\n" " " " P alle R½, larks star, R " " "\nB2 P B&S');
-    await p.click('#cardLoad');
+    await p.click('#cardLoad'); await p.waitForTimeout(150);
+    // (If the dance on the floor has unsaved edits from the checks above, the page asks first: leave them.)
+    if (await p.evaluate(() => $('leaveDialog').open)) { await p.click('#leaveDrop'); await p.waitForTimeout(200); }
     const st = await p.textContent('#cardStatus'), title = await p.evaluate(() => state.doc.title), n = await p.evaluate(() => state.doc.parts.reduce((s, x) => s + x.calls.length, 0));
     check((/^Loaded/.test(st) || !(await p.isVisible('#cardBox'))) && title === 'Sidmouth Swirl' && n === 7, `a typed dance card loads as the dance (${title}, ${n} moves): ${st}`);
     if (await p.isVisible('#cardBox')) await p.click('#boxClose');
