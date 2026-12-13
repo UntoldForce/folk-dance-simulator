@@ -870,3 +870,16 @@ face. Read from: who walks forward ("larks walk forward"; "robins … backing up
 With no way given, it turns so that the dancers named face each other ("neighbors facing star"), else clockwise. The
 move editor asks who walks forward, which way, and how many places.
 
+
+**Walking forward out of a wave (Nicole and Ryan, December 2026).** Of the ContraDB dances that run cleanly but never
+progress, the biggest group moves on by walking forward out of a wave ("walk forward to ⁋", "step forward ⁋", a Rory
+O'More in long waves). Fixed: a walk on to the next wave changes hands-fours after it, even in A1 (before, a mark in A1
+counted only on a move along the set like a slide or a pass through); "form an ocean wave & balance - … hands and walk
+forward to ⁋" is formed, balanced, then walked out of (the walk used to be danced before the balance and pulled back
+into the old wave); "step forward ⁋" is the walk on, not one step; a "(0) form an ocean wave … next neighbors" after
+the walk or a Rory O'More isn't folded back into the move, since the move itself takes them to the new neighbors; a
+Rory O'More in long waves takes the dancers at the ends of a hands-four on into the next one; and a box circulate from
+long waves (Rory S'More) keeps them long waves, the crossers facing out on the far side. Six of the eight dances in
+that group now progress (Evanesce, The Winter Storm, The Fabulous Couple, The Big Bicep, Rory S'More and its variation).
+Still not: Summer of '84 (the wave after the walk is made with shadows, and partners meet again only at the swing)
+and Apples and Concord Grapes (long waves turn into short ones between two Rory O'Mores).

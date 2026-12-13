@@ -2495,8 +2495,10 @@ const Contra = (() => {
       return ps.map((d, i) => {
         const F = d.a || 0, r = { x: Math.sin(F) * dir, y: -Math.cos(F) * dir };
         const j = ps.map((q, k) => k).filter(k => k !== i && ((ps[k].x - d.x) * r.x + (ps[k].y - d.y) * r.y) > 0.3).sort((a, b) => dist(ps[a], d) - dist(ps[b], d))[0];
-        if (j == null) return () => d;
-        const e = ps[j];
+        // (At the end of the group in a long wave, the next place along is in the next hands-four: a neighbor's
+        // distance on, where that hands-four's dancer is sliding from.)
+        const e = j != null ? ps[j] : { x: d.x + r.x * ctx.p.neighborGap, y: d.y + r.y * ctx.p.neighborGap };
+        if (j == null && Math.abs(r.y) < 0.7) return () => d;
         return u => { const s = mj(u), b = 0.2 * Math.sin(Math.PI * s);
           return { x: lerp(d.x, e.x, s) + Math.cos(F) * b, y: lerp(d.y, e.y, s) + Math.sin(F) * b, a: settle(d.a, F, u, 0.15) }; };
       });
@@ -2605,12 +2607,16 @@ const Contra = (() => {
     // the place beside them, into the place the crosser on their side has just left, ending facing in.
     boxCirculate: { group: 'four', plan(ps, call, ctx) {
       const crosser = call.who === 'larks' ? 'L' : 'R', keys = ctx.keys;
+      // (From long waves, the others facing out (Rory S'More): the crossers walk on and stay facing out on the far side,
+      // the others loop in to face in, and it is long waves again. From lines facing across, the crossers turn to face in.)
+      const out = (d, side) => d.a != null && Math.cos(d.a) * side > 0.5;
+      const fromWaves = ps.some((d, i) => keys[i][0] !== crosser && out(d, Math.sign(d.x - ctx.cx) || 1));
       return ps.map((d, i) => {
         const side = Math.sign(d.x - ctx.cx) || 1, faceIn = side > 0 ? Math.PI : 0;
         if (keys[i][0] === crosser) {
           const e = { x: 2 * ctx.cx - d.x, y: d.y };
           return u => { const s = mj(u), off = -side * ctx.p.passOffset * Math.sin(Math.PI * s);
-            return { x: lerp(d.x, e.x, s), y: d.y + off, a: settle(d.a, faceIn, u, 0.1) + Math.PI * mj((u - 0.7) / 0.3) }; };
+            return { x: lerp(d.x, e.x, s), y: d.y + off, a: settle(d.a, faceIn, u, 0.1) + (fromWaves ? 0 : Math.PI * mj((u - 0.7) / 0.3)) }; };
         }
         const j = ps.findIndex((q, k) => k !== i && Math.sign(q.x - ctx.cx) === side);
         if (j < 0) return () => ({ ...d });
@@ -3369,7 +3375,7 @@ const Contra = (() => {
     // from the figure before (see compile).
     // "Walk forward to ⁋" out of a wave (ContraDB): drop hands and everyone walks on about a place, to meet the next
     // wave's dancers halfway.
-    if (/^(?:all |everyone |everybody )?(?:walk|move|step)s? forward(?: to)?(?: (?:a |the )?(?:next|new) (?:ocean )?(?:wave|wavy line|neighbou?rs?))?(?: \(progression\))?[\s⁋+*]*$/.test(t)) return { fig: 'adjust', who: 'all', go: 'F', ...(/\bsteps? forward/.test(t) ? { steps: 1 } : { onward: true }) };
+    if (/^(?:all |everyone |everybody )?(?:walk|move|step)s? forward(?: to)?(?: (?:a |the )?(?:next|new) (?:ocean )?(?:wave|wavy line|neighbou?rs?))?(?: \(progression\))?[\s⁋+*]*$/.test(t)) return { fig: 'adjust', who: 'all', go: 'F', ...(/\bsteps? forward/.test(t) && !/⁋|\bto\b|\b(next|new)\b|progress/.test(t) ? { steps: 1 } : { onward: true }) };
     if (/pass (through|thru)/.test(t)) return { fig: 'passThrough', who: who || (/\bacross\b/.test(t) ? 'across' : /\b(along|up (and|or) down|to (the |your )?(next|new))\b/.test(t) ? 'along' : 'facing'), side: lr() };
     if (/\btrade\b/.test(t)) return { fig: 'trade', who, side: lr() };
     if (/\bcross\b/.test(t) && !/cross trail/.test(t)) return { fig: 'cross', who, side: lr() };
@@ -3495,7 +3501,9 @@ const Contra = (() => {
     // ("Form an ocean wave & balance - larks by right hands and partners by left hands" (ContraDB): the hands say how the
     // wave is formed, so they go with forming it, and the balance follows.)
     const fb = /^\s*(?:form|make)\b/i.test(text) && text.match(/^(.*\b(?:wave|wavy lines?))\s*(?:&|and)\s*balance(?: the wave)?\s+-\s*(.+?)\s*$/i);
-    if (fb && !/\bbalance\b/i.test(fb[2])) text = `${fb[1]} - ${fb[2]} & balance`;
+    // (A move after the hands, "... neighbors by right hands and walk forward to ⁋" (The Winter Storm), comes after the balance.)
+    const fbTail = fb && fb[2].match(/^(.*\bhands?)\s*(?:,\s*)?(?:&|\band\b|\bthen\b)\s+(?!.*\bby (?:the )?(?:left|right)\b)(.+)$/i);
+    if (fb && !/\bbalance\b/i.test(fb[2])) text = fbTail ? `${fb[1]} - ${fbTail[1]} & balance & ${fbTail[2]}` : `${fb[1]} - ${fb[2]} & balance`;
     // ("Balance & Rory O'More right": a Rory O'More is danced in a wave, so the balance before it is balancing the wave,
     // everyone keeping their facing, not a balance with partners.)
     text = text.replace(/^(\s*)balance\s*(?:&|and)\s*(?=(?:\S+\s+)?rory\b)/i, '$1balance the wave & ');
@@ -4388,7 +4396,10 @@ const Contra = (() => {
     // ContraDB's "(0) form long waves - larks face in" says how the figure before it ends: it is danced as the end
     // of that figure (which then finishes in the wave), not as a figure of its own.
     const seq = dance.parts.flatMap(q => q.calls), endsIn = new Map();
-    seq.forEach((k, i) => { if (k.beats === 0 && k.fig === 'formWave' && k.form && i > 0) endsIn.set(seq[i - 1], k.form); });
+    // (Not a wave "with next neighbors" after a walk on or a slide ("walk forward to ⁋ / (0) form an ocean wave … next
+    // neighbors", The Fabulous Couple; a Rory O'More, Apples and Concord Grapes): that move itself brings them into it,
+    // with the new neighbors, and the hands-fours change after it.)
+    seq.forEach((k, i) => { if (k.beats === 0 && k.fig === 'formWave' && k.form && i > 0 && !((seq[i - 1].fig === 'adjust' && seq[i - 1].onward || seq[i - 1].fig === 'slideWave' || /\brory\b/i.test(seq[i - 1].text)) && /\b(next|new)\s+neighbou?rs?\b/i.test(k.text))) endsIn.set(seq[i - 1], k.form); });
     // "Larks allemande left ¾ to / (0) larks form a long wave in the center": the figure itself ends in the long
     // wave, so the dancers finish there rather than jumping to it afterwards.
     const endsCenter = new Map(), centerEnd = (k, i) => k.beats === 0 && k.fig === 'centerWave' && i > 0 && seq[i - 1].beats > 0 && !endsIn.has(seq[i - 1]);
@@ -4399,6 +4410,8 @@ const Contra = (() => {
       // (A move with parts is danced as its parts, as a line with several figures is danced as its steps.)
       const src = seq.indexOf(call), steps = call.subs ? call.subs.map(q => [q.beats, q.text]) : call.steps ? splitLine(call.text, call.beats) : [], form = endsIn.get(call);
       const out = steps.length > 1 || call.subs ? steps.map(([beats, text]) => ({ ...call, ...parseFigure(text), beats, text, src, line: call.text, steps: undefined, subs: undefined })) : [{ ...call, src }];
+      // ("Form an ocean wave & balance … and walk forward to ⁋": the wave is formed and balanced; the walk on leaves it.)
+      for (let k = 1; k < out.length; k++) if (out[k].form && out[0].fig === 'formWave' && !['formWave', 'balanceWave', 'balance'].includes(out[k].fig) && !parseFigure(out[k].text).form) out[k] = { ...out[k], form: undefined };
       if (form) out[out.length - 1] = { ...out[out.length - 1], form };
       if (endsCenter.has(call)) out[out.length - 1] = { ...out[out.length - 1], centerEnd: endsCenter.get(call) };
       // ("Larks allemande right ¾ to a fleeting long line": the same, said on the one line.)
@@ -4485,7 +4498,7 @@ const Contra = (() => {
       // In A1 a mark on a figure that stays put ("long lines forward & back ⁋"), or a figure danced with the "new
       // neighbors", means they met at the start of the time through; only a move along the set (a slide, a slice, a
       // pass through) moves them on there.
-      const along = q => ['shift', 'slice', 'passThrough', 'promenadeAround', 'zigzag'].includes(q.call.fig);
+      const along = q => ['shift', 'slice', 'passThrough', 'promenadeAround', 'zigzag'].includes(q.call.fig) || (q.call.fig === 'adjust' && q.call.onward);
       // ("... to new neighbor ⁋" as the last figure progresses at the end, as usual: it isn't a change partway through.)
       const endsWithMark = flat.length > 0 && PROGRESS_AFTER.test(flat[flat.length - 1].call.text);
       // Every mark partway through is a change of neighbors (a double progression has two: Awesome Double Progression
