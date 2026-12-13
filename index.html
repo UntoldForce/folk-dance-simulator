@@ -4365,7 +4365,55 @@ const Contra = (() => {
   }
   const faceInFrom = (p, cx) => (Math.abs(p.x - cx) > 0.1 ? (p.x > cx ? Math.PI : 0) : null);
 
+  // When neighbors change (Ryan, December 2026): the card's marks and words ("⁋", "to new neighbors") say where, and
+  // usually that works. Where it doesn't make the dance progress, the dancers try every other moment, as someone
+  // learning a dance would, and take the one where it works most smoothly: everyone back in their places a time through
+  // later, nobody walking into anyone, and nobody hurrying (no faster than dances that work already move). Nothing here
+  // knows any dance or any figure: it only watches where the dancers end up. A note says when this happens.
+  const RESCUE_SPEED = 1.8;   // m per beat: nine in ten of the shared dances that already progress never go faster
+  const rescueMemo = new Map();
   function compile(dance, opts = {}) {
+    const c = compileOnce(dance, opts);
+    const longSet = c.kind === 'longways' || c.kind === 'becket';
+    if (!longSet || c.progression.firstBad < 0 || opts.leadIn || opts.forceRegroup != null || opts.noRescue || (opts.passes || 0) < 2 || (dance.progression || 1) > 1) return c;
+    // (Worked out once for each dance, on a small set, and remembered.)
+    const swing = opts.params && opts.params.swingBeatsPerTurn;
+    const key = JSON.stringify([dance.formation, dance.parts.map(q => q.calls.map(k => [k.beats, k.text])), swing]);
+    if (!rescueMemo.has(key)) {
+      if (rescueMemo.size > 200) rescueMemo.clear();
+      const small = { lines: 1, sets: 3, passes: 2, loop: false, params: swing ? { swingBeatsPerTurn: swing } : undefined };
+      const score = r => ({ bumps: r.puzzled.filter(q => q.why === 'bump').length, speed: topSpeed(r) });
+      const c0 = compileOnce(dance, small), mine = score(c0), n = c0.flatCalls.length, tried = new Set(c0.changeAtEnd ? [-1] : c0.changeAfter);
+      // Latest moment first (dancers stay with their neighbors until they are done with them); keep the one with fewest bumps.
+      let best = null;
+      for (const k of [-1, ...Array.from({ length: n - 1 }, (_, i) => n - 2 - i)]) {
+        if (tried.has(k)) continue;
+        const r = compileOnce(dance, { ...small, forceRegroup: k });
+        if (r.progression.firstBad >= 0) continue;
+        const sc = score(r);
+        if (sc.speed > Math.max(RESCUE_SPEED, mine.speed) || sc.bumps > mine.bumps) continue;
+        if (!best || sc.bumps < best.sc.bumps) best = { sc, k };
+        if (!best.sc.bumps) break;
+      }
+      rescueMemo.set(key, best ? best.k : null);
+    }
+    const k = rescueMemo.get(key);
+    if (k == null) return c;
+    const r = compileOnce(dance, { ...opts, forceRegroup: k });
+    if (r.progression.firstBad >= 0) return c;
+    const where = k < 0 ? 'at the end of the time through' : `after “${r.flatCalls[k].text.replace(/\s*[⁋+*]+\s*$/, '')}”`;
+    r.warnings.unshift({ level: 'warn', rescue: true, text: `Progression: as written, the dancers don't move on to new neighbors, so here they change neighbors ${where}, where the dance works. Check the card's progression mark (⁋), or a figure that should take them along the set.` });
+    r.rescuedAt = k;
+    return r;
+  }
+  // The fastest any dancer moves in the second time through (m per beat), sampled every quarter beat.
+  function topSpeed(c) {
+    let m = 0;
+    const ids = c.dancers.map(d => d.id), t0 = c.perPass, t1 = Math.min(c.total, 2 * c.perPass);
+    for (const id of ids) { let a = poseAt(c, id, t0); for (let t = t0 + 0.25; t <= t1 + 1e-9; t += 0.25) { const b = poseAt(c, id, t); m = Math.max(m, Math.hypot(b.x - a.x, b.y - a.y) / 0.25); a = b; } }
+    return m;
+  }
+  function compileOnce(dance, opts = {}) {
     const P = { ...DEFAULTS, ...(opts.params || {}) };
     const passes = Math.max(1, Math.round(opts.passes || 1));
     const F = FORMATIONS[dance.formation] || FORMATIONS.improper;
@@ -4532,6 +4580,8 @@ const Contra = (() => {
         for (const i of zipAt) if (i < flat.length - 1) regroupAfter.add(i);
         endChange = zipAt.includes(flat.length - 1) || !regroupAfter.size;
       }
+      // (Trying another moment for the change of neighbors: see compile.)
+      if (opts.forceRegroup != null) { regroupAfter.clear(); if (opts.forceRegroup >= 0) regroupAfter.add(opts.forceRegroup); endChange = !regroupAfter.size; }
     }
     // How many places the dance progresses each time through: one for each change of neighbors (or as the dance says,
     // if more), and how far each change takes a couple waiting at the end.
@@ -5435,7 +5485,7 @@ const Contra = (() => {
     if (hi > Math.max(...ys) + 0.3) ys.push(hi);
     return {
       P, kind: F.kind, dancers, couples, start, segs, calls, parts, passes: passInfo, perPass, total: t, warnings, final: pose, puzzled,
-      progression: summarize(passInfo, nProg),
+      progression: summarize(passInfo, nProg), changeAfter: [...regroupAfter], changeAtEnd: endChange, flatCalls: flat.map(e => e.call),
       bounds: { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) },
     };
   }
@@ -5555,7 +5605,9 @@ const Contra = (() => {
   // experienced floor also progresses. null: it doesn't progress even with experts, or the formation has no ends.
   const LEVELS = [0, 0.25, 0.5, 0.75, 1], LEVEL_NAMES = ['clueless', 'beginner', 'intermediate', 'experienced', 'expert'];
   function progressionLevel(dance, opts = { lines: 1, sets: 3, passes: 4 }) {
-    const works = x => compile(dance, { ...opts, params: { ...(opts.params || {}), experience: x } }).progression.firstBad < 0;
+    // (A dance whose change of neighbors had to be moved to make it work is judged with it moved there.)
+    const at = compile(dance, opts).rescuedAt, fix = at != null ? { forceRegroup: at } : {};
+    const works = x => compile(dance, { ...opts, ...fix, params: { ...(opts.params || {}), experience: x } }).progression.firstBad < 0;
     let level = null;
     for (let i = LEVELS.length - 1; i >= 0; i--) { if (works(LEVELS[i])) level = LEVELS[i]; else break; }
     return level == null ? null : { level, name: LEVEL_NAMES[LEVELS.indexOf(level)] };

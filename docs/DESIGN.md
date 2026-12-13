@@ -883,3 +883,20 @@ long waves (Rory S'More) keeps them long waves, the crossers facing out on the f
 that group now progress (Evanesce, The Winter Storm, The Fabulous Couple, The Big Bicep, Rory S'More and its variation).
 Still not: Summer of '84 (the wave after the walk is made with shadows, and partners meet again only at the swing)
 and Apples and Concord Grapes (long waves turn into short ones between two Rory O'Mores).
+
+**When neighbors change: find where the dance works (Ryan, December 2026).** Ryan asked that the engine understand
+progression in general instead of being patched dance by dance. *Who* the new neighbors are already comes from where
+the dancers stand (the dancer's intuition, above). *When* they change still comes from the card: the ⁋ mark, or a move
+that takes them along the set. Telling the moment from the floor alone was tried and dropped: in evenly spaced lines a
+couple standing between two others looks the same whether they have moved on or not, and a neighbor swing swaps
+couples inside the four, so a pure "watch where they stand" rule broke 42 dances that worked. The rule now: when, as
+written, a single-progression longways or Becket dance doesn't bring everyone one place along, the engine tries every
+other moment to change neighbors (after each figure, or at the end of the time through), on a small practice set. It
+keeps a moment only if everyone then ends up one place along, nobody bumps more than before, and nobody has to rush
+(no faster than 1.8 m a beat, which nine in ten of the dances that already work stay under, unless the dance as
+written is already faster). Of those it takes the fewest bumps, then the latest moment, since dancers stay with their
+neighbors until they are done with them. The Checks list says so ("as written, the dancers don't move on to new
+neighbors, so here they change neighbors after …"), so a caller can fix the card's mark. The rule knows no dance names,
+figure names or wording: it only watches where dancers end up. The search is worked out once per dance and remembered;
+a dance where no moment works costs about a second the first time. ContraDB library: dances that run cleanly and
+progress 229 -> 288 of 402, none broken.

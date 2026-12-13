@@ -472,8 +472,15 @@ for (const k of c.calls) {
   check(!muddled.length, `nobody is confused in the test dances, except lost where the progression doesn't work ${muddled.join(', ')}`);
   const odd = Contra.compile(Contra.parseDance('A1\n(8) Neighbors swing\n(8) Frobnicate the robins\nA2\n(16) Partners balance & swing'), { lines: 1, sets: 2, passes: 1 });
   check(odd.dancers.every(d => odd.puzzled.some(q => q.id === d.id && q.why === 'unread' && q.t0 === 8 && q.t1 === 16)), 'everyone is confused during a figure the simulator can\'t read');
-  const lost = Contra.compile(Contra.parseDance('A1\n(16) Neighbors swing\nA2\n(16) Partners swing\nB1\n(16) Circle left\nB2\n(16) Partners swing'), { lines: 1, sets: 3, passes: 2 });
+  const lost = Contra.compile(Contra.parseDance('A1\n(16) Neighbors swing\nA2\n(16) Partners swing\nB1\n(16) Circle left\nB2\n(16) Partners swing'), { lines: 1, sets: 3, passes: 2, noRescue: true });
   check(lost.progression.firstBad === 0 && lost.puzzled.some(q => q.why === 'lost' && q.t0 === 60), 'a dance that doesn\'t progress leaves dancers confused around the end of the time through');
+  // A card with its progression mark on the wrong line: the engine tries the other moments to change neighbors,
+  // keeps the latest one where everyone ends up one place along, and says so.
+  const misMarked = Contra.parseDance('A1\n(16) Neighbors balance & swing\nA2\n(8) Long lines forward & back\n(8) Robins chain\nB1\n(16) Partners balance & swing ⁋\nB2\n(8) Circle left 3/4\n(8) Pass through');
+  const asWritten = Contra.compile(misMarked, { lines: 1, sets: 3, passes: 3, noRescue: true }), rescued = Contra.compile(misMarked, { lines: 1, sets: 3, passes: 3 });
+  check(asWritten.progression.firstBad >= 0 && rescued.progression.firstBad < 0 && rescued.rescuedAt === -1 && !rescued.puzzled.length
+    && /change neighbors at the end of the time through/.test((rescued.warnings.find(w => w.rescue) || {}).text || ''),
+    'a progression mark on the wrong line: the dancers change neighbors where the dance works (here at the end), with a note');
 }
 
 // Robins on a Wire (Will Mentor), pasted from The Caller's Box with its glossary links: figures danced at the same
