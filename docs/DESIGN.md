@@ -952,11 +952,18 @@ hands-four, stretched across two waves. Now:
   dancers stay within it is that hands-four; where dancers reach into another (2nd or 3rd neighbors, a diagonal, a wave
   across two hands-fours, read from the hands they hold) the fours are the ones they make there, and pairs dancing
   outside their own hands-four go with the nearest such pair. Whole-set figures (long lines) keep the hands-fours.
+  (Fixed after Ryan watched 3, 33-33: "it's drawing polygons across the entire set.") Dancers a figure names
+  together but who are in different places (larks and robins meeting their 3rd neighbors at opposite ends) are
+  split into the lots actually dancing near each other (within 2 m at the start, middle or end of the figure); a
+  couple waiting out at an end joins in when someone in the set dances with them (3rd neighbors in a short set); and
+  anything stretched more than 3.4 m along the set (a long wave down the middle, a pull by on a long diagonal) isn't
+  a hands-four, so it isn't drawn, as long lines aren't.
 - *Where*: each four is a rounded outline round where its dancers are at that moment (averaged over two beats either
   side, so it drifts gently rather than jiggling with every swing), so it travels with them.
 - *Quiet* (Ryan: the first version, in the accent green with a shaded fill, was "visually very distracting" while
-  watching): a thin line in the floor's rule colour, as the old boxes were, and every other four along a line just
-  faintly shaded, so you can tell where one ends and the next begins.
+  watching; the thin line that followed was still too much): no line at all, just a faint shade of the ink round
+  each four, a touch deeper on every other one along a line so you can tell where one ends and the next begins.
+  Settings › How it looks › *Show the hands-fours* turns them off.
 - *Changes*: when the next figure puts dancers with someone else (a change of neighbors, or a visit), the old outlines
   fade out and the new ones fade in over the last 2 beats of the move that takes them there. The "out" labels beside
   couples waiting at the ends stay put as before.
