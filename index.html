@@ -2273,7 +2273,9 @@ const Contra = (() => {
     downHall: { group: 'four', plan(ps, call, ctx) {
       const c = centroid(ps), order = [0, 1, 2, 3].sort((i, j) => ps[j].x - ps[i].x), slot = {}, walk = call.thread ? 0.5 : call.turn ? 0.65 : 1;
       order.forEach((i, k) => (slot[i] = ctx.cx + (1.5 - k) * 0.7));
-      const down = (d, i) => u => { const s = mj(u / 0.2), t = trap(clamp01((u - 0.1) / (walk - 0.1)), 0.2);
+      // (The line forms over about a beat and a half, a fifth of an 8-beat move: a short "(4) down the hall" isn't a scramble.)
+      const form = Math.min(0.4, Math.max(0.2, 1.5 / (call.beats || 8)));
+      const down = (d, i) => u => { const s = mj(u / form), t = trap(clamp01((u - form / 2) / (walk - form / 2)), 0.2);
         return { x: lerp(d.x, slot[i], s), y: lerp(d.y, c.y, s) - ctx.p.hallWalk * t, a: settle(d.a, -Math.PI / 2, u, 0.15) }; };
       // "...and turn as a couple": at the bottom each couple in the line wheels round together, so the two of them
       // trade places and face up; "...and turn alone": each turns round where they are (toward the middle of the line).
@@ -5386,6 +5388,14 @@ const Contra = (() => {
         }
       }
       for (const d of dancers) if (!fns[d.id]) fns[d.id] = standStill(from[d.id]);
+      // Nobody hops: a move that would start a dancer a little away from where they stand (a figure planned from a
+      // tidier place than they're in) has them ease into it over its first beat instead.
+      for (const d of dancers) {
+        const f = fns[d.id], p0 = f(0), q = from[d.id], ox = q.x - p0.x, oy = q.y - p0.y;
+        if (Math.hypot(ox, oy) < 0.005 || !(call.beats > 0)) continue;
+        const span = Math.min(1, 1 / call.beats);
+        fns[d.id] = u => { const p = f(u), w = 1 - mj(clamp01(u / span)); return w > 0 ? { ...p, x: p.x + ox * w, y: p.y + oy * w } : p; };
+      }
       return { fns, notes, holds, together };
     };
 
