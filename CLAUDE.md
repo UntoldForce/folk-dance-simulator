@@ -14,6 +14,7 @@ Read `docs/DESIGN.md` first; it holds the agreed decisions. The original brief i
 - One branch per phase. Push after every verified step.
 - After each step: publish a preview link, say what changed, and name 2–3 things to look at.
 - At the end of a phase: open a pull request with a plain-language summary. Ryan merges it.
+- Each pull request raises the build number: run `node tools/bump-build.js` (number +1, today's date) before opening it. The build shows at the foot of the ☰ Menu and Help, and in Stats for nerds; previews also name their commit.
 
 ## Layout
 - `index.html` is the whole app. The `<script id="engine">` block is the engine; `tests/run.js` loads it in Node.

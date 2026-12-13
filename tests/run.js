@@ -1029,6 +1029,14 @@ for (const k of c.calls) {
     'walking forward into a wave with the next neighbors: the walk ends in that wave (facing alternately), and the dance progresses as written');
 }
 
+// The build stamp: a whole number and a real date, no later than today, and no commit named in the file itself
+// (tools/preview.sh adds that to a preview's copy only).
+{
+  const m = html.match(/const BUILD = \{ number: (\d+), date: '(\d{4})-(\d{2})-(\d{2})', commit: '' \};/);
+  const d = m && new Date(+m[2], +m[3] - 1, +m[4]);
+  check(m && +m[1] > 0 && d.getMonth() === +m[3] - 1 && d <= new Date(), `the page has a build number and date (${m ? `build ${m[1]}, ${m[2]}-${m[3]}-${m[4]}` : 'missing'})`);
+}
+
 // The temporary hands-fours the page outlines: who each figure has dancing together.
 {
   const load = f => Contra.compile(Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', f), 'utf8')), { lines: 1, sets: 3, passes: 2 });

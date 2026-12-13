@@ -577,6 +577,15 @@ hands held, puzzled, hands-fours and couples out, with a graph of average and to
 snapshot of all of it. The panel updates about eight times a second while playing; the graphs and running totals are
 worked out once per dance and couple.
 
+## Build number (December 2026, Ryan's request)
+
+Each version that goes onto the main page has a build number and date, shown at the foot of the ☰ Menu and the Help
+window ("Build 45 · 13 December 2026") and in Stats for nerds (and its Copy JSON), so anyone reporting a problem can
+say which version they saw. The number goes up by one with each pull request (`node tools/bump-build.js` raises it and
+sets the date); it started at 45, after the 44 pull requests before it. A preview also names the commit it was made
+from ("· preview of bd72952", with "+" when it has changes not yet committed), so a preview is never mistaken for the
+main page's build.
+
 ## Figure vocabulary reference
 
 contradb (github.com/contradb/contra, AGPL) defines these figure types, used here as a checklist for the figure library (vocabulary only; no code copied): allemande, allemande orbit, arch & dive, balance, balance the ring, box circulate, box the gnat, butterfly whirl, California twirl, chain, circle, contra corners, cross trails, do-si-do, dolphin hey, down/up the hall, figure 8, form long waves / a long wave / an ocean wave, gate, give & take, facing star, gyre, hey, long lines, mad robin, pass by, pass through, petronella, poussette, promenade, pull by (dancers / direction), revolving door, right left through, Rory O'More, roll away, slice, slide along set, square through, star, star promenade, stand still, swing, turn alone, zig zag.
