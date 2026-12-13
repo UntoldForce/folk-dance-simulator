@@ -572,8 +572,12 @@ from the compiled dance alone, so it shows exactly what the engine did:
   that moment itself), this time's progression check, the difficulty level, the experience setting, the stage, the
   figure's temporary fours and hand-holds, warnings and puzzled moments by kind, compile time and drawing speed; and
   every physics setting (`P`).
-With nobody followed, it describes the floor: dancers moving, average and top speed, fastest spinner, closest two,
-hands held, puzzled, hands-fours and couples out, with a graph of average and top speed. **Copy JSON** copies a
+With nobody followed, it describes the floor (made to look as good as the couple view, Ryan, December 2026): tiles
+for now (dancers moving, average speed, the fastest and fastest spinner, the closest two, hands held, hands-fours,
+couples out, puzzled); every dancer's speed as a pair of bars for each couple, in the order they stand in the set
+(waiting couples faint, puzzled dancers amber; click a couple to follow them); running totals for everyone together
+(distance walked, turns, changes of neighbors, bumps); and four graphs of the time through: speed and spin (everyone's
+average and the top one), dancers holding hands, and the closest two dancers. **Copy JSON** copies a
 snapshot of all of it. The panel updates about eight times a second while playing; the graphs and running totals are
 worked out once per dance and couple.
 

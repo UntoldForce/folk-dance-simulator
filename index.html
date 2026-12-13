@@ -371,10 +371,22 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .nerds .bar { height: 6px; border-radius: 3px; background: #ffffff1a; overflow: hidden; margin-top: 10px; }
 .nerds .bar i { display: block; height: 100%; background: #8fe3c0; }
 .nerds canvas { display: block; width: 100%; height: 320px; }
+.nerds .ntiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.nerds .ntiles > div { background: #ffffff0d; border: 1px solid #ffffff12; border-radius: 8px; padding: 8px 10px 9px; min-width: 0; }
+.nerds .ntiles b { display: block; font: 600 19px/1.2 var(--font-body); color: #fff; font-variant-numeric: tabular-nums; }
+.nerds .ntiles b small { font-size: 13px; color: #93a59f; font-weight: 500; }
+.nerds .ntiles span { display: block; color: #a9b9b4; font: 12px/1.35 var(--font-body); margin-top: 2px; }
+.nerds .ntiles em { display: block; font: 11.5px/1.35 var(--font-body); font-style: normal; color: #e6efeb; margin-top: 3px; overflow-wrap: anywhere; }
+.nerds .ntiles .warn { border-color: #ffd27a88; background: #ffd27a14; } .nerds .ntiles .warn b { color: #ffd27a; }
+.nerds .ntiles .good b { color: #8fe3c0; }
+.nerds .meter { display: block; height: 5px; border-radius: 3px; background: #ffffff1a; overflow: hidden; margin-top: 6px; }
+.nerds .meter i { display: block; height: 100%; background: #8fe3c0; }
+.nerds #nerdStrip { height: 96px; }
+.nerds .ntip { margin-top: 12px; padding: 9px 12px; border-left: 3px solid #8fe3c0; background: #8fe3c014; border-radius: 0 8px 8px 0; color: #e6efeb; font: 12.5px/1.5 var(--font-body); }
 .nerds .nfun { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .nerds .nfun div { background: #ffffff0d; border-radius: 8px; padding: 9px 11px; }
 .nerds .nfun b { display: block; margin-bottom: 2px; font: 600 16px var(--font-body); color: #fff; font-variant-numeric: tabular-nums; }
-.nerds .nfun span { color: #a9b9b4; font-size: 12px; line-height: 1.45; display: block; }
+.nerds .nfun span { color: #a9b9b4; font: 12px/1.45 var(--font-body); display: block; }
 #nerdsBtn[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink, #fff); }
 @media (max-width: 640px) { .nerds { left: 6px; top: auto; bottom: 6px; width: calc(100% - 12px); max-height: 56%; font-size: 12px; padding: 12px 14px 14px; } .nerds .nhead { top: -12px; margin: -12px -14px 8px; padding: 10px 14px 8px; } .nerds canvas { height: 280px; } }
 .zoomctl { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; z-index: 3; }
@@ -5767,7 +5779,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 45, date: '2026-12-13', commit: '' };
+const BUILD = { number: 46, date: '2026-12-13', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -6101,6 +6113,7 @@ function renderNerds() {
     const row = (label, f, unit = '') => `<span>${label}</span>${K.map(q => `<span>${f(q)}${unit}</span>`).join('')}`;
     const near = ids.map(id => { let best = null; for (const d of c.dancers) if (d.id !== id) { const q = Contra.poseAt(c, d.id, t), me = Contra.poseAt(c, id, t), dd = Math.hypot(q.x - me.x, q.y - me.y); if (!best || dd < best.d) best = { id: d.id, d: dd }; } return best; });
     const gap = Math.hypot(K[0].x - K[1].x, K[0].y - K[1].y), sep = '<span class="sp"></span><span class="sp"></span><span class="sp"></span>';
+    NERD.kinMode = 'couple';
     $('nerdKin').innerHTML = `<div class="ngrid">
       <span class="h">measure</span><span class="h hl">${l1} ${couple.num}</span><span class="h hr">${r1} ${couple.num}</span>
       ${row('position x, y (m)', q => `${nf(q.x)}, ${nf(q.y)}`)}
@@ -6141,25 +6154,48 @@ function renderNerds() {
       <div><b>${handsWith.size} ${handsWith.size === 1 ? 'dancer' : 'dancers'}</b><span>held hands with so far</span></div></div>`;
     snap.sofar = { walked, turns, topSpeed: peak, peakG, neighborsMet: met.size, handsWith: [...handsWith] };
   } else {
-    // The whole floor.
+    // The whole floor: tiles of what's happening now, every dancer's speed as a strip of bars (in the order they stand
+    // in the set; click one to follow that couple), running totals, and graphs of the time through.
     const all = c.dancers.map(d => ({ id: d.id, k: kinAt(c, d.id, t) })), moving = all.filter(q => q.k.speed > 0.05);
     const fast = all.reduce((a, q) => (q.k.speed > a.k.speed ? q : a), all[0]);
     let close = null; for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const d = Math.hypot(all[i].k.x - all[j].k.x, all[i].k.y - all[j].k.y); if (!close || d < close.d) close = { a: all[i].id, b: all[j].id, d }; }
     const holding = all.filter(q => hands[q.id] && (hands[q.id].L.held || hands[q.id].R.held)).length, puzzled = all.filter(q => puzzledNow(q.id).length).length;
     const spin = all.reduce((a, q) => (Math.abs(q.k.w) > Math.abs(a.k.w) ? q : a), all[0]);
-    $('nerdStatus').innerHTML = `<div class="nlab">The floor right now</div><div class="nkv">
-      <span>dancers moving</span><span>${moving.length} of ${all.length}</span>
-      <span>average speed</span><span>${nf(all.reduce((s, q) => s + q.k.speed, 0) / all.length)} m/s</span>
-      <span>fastest</span><span>${fast ? `${nameOf(fast.id)} · ${nf(fast.k.speed)} m/s` : '–'}</span>
-      <span>spinning fastest</span><span>${spin ? `${nameOf(spin.id)} · ${nf(deg(spin.k.w), 0)} °/s` : '–'}</span>
-      <span>closest two</span><span>${close ? `${nameOf(close.a)} & ${nameOf(close.b)} · ${nf(close.d)} m` : '–'}</span>
-      <span>holding hands</span><span>${holding}</span>
-      <span>puzzled</span><span>${puzzled}</span>
-      <span>hands-fours</span><span>${k && k.fours ? k.fours.length : '–'} (this figure) · ${st.groups.length} (this stage)</span>
-      <span>couples out</span><span>${st.outs.length}</span></div>`;
-    $('nerdKin').innerHTML = `<div class="nmute">Click a dancer on the floor to follow their couple: you’ll get their speed, acceleration, spin, hands, status and graphs here.</div>`;
-    $('nerdFun').innerHTML = ''; drawNerdGraph(c, null, p, t);
-    snap.floor = { moving: moving.length, dancers: all.length, fastest: fast && { id: fast.id, speed: fast.k.speed }, closest: close, holding, puzzled };
+    const avg = all.reduce((s, q) => s + q.k.speed, 0) / all.length;
+    const tile = (big, label, sub = '', cls = '') => `<div class="${cls}"><b>${big}</b><span>${label}</span>${sub ? `<em>${sub}</em>` : ''}</div>`;
+    $('nerdStatus').innerHTML = `<div class="nlab">Everyone right now</div><div class="ntiles">
+      ${tile(`${moving.length}<small>/${all.length}</small>`, 'dancers moving', `<i class="meter"><i style="width:${nf(moving.length / all.length * 100, 0)}%"></i></i>`)}
+      ${tile(nf(avg), 'average speed (m/s)')}
+      ${tile(nf(fast.k.speed), 'fastest (m/s)', nerdEsc(nameOf(fast.id)))}
+      ${tile(nf(Math.abs(deg(spin.k.w)), 0), 'fastest spin (°/s)', nerdEsc(nameOf(spin.id)))}
+      ${tile(close ? nf(close.d) : '–', 'closest two (m)', close ? nerdEsc(`${nameOf(close.a)} & ${nameOf(close.b)}`) : '', close && close.d < 0.45 ? 'warn' : '')}
+      ${tile(holding, 'holding hands')}
+      ${tile(k && k.fours ? k.fours.length : '–', 'hands-fours', 'in this figure')}
+      ${tile(st.outs.length, 'couples out', 'waiting at the ends')}
+      ${tile(puzzled, 'puzzled', puzzled ? 'see the “?” and “oof!”' : 'nobody', puzzled ? 'warn' : 'good')}</div>`;
+    if (NERD.kinMode !== 'floor') {
+      NERD.kinMode = 'floor';
+      $('nerdKin').innerHTML = `<div class="nlab">Every dancer’s speed right now</div><canvas id="nerdStrip" aria-label="Each dancer's speed, couple by couple, in the order they stand in the set"></canvas>
+        <div class="nkey"><div class="sws"><span><i style="background:#8fb3ff"></i>${nerdEsc(l1)}s</span><span><i style="background:#ff9a80"></i>${nerdEsc(r1)}s</span><span><i style="background:#ffd27a"></i>puzzled</span></div>
+        <p>One pair of bars for each couple, from the top of the set to the bottom${new Set(c.dancers.map(d => d.line)).size > 1 ? ', a line at a time' : ''}; the taller the bar, the faster they’re going. Couples waiting out are faint.</p></div>
+        <div class="ntip">Click a couple here, or a dancer on the floor, to follow them: you’ll get their speed, acceleration, spin, hands, status and graphs.</div>`;
+      $('nerdStrip').onclick = e => {
+        const r = e.target.getBoundingClientRect(), x = e.clientX - r.left, hit = (NERD.strip || []).find(h => x >= h.x0 && x <= h.x1);
+        if (hit) { state.highlight = hit.couple; state.panY = null; showJourney(); draw(); }
+      };
+    }
+    drawNerdStrip(c, t, all, st);
+    // Running totals for the whole floor (distance walked worked out once per dance).
+    if (!c.nerd || !c.nerd.floorWalk) { c.nerd = c.nerd || {}; c.nerd.floorWalk = c.dancers.map(d => nerdTrack(c, d.id)); }
+    const walked = c.nerd.floorWalk.reduce((s, tr) => s + trackAt(tr, tr.dist, t), 0), turned = c.nerd.floorWalk.reduce((s, tr) => s + trackAt(tr, tr.turn, t), 0) / (2 * Math.PI);
+    const bumps = c.puzzled.filter(q => q.why === 'bump' && q.t0 <= t).length / 2, changes = settingMarks(c).filter(m => m.T <= t + 1e-6).length - 1;
+    $('nerdFun').innerHTML = `<div class="nlab">So far this dance, everyone together</div><div class="nfun">
+      <div><b>${walked >= 1000 ? `${nf(walked / 1000, 2)} km` : `${nf(walked, 0)} m`}</b><span>walked by the whole floor (≈ ${nf(walked / 1609.34, 2)} miles)</span></div>
+      <div><b>${nf(turned, 0)} turns</b><span>spun round by everyone added up</span></div>
+      <div><b>${Math.max(0, changes)}</b><span>times the neighbors have changed</span></div>
+      <div><b>${Math.round(bumps)}</b><span>${Math.round(bumps) === 1 ? 'bump' : 'bumps'} between dancers so far</span></div></div>`;
+    drawNerdGraph(c, null, p, t);
+    snap.floor = { moving: moving.length, dancers: all.length, averageSpeed: avg, fastest: fast && { id: fast.id, speed: fast.k.speed }, fastestSpin: { id: spin.id, w: spin.k.w }, closest: close, holding, puzzled, sofar: { walked, turned, changes, bumps } };
   }
   // Engine.
   const pr = c.progression, chk = c.passes[p].check, warnBy = {}, puzBy = {};
@@ -6192,6 +6228,42 @@ function renderNerds() {
   snap.build = { ...BUILD }; snap.engine = Object.fromEntries(eng.map(([a, v]) => [a, v.replace(/<[^>]+>/g, '')])); snap.P = c.P;
   NERD.snap = snap;
 }
+// Every dancer's speed now, as a pair of bars for each couple (lark, robin), in the order the couples stand in the set
+// from the top, a line at a time. Remembers where each couple's bars are, for clicking.
+function drawNerdStrip(c, t, all, st) {
+  const cv = $('nerdStrip'); if (!cv) return;
+  const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
+  if (!r.width) return;
+  if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+  const g = cv.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, r.width, r.height);
+  const speed = Object.fromEntries(all.map(q => [q.id, q.k.speed])), out = new Set(st.outs.map(o => o.couple));
+  const puzzled = new Set(c.puzzled.filter(q => t >= q.t0 && t <= q.t1).map(q => q.id));
+  const lines = [...new Set(c.couples.map(q => q.line))].sort((a, b) => a - b);
+  const order = lines.map(l => c.couples.filter(q => q.line === l).map(q => ({ q, y: (Contra.poseAt(c, q.lark, t).y + Contra.poseAt(c, q.robin, t).y) / 2 })).sort((a, b) => b.y - a.y).map(x => x.q));
+  const n = c.couples.length, gapLine = 10, W = r.width - (lines.length - 1) * gapLine, slot = W / n, bw = Math.max(2, Math.min(9, slot / 2 - 1.5));
+  const top = 4, base = r.height - 16, h = base - top, scale = Math.max(1.5, ...all.map(q => q.k.speed));
+  g.fillStyle = '#ffffff0a'; g.fillRect(0, top, r.width, h);
+  g.font = '10px ui-monospace, Menlo, monospace'; g.textAlign = 'center'; g.textBaseline = 'top';
+  NERD.strip = [];
+  let x = 0;
+  order.forEach((list, li) => {
+    for (const q of list) {
+      const cx = x + slot / 2, faded = out.has(q.id);
+      [[q.lark, '#8fb3ff', -1], [q.robin, '#ff9a80', 1]].forEach(([id, col, side]) => {
+        const v = speed[id] || 0, bh = Math.max(1.5, v / scale * h);
+        g.globalAlpha = faded ? 0.35 : 1; g.fillStyle = puzzled.has(id) ? '#ffd27a' : col;
+        g.fillRect(cx + (side < 0 ? -bw - 1 : 1), base - bh, bw, bh);
+      });
+      g.globalAlpha = 1;
+      if (state.highlight === q.id) { g.strokeStyle = '#ffffffc0'; g.lineWidth = 1; g.strokeRect(x + 1.5, top + 0.5, slot - 3, h + 13); }
+      g.fillStyle = faded ? '#ffd27a' : '#93a59f';
+      if (slot >= 14 || q.num % 2) g.fillText(String(q.num), cx, base + 3);
+      NERD.strip.push({ x0: x, x1: x + slot, couple: q.id });
+      x += slot;
+    }
+    x += gapLine;
+  });
+}
 // Four small graphs, stacked, for this time through: speed, acceleration, spin, partners apart (or, for the whole floor,
 // the average and top speed). Figure starts are faint ticks, parts are labelled, and now is a bright line.
 function drawNerdGraph(c, couple, p, t) {
@@ -6211,12 +6283,21 @@ function drawNerdGraph(c, couple, p, t) {
   } else {
     const key = `floor ${p}`; c.nerd = c.nerd || {};
     if (!c.nerd[key]) {
-      const a = c.passes[p].t0, z = Math.min(c.total, a + c.perPass), rows = [];
-      for (let tt = a; tt <= z + 1e-9; tt += 0.5) { const sp = c.dancers.map(d => kinAt(c, d.id, tt).speed); rows.push([tt, sp.reduce((x, y) => x + y, 0) / sp.length, Math.max(...sp)]); }
+      // Every half beat: average and top speed, average and top spin, how many hold hands, and the closest two.
+      const a = c.passes[p].t0, z = Math.min(c.total, a + c.perPass), rows = [], ids = c.dancers.map(d => d.id);
+      for (let tt = a; tt <= z + 1e-9; tt += 0.5) {
+        const ks = ids.map(id => kinAt(c, id, tt)), sp = ks.map(q => q.speed), w = ks.map(q => Math.abs(deg(q.w))), hs = Contra.handsAt(c, tt);
+        let close = Infinity; for (let i = 0; i < ks.length; i++) for (let j = i + 1; j < ks.length; j++) close = Math.min(close, Math.hypot(ks[i].x - ks[j].x, ks[i].y - ks[j].y));
+        rows.push({ t: tt, avg: sp.reduce((x, y) => x + y, 0) / sp.length, top: Math.max(...sp), wAvg: w.reduce((x, y) => x + y, 0) / w.length, wTop: Math.max(...w),
+          hands: ids.filter(id => hs[id] && (hs[id].L.held || hs[id].R.held)).length, close });
+      }
       c.nerd[key] = { a, z, rows };
     }
     const f = c.nerd[key]; t0 = f.a; t1 = f.z;
-    series = [['Speed (metres a second)', f.rows, false]];
+    series = [['Speed (metres a second)', f.rows.map(q => [q.t, q.avg, q.top]), false],
+      ['Spin (degrees a second)', f.rows.map(q => [q.t, q.wAvg, q.wTop]), false],
+      ['Dancers holding hands', f.rows.map(q => [q.t, q.hands, null]), false],
+      ['Closest two dancers (m)', f.rows.map(q => [q.t, q.close, null]), false]];
   }
   const X = tt => padL + (tt - t0) / Math.max(1e-6, t1 - t0) * (W - padL - padR), n = series.length, H = (r.height - 20) / n;
   g.font = '12px ui-monospace, Menlo, monospace'; g.textBaseline = 'top';
@@ -6247,10 +6328,12 @@ function drawNerdGraph(c, couple, p, t) {
        <p>Each graph runs from the start of this time through (left) to the end (right). The white line is now; the faint
        lines are where each figure starts, with A1, A2, B1, B2 along the bottom.</p>
        <p>Spin: above the middle line is turning left (anticlockwise); below it is turning right (clockwise, the way a swing goes).</p>`
-    : `<div class="sws">${sw(MINT, 'average speed of all the dancers')}${sw(RC, 'the fastest dancer at that moment')}</div>
-       <p>The graph runs from the start of this time through (left) to the end (right). The white line is now; the faint
-       lines are where each figure starts, with A1, A2, B1, B2 along the bottom. When the two lines are close, everyone is
-       moving at about the same speed; when the pink one jumps above, a few dancers are moving much faster than the rest.</p>`)
+    : `<div class="sws">${sw(MINT, 'everyone on average')}${sw(RC, 'the fastest one at that moment')}</div>
+       <p>Each graph runs from the start of this time through (left) to the end (right). The white line is now; the faint
+       lines are where each figure starts, with A1, A2, B1, B2 along the bottom.</p>
+       <p>Speed and spin: when the two lines are close, everyone is moving alike; when the pink one jumps above, a few
+       dancers are moving much faster than the rest. Holding hands counts the dancers with a hand in someone’s; the
+       closest two dips toward zero when dancers pass close (a bump is under about half a metre).</p>`)
     + `<p>If one moment is far bigger than the rest (a sudden jump where one figure hands over to the next), its peak is
        cut off so the rest stays readable; the title says so, and still gives the biggest value.</p>`;
   if (NERD.key !== key) $('nerdKey').innerHTML = NERD.key = key;   // (only when it changes: this runs every update)
