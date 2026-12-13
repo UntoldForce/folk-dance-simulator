@@ -1029,5 +1029,19 @@ for (const k of c.calls) {
     'walking forward into a wave with the next neighbors: the walk ends in that wave (facing alternately), and the dance progresses as written');
 }
 
+// The temporary hands-fours the page outlines: who each figure has dancing together.
+{
+  const load = f => Contra.compile(Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', f), 'utf8')), { lines: 1, sets: 3, passes: 2 });
+  const gg = load('gayes-groove.txt'), key = ids => ids.slice().sort().join('+');
+  const idsOf = (c, g) => g.members.flatMap(m => { const q = c.couples.find(x => x.id === m); return [q.lark, q.robin]; });
+  const once = c => c.calls.every(k => { const all = k.fours.flat(); return new Set(all).size === all.length; });
+  // In the second time through, the wave with the 3rd neighbors is a four of two couples from different hands-fours.
+  const n3 = gg.calls.find(k => k.pass === 1 && /N3R/.test(k.text)), homes = new Set(gg.passes[1].groups.map(g => key(idsOf(gg, g))));
+  check(once(gg) && n3 && n3.fours.some(f => f.length === 4 && !homes.has(key(f))), "Gaye's Groove: the wave with the 3rd neighbors is outlined as that four, not the hands-four (and nobody is in two fours)");
+  // Butter: after the slide along the set, the fours are the new hands-fours.
+  const bu = load('butter.txt'), circle = bu.calls.find(k => k.pass === 1 && /circle left/.test(k.text)), newHomes = new Set(bu.passes[1].stages[0].groups.map(g => key(idsOf(bu, g))));
+  check(once(bu) && circle.fours.every(f => newHomes.has(key(f))), 'Butter: after the slide along the set, the circle is outlined with the new neighbors');
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
