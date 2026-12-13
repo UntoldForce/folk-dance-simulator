@@ -472,8 +472,15 @@ for (const k of c.calls) {
   check(!muddled.length, `nobody is confused in the test dances, except lost where the progression doesn't work ${muddled.join(', ')}`);
   const odd = Contra.compile(Contra.parseDance('A1\n(8) Neighbors swing\n(8) Frobnicate the robins\nA2\n(16) Partners balance & swing'), { lines: 1, sets: 2, passes: 1 });
   check(odd.dancers.every(d => odd.puzzled.some(q => q.id === d.id && q.why === 'unread' && q.t0 === 8 && q.t1 === 16)), 'everyone is confused during a figure the simulator can\'t read');
-  const lost = Contra.compile(Contra.parseDance('A1\n(16) Neighbors swing\nA2\n(16) Partners swing\nB1\n(16) Circle left\nB2\n(16) Partners swing'), { lines: 1, sets: 3, passes: 2 });
+  const lost = Contra.compile(Contra.parseDance('A1\n(16) Neighbors swing\nA2\n(16) Partners swing\nB1\n(16) Circle left\nB2\n(16) Partners swing'), { lines: 1, sets: 3, passes: 2, noRescue: true });
   check(lost.progression.firstBad === 0 && lost.puzzled.some(q => q.why === 'lost' && q.t0 === 60), 'a dance that doesn\'t progress leaves dancers confused around the end of the time through');
+  // A card with its progression mark on the wrong line: the engine tries the other moments to change neighbors,
+  // keeps the latest one where everyone ends up one place along, and says so.
+  const misMarked = Contra.parseDance('A1\n(16) Neighbors balance & swing\nA2\n(8) Long lines forward & back\n(8) Robins chain\nB1\n(16) Partners balance & swing ⁋\nB2\n(8) Circle left 3/4\n(8) Pass through');
+  const asWritten = Contra.compile(misMarked, { lines: 1, sets: 3, passes: 3, noRescue: true }), rescued = Contra.compile(misMarked, { lines: 1, sets: 3, passes: 3 });
+  check(asWritten.progression.firstBad >= 0 && rescued.progression.firstBad < 0 && rescued.rescuedAt === -1 && !rescued.puzzled.length
+    && /change neighbors at the end of the time through/.test((rescued.warnings.find(w => w.rescue) || {}).text || ''),
+    'a progression mark on the wrong line: the dancers change neighbors where the dance works (here at the end), with a note');
 }
 
 // Robins on a Wire (Will Mentor), pasted from The Caller's Box with its glossary links: figures danced at the same
@@ -1012,6 +1019,14 @@ for (const k of c.calls) {
   // From long waves a box circulate leaves long waves, and a Rory O'More in long waves slides everyone a place along the set.
   const p3 = prog('Formation: Becket\nA1\n(8) circle left 3 places\n(8) neighbors swing\nA2\n(16) larks start a full hey - lefts in center, rights on ends - larks ricochet second time\nB1\n(0) form long waves - larks face in, robins face out with right hand to partner\n(8) balance & box circulate - larks cross while robins loop right\n(8) balance & Rory O\'More right ⁋\nB2\n(8) balance & box circulate - robins cross while larks loop right\n(8) partners swing');
   check(p3.firstBad < 0, `a box circulate from long waves keeps the waves, and a Rory O'More in them moves everyone on (${p3.good}/${p3.total})`);
+  // "Walk forward to ⁋ / (0) form an ocean wave … next neighbors": the walk ends in the wave, made with whoever is there
+  // (the new neighbors), as written, with no change of the moment needed.
+  const wavy = Contra.compile(Contra.parseDance('Formation: improper\nA1\n(16) neighbors balance & swing\nA2\n(8) robins chain\n(4) form an ocean wave & balance - robins by left hands and neighbors by right hands\n(4) walk forward to ⁋\nB1\n(0) form an ocean wave - robins by left hands and next neighbors by right hands\n(4) balance\n(4) next neighbors allemande right ½\n(8) robins allemande left 1½\nB2\n(16) partners balance & swing'), { lines: 1, sets: 3, passes: 3 });
+  const rows = {};
+  for (const d of wavy.dancers) { const q = Contra.poseAt(wavy, d.id, 64 + 32); (rows[Math.round(q.y * 2)] = rows[Math.round(q.y * 2)] || []).push(q); }
+  const waves = Object.values(rows).filter(r => r.length === 4).every(r => r.sort((a, b) => a.x - b.x).every((q, i) => i === 0 || Math.sign(Math.sin(q.a)) === -Math.sign(Math.sin(r[i - 1].a))));
+  check(wavy.progression.firstBad < 0 && wavy.rescuedAt == null && !wavy.puzzled.length && Object.values(rows).some(r => r.length === 4) && waves,
+    'walking forward into a wave with the next neighbors: the walk ends in that wave (facing alternately), and the dance progresses as written');
 }
 
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');

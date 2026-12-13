@@ -4365,7 +4365,55 @@ const Contra = (() => {
   }
   const faceInFrom = (p, cx) => (Math.abs(p.x - cx) > 0.1 ? (p.x > cx ? Math.PI : 0) : null);
 
+  // When neighbors change (Ryan, December 2026): the card's marks and words ("⁋", "to new neighbors") say where, and
+  // usually that works. Where it doesn't make the dance progress, the dancers try every other moment, as someone
+  // learning a dance would, and take the one where it works most smoothly: everyone back in their places a time through
+  // later, nobody walking into anyone, and nobody hurrying (no faster than dances that work already move). Nothing here
+  // knows any dance or any figure: it only watches where the dancers end up. A note says when this happens.
+  const RESCUE_SPEED = 1.8;   // m per beat: nine in ten of the shared dances that already progress never go faster
+  const rescueMemo = new Map();
   function compile(dance, opts = {}) {
+    const c = compileOnce(dance, opts);
+    const longSet = c.kind === 'longways' || c.kind === 'becket';
+    if (!longSet || c.progression.firstBad < 0 || opts.leadIn || opts.forceRegroup != null || opts.noRescue || (opts.passes || 0) < 2 || (dance.progression || 1) > 1) return c;
+    // (Worked out once for each dance, on a small set, and remembered.)
+    const swing = opts.params && opts.params.swingBeatsPerTurn;
+    const key = JSON.stringify([dance.formation, dance.parts.map(q => q.calls.map(k => [k.beats, k.text])), swing]);
+    if (!rescueMemo.has(key)) {
+      if (rescueMemo.size > 200) rescueMemo.clear();
+      const small = { lines: 1, sets: 3, passes: 2, loop: false, params: swing ? { swingBeatsPerTurn: swing } : undefined };
+      const score = r => ({ bumps: r.puzzled.filter(q => q.why === 'bump').length, speed: topSpeed(r) });
+      const c0 = compileOnce(dance, small), mine = score(c0), n = c0.flatCalls.length, tried = new Set(c0.changeAtEnd ? [-1] : c0.changeAfter);
+      // Latest moment first (dancers stay with their neighbors until they are done with them); keep the one with fewest bumps.
+      let best = null;
+      for (const k of [-1, ...Array.from({ length: n - 1 }, (_, i) => n - 2 - i)]) {
+        if (tried.has(k)) continue;
+        const r = compileOnce(dance, { ...small, forceRegroup: k });
+        if (r.progression.firstBad >= 0) continue;
+        const sc = score(r);
+        if (sc.speed > Math.max(RESCUE_SPEED, mine.speed) || sc.bumps > mine.bumps) continue;
+        if (!best || sc.bumps < best.sc.bumps) best = { sc, k };
+        if (!best.sc.bumps) break;
+      }
+      rescueMemo.set(key, best ? best.k : null);
+    }
+    const k = rescueMemo.get(key);
+    if (k == null) return c;
+    const r = compileOnce(dance, { ...opts, forceRegroup: k });
+    if (r.progression.firstBad >= 0) return c;
+    const where = k < 0 ? 'at the end of the time through' : `after “${r.flatCalls[k].text.replace(/\s*[⁋+*]+\s*$/, '')}”`;
+    r.warnings.unshift({ level: 'warn', rescue: true, text: `Progression: as written, the dancers don't move on to new neighbors, so here they change neighbors ${where}, where the dance works. Check the card's progression mark (⁋), or a figure that should take them along the set.` });
+    r.rescuedAt = k;
+    return r;
+  }
+  // The fastest any dancer moves in the second time through (m per beat), sampled every quarter beat.
+  function topSpeed(c) {
+    let m = 0;
+    const ids = c.dancers.map(d => d.id), t0 = c.perPass, t1 = Math.min(c.total, 2 * c.perPass);
+    for (const id of ids) { let a = poseAt(c, id, t0); for (let t = t0 + 0.25; t <= t1 + 1e-9; t += 0.25) { const b = poseAt(c, id, t); m = Math.max(m, Math.hypot(b.x - a.x, b.y - a.y) / 0.25); a = b; } }
+    return m;
+  }
+  function compileOnce(dance, opts = {}) {
     const P = { ...DEFAULTS, ...(opts.params || {}) };
     const passes = Math.max(1, Math.round(opts.passes || 1));
     const F = FORMATIONS[dance.formation] || FORMATIONS.improper;
@@ -4396,10 +4444,8 @@ const Contra = (() => {
     // ContraDB's "(0) form long waves - larks face in" says how the figure before it ends: it is danced as the end
     // of that figure (which then finishes in the wave), not as a figure of its own.
     const seq = dance.parts.flatMap(q => q.calls), endsIn = new Map();
-    // (Not a wave "with next neighbors" after a walk on or a slide ("walk forward to ⁋ / (0) form an ocean wave … next
-    // neighbors", The Fabulous Couple; a Rory O'More, Apples and Concord Grapes): that move itself brings them into it,
-    // with the new neighbors, and the hands-fours change after it.)
-    seq.forEach((k, i) => { if (k.beats === 0 && k.fig === 'formWave' && k.form && i > 0 && !((seq[i - 1].fig === 'adjust' && seq[i - 1].onward || seq[i - 1].fig === 'slideWave' || /\brory\b/i.test(seq[i - 1].text)) && /\b(next|new)\s+neighbou?rs?\b/i.test(k.text))) endsIn.set(seq[i - 1], k.form); });
+    // (After a walk on, the wave is made with the new neighbors: see formWith in planOne.)
+    seq.forEach((k, i) => { if (k.beats === 0 && k.fig === 'formWave' && k.form && i > 0) endsIn.set(seq[i - 1], k.form); });
     // "Larks allemande left ¾ to / (0) larks form a long wave in the center": the figure itself ends in the long
     // wave, so the dancers finish there rather than jumping to it afterwards.
     const endsCenter = new Map(), centerEnd = (k, i) => k.beats === 0 && k.fig === 'centerWave' && i > 0 && seq[i - 1].beats > 0 && !endsIn.has(seq[i - 1]);
@@ -4518,9 +4564,9 @@ const Contra = (() => {
             // (Not before a walk on "to the next neighbor": that is the move on, and the change comes after it.)
             && !(marked(flat[i + 1], i + 1) && /\b(to|meet) (the |your )?(next|new)\b/i.test(flat[i + 1].call.text))));
         if (k >= 0) regroupAfter.add(k);
-        // (A dance that starts in short waves and ends by forming them again forms them with the new neighbors, as
-        // dancers do: the hands-fours change just before.)
-        else if (startIn && flat.length > 1) { const q = flat[flat.length - 1].call; if (q.fig === 'formWave' && q.form && q.form.kind === 'short') regroupAfter.add(flat.length - 2); }
+        // (A wave formed as the last move of the time through is formed with the new neighbors, since the next time
+        // through starts in it: the hands-fours change just before.)
+        else if (flat.length > 1) { const q = flat[flat.length - 1].call; if (q.fig === 'formWave' && q.form) regroupAfter.add(flat.length - 2); }
         endChange = !regroupAfter.size;
       }
       // A zipper: each pull by across the set and the one on the diagonal after it progress once ("Zipper 2" is a
@@ -4532,6 +4578,8 @@ const Contra = (() => {
         for (const i of zipAt) if (i < flat.length - 1) regroupAfter.add(i);
         endChange = zipAt.includes(flat.length - 1) || !regroupAfter.size;
       }
+      // (Trying another moment for the change of neighbors: see compile.)
+      if (opts.forceRegroup != null) { regroupAfter.clear(); if (opts.forceRegroup >= 0) regroupAfter.add(opts.forceRegroup); endChange = !regroupAfter.size; }
     }
     // How many places the dance progresses each time through: one for each change of neighbors (or as the dance says,
     // if more), and how far each change takes a couple waiting at the end.
@@ -4961,7 +5009,17 @@ const Contra = (() => {
         }
       }
       // "...; form a wave": the figure takes the first three quarters of its time, then everyone steps into the wave.
-      if (fig && call.form && call.fig !== 'formWave' && call.fig !== 'walkDiagonal') for (const g of groups) {
+      // (The wave is made with whoever is there as the figure ends: where the neighbors change straight after it, that is
+      // the new hands-fours, worked out from where the figure leaves everyone, as at the change itself.)
+      const formWith = () => {
+        const changes = (F.kind === 'longways' || F.kind === 'becket') && (k < flat.length - 1 ? regroupAfter.has(k) : endChange);
+        if (!changes) return groups;
+        const ends = {}; for (const d of dancers) { const e = (fns[d.id] || standStill(from[d.id]))(1); ends[d.id] = { x: e.x, y: e.y }; }
+        const before = new Set(pass.groups.flatMap(g => g.members.flatMap(a => g.members.filter(b => b !== a).map(b => a.id + '|' + b.id))));
+        const toward = Object.assign({}, ...pass.groups.map(g => g.toward || {})), wasAt = Object.fromEntries(pass.groups.flatMap(g => g.members.map(c => [c.id, g.cy])));
+        return formGroups(couples, lines, ends, P, F, k < flat.length - 1, false, before, false, toward, wasAt).groups;
+      };
+      if (fig && call.form && call.fig !== 'formWave' && call.fig !== 'walkDiagonal') for (const g of formWith()) {
         if (g.center || g.longSet) continue;
         const keys = Object.keys(g.ids).slice(0, 4), ids = keys.map(k => g.ids[k]), fr = g.frame;
         const fn = id => fns[id] || standStill(from[id]), end = ids.map(id => { const e = fn(id)(1); return fr ? toLocal(fr, e) : e; });
@@ -5435,7 +5493,7 @@ const Contra = (() => {
     if (hi > Math.max(...ys) + 0.3) ys.push(hi);
     return {
       P, kind: F.kind, dancers, couples, start, segs, calls, parts, passes: passInfo, perPass, total: t, warnings, final: pose, puzzled,
-      progression: summarize(passInfo, nProg),
+      progression: summarize(passInfo, nProg), changeAfter: [...regroupAfter], changeAtEnd: endChange, flatCalls: flat.map(e => e.call),
       bounds: { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) },
     };
   }
@@ -5555,7 +5613,9 @@ const Contra = (() => {
   // experienced floor also progresses. null: it doesn't progress even with experts, or the formation has no ends.
   const LEVELS = [0, 0.25, 0.5, 0.75, 1], LEVEL_NAMES = ['clueless', 'beginner', 'intermediate', 'experienced', 'expert'];
   function progressionLevel(dance, opts = { lines: 1, sets: 3, passes: 4 }) {
-    const works = x => compile(dance, { ...opts, params: { ...(opts.params || {}), experience: x } }).progression.firstBad < 0;
+    // (A dance whose change of neighbors had to be moved to make it work is judged with it moved there.)
+    const at = compile(dance, opts).rescuedAt, fix = at != null ? { forceRegroup: at } : {};
+    const works = x => compile(dance, { ...opts, ...fix, params: { ...(opts.params || {}), experience: x } }).progression.firstBad < 0;
     let level = null;
     for (let i = LEVELS.length - 1; i >= 0; i--) { if (works(LEVELS[i])) level = LEVELS[i]; else break; }
     return level == null ? null : { level, name: LEVEL_NAMES[LEVELS.indexOf(level)] };
