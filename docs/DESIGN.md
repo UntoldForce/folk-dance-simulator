@@ -923,9 +923,11 @@ hands-four, stretched across two waves. Now:
   dancers stay within it is that hands-four; where dancers reach into another (2nd or 3rd neighbors, a diagonal, a wave
   across two hands-fours, read from the hands they hold) the fours are the ones they make there, and pairs dancing
   outside their own hands-four go with the nearest such pair. Whole-set figures (long lines) keep the hands-fours.
-- *Where*: each four is a soft rounded outline round where its dancers are at that moment (averaged over a beat either
-  side, so a swing doesn't make it wobble), so it travels with them.
-- *Telling them apart*: fours next to each other along a line are shaded alternately.
+- *Where*: each four is a rounded outline round where its dancers are at that moment (averaged over two beats either
+  side, so it drifts gently rather than jiggling with every swing), so it travels with them.
+- *Quiet* (Ryan: the first version, in the accent green with a shaded fill, was "visually very distracting" while
+  watching): a thin line in the floor's rule colour, as the old boxes were, and every other four along a line just
+  faintly shaded, so you can tell where one ends and the next begins.
 - *Changes*: when the next figure puts dancers with someone else (a change of neighbors, or a visit), the old outlines
   fade out and the new ones fade in over the last 2 beats of the move that takes them there. The "out" labels beside
   couples waiting at the ends stay put as before.

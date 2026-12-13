@@ -7661,14 +7661,16 @@ function drawSetting(g, v, c, t, P) {
       draws = [...cur.map(sh => [sh, thenKeys.has(sh.key) ? 1 : 1 - kx]), ...then.filter(sh => !nowKeys.has(sh.key)).map(sh => [sh, kx])];
     }
   }
-  const pad = HANDS_FOUR_PAD * v.s, acc = rgb(tokens.accent).join(',');
-  g.lineWidth = 1.25; g.lineJoin = 'round';
+  // (Quiet, so it doesn't pull the eye from the dancers: a thin line in the floor's rule colour, and every other four
+  // just faintly shaded.)
+  const pad = HANDS_FOUR_PAD * v.s, ink = rgb(tokens.ink).join(','), rule = rgb(tokens.rule).join(',');
+  g.lineWidth = 1; g.lineJoin = 'round';
   for (const [sh, alpha] of draws) {
     if (alpha <= 0.01) continue;
     const pts = sh.ids.map(id => { let x = 0, y = 0; for (const dt of HANDS_FOUR_SMOOTH) { const q = Contra.poseAt(c, id, Math.max(0, Math.min(c.total, t + dt))); x += q.x; y += q.y; } return [v.X(x / HANDS_FOUR_SMOOTH.length), v.Y(y / HANDS_FOUR_SMOOTH.length)]; });
     roundedHull(g, pts, pad);
-    g.fillStyle = `rgba(${acc},${(sh.shade ? 0.2 : 0.07) * alpha})`; g.fill();
-    g.strokeStyle = `rgba(${acc},${0.45 * alpha})`; g.stroke();
+    if (sh.shade) { g.fillStyle = `rgba(${ink},${0.04 * alpha})`; g.fill(); }
+    g.strokeStyle = `rgba(${rule},${alpha})`; g.stroke();
   }
   // A label beside couples waiting out at the ends: it sits still beside where the couple waits, and changes with the
   // hands-fours at each change of neighbors.
@@ -7688,7 +7690,7 @@ function drawSetting(g, v, c, t, P) {
   g.globalAlpha = 1;
 }
 // How far the hands-four outline stands off its dancers (m), and the moments (beats either side) averaged to hold it steady.
-const HANDS_FOUR_PAD = 0.4, HANDS_FOUR_SMOOTH = [-1, -0.5, 0, 0.5, 1];
+const HANDS_FOUR_PAD = 0.4, HANDS_FOUR_SMOOTH = [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2];
 // Every moment the hands-fours are set (each time through, and each change partway through), with the length of the
 // move that brings the dancers there (the outlines change over it).
 function settingMarks(c) {
