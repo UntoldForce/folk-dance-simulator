@@ -563,6 +563,9 @@ from the compiled dance alone, so it shows exactly what the engine did:
   is and how to read them (Ryan found "everyone's average mint" obtuse): the white line is now, the faint lines are
   figure starts, and which way the spin graph turns. The values now aren't repeated on the graphs; they're in the
   tables above.
+- *Room to read* (Nicole: "a little bit more space for readability"): roomier padding, line spacing and section
+  gaps, slightly larger text, a wider column (490 px beside the floor), taller graphs with a clear gap under each
+  title, and the measures grouped (where, speed, acceleration, spin, who's near) with space between the groups.
 - **So far this dance**: metres walked, turns spun, top speed, peak sideways g, couples met as neighbors, dancers
   whose hands they've held.
 - **Engine**: formation, set size, times through and length, where neighbors change (and whether the engine found
