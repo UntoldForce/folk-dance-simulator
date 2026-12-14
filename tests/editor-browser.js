@@ -416,6 +416,18 @@ const { chromium } = require('playwright');
     if (await p.isVisible('#cardBox')) await p.click('#boxClose');
   }
 
+  // Dancer numbers on a small laptop screen (Meghan: they vanished when the dancers were drawn small).
+  {
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 650 } }), q = await ctx.newPage();
+    q.on('pageerror', e => errs.push(e.message));
+    await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} window.__nums = new Set();
+      const f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { if (/^\d+$/.test(String(t))) window.__nums.add(String(t)); return f.call(this, t, ...a); }; });
+    await q.goto('file://' + path.join(__dirname, '..', 'index.html') + '?notour'); await q.waitForTimeout(800);
+    const n = await q.evaluate(() => ({ seen: window.__nums.size, couples: Math.max(...state.c.dancers.map(d => d.num)), rad: 0.19 * view().s }));
+    check(n.seen >= n.couples, `on a small laptop screen (dancers ${n.rad.toFixed(1)} px) the dancers still show their numbers (${n.seen} of ${n.couples})`);
+    await ctx.close();
+  }
+
   // Named moves and cues (rang tang, eggbeater, revolving door, larks take partners, "(0) larks find new larks") load,
   // show in the rows as read (none greyed out as unknown), and keep their names on the card.
   {
