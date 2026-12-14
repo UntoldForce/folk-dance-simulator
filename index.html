@@ -1665,6 +1665,18 @@ const Contra = (() => {
     });
   }
 
+  // Which side of the set a swing finishes on, unless told: the side the couple is nearer (from straight across the
+  // set, the lark's side; from diagonally across the middle, where both have least far to go). `sure` is how clear
+  // that is.
+  function swingSideOf(lark, robin, call, ctx) {
+    const m0 = mid(lark, robin), half0 = ctx.p.partnerGap / 2, gy = ctx.gc && ctx.everyone ? ctx.gc.y : m0.y, hn = ctx.p.neighborGap / 2;
+    const cost = r => dist(lark, { x: ctx.cx + (r ? half0 : -half0), y: gy + (r ? -hn : hn) }) + dist(robin, { x: ctx.cx + (r ? half0 : -half0), y: gy + (r ? hn : -hn) });
+    if (call.onSide) return { right: (call.onSide === 'L' ? lark : robin).x > ctx.cx, sure: 99 };
+    if (Math.abs(m0.x - ctx.cx) > 0.1) return { right: m0.x > ctx.cx, sure: 1 + Math.abs(m0.x - ctx.cx) };
+    if (Math.abs(lark.y - robin.y) > 0.3) return { right: cost(true) < cost(false), sure: Math.abs(cost(true) - cost(false)) };
+    return { right: lark.x > ctx.cx, sure: 0 };
+  }
+
   // Each figure takes its dancers' starting poses and returns one path function per dancer.
   // A path maps u (0 to 1 through the figure) to a pose { x, y, a }.
   const FIGURES = {
@@ -1735,14 +1747,9 @@ const Contra = (() => {
     swing: { group: 'pair', plan([lark, robin], call, ctx) {
       const P = ctx.p, m0 = mid(lark, robin);
       // Unless told otherwise, a swing ends facing across into the set, robin on the lark's right, on the side the
-      // couple is nearer (from straight across the set, the lark's side).
-      // (From diagonally across the middle of the set, as partners are after a circle, the side where both have least
-      // far to go: robin on the lark's right facing in puts the lark nearer the foot on the right side, the head on the left.)
-      const half0 = ctx.p.partnerGap / 2, gy = ctx.gc && ctx.everyone ? ctx.gc.y : mid(lark, robin).y, hn = ctx.p.neighborGap / 2;
-      const cost = r => dist(lark, { x: ctx.cx + (r ? half0 : -half0), y: gy + (r ? -hn : hn) }) + dist(robin, { x: ctx.cx + (r ? half0 : -half0), y: gy + (r ? hn : -hn) });
-      // ("Partners swing on robin's side": the couple finishes on the side of the set the robin is on.)
-      const onRight = call.onSide ? (call.onSide === 'L' ? lark : robin).x > ctx.cx
-        : Math.abs(m0.x - ctx.cx) > 0.1 ? m0.x > ctx.cx : Math.abs(lark.y - robin.y) > 0.3 ? cost(true) < cost(false) : lark.x > ctx.cx;
+      // couple is nearer (see swingSideOf; "partners swing on robin's side" says which).
+      // (Both couples of a hands-four swinging at once finish on opposite sides: planOne settles which, `ctx.swingSide`.)
+      const onRight = ctx.swingSide != null ? ctx.swingSide : swingSideOf(lark, robin, call, ctx).right;
       const F = call.end != null ? call.end : (onRight ? Math.PI : 0);
       const half = P.partnerGap / 2, places = call.places;
       // Ending facing across, the couple drifts back to its side of the set while swinging.
@@ -2356,14 +2363,21 @@ const Contra = (() => {
     } },
     // Up the hall: turn to face up, walk back up, and bend the line into two couples facing across
     // (the ends come forward, the centers back up).
+    // (From anywhere but a line across the set, as after a partner swing, they first form the line, as down the hall
+    // does: left to right as they stand; partners one above the other on a side wheel to face up, the one nearer the
+    // head going to the outside. Otherwise two of them could finish the bend on the very same spot.)
     upHall: { group: 'four', plan(ps, call, ctx) {
       const c = centroid(ps), y1 = c.y + ctx.p.hallWalk, h = ctx.p.neighborGap / 2, half = ctx.p.partnerGap / 2;
-      return ps.map(d => {
-        const side = d.x > ctx.cx ? 1 : -1, isEnd = ps.filter(q => Math.sign(q.x - ctx.cx) === side).every(q => Math.abs(q.x - ctx.cx) <= Math.abs(d.x - ctx.cx) + 1e-6);
+      const inLine = ps.every(q => Math.abs(q.y - c.y) < 0.3), slot = {};
+      const order = [0, 1, 2, 3].sort((i, j) => Math.abs(ps[j].x - ps[i].x) > 0.3 ? ps[j].x - ps[i].x : Math.sign((ps[i].x + ps[j].x) / 2 - ctx.cx) * (ps[j].y - ps[i].y));
+      order.forEach((i, k) => (slot[i] = inLine ? ps[i].x : ctx.cx + (1.5 - k) * 0.7));
+      const form = inLine ? 0 : Math.min(0.4, Math.max(0.2, 1.5 / (call.beats || 8)));
+      return ps.map((d, i) => {
+        const x0 = slot[i], side = x0 > ctx.cx ? 1 : -1, isEnd = ps.every((q, j) => Math.sign(slot[j] - ctx.cx) !== side || Math.abs(slot[j] - ctx.cx) <= Math.abs(x0 - ctx.cx) + 1e-6);
         const fin = { x: ctx.cx + side * half, y: y1 + (isEnd ? h : -h) };
-        const toward = Math.sign(ctx.cx - d.x) || 1;
-        return u => { const t = trap(clamp01(u / 0.75), 0.2), s = mj((u - 0.75) / 0.25);
-          const x = u < 0.75 ? d.x : lerp(d.x, fin.x, s), y = u < 0.75 ? lerp(d.y, y1, t) : lerp(y1, fin.y, s);
+        const toward = Math.sign(ctx.cx - x0) || 1;
+        return u => { const f = form ? mj(clamp01(u / form)) : 1, t = trap(clamp01((u - form / 2) / (0.75 - form / 2)), 0.2), s = mj((u - 0.75) / 0.25);
+          const x = u < 0.75 ? lerp(d.x, x0, f) : lerp(x0, fin.x, s), y = u < 0.75 ? (form ? lerp(d.y, c.y, f) + (y1 - c.y) * t : lerp(d.y, y1, t)) : lerp(y1, fin.y, s);
           // (Forward then backward: halfway up each turns about and backs on up, ending facing down.)
           const a = call.backward && u > 0.3 ? Math.PI / 2 - toward * Math.PI * mj((u - 0.3) / 0.25) : settle(d.a, Math.PI / 2, u, 0.15);
           return { x, y, a }; };
@@ -5168,7 +5182,10 @@ const Contra = (() => {
     const ringP = sq => ({ ...P, partnerGap: 2 * sq.R });
     // In a proper set (as English dances almost always are), your neighbour is the one beside you on your side,
     // the same role; in other formations it is the opposite role in the other couple, as in contra.
-    const PROPER = (F.kind === 'longways' || F.kind === 'triple') && F.ones === -1 && F.twos === -1 || (F.kind === 'set' && !F.crossed(1));
+    // (A contra danced proper, with swings, or with ContraDB's gentlespoons and ladles, is still a contra: a neighbor
+    // is the opposite role in the other couple (Pecan Pie: "neighbors swing" was two larks swinging).)
+    const contraStyle = dance.parts.some(pt => pt.calls.some(k => k.fig === 'swing' || /\b(?:gentlespoons?|ladles?)\b/i.test(k.text || '')));
+    const PROPER = !contraStyle && ((F.kind === 'longways' || F.kind === 'triple') && F.ones === -1 && F.twos === -1 || (F.kind === 'set' && !F.crossed(1)));
     const hasSlot = p => F.grid && lines.some(sq => [1, 2, 3, 4].some(n => dist(slotPlaces(sq, n, P).mid, p) < 0.3));
     // Planning a figure: with others danced at the same time ("Women balance the wave || Men shift left"), each is
     // planned from where everyone stands, and each dancer dances the one that names them (larks, robins, ones,
@@ -5346,7 +5363,23 @@ const Contra = (() => {
             return { ids, frame: { ...g.frame, th: slotAngle(1) + n * step }, idmap: g.ids, slot: { x: g.ring.R, y: 0 } };
           });
         }
-        for (const { ids, frame, idmap, slot, p: planP } of plans) {
+        // (Both couples of a hands-four swinging at once, to finish facing across, finish on opposite sides of the set.)
+        let sides = null;
+        if (call.fig === 'swing' && call.end == null && !call.onSide && !g.center && !g.longSet && size === 4 && plans.length === 2 && plans.every(q => !q.slot && q.ids.length === 2)) {
+          const loc = id => (g.frame ? toLocal(g.frame, from[id]) : from[id]), gc = centroid(Object.values(g.ids).map(loc));
+          const ctx0 = { p: P, cx: g.frame ? 0 : g.cx, gc, everyone: true };
+          const pick = plans.map(q => swingSideOf(loc(q.ids[0]), loc(q.ids[1]), call, ctx0));
+          // (If both would pick the same side, the way round that has the four walk least: each lark to its spot on the
+          // left of the side it faces in from, each robin on the right, level with the middle of the hands-four.)
+          if (pick[0].right === pick[1].right) {
+            const half = P.partnerGap / 2, hn = P.neighborGap / 2, cx = ctx0.cx;
+            const cost = (q, r) => dist(loc(q.ids[0]), { x: cx + (r ? half : -half), y: gc.y + (r ? -hn : hn) }) + dist(loc(q.ids[1]), { x: cx + (r ? half : -half), y: gc.y + (r ? hn : -hn) });
+            const firstRight = cost(plans[0], true) + cost(plans[1], false) <= cost(plans[0], false) + cost(plans[1], true);
+            pick[0] = { right: firstRight }; pick[1] = { right: !firstRight };
+          }
+          sides = pick.map(q => q.right);
+        }
+        for (const [pi, { ids, frame, idmap, slot, p: planP }] of plans.entries()) {
           if (!g.longSet) together.push(ids);
           let ps = ids.map(id => from[id]);
           if (fig.group === 'pair' && dist(ps[0], ps[1]) > 2.0) notes.add(`${WHO_LABEL[who] || who} start ${dist(ps[0], ps[1]).toFixed(1)} m apart`);
@@ -5361,6 +5394,7 @@ const Contra = (() => {
             ctx.everyone = whoSets(groupWho, g.ids).flat().length === size;
             ctx.others = Object.values(g.ids).filter(id => !whoSets(groupWho, g.ids).flat().includes(id)).map(loc);
           }
+          if (sides) ctx.swingSide = sides[pi];
           if (g.center) ctx.sq = { R: g.ring.R, n: g.ring.n, spacing: g.ring.spacing, hasSlot: q => hasSlot(toWorld(frame, q)) };
           if (call.fig === 'contraCorners' && ids.length < 6) notes.add('contra corners needs both corners in the group (a triple minor or a three-couple set); the corners from the next hands-four are not included yet');
           if ((call.fig === 'heyThree' || call.fig === 'crossoverMirrorHey') && ids.length < 6) notes.add('a hey for three needs three dancers on each side (a hands-six or a three-couple set); dancers stand still');
@@ -6056,7 +6090,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 51, date: '2026-12-14', commit: '' };
+const BUILD = { number: 52, date: '2026-12-14', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];

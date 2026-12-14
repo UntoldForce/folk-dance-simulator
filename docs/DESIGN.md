@@ -1075,3 +1075,11 @@ Christine, a caller, sent photos of four of her cards in her own shorthand. Read
 - **Zombie Walk**: "until robins stand left shoulder to left shoulder in the middle" ends a move with them there; the oval round the whole set with robins in the center is two ovals, each role its own way round; "Return" retraces the move before; "new neighbor" right after a pass through up and down, in A1, is where the neighbors change.
 - In the library of 402 ContraDB dances, Cascades-style down the hall made nine more dances work cleanly; Stoolie's Jig and Fan in the Doorway, which had worked only by chance (with many bumps), now get lost; neither is Christine's.
 
+## Fewer bumps (December 2026, Ryan's request)
+A census of every bump in the 402 ContraDB dances (each pair of dancers closer than 0.32 m, the move, and whether they were in one hands-four or waiting at an end) showed that most bumps are not near misses but dancers sent to the wrong place: 60 of the 84 dances with bumps were also lost, and many bumps were two dancers on exactly the same spot at the end of a move. Three causes fixed:
+- **Proper contras** read "neighbors" the English way (the same role beside you), so two larks swung each other (Pecan Pie). A dance with swings, or with ContraDB's gentlespoons and ladles, is a contra: a neighbor is the opposite role in the other couple.
+- **Two couples swinging at once** each picked a side alone and could both pick the same side, ending on the same spots. They now decide together; if both want one side, the way round with the least walking wins (`swingSideOf` and planOne).
+- **Up the hall** from anywhere but a line (straight after a partner swing) now forms the line first, as down the hall does, so the bend into a ring gives everyone their own place.
+Library: dances with bumps 81 → 68, lost 104 → 96, clean 298 → 306. Rhonda's Reel now gets lost: its "end swing with 1s in center!" isn't modeled, and it had only worked with dancers overlapping. Tilt-A-Whirl likewise only looked right with dancers on top of each other.
+Still to do: a couple waiting at an end can step in on top of a couple progressing up to it (Boys From Brooklyn, with zig left zag right), and the "shadow" right after a partner allemande ¾ in Rusty Frame.
+
