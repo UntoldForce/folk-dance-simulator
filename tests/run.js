@@ -571,6 +571,12 @@ for (const k of c.calls) {
     `down the hall from partners on the sides keeps each robin on her lark's right, and "California twirl to face new neighbors" is with partners: it progresses as written, nobody bumps (${tw.who || 'beside you'}, ${cc.puzzled.length} puzzled, rescued ${cc.rescuedAt}, right hand ${rightHand})`);
   const k = Contra.parseDance('A1\n(8) Down the hall, turn as a couple\n(8) Up the hall and bend the line').parts[0].calls[0];
   check(k.fig === 'downHall' && k.turn === 'couple', '"Down the hall, turn as a couple" is down the hall, turning as a couple at the end (not just the turn)');
+  // Marching (as in March of the Coffee Zombies): "march 3 places counterclockwise" is a single file circle, hands free;
+  // "step into a wave of 4 (PR, LL)" ends it in a wave, partners by right hands and larks by left.
+  const mk = t => Contra.parseDance(Contra.fromCard('Made Up Three (becket)\nA1: ' + t)).parts[0].calls[0];
+  const m1 = mk('March 3 places (counterclockwise, robins follow P)'), m2 = mk('w/ next Ns march 3 places (clockwise) & step into wave of 4 (PR, LL)');
+  check(m1.fig === 'singleFile' && m1.dir === 'R' && m1.turns === 0.75 && m2.fig === 'singleFile' && m2.dir === 'L' && m2.form && m2.form.hand === 'R' && m2.form.centers === 'L' && m2.form.rel === 'P',
+    `"march 3 places counterclockwise" is single file 3 places to the right; "… clockwise & step into wave of 4 (PR, LL)" ends in a wave, partners right, larks left (${JSON.stringify([m1.fig, m1.dir, m1.turns, m2.dir, m2.form])})`);
 }
 
 // Heys (Ryan, Five Long Years): "larks start a half hey - lefts in center" is the larks passing left shoulders in the

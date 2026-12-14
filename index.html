@@ -3251,7 +3251,7 @@ const Contra = (() => {
   // A figure can end in a wave: "...; form wave of four (NR,WL)", "...; form long waves (NR, women face in)",
   // "circle to a wave". The parentheses give the ends' relationship and hand, and who is in the center (short wave)
   // or who faces in (long waves).
-  const FORM_RE = /[;,]?\s*(?:\band\s+)?(?:form|make|step to|to)\s+(?:an?\s+)?(long waves?|long wavy lines?|short waves?|short wavy lines?|wavy lines?|waves? of four|ocean wave|wave)\b(.*)$/i;
+  const FORM_RE = /[;,]?\s*(?:\band\s+)?(?:form|make|step (?:in)?to|to)\s+(?:an?\s+)?(long waves?|long wavy lines?|short waves?|short wavy lines?|wavy lines?|waves? of (?:four|4)|ocean wave|wave)\b(.*)$/i;
   function parseForm(t) {
     const m = t.match(FORM_RE);
     if (!m) return null;
@@ -3344,7 +3344,10 @@ const Contra = (() => {
       // ("N2 women allemande": the women's, at their 2nd neighbor.)
       .replace(/\bneighbou?rs? n[1-9]\b|\bn[1-9] neighbou?rs?\b/g, 'neighbor').replace(/\bneighbou?rs? #\s?[1-9]\b/g, 'neighbor')
       .replace(/(^|\s)n[1-9]?(?=\s|$)(?!\s+(?:larks?|robins?|men|women|gents|ladies|man|woman|lady|gent)\b)/g, '$1neighbor').replace(/(^|\s)p(?=\s|$)/g, '$1partner')
-      .replace(/\bn[1-9]\b/g, ' ').replace(/\s+/g, ' ').trim().replace(/\brory o'?more (right|left)\b/g, 'slide $1 in the wave');
+      .replace(/\bn[1-9]\b/g, ' ').replace(/\s+/g, ' ').trim().replace(/\brory o'?more (right|left)\b/g, 'slide $1 in the wave')
+      // "March 3 places counterclockwise, robins follow partner" (March of the Coffee Zombies, from Christine's card):
+      // a circle walked single file, hands free.
+      .replace(/\bmarch(?:es)?\b(?=.*\b(?:\d+|one|two|three|four|five|six|seven)\s+places?\b)(?!.*single[- ]file)/, 'single file promenade');
     const handTag = (t.match(/\((rh|lh)\)/) || [])[1];
     // Who: the first dancers the line names ("robins do-si-do 1½ to meet partner" is the robins'); a more specific name
     // starting at the same place wins (the WHO list is in order of preference). Couple numbers ("1s and 3s first
@@ -3629,7 +3632,7 @@ const Contra = (() => {
       // ("…, go forward and back" says how the figure before is danced: long lines, up a double.)
       // (Words that say how a figure ends or what to look for next aren't figures: "bend into a ring", "face the
       // next", "look for your partner", "meet new neighbors".)
-      const modifier = (pieces.length > 0 || !/^(form|make)\b/i.test(p) || !reads(p)) && /^(form|make|step to|to|end|ending|facing|face|bend|look|find|id|identify|meet|keep|stay|remain|continue|come back|straight back|return to|back out|go back)\b|^(go )?forward (and|&) back|\bto (start|begin)$|^with\b/i.test(p);
+      const modifier = (pieces.length > 0 || !/^(form|make)\b/i.test(p) || !reads(p)) && /^(form|make|step (?:in)?to|to|end|ending|facing|face|bend|look|find|id|identify|meet|keep|stay|remain|continue|come back|straight back|return to|back out|go back)\b|^(go )?forward (and|&) back|\bto (start|begin)$|^with\b/i.test(p);
       const own = modifier ? null : reads(p) || (whoWord && !WHO.some(([re]) => re.test(p.toLowerCase())) && reads(`${whoWord} ${p}`));
       // A part that names something the simulator doesn't know ("balance & box circulate") makes the line unknown,
       // rather than quietly dancing just the part it does know.
