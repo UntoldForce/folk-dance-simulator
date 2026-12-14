@@ -2052,15 +2052,22 @@ const Contra = (() => {
     // the person across and draw them back to their own side, usually into a swing.
     giveAndTake: { group: 'four', plan(ps, call, ctx) {
       const keys = ctx.keys, taker = call.who === 'larks' ? 'L' : 'R', out = [];
+      // ("Larks take partners", "robins take neighbors home": no step in first, and the one named comes, from across the
+      // set or from beside them in the line.)
+      const named = k => (call.whom === 'partners' ? keys[k][1] === keys[i0][1] : keys[k][1] !== keys[i0][1]);
+      let i0 = 0;
       const pulled = {};
       for (let i = 0; i < 4; i++) if (keys[i][0] === taker) {
-        const j = [0, 1, 2, 3].filter(k => keys[k][0] !== taker && Math.sign(ps[k].x - ctx.cx) !== Math.sign(ps[i].x - ctx.cx))
+        i0 = i;
+        const j = [0, 1, 2, 3].filter(k => keys[k][0] !== taker && (call.whom ? named(k) : Math.sign(ps[k].x - ctx.cx) !== Math.sign(ps[i].x - ctx.cx)))
           .sort((a, b) => Math.abs(ps[a].y - ps[i].y) - Math.abs(ps[b].y - ps[i].y))[0];
         if (j !== undefined) pulled[j] = i;
       }
       return ps.map((d, i) => {
-        const inward = d.x > ctx.cx ? -1 : 1, face = inward > 0 ? 0 : Math.PI, step = { x: d.x + inward * 0.3, y: d.y };
+        const inward = d.x > ctx.cx ? -1 : 1, face = inward > 0 ? 0 : Math.PI, step = call.whom ? { x: d.x, y: d.y } : { x: d.x + inward * 0.3, y: d.y };
         const by = pulled[i], home = by !== undefined ? { x: ps[by].x + (ps[by].x > ctx.cx ? -0.45 : 0.45), y: ps[by].y } : { x: d.x, y: d.y };
+        if (call.whom) return u => { const s = mj(u), p = { x: lerp(d.x, home.x, s), y: lerp(d.y, home.y, s) };
+          return { ...p, a: by !== undefined ? settle(d.a, angleTo(p, ps[by]), u) : settle(d.a, face, u) }; };
         return u => { const s1 = mj(u / 0.5), s2 = mj((u - 0.5) / 0.5);
           const x = u < 0.5 ? lerp(d.x, step.x, s1) : lerp(step.x, home.x, s2), y = u < 0.5 ? d.y : lerp(step.y, home.y, s2);
           return { x, y, a: settle(d.a, face, u) }; };
@@ -3208,6 +3215,8 @@ const Contra = (() => {
     // "Once or once and a half": the first is what's danced. "3 places" (round a circle or star of four) is three
     // quarters of the way.
     s = s.replace(/\s+or\s+.*$/, '');
+    // ("3 places 7/8ths", as ContraDB can show a star's places with the fraction of the way round after: the fraction.)
+    s = s.replace(/\b\d+\s*places?\s+(\d+\s*\/\s*\d+)(?:ths?|s)?\b/g, ' $1 ');
     s = s.replace(/\b(\d+)\s*places?\b/g, (m, n) => ` ${n}/4`);
     s = s.replace(/½/g, ' 1/2').replace(/¼/g, ' 1/4').replace(/¾/g, ' 3/4')
       .replace(/\bonce\b/g, '1').replace(/\btwice\b/g, '2').replace(/\bhalf\b/g, '1/2')
@@ -3322,7 +3331,8 @@ const Contra = (() => {
     // starting at the same place wins (the WHO list is in order of preference). Couple numbers ("1s and 3s first
     // corners") say which couples, so they count only when nothing else is named.
     let who = null, at = Infinity, num = null, numAt = Infinity;
-    const plain = t.replace(/\s+or\s+.*$/, '');
+    // ("Star left 7/8 until larks meet in a long wavy line": who it ends with isn't who dances it.)
+    const plain = t.replace(/\s+or\s+.*$/, '').replace(/(\S)\s+(?:until|till|til)\s+.*$/, '$1');
     for (const [re, name] of WHO) {
       const m = re.exec(plain);
       if (!m) continue;
@@ -3503,7 +3513,7 @@ const Contra = (() => {
         ...(pm ? { pull: /^(lark|gent|men)/.test(pm[1]) ? 'L' : 'R', ...(pm[3] ? { pullTo: pm[3][0].toUpperCase() } : {}) } : {}) };
     }
     if ((m = t.match(/circle\s*(left|right)?(.*)/))) return { fig: 'circle', who: 'all', dir: m[1] === 'right' ? 'R' : 'L', turns: parseTurns(m[2], 1) };
-    if (/courtesy turn/.test(t) && !/right and left (through|thru)/.test(t)) return { fig: 'courtesyTurn', who };
+    if (/courtesy turn/.test(t) && !/right and left (through|thru)/.test(t) && !/\bchain\b/.test(t)) return { fig: 'courtesyTurn', who };
     if (/turn as (a )?couples?|wheel around/.test(t)) return { fig: 'turnAsCouple', who };
     if (/butterfly whirl/.test(t)) return { fig: 'butterflyWhirl', who };
     // "Twos gate ones (to face down)", "larks gate neighbors to face into the set": the first named do the gating
@@ -3524,6 +3534,8 @@ const Contra = (() => {
     if (/flutterwheel/.test(t)) return { fig: 'flutterwheel', who: 'all', reverse: /reverse/.test(t) };
     if (/square (through|thru)/.test(t)) return { fig: 'squareThrough', who: 'all', turns: amount(2) };
     if (/give.and.take/.test(t)) return { fig: 'giveAndTake', who: who === 'larks' ? 'larks' : 'robins' };
+    if ((who === 'larks' || who === 'robins') && (m = t.match(/\btakes? (?:the |your |their )?(?:next |new |current )?(partners?|neighbou?rs?)\b/)))
+      return { fig: 'giveAndTake', who, whom: /^p/.test(m[1]) ? 'partners' : 'neighbors' };
     if (/crossover mirror hey/.test(t)) return { fig: 'crossoverMirrorHey', who: who === 'twos' || who === 'threes' ? who : 'ones', side: /\bleft\b/.test(t) ? 'L' : 'R', turns: 1 };
     // Hey for three on the side, with one named dancer crossing over ("1st lark ...", "first man crosses ...").
     if ((m = t.match(/\b(1st|first|2nd|second) (larks?|gents?|men|man|robins?|ladies|lady|women|woman)\b/)) && /hey for (three|3)|reel of three/.test(t))
@@ -3571,7 +3583,7 @@ const Contra = (() => {
   // dancers if they don't name their own ("…balance & swing" is the neighbors' swing), and share out the beats: each
   // but the last gets its usual length, the last gets the rest. Names with "and" in them stay whole, and so does
   // "larks back out and robins walk in…" (one move: the one coming in, the others making room).
-  const KEEP = /\b(forward|up|down|in|out|back|across|turn) (and|&) (back|out|forth|in|turn)\b|\brights? (and|&) lefts?\b|\bright (and|&) left\b|\bgive (and|&) take\b|\bwalk (and|&) dodge\b|\bdip (and|&) dive\b|\barch (and|&) dive\b|\b(and|&) thread the needle\b|\bchase (and|&) |\bsplit (and|&) |\b(?:and|&) (?:back|return)\b|\b(?:\d+|once|twice)\s*(?:and|&)\s*(?:an?\s+)?(?:\d+\s*\/\s*\d+|half|quarter|three[- ]quarters?)\b|\b(?:backs?|dances?|steps?|walks?|goes?) out (?:and|&) (?=(?:the )?\S+ (?:walk|dance|step|come|go|move)s? in\b)|\bback,? (?:and )?then (?:left|right)\b|\bveer (?:left|right),? (?:and |then )*(?:veer )?(?:left|right)\b|\b\w+ (?:by|with) (?:the )?(?:right|left) hands? (?:and|&) \w+ (?:by|with) (?:the )?(?:right|left) hands?\b|\([^()]*\)/gi;
+  const KEEP = /\b(forward|up|down|in|out|back|across|turn) (and|&) (back|out|forth|in|turn|down)\b|\bwith (?:(?:the|your|next|new|old|original|first|second|1st|2nd)\s+)*(?:neighbou?rs?|partners?|shadows?|corners?) (?:and|&) (?:(?:the|your|next|new|old|original)\s+)*(?:neighbou?rs?|partners?|shadows?|corners?)\b|\brights? (and|&) lefts?\b|\bright (and|&) left\b|\bgive (and|&) take\b|\bwalk (and|&) dodge\b|\bdip (and|&) dive\b|\barch (and|&) dive\b|\b(and|&) thread the needle\b|\bchase (and|&) |\bsplit (and|&) |\b(?:and|&) (?:back|return)\b|\b(?:\d+|once|twice)\s*(?:and|&)\s*(?:an?\s+)?(?:\d+\s*\/\s*\d+|half|quarter|three[- ]quarters?)\b|\b(?:backs?|dances?|steps?|walks?|goes?) out (?:and|&) (?=(?:the )?\S+ (?:walk|dance|step|come|go|move)s? in\b)|\bback,? (?:and )?then (?:left|right)\b|\bveer (?:left|right),? (?:and |then )*(?:veer )?(?:left|right)\b|\b\w+ (?:by|with) (?:the )?(?:right|left) hands? (?:and|&) \w+ (?:by|with) (?:the )?(?:right|left) hands?\b|\([^()]*\)/gi;
   function splitLine(text, beats) {
     // ("… - balance the wave": a balance after a dash is a figure of its own; other dashes start notes.)
     // ("Form an ocean wave & balance - larks by right hands and partners by left hands" (ContraDB): the hands say how the
@@ -3595,7 +3607,7 @@ const Contra = (() => {
       // ("…, go forward and back" says how the figure before is danced: long lines, up a double.)
       // (Words that say how a figure ends or what to look for next aren't figures: "bend into a ring", "face the
       // next", "look for your partner", "meet new neighbors".)
-      const modifier = (pieces.length > 0 || !/^(form|make)\b/i.test(p) || !reads(p)) && /^(form|make|step to|to|end|ending|facing|face|bend|look|find|id|identify|meet|keep|stay|remain|continue|come back|straight back|return to|back out|go back)\b|^(go )?forward (and|&) back|\bto (start|begin)$/i.test(p);
+      const modifier = (pieces.length > 0 || !/^(form|make)\b/i.test(p) || !reads(p)) && /^(form|make|step to|to|end|ending|facing|face|bend|look|find|id|identify|meet|keep|stay|remain|continue|come back|straight back|return to|back out|go back)\b|^(go )?forward (and|&) back|\bto (start|begin)$|^with\b/i.test(p);
       const own = modifier ? null : reads(p) || (whoWord && !WHO.some(([re]) => re.test(p.toLowerCase())) && reads(`${whoWord} ${p}`));
       // A part that names something the simulator doesn't know ("balance & box circulate") makes the line unknown,
       // rather than quietly dancing just the part it does know.
@@ -3715,6 +3727,35 @@ const Contra = (() => {
     return out.join('\n').trim() + '\n';
   }
 
+  // Named moves, and the moves they are danced as (a line, "A || B" danced at once, or parts with their beats).
+  const NAMED = [
+    // Rang tang (Rang Tang Contra; ContraDB's note): "allemande right once along the set, larks cross over".
+    [/^(.*?)\s*\brang[- ]?tang\s+(right|left)$/i, (m, b) => [[b - 2, `${m[1] || 'neighbors'} allemande ${m[2].toLowerCase()} once`], [2, 'larks cross the set by left shoulders']]],
+    // Eggbeater (Bill Olson; ContraDB's note): "larks allemande right 1¾ while robins allemande left 1½".
+    [/^(?:the\s+)?egg\s*beater$/i, () => 'larks allemande right 1 3/4 || robins allemande left 1 1/2'],
+    // Revolving door (ContraDB: "robins take right hands and drop off neighbors on the other side"): as Gaye's Groove
+    // writes it out, a star promenade halfway with the neighbor on the arm, then robins allemande right halfway.
+    // (Only as plainly written: Doorbits' "... as robins return - slide past partner" is a door of its own.)
+    [/^revolving door(?:\s*[-:–]\s*robins take right hands (?:and|&) drop off ((?:\S+\s+)?neighbou?rs?) on (?:the )?other side)?$/i,
+      (m, b) => [[Math.round(b * 2 / 3), `${m[1] || 'neighbors'} star promenade 1/2`], [b - Math.round(b * 2 / 3), 'robins allemande right 1/2']]],
+    // "Waltz 1 1/4 around Neighbors" (in waltz time): a two-hand turn, as far as it says.
+    [/^waltz\s+(.*?)\s*around\s+(?:your\s+)?(partners?|neighbou?rs?|shadows?)$/i, m => `${m[2]} two hand turn ${m[1] || 'once'}`],
+    // "Neighbors allemande right ½ and a little bit more" (Rick Mohr: just past halfway, into a diagonal wave).
+    [/^(.*\ballemande\b.*?)\s*(?:½|1\/2|half(?:way)?)\s*(?:and|&|\+)\s*a (?:little|tiny)(?: bit)? (?:more|extra)$/i, m => `${m[1]} 5/8`],
+    // "Balance the wave left and right", "balance the wave, left then right".
+    [/^(balance the (?:wave|ring|line))\b,?\s*(?:to the )?(?:left|right),?\s*(?:and|&|then)\s*(?:to the )?(?:left|right)$/i, m => m[1]],
+    // Ones go down (or cast down) the outside one place: a cast down one place.
+    [/^(ones|twos|1s|2s)\s+(?:go\s+)?down the outsides?\b(?:\s+one place|\s+cast to (?:the )?(?:twos|ones|2s|1s)'? places?)$/i, m => `${m[1]} cast down one place`],
+    // "Star left 4 places, then robins drop out": the star; the robins let go as it ends.
+    [/^(.*?),?\s*(?:then\s+)?(?:the\s+)?(?:robins|larks)\s+drop\s+out$/i, m => m[1]],
+    // "Stand still, let go hands and turn" (after a circle): turn alone.
+    [/^stand still,?\s*let go (?:of )?hands,?\s*(?:and|&)\s*turn$/i, () => 'turn alone'],
+    // "Mad robin, larks in front and left of this neighbor": the one in front is what picks the way round.
+    [/^(mad robin,?\s*(?:larks|robins) in front)\b\s*(?:and|&)\s+(?:left|right) of .*$/i, m => m[1]],
+    // Gaye's Groove as ContraDB has it: "walk diagonally right to join neighbor #2 in new wave".
+    [/^walk diagonally (right|left) to join neighbou?r #?(\d) in (?:a )?new wave$/i, m => `walk forward on ${m[1].toLowerCase()} diagonal; form wave of four with N${m[2]}`],
+  ];
+  const CUE = /^(?:look\b|(?:\S+\s+)?find\b|return to\b|open up\b|stay(?:ing)? with\b|meanwhile\b)|\b(?:take|catch|drop|join)\b.*\bhands?\b|\bdrop out\b|\bturn out\b|:\s*$/i;
   function parseDance(src) {
     // Copied from The Caller's Box with its glossary links ("[Women](https://…#women) [allemande](…)"): the words only.
     src = String(src).replace(/\[([^\]\n]*)\]\((?:https?:)?[^)\s]*\)/g, '$1');
@@ -3809,6 +3850,10 @@ const Contra = (() => {
             const pf = parseFigure(call.text); call.fig = pf.fig; call.who = pf.who; delete call.unknownPart; delete call.steps;
           }
         }
+        // A line of no beats that says who to look for, which hands to take or who drops out ("(0) look away from partner to
+        // form minor set with shadow and first neighbor", "(0) larks find new larks", "(0) 1s take free hands", "(0) INSIDE
+        // FOURSOME:") is a cue: nobody moves for it, and the moves around it do the dancing.
+        if (!call.fig && !colonParts && call.beats === 0 && CUE.test(call.text)) { call.fig = 'cue'; call.who = null; delete call.unknownPart; delete call.steps; }
         if (!call.fig && !colonParts) dance.warnings.push({ level: 'bad', call, part: part.name, text: `${part.name}: “${call.text}” isn't a figure the simulator knows yet. Dancers stand still for those ${call.beats} beats.` });
         part.calls.push(call);
         continue;
@@ -3834,8 +3879,30 @@ const Contra = (() => {
       const z = !call.subs && call.text.match(/^zipper(?:\s+(\d+))?\s*[⁋+*]*$/i);
       if (!z) continue;
       const n = Number(z[1] || 1), b = call.beats / (2 * n);
-      call.subs = Array.from({ length: n }, () => [{ beats: b, text: 'Pull by left across the set' }, { beats: b, text: 'On right diagonal, same-role neighbor pull by right' }]).flat();
+      call.subs = Array.from({ length: n }, () => [{ beats: b, text: 'Pull by left across the set' }, { beats: b, text: 'On right diagonal, same-role neighbor pull by right' }]).flat(); call.named = true;
       if (/⁋/.test(call.text)) call.subs[call.subs.length - 1].text += ' ⁋';
+    }
+    // Named moves the simulator reads as moves it knows (Ryan, December 2026: the lines it couldn't read yet), from the
+    // choreographers' own notes on ContraDB. Each is tried only on a line nothing else read.
+    for (const p of dance.parts) for (const call of p.calls) {
+      if (call.fig || call.subs || call.with) continue;
+      const t = call.text.replace(/\s*[⁋+*]+\s*$/, '').trim();
+      for (const [re, read] of NAMED) {
+        const m = t.match(re); if (!m) continue;
+        const r = read(m, call.beats);
+        if (Array.isArray(r)) {
+          if (r.some(([b]) => !(b > 0))) continue;
+          call.subs = r.map(([beats, text]) => ({ beats, text })); call.named = true;
+          if (/⁋/.test(call.text)) call.subs[call.subs.length - 1].text += ' ⁋';
+        } else {
+          const [first, ...rest] = r.split(/\s*\|\|\s*/), f = parseFigure(first);
+          if (!f.fig || rest.some(x => !parseFigure(x).fig)) continue;
+          Object.assign(call, f, { reading: r }); delete call.unknownPart; delete call.steps;
+          if (rest.length) call.with = rest.map(x => ({ beats: call.beats, text: x, ...parseFigure(x) }));
+          dance.warnings = dance.warnings.filter(w => w.call !== call || w.level !== 'bad');
+        }
+        break;
+      }
     }
     for (const p of dance.parts) for (const call of p.calls) if (call.subs) {
       const total = call.subs.reduce((n, q) => n + q.beats, 0);
@@ -3914,7 +3981,8 @@ const Contra = (() => {
       for (const k of part.calls) {
         out.push(`(${k.beats}) ${k.text}`);
         // (A move's parts, indented under it; if the move's length was changed, its parts share the new length.)
-        const subs = k.subs || [], total = subs.reduce((n, q) => n + q.beats, 0);
+        // (A named move's parts, a zipper's or a rang tang's, come from its name: the card keeps just the name.)
+        const subs = k.named ? [] : k.subs || [], total = subs.reduce((n, q) => n + q.beats, 0);
         let left = k.beats;
         subs.forEach((q, i) => { const b = i === subs.length - 1 ? left : total ? Math.max(0.5, Math.round((q.beats * k.beats / total) * 2) / 2) : 0; left -= b; out.push(`\t(${b}) ${q.text}`); });
       }
@@ -4533,8 +4601,11 @@ const Contra = (() => {
     // wave, so the dancers finish there rather than jumping to it afterwards.
     const endsCenter = new Map(), centerEnd = (k, i) => k.beats === 0 && k.fig === 'centerWave' && i > 0 && seq[i - 1].beats > 0 && !endsIn.has(seq[i - 1]);
     seq.forEach((k, i) => { if (centerEnd(k, i)) endsCenter.set(seq[i - 1], k.who); });
+    const cueMark = new Set();
+    seq.forEach((call, i) => { if (call.fig !== 'cue' || !/⁋/.test(call.text)) return; let j = i - 1; while (j >= 0 && !(seq[j].fig !== 'cue' && seq[j].beats > 0)) j--; if (j >= 0) cueMark.add(j); });
     const dancedAsWritten = part => part.calls.flatMap(call => {
       if (call.beats === 0 && call.fig === 'formWave' && call.form && seq.indexOf(call) > 0) return [];
+      if (call.fig === 'cue') return [];
       if (centerEnd(call, seq.indexOf(call))) return [];
       // (A move with parts is danced as its parts, as a line with several figures is danced as its steps.)
       const src = seq.indexOf(call), steps = call.subs ? call.subs.map(q => [q.beats, q.text]) : call.steps ? splitLine(call.text, call.beats) : [], form = endsIn.get(call);
@@ -4546,6 +4617,12 @@ const Contra = (() => {
       // ("Larks allemande right ¾ to a fleeting long line": the same, said on the one line.)
       const q = out[out.length - 1];
       if (!q.centerEnd && !q.form && q.fig && q.fig !== 'centerWave' && (q.who === 'larks' || q.who === 'robins') && /\bto (?:a |an |the )?(?:fleeting |brief |short |momentary )?long (?:line|wave)\b/i.test(q.text)) out[out.length - 1] = { ...q, centerEnd: q.who };
+      // ("Star left 7/8 until larks meet in temporary long wavy line": the larks meet in a long line down the middle.)
+      const until = !q.centerEnd && !q.form && q.fig && q.fig !== 'centerWave' && q.text.match(/\b(?:until|till|til)\s+(?:the\s+)?(larks|robins|gentlespoons|ladles)\s+meet\b.*\blong\s+(?:wav(?:e|y\s+line)|line)\b/i);
+      if (until) out[out.length - 1] = { ...q, centerEnd: /^(larks|gentlespoons)$/i.test(until[1]) ? 'larks' : 'robins' };
+      // (A cue's progression mark, "(0) look away from the star to form a minor set with shadow and second neighbor ⁋",
+      // goes with the move that ends where the cue is.)
+      if (cueMark.has(src) && !/⁋/.test(out[out.length - 1].text)) out[out.length - 1] = { ...out[out.length - 1], text: out[out.length - 1].text + ' ⁋' };
       // (A progression mark on the folded-in "(0) form ..." line stays with the figure that now ends there.)
       const folded = seq[src + 1];
       if ((form || endsCenter.has(call)) && folded && /⁋/.test(folded.text) && !/⁋/.test(out[out.length - 1].text)) out[out.length - 1] = { ...out[out.length - 1], text: out[out.length - 1].text + ' ⁋' };
@@ -5355,6 +5432,25 @@ const Contra = (() => {
           const ps = [from[a], from[b]], ctx = { p: P, cx: lineCx[a], keys: [a.endsWith('L') ? 'L1' : 'R1', b.endsWith('L') ? 'L2' : 'R2'] };
           together.push([a, b]); FIGURES[call.fig].plan(ps, call, ctx).forEach((f, i) => (fns[[a, b][i]] = f));
           addHolds(call.fig, ps, ctx, [a, b]);
+        }
+      }
+      // After a move that ends "until larks meet in a temporary long wavy line" (star left 7/8, the eggbeater), the larks
+      // have met the larks of the next hands-four in a line down the middle: a hand turn for them is with that one.
+      const before = k > 0 ? flat[k - 1].call : null;
+      if (fig && fig.group === 'pair' && (who === 'larks' || who === 'robins') && before && before.centerEnd === who && /\bmeet\b/i.test(before.text) && F.kind !== 'square' && F.kind !== 'set') {
+        const role = who === 'larks' ? 'L' : 'R', ids = dancers.map(d => d.id).filter(id => id.endsWith(role) && Math.abs(from[id].x - lineCx[id]) < 0.3);
+        const groupOf = id => pass.groups.findIndex(g => Object.values(g.ids).includes(id));
+        const reach = a => ids.filter(b => b !== a && groupOf(b) !== groupOf(a) && dist(from[a], from[b]) < 1.4).sort((x, y) => dist(from[a], from[x]) - dist(from[a], from[y]))[0];
+        const pairs = [], done = new Set();
+        for (const a of ids) { const b = reach(a); if (b && !done.has(a) && !done.has(b) && reach(b) === a) { done.add(a); done.add(b); pairs.push([a, b]); } }
+        if (pairs.length) {
+          for (const id of ids) fns[id] = undefined;
+          for (let i = holds.length - 1; i >= 0; i--) if (holds[i].a.endsWith(role) && holds[i].b && holds[i].b.endsWith(role)) holds.splice(i, 1);
+          for (const [a, b] of pairs) {
+            const ps = [from[a], from[b]], ctx = { p: P, cx: lineCx[a], keys: [role + '1', role + '2'] };
+            together.push([a, b]); FIGURES[call.fig].plan(ps, call, ctx).forEach((f, i) => (fns[[a, b][i]] = f));
+            addHolds(call.fig, ps, ctx, [a, b]);
+          }
         }
       }
       // A figure for two on a diagonal ("pull by right diagonal", "larks pull by right - next lark is on left
@@ -6579,6 +6675,7 @@ function moveOf(k) {
   const full = (k.text || '').toLowerCase(), t = full.replace(/^(partners?|neighbou?rs?|ones|twos|larks|robins|men|women|gents|ladies)\s+/, '');
   const byText = d => d.re && (d.re.test(t) || d.re.test(full));
   // Several pool moves can share one animated figure (robins and larks chain, cast off and cast down): pick by text.
+  if (k.fig === 'cue') return null;
   if (k.fig) { const same = POOL.filter(d => d.fig === k.fig); return same.find(byText) || same.find(d => !d.re) || same[0]; }
   return POOL.find(byText) || null;
 }
