@@ -2363,14 +2363,21 @@ const Contra = (() => {
     } },
     // Up the hall: turn to face up, walk back up, and bend the line into two couples facing across
     // (the ends come forward, the centers back up).
+    // (From anywhere but a line across the set, as after a partner swing, they first form the line, as down the hall
+    // does: left to right as they stand; partners one above the other on a side wheel to face up, the one nearer the
+    // head going to the outside. Otherwise two of them could finish the bend on the very same spot.)
     upHall: { group: 'four', plan(ps, call, ctx) {
       const c = centroid(ps), y1 = c.y + ctx.p.hallWalk, h = ctx.p.neighborGap / 2, half = ctx.p.partnerGap / 2;
-      return ps.map(d => {
-        const side = d.x > ctx.cx ? 1 : -1, isEnd = ps.filter(q => Math.sign(q.x - ctx.cx) === side).every(q => Math.abs(q.x - ctx.cx) <= Math.abs(d.x - ctx.cx) + 1e-6);
+      const inLine = ps.every(q => Math.abs(q.y - c.y) < 0.3), slot = {};
+      const order = [0, 1, 2, 3].sort((i, j) => Math.abs(ps[j].x - ps[i].x) > 0.3 ? ps[j].x - ps[i].x : Math.sign((ps[i].x + ps[j].x) / 2 - ctx.cx) * (ps[j].y - ps[i].y));
+      order.forEach((i, k) => (slot[i] = inLine ? ps[i].x : ctx.cx + (1.5 - k) * 0.7));
+      const form = inLine ? 0 : Math.min(0.4, Math.max(0.2, 1.5 / (call.beats || 8)));
+      return ps.map((d, i) => {
+        const x0 = slot[i], side = x0 > ctx.cx ? 1 : -1, isEnd = ps.every((q, j) => Math.sign(slot[j] - ctx.cx) !== side || Math.abs(slot[j] - ctx.cx) <= Math.abs(x0 - ctx.cx) + 1e-6);
         const fin = { x: ctx.cx + side * half, y: y1 + (isEnd ? h : -h) };
-        const toward = Math.sign(ctx.cx - d.x) || 1;
-        return u => { const t = trap(clamp01(u / 0.75), 0.2), s = mj((u - 0.75) / 0.25);
-          const x = u < 0.75 ? d.x : lerp(d.x, fin.x, s), y = u < 0.75 ? lerp(d.y, y1, t) : lerp(y1, fin.y, s);
+        const toward = Math.sign(ctx.cx - x0) || 1;
+        return u => { const f = form ? mj(clamp01(u / form)) : 1, t = trap(clamp01((u - form / 2) / (0.75 - form / 2)), 0.2), s = mj((u - 0.75) / 0.25);
+          const x = u < 0.75 ? lerp(d.x, x0, f) : lerp(x0, fin.x, s), y = u < 0.75 ? (form ? lerp(d.y, c.y, f) + (y1 - c.y) * t : lerp(d.y, y1, t)) : lerp(y1, fin.y, s);
           // (Forward then backward: halfway up each turns about and backs on up, ending facing down.)
           const a = call.backward && u > 0.3 ? Math.PI / 2 - toward * Math.PI * mj((u - 0.3) / 0.25) : settle(d.a, Math.PI / 2, u, 0.15);
           return { x, y, a }; };

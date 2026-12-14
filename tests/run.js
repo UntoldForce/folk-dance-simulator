@@ -322,6 +322,11 @@ check(made.every(k => { const r = Contra.parseDance('A1\n(8) ' + Contra.callText
   const apart = Math.min(...le.flatMap((p, i) => le.slice(i + 1).map(q => Math.hypot(p.x - q.x, p.y - q.y))));
   check(sideOf('0.1L') === sideOf('0.1R') && sideOf('0.2L') === sideOf('0.2R') && sideOf('0.1L') !== sideOf('0.2L') && apart > 0.8,
     `two couples swinging from a line down the middle end on opposite sides of the set (closest ${apart.toFixed(2)} m)`);
+  // Up the hall straight after a partner swing (partners one above the other on the sides): they form the line across
+  // first, as down the hall does, so the bend into a ring ends with everyone in their own place.
+  const uh = Contra.compile(Contra.parseDance('Formation: Becket\nA1\n(16) Partners balance and swing\nA2\n(8) Up the hall and bend into a ring\n(8) Circle left 3/4'), { lines: 1, sets: 1, passes: 1 });
+  const ue = uh.dancers.map(d => Contra.poseAt(uh, d.id, 23.9)), uApart = Math.min(...ue.flatMap((p, i) => ue.slice(i + 1).map(q => Math.hypot(p.x - q.x, p.y - q.y))));
+  check(uApart > 0.8, `up the hall from partners on the sides forms the line first; after the bend everyone has their own place (closest ${uApart.toFixed(2)} m)`);
 }
 
 // English gate: neighbours on each side turn a full circle, mirror images, the ones stepping into the middle first.
