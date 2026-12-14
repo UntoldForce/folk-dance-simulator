@@ -428,6 +428,31 @@ const { chromium } = require('playwright');
     await ctx.close();
   }
 
+  // Calling from a phone (Ryan: the card view didn't work well on phones): the card scrolls along with the dance, so the
+  // line being danced is always on screen, on a small phone too; and a card opened from the card box starts at the top.
+  for (const dev of ['iPhone 13', 'iPhone SE']) {
+    const { devices } = require('playwright'), ctx = await b.newContext({ ...devices[dev] }), q = await ctx.newPage();
+    q.on('pageerror', e => errs.push(e.message));
+    await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} });
+    await q.goto('file://' + path.join(__dirname, '..', 'index.html') + '?notour'); await q.waitForTimeout(600);
+    await q.evaluate(() => setMode('call'));
+    const seen = [];
+    for (const t of [2, 20, 40, 52, 60]) {
+      await q.evaluate(t => { state.t = t; callerView.update(); }, t); await q.waitForTimeout(100);
+      seen.push(await q.evaluate(() => { const cur = document.querySelector('#cvCard .iline.cur'), r = cur.getBoundingClientRect(), c = $('cvCard').getBoundingClientRect(), bar = $('playbar').getBoundingClientRect();
+        return r.top >= c.top - 1 && r.bottom <= Math.min(c.bottom, bar.top) + 1; }));
+    }
+    check(seen.every(Boolean), `calling on a phone (${dev}): the line being danced stays on screen all the way through (${seen.map(x => x ? 'seen' : 'hidden').join(', ')})`);
+    if (dev === 'iPhone 13') {
+      await q.evaluate(() => setMode('watch'));
+      await viaMenu(q, 'dancesOpen'); await q.click('#dtAdd'); await q.fill('#cardText', 'Phone Card\nA1 N swing\nA2 P swing\nB1 N swing\nB2 P swing'); await q.click('#cardSave');
+      await q.click('#dtBox'); await q.click('#dpBox .icard'); await q.waitForTimeout(200);
+      const top = await q.evaluate(() => Math.round($('detailCard').getBoundingClientRect().top));
+      check(top < 200, `on a phone, a card opened from the card box starts near the top of the screen (${top} px down)`);
+    }
+    await ctx.close();
+  }
+
   // Named moves and cues (rang tang, eggbeater, revolving door, larks take partners, "(0) larks find new larks") load,
   // show in the rows as read (none greyed out as unknown), and keep their names on the card.
   {

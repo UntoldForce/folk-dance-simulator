@@ -312,6 +312,8 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .callpanel .cvhint { margin: 0; color: var(--muted); }
 .icard.cvcard { flex: 1 1 auto; overflow-y: auto; font-size: 30px; --rule-h: 46px; cursor: default; min-height: 0; }
 .icard.cvcard .iline { white-space: normal; border-radius: 4px; transition: background .2s; }
+.icard.cvcard .ilines { flex: none; overflow: visible; }   /* the card itself scrolls, so no line is cut off */
+.callpanel .icard.cvcard { min-height: 0; }
 .cvcard .iline.cur { background: rgba(255, 225, 90, .55); }
 .cvcard .iline.next { box-shadow: inset 4px 0 0 #6aa0d8; }
 .cvprompt { flex: 0 0 300px; display: flex; flex-direction: column; gap: 12px; }
@@ -329,7 +331,18 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
   .side { scroll-margin-top: 64px; }
   body.mode-call .callpanel { order: -1; height: min(560px, 75vh); }
 }
-@media (max-width: 640px) { body.mode-call .stage { display: none; } body.mode-call .callpanel { height: max(var(--floorCap, 60vh), 340px); overflow: hidden; } .callpanel .icard.cvcard { overflow-y: auto !important; } .icard.cvcard { font-size: 22px; --rule-h: 34px; } .cvnext span { font-size: 20px; } .cvnow span { font-size: 16px; } .callpanel .cvhint { display: none; } }
+/* On a phone the card gets the screen: the highlighted line is "now" (the play bar says it too), so only the next call
+   has a box, a slim one above the card. */
+@media (max-width: 640px) {
+  body.mode-call .stage { display: none; }
+  body.mode-call .callpanel { height: max(var(--floorCap, 60vh), 300px); overflow: hidden; padding: 8px 10px; gap: 6px; }
+  .callpanel .cvhead h2 { font-size: 15px; } .callpanel .cvbody { gap: 8px; }
+  .callpanel .cvnow, .callpanel .cvhint { display: none; }
+  .callpanel .cvnext { padding: 6px 10px; gap: 0; border-radius: 8px; }
+  .callpanel .cvnext small { font-size: 11px; } .cvnext span { font-size: 18px; line-height: 1.25; }
+  .callpanel .icard.cvcard { overflow-y: auto !important; font-size: 20px; --rule-h: 30px; padding: 6px 12px 10px; }
+  .icard.cvcard .ipart { width: 1.4em; }
+}
 @media (min-width: 641px) { .phoneonly, .checkdot, .playbar { display: none !important; } #phoneMenu { inset: 52px 16px auto auto; width: 340px; border-radius: 12px; padding: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.2); } }
 #dancesOpen, #settingsOpen, #helpOpen, #refsOpen { display: none !important; }   /* pressed by the ☰ menu */
 .floorwrap.zoomed .legend { display: none; }   /* zoomed in, the key would sit on the dancers */
@@ -458,6 +471,8 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .boxgrid { flex: 1; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; align-content: start; padding: 4px 4px 12px; }
 .boxgrid .empty { grid-column: 1 / -1; }
 .boxdetail { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+/* A card that's open fills the window: the box's buttons, search and backup note come back with ← All cards. */
+#dpBox.cardopen > .boxacts, #dpBox.cardopen > .boxtools, #dpBox.cardopen > .boxlocal, #boxNote:empty { display: none; }
 .detailbody { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
 #detailCard { flex: 1 1 420px; min-width: 0; max-width: 640px; }
 #detailCard img { width: 100%; border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
@@ -489,7 +504,8 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .icard .itag { background: #eef2f7; border-radius: 999px; padding: 0 7px; }
 .icard .istar { color: #c99700; }
 .icard .ibits:empty, .icard .ilevel:empty { display: none; }
-@media (max-width: 640px) { .boxhead h2, #boxCount { order: -2; } #boxClose { order: -1; margin-left: auto; } .boxhead .grow { display: none; } .box { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; padding: 12px; } .boxgrid { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .icard.full { font-size: 20px; --rule-h: 30px; min-height: 0; } .icard.full header { flex-wrap: wrap; } .icard.full .ititle { white-space: normal; flex-basis: 100%; } .detailbody { gap: 14px; } .detailside { flex: 1 1 100%; }
+  .boxhead h2, #boxCount { order: -2; } #boxClose { order: -1; margin-left: auto; } .boxhead .grow { display: none; } .box { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; padding: 12px; } .boxgrid { grid-template-columns: 1fr; } }
 .refs { width: min(760px, 94vw); max-height: 88vh; padding: 20px 24px; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 12px; }
 .refs::backdrop { background: rgba(10, 16, 14, 0.45); }
 #leaveDialog { width: min(440px, 92vw); }
@@ -5907,7 +5923,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 49, date: '2026-12-14', commit: '' };
+const BUILD = { number: 50, date: '2026-12-14', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -7060,7 +7076,7 @@ const cardBox = (() => {
   }
   function openCard(id) {
     const c = cards.find(x => x.id === id); if (!c) return;
-    openId = id; $('boxGrid').hidden = true; $('boxDetail').hidden = false; document.querySelector('#cardBox .boxtools').hidden = true;
+    openId = id; $('boxGrid').hidden = true; $('boxDetail').hidden = false; $('dpBox').classList.add('cardopen');
     const holder = $('detailCard'); holder.innerHTML = '';
     if (showPhoto && c.photo) { const img = document.createElement('img'); img.alt = `Photo of the card for ${c.title}`; img.src = URL.createObjectURL(c.photo); holder.appendChild(img); }
     else holder.appendChild(cardEl(c, true));
@@ -7077,7 +7093,7 @@ const cardBox = (() => {
     $('detailEmail').onclick = async () => { const name = `${slug(c.title)}.txt`; $('boxNote').textContent = emailNote(await emailFile(name, toText(c), `“${c.title}”`), name); };
     $('detailDelete').onclick = async () => { if (!confirm(`Delete the card for “${c.title}”? This can’t be undone.`)) return; cards = cards.filter(x => x.id !== id); await store.del(id); lsSave(); closeCard(); };
   }
-  function closeCard() { openId = null; showPhoto = false; $('boxDetail').hidden = true; $('boxGrid').hidden = false; document.querySelector('#cardBox .boxtools').hidden = false; render(); }
+  function closeCard() { openId = null; showPhoto = false; $('boxDetail').hidden = true; $('boxGrid').hidden = false; $('dpBox').classList.remove('cardopen'); render(); }
   async function add(c) { cards.push(c); await store.put(c); lsSave(); return c; }
   // Save the dance on the floor: back onto its card if it came from the box, else as a new card.
   async function saveFloor(copy = false) {
