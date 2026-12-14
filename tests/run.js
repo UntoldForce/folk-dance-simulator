@@ -1194,5 +1194,56 @@ for (const k of c.calls) {
     `a swing from straight across finishes on the side where the dance progresses, and the Checks say so (flipped ${c.swingFlip}, as written breaks in time ${raw.progression.firstBad + 1})`);
 }
 
+// Progression words inside a move (Ryan, December 2026), in made-up dances. "Petronella turn to the left, to face next
+// neighbors" in A1: each dancer goes one place to the left (clockwise), and that is where they meet new neighbors.
+{
+  const txt = 'Spin the Other Way\n\nFormation: Becket CW\n\nA1\n(4) Balance the ring\n(4) Petronella turn to the left, to face next neighbors\n' +
+    '(4) Balance the ring\n(4) Petronella turn to the left\nA2\n(8) Circle left 3/4\n(8) Neighbors swing\nB1\n(8) Robins chain\n(8) Larks allemande left 1 1/2\nB2\n(16) Partners balance and swing';
+  const d = Contra.parseDance(txt), calls = d.parts.flatMap(p => p.calls), c = Contra.compile(d, { lines: 1, sets: 3, passes: 3 });
+  const right = Contra.compile(Contra.parseDance(txt.replace(/ to the left/g, '')), { lines: 1, sets: 3, passes: 3, noRescue: true });
+  check(calls[1].left && !calls[3].text.includes('next') && c.progression.firstBad === -1 && c.rescuedAt == null && c.changeAfter.join() === '1' && right.progression.firstBad >= 0,
+    `"petronella turn to the left, to face next neighbors" goes the other way round and moves everyone on right there; to the right it doesn't progress (left ${calls[1].left}, change after ${c.changeAfter}, rescued ${c.rescuedAt}, to the right ${right.progression.firstBad >= 0 ? 'lost' : 'ok'})`);
+}
+// "Partners promenade across on the left diagonal, to face new neighbors": each couple crosses the set and goes one
+// place along to their left, meeting new neighbors there. That way round is clockwise, whatever the label says: a dance
+// labelled counter-clockwise whose moves go clockwise is danced the way the moves go, with a note.
+{
+  const txt = f => `Corner Shop Promenade\n\nFormation: Becket ${f}\n\nA1\n(8) Partners promenade across on the left diagonal, to face new neighbors\n(8) Neighbors do-si-do\n` +
+    'A2\n(16) Neighbors balance and swing\nB1\n(8) Circle left 3/4\n(8) Partners swing\nB2\n(8) Robins chain\n(8) Larks allemande left 1 1/2';
+  const cw = Contra.parseDance(txt('CW')), ccw = Contra.parseDance(txt('CCW'));
+  const c1 = Contra.compile(cw, { lines: 1, sets: 3, passes: 3 }), c2 = Contra.compile(ccw, { lines: 1, sets: 3, passes: 3 });
+  check(cw.parts[0].calls[0].diag === 'L' && c1.progression.firstBad === -1 && c1.rescuedAt == null && c1.changeAfter.join() === '0' && !c1.warnings.some(w => /formation says Becket/.test(w.text)),
+    `a promenade across on the left diagonal "to face new neighbors" moves couples on to them (diagonal ${cw.parts[0].calls[0].diag}, change after ${c1.changeAfter}, rescued ${c1.rescuedAt})`);
+  check(ccw.formation === 'becketCW' && c2.progression.firstBad === -1 && c2.rescuedAt == null && c2.warnings.some(w => /says Becket counter-clockwise, but the dance's moves carry the couples clockwise/.test(w.text)),
+    `labelled counter-clockwise, it is danced clockwise, the way its moves go, and the Checks say so (${ccw.formation})`);
+  const slide = Contra.parseDance(txt('CCW').replace('(8) Larks allemande left 1 1/2', '(8) Larks allemande left 1 1/2, then slide left'));
+  Contra.compile(slide, { lines: 1, sets: 3, passes: 3 });
+  check(slide.formation === 'becketCCW', `when a move names the way round ("slide left"), the label is kept (${slide.formation})`);
+}
+
+// "Robins roll away partners, right to left, to a new lark" (made up, after Winter Slide): each robin stays and rolls
+// her lark across in front of her and on, so a new lark comes to her side; it progresses. A plain roll away (a swap)
+// here just undoes the one before, and the dance stays home.
+{
+  const txt = 'Rolling Along\n\nFormation: Becket CW\n\nA1\n(8) Circle left 3/4\n(8) Neighbors swing\nA2\n(8) Robins chain\n(8) Larks allemande left 1 1/2\n' +
+    'B1\n(16) Partners balance and swing\nB2\n(4) Long lines forward\n(4) Larks roll away partners with a half sashay\n(4) Long lines back\n(4) Robins roll away partners, right to left, to a new lark';
+  const d = Contra.parseDance(txt), last = d.parts[3].calls[3], c = Contra.compile(d, { lines: 1, sets: 3, passes: 3 });
+  const plain = Contra.compile(Contra.parseDance(txt.replace(', to a new lark', '')), { lines: 1, sets: 3, passes: 3 });
+  check(last.fig === 'rollAway' && last.onward && last.roller === 'robins' && c.progression.firstBad === -1 && c.rescuedAt == null && plain.progression.firstBad >= 0,
+    `"robins roll away partners … to a new lark" rolls each lark on to the next robin, and the dance progresses; without those words it doesn't (onward ${last.onward}, plain ${plain.progression.firstBad >= 0 ? 'lost' : 'ok'})`);
+}
+
+// "Butterfly whirl (slide left to new neighbors)" (made up, after Whirl-A-Way): the slide in brackets is danced at the
+// same time as the whirl, and the whirl ends facing into the set with the lark on the left (here, from long lines,
+// once round). It progresses; without the slide it doesn't.
+{
+  const txt = 'Whirl Along\n\nFormation: Becket CW\n\nA1\n(8) Circle left 3/4\n(8) Neighbors swing\nA2\n(8) Robins chain\n(8) Larks allemande left 1 1/2\n' +
+    'B1\n(16) Partners balance and swing\nB2\n(8) Long lines forward and back\n(4) Butterfly whirl (slide left to new neighbors)\n(4) Neighbors balance';
+  const d = Contra.parseDance(txt), k = d.parts[3].calls[1], c = Contra.compile(d, { lines: 1, sets: 3, passes: 3 });
+  const plain = Contra.compile(Contra.parseDance(txt.replace(' (slide left to new neighbors)', '')), { lines: 1, sets: 3, passes: 3 });
+  check(k.fig === 'butterflyWhirl' && k.with && k.with[0].fig === 'shift' && c.progression.firstBad === -1 && c.rescuedAt == null && plain.progression.firstBad >= 0,
+    `a slide in brackets is danced with the whirl, and the dance progresses; without it, it doesn't (with ${k.with && k.with[0].fig}, plain ${plain.progression.firstBad >= 0 ? 'lost' : 'ok'})`);
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
