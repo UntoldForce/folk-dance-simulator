@@ -1055,3 +1055,13 @@ hands-four, stretched across two waves. Now:
 - *Changes*: when the next figure puts dancers with someone else (a change of neighbors, or a visit), the old outlines
   fade out and the new ones fade in over the last 2 beats of the move that takes them there. The "out" labels beside
   couples waiting at the ends stay put as before.
+
+## Calling from a phone (December 2026)
+
+Ryan found the card view hard to use on a phone. The card in Call view couldn't scroll (its lines were clipped
+inside it), so by A2 the line being danced had dropped below the screen, and on a small phone no line showed at
+all. Now the card itself scrolls and keeps the line being danced in the middle. On a phone the "Now" box is
+dropped (the highlighted line, and the play bar, already say it) and "Call next" is a slim strip above the card,
+so most of the screen is the card. A card opened from the card box fills the window, without the box's buttons,
+search and backup note above it (they come back with ← All cards), and its title wraps instead of being cut off.
+`tests/editor-browser.js` checks the line being danced stays on screen on an iPhone 13 and an iPhone SE.
