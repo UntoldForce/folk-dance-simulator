@@ -535,6 +535,28 @@ The engine measures, for every dancer at every moment:
 
 To make these numbers meaningful, figure paths must **join smoothly**: each figure declares how dancers enter and leave it (direction and speed), and the engine blends the joins instead of letting dots jump or turn instantly. Where a smooth join needs more acceleration than is comfortable, that is exactly what gets flagged.
 
+### Engine survey (December 2026, Ryan's request)
+
+Ryan asked for general engine improvements. Running all 402 shared dances and measuring motion found dancers
+**jumping** between figures in 9 dances, and **sprinting** (over 1.5 m a beat) in 28 of the dances that otherwise work.
+Three general rules came out of it, none about any one dance:
+
+- **A move with no beats takes its usual time** from the move beside it: "(8) circle left 3 places / (0) pass through"
+  gives the pass through 2 beats (at most 2, and no more than a quarter of the move it borrows from), taken from the end
+  of the move before it in the part, or from the start of the move after when it comes first. It used to happen in no
+  time at all, so everyone jumped. Its "expect it to feel quick" note is left out, since it now has its time.
+- **"(0) MEANWHILE …" on its own line** is danced during the move above it, as if written on that line with "meanwhile".
+- **Nobody hops into a move**: if a move would start a dancer a little away from where they stand (planned from a tidier
+  place than they're in), they ease into it over its first beat.
+- **Down the hall forms its line over about a beat and a half** (a fifth of an 8-beat move, as before), so a 4-beat down
+  the hall isn't a scramble.
+
+After: one dance still has a jump (a card layout the simulator doesn't read, "INSIDE FOURSOME: … WHILE OUTSIDE
+TWOSOMES:"), and 20 dances sprint. One dance (Azure Aster) no longer "works": before, the robins' instant crossing
+counted as infinitely fast, which let the progression search accept a fix that has dancers sprinting; now it honestly
+doesn't. tests/run.js checks a made-up dance with a (0) pass through and a (0) MEANWHILE line, and that nobody in
+dances/ jumps between figures.
+
 ## Basic vs Advanced settings
 
 The engine always computes everything; the interface only decides what to show.

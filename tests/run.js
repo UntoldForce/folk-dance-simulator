@@ -1059,5 +1059,20 @@ for (const k of c.calls) {
     '3, 33-33: the 3rd neighbors box the gnat in compact fours of the couples meeting, and no outline stretches along the set');
 }
 
+// Moves the card gives no beats ("(0) pass through"): they take their usual time from the move before, so nobody
+// jumps; a "(0) MEANWHILE …" line is danced during the move above it. And no dance in dances/ has anyone jump.
+{
+  const jumps = c => { let m = 0; for (const d of c.dancers) for (const k of c.calls) { const b = Contra.poseAt(c, d.id, k.t0 - 1e-6), a = Contra.poseAt(c, d.id, k.t0 + 1e-6); m = Math.max(m, Math.hypot(a.x - b.x, a.y - b.y)); } return m; };
+  const zero = Contra.compile(Contra.parseDance('Formation: improper\nA1\n(8) neighbors balance & swing\n(8) circle left 3 places\n(0) pass through\nA2\n(8) robins allemande left once\n(0) MEANWHILE larks wait\n(8) partners swing\nB1\n(8) long lines forward & back\n(8) robins chain\nB2\n(8) star left\n(8) neighbors swing'), { lines: 1, sets: 3, passes: 2 });
+  const pt = zero.calls.find(k => k.pass === 0 && k.fig === 'passThrough'), circ = zero.calls.find(k => k.pass === 0 && k.fig === 'circle');
+  check(pt && pt.t1 - pt.t0 === 2 && circ.t1 - circ.t0 === 6 && zero.total === 128 && jumps(zero) < 0.01,
+    `a (0) pass through takes 2 beats from the circle before it, and nobody jumps (max ${jumps(zero).toFixed(3)} m)`);
+  const al = zero.calls.find(k => k.pass === 0 && k.fig === 'allemande');
+  check(al && al.t1 - al.t0 === 8 && /meanwhile larks wait/.test(al.text) && zero.calls.filter(k => k.pass === 0 && k.part === 'A2').length === 2,
+    'a (0) MEANWHILE line is danced during the move above it');
+  const bad = fs.readdirSync(path.join(__dirname, '..', 'dances')).filter(f => f.endsWith('.txt')).map(f => [f, jumps(Contra.compile(Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', f), 'utf8')), { lines: 2, sets: 3, passes: 2 }))]).filter(([, j]) => j > 0.01);
+  check(!bad.length, `no dance in dances/ has anyone jump between figures ${bad.map(([f, j]) => `${f} ${j.toFixed(2)} m`).join(', ')}`);
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
