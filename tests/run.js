@@ -533,6 +533,27 @@ for (const k of c.calls) {
     'shorthand typed in the Text tab is read too (N alle R 1 1/2, P dsd, N B&S, W chain, R&L thru)');
 }
 
+// Christine's cards (December 2026), in a made-up dance: "Title by Author (becket)" on one line; LL, S, PS, Ns, Rs, R sh R,
+// C L 3/4, Cal. Twirl, allo., 1x, "R allo. w/P (½ way)"; commas between moves; a part on two lines is 8 beats a line.
+{
+  const card = 'Shorthand Sampler by Nobody In Particular (becket)\nA1: LL F&B\nRobins chain to N\nA2: Bal Ring, Petronella\nBal Ring, Petronella\n' +
+    'B1: N R sh R & S\nB2: Larks L allemande 1½, PS';
+  const d = Contra.parseDance(Contra.fromCard(card)), calls = d.parts.flatMap(p => p.calls), beats = d.parts.map(p => p.calls.map(k => k.beats).join('+')).join(' | ');
+  check(d.title === 'Shorthand Sampler' && d.author === 'Nobody In Particular' && /^becket/.test(d.formation), `"Title by Author (becket)" gives the title, author and formation (${d.title} / ${d.author} / ${d.formation})`);
+  check(calls.every(k => k.fig) && beats === '8+8 | 4+4+4+4 | 16 | 8+8', `every move is read, commas split moves, two lines are 8 beats each (${beats})`);
+  check(calls[0].fig === 'longLines' && calls[2].fig === 'balanceRing' && calls[3].fig === 'petronella' && /^Neighbor right shoulder round & swing$/.test(calls[6].text) &&
+    calls[7].fig === 'allemande' && calls[7].who === 'larks' && calls[7].hand === 'L' && calls[8].fig === 'swing' && calls[8].who === 'partners',
+    `LL, Bal Ring, R sh R & S, Larks L allemande, PS are long lines, balance the ring, right shoulder round and swing, larks' left allemande, partner swing (${calls.map(k => k.fig).join(', ')})`);
+  const e = Contra.expandShorthand;
+  const pairs = [['C L 3/4', 'Circle left 3/4'], ['Bal Ring & Cal. Twirl to face new Ns', 'Balance Ring & California twirl to face new neighbors'], ['Cir. L 3/4', 'Circle left 3/4'],
+    ['R allo. w/P (½ way) Robins L allo. (½)', 'Right allemande with partner ½, Robins left allemande ½'], ['N L. allemande 1x', 'Neighbor left allemande once'],
+    ['Rs R. allemande 1 1/2', 'Robins right allemande 1 1/2'], ['Bal. & S partner', 'Partner balance and swing'], ['P S', 'Partner swing'], ['L allemande 1½', 'Larks allemande 1½']];
+  const bad = pairs.filter(([a, b]) => e(a) !== b);
+  check(!bad.length, `card shorthand is written out${bad.length ? ': ' + bad.map(([a, b]) => `"${a}" gave "${e(a)}", not "${b}"`).join('; ') : ''}`);
+  const k = Contra.parseDance('A1\n(8) Down the hall, turn as a couple\n(8) Up the hall and bend the line').parts[0].calls[0];
+  check(k.fig === 'downHall' && k.turn === 'couple', '"Down the hall, turn as a couple" is down the hall, turning as a couple at the end (not just the turn)');
+}
+
 // Heys (Ryan, Five Long Years): "larks start a half hey - lefts in center" is the larks passing left shoulders in the
 // middle first; "robins ricochet" is the robins reaching out, bouncing off each other's hands and going back.
 {

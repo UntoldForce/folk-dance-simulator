@@ -3422,6 +3422,8 @@ const Contra = (() => {
     if (/promenade/.test(t) && !/star promenade/.test(t)) return { fig: 'promenade', who: who === 'heads' || who === 'sides' || who === 'neighbors' ? who : 'partners', turns: /home/.test(t) ? null : amount(null) };
     if (/bentley/.test(t)) return { fig: 'bentleyAllemande', who: who || 'partners', side: lr() };
     if ((m = t.match(/allemande\s+(left|right)(.*)/))) return { fig: 'allemande', who, hand: m[1][0].toUpperCase(), turns: parseTurns(m[2], 1) };
+    // ("Larks left allemande 1½", "left allemande your corner": the hand can come first.)
+    if ((m = t.match(/\b(left|right)\s+allemande\b(.*)/))) return { fig: 'allemande', who, hand: m[1][0].toUpperCase(), turns: parseTurns(m[2], 1) };
     // An allemande that doesn't say which hand ("handy hand allemande neighbor 1½"; ContraDB writes a blank,
     // "larks allemande ____ 1½"): by the handy hand, the one nearer the other dancer (see handyHand).
     if (/\ballemande\b/.test(t) && !/\b(left|right)[- ]hand/.test(t)) return { fig: 'allemande', who, hand: 'handy', turns: parseTurns(t.replace(/^.*?\ballemande\b/, '').replace(/\bhandy[- ]hand(ed)?\b|_+/g, ' '), 1) };
@@ -3530,7 +3532,7 @@ const Contra = (() => {
     }
     if ((m = t.match(/circle\s*(left|right)?(.*)/))) return { fig: 'circle', who: 'all', dir: m[1] === 'right' ? 'R' : 'L', turns: parseTurns(m[2], 1) };
     if (/courtesy turn/.test(t) && !/right and left (through|thru)/.test(t) && !/\bchain\b/.test(t)) return { fig: 'courtesyTurn', who };
-    if (/turn as (a )?couples?|wheel around/.test(t)) return { fig: 'turnAsCouple', who };
+    if (/turn as (a )?couples?|wheel around/.test(t) && !/(down|up) the (hall|center)/.test(t)) return { fig: 'turnAsCouple', who };
     if (/butterfly whirl/.test(t)) return { fig: 'butterflyWhirl', who };
     // "Twos gate ones (to face down)", "larks gate neighbors to face into the set": the first named do the gating
     // with whoever the second names (neighbors unless said); the call says which way the pair ends up facing.
@@ -3645,15 +3647,29 @@ const Contra = (() => {
   // L and R at the start of a phrase are larks and robins ("L orbit"); after a move they are left and right ("alle L").
   function expandShorthand(text) {
     let t = String(text);
+    // Hands and shoulders first: "R sh R" (right shoulder round), and an R or L just before "allemande" is the hand when
+    // the phrase says who dances it some other way ("R allo w/P", "Larks L allemande", "N L. allemande").
+    t = t.replace(/\b([RL])\.?\s*sh\.?,?\s*\1\b\.?/gi, (m, h) => `${/r/i.test(h) ? 'right' : 'left'} shoulder round`)
+      .replace(/\b([RL])\.?\s*(?:sh|shldr)\b\.?/g, (m, h) => `${h === 'R' ? 'right' : 'left'} shoulder`)
+      .replace(/\bC\s*([LR])\b(?=\.?\s*(?:[½¼¾]|\d|x\b|once|twice))/g, 'circle $1')                 // "C L 3/4", "CL ¾"
+      .replace(/^(\s*)LLs?\b\.?/, '$1long lines')                                                      // "LL F&B", "LLs fwd"
+      .replace(/\)\s+(?=(?:[Rr]obins|[Ll]arks|Rs|Ls|W|M|P|N|[Pp]artners?|[Nn]eighbou?rs?)\b)/g, '), ')           // "(½ way) Robins L allo"
+      .replace(/\(\s*((?:\d+\s*)?(?:[½¼¾]|\d\s*\/\s*\d))\s*(?:way)?\s*\)/g, '$1');                  // "(½ way)" -> "½"
+    t = t.split(/(?<=[,;])/).map(ph => /\b(?:P|N|Sh|partners?|neighbou?rs?|shadows?|larks|robins|Ls|Rs|w\/)\b|\bw\//i.test(ph.replace(/^\s*[LR]\.?\s+(?=al)/, ''))
+      ? ph.replace(/\b([LR])\.?\s+(?=(?:allemande|alle|alla|allem|alem|alm|allo)\b)/g, (m, h) => `${h === 'R' ? 'right' : 'left'} `) : ph).join('');
     const R = [
-      [/\b(?:B|bal)\s*[&+]\s*(?:S|sw)\b/gi, 'balance and swing'],
+      [/\b(?:B|bal)\.?\s*[&+]\s*(?:S|sw)\b\.?/gi, 'balance and swing'],
+      [/\bPS\b/g, 'partner swing'], [/\bNS\b/g, 'neighbor swing'], [/\bS\b/g, 'swing'],
+      [/\bcal(?:if)?\.?\s*twirl\b/gi, 'California twirl'],
+      [/\b1x\b/gi, 'once'], [/\b2x\b/gi, 'twice'],
+      [/\bNs\b/g, 'neighbors'], [/\bPs\b/g, 'partners'], [/\bRs\b/g, 'robins'], [/\bLs\b/g, 'larks'],
       [/\bF\s*[&+]\s*B\b/g, 'forward and back'], [/\bfwd\b/gi, 'forward'],
       [/\bgrand\s+R\s*[&+]\s*L\b/gi, 'grand right and left'],
       [/\bR\s*[&+]\s*L(?:\s+(?:thru|through))?\b/g, 'right and left through'],
-      [/\b(?:alle|alla|allem|alem|alm)\b\.?/gi, 'allemande'],
+      [/\b(?:alle|alla|allem|alem|alm|allo)\b\.?/gi, 'allemande'],
       [/\b(?:dsd|d-s-d)\b/gi, 'do-si-do'],
       [/\b(?:ptnrs?|ptrs?|prtnrs?|pards?)\b/gi, 'partners'], [/\b(?:nbrs?|neighs?|nghbrs?)\b/gi, 'neighbors'], [/\bshads?\b/gi, 'shadows'],
-      [/\bprom\b\.?/gi, 'promenade'], [/\bbal\b\.?/gi, 'balance'], [/\bcirc\b\.?/gi, 'circle'], [/\bthru\b/gi, 'through'],
+      [/\bprom\b\.?/gi, 'promenade'], [/\bbal\b\.?/gi, 'balance'], [/\bcirc?\b\.?/gi, 'circle'], [/\bthru\b/gi, 'through'],
       [/\bw\/\s*/gi, 'with '], [/\bRH\b/g, 'right hand'], [/\bLH\b/g, 'left hand'], [/\bCCW\b/g, 'counterclockwise'], [/\bCW\b/g, 'clockwise'],
       [/\ball\s+8\b/gi, 'all eight'], [/\ball\s+4\b/gi, 'all four'],
       [/\bP\b/g, 'partner'], [/\bN\b/g, 'neighbor'], [/\bSh\b/g, 'shadow'], [/\bC\b/g, 'corner'],
@@ -3661,11 +3677,14 @@ const Contra = (() => {
       [/\b([LR])(?=[½¼¾\d])/g, '$1 '],                 // "R½" -> "R ½"
       [/(^|[,;:]\s*|\bthen\s+)L\s+(?=chain\b)/g, '$1ladies '],
       [/(^|[,;:]\s*|\bthen\s+)L\b(?!\s*[½¼¾\d])/g, '$1larks'], [/(^|[,;:]\s*|\bthen\s+)R\b(?!\s*[½¼¾\d])/g, '$1robins'],
+      [/\b([LR])\.(?=\s)/g, '$1'],                   // "L. allemande"
       [/\bL\b/g, 'left'], [/\bR\b/g, 'right'],
       [/["“”]([^"“”]+)["“”]/g, '$1'],                  // "spin the top" -> spin the top
     ];
     for (const [re, to] of R) t = t.replace(re, to);
     t = t.replace(/\s+/g, ' ').trim();
+    // "Bal & S partner": who dances it, written after the move, goes first.
+    t = t.replace(/^(balance and swing|swing|do-si-do|allemande\b.*?)\s+(partners?|neighbou?rs?|shadows?)$/i, '$2 $1');
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
   // Ditto marks (" " ") under a line repeat the words above them. Lined up by the words around them: leading marks
@@ -3708,16 +3727,22 @@ const Contra = (() => {
       if (isPart || (parts.length && !FORM.test(line0) && !/^by\s/i.test(line0))) {
         let body = isPart ? label[3] : line0;
         body = fillDittos(body, prevRaw); prevRaw = body;
-        if (isPart) parts.push({ name: label[1] + ('₁₂₃₄'.indexOf(label[2]) >= 0 && label[2] ? '₁₂₃₄'.indexOf(label[2]) + 1 : label[2] || ''), figs: [] });
-        parts[parts.length - 1].figs.push(...body.split(/\s*;\s*/).filter(Boolean));
+        if (isPart) parts.push({ name: label[1] + ('₁₂₃₄'.indexOf(label[2]) >= 0 && label[2] ? '₁₂₃₄'.indexOf(label[2]) + 1 : label[2] || ''), lines: [] });
+        parts[parts.length - 1].lines.push(body.split(/\s*;\s*/).filter(Boolean));
         continue;
       }
       if (/^by\s+/i.test(line0)) { author = line0.replace(/^by\s+/i, ''); continue; }
       const kv = line0.match(/^(formation|progression|author)\s*:\s*(.*)$/i);
       if (kv) { if (/formation/i.test(kv[1])) formation = kv[2]; else if (/author/i.test(kv[1])) author = kv[2]; continue; }
-      const fm = line0.match(FORM);
-      if (fm && !title) { title = line0.slice(0, fm.index).trim(); author = author || line0.slice(fm.index + fm[0].length).trim(); formation = fm[0]; }
-      else if (!title) title = line0; else if (fm) formation = fm[0];
+      // ("Zombie Walk by Donna Calhoun (becket)": the formation can be in brackets, and "by" starts the author.)
+      const head = line0.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim(), fm = head.match(FORM);
+      if (!title) {
+        title = fm ? head.slice(0, fm.index).trim() : head;
+        const rest = fm ? head.slice(fm.index + fm[0].length).trim() : '', by = title.match(/^(.+?)\s+by\s+(.+)$/i);
+        if (by) { title = by[1]; author = author || by[2]; }
+        author = author || rest.replace(/^by\s+/i, '');
+        if (fm) formation = fm[0];
+      } else if (fm) formation = fm[0];
     }
     const formName = /4\s*x\s*4|4\s*fac|four facing/i.test(formation) ? 'Four facing four' : /^imp$/i.test(formation) ? 'Improper' : formation;
     const out = [title || 'Untitled dance'];
@@ -3725,19 +3750,46 @@ const Contra = (() => {
     out.push('');
     if (formName) out.push('Formation: ' + formName.charAt(0).toUpperCase() + formName.slice(1));
     out.push('');
+    // How long a move usually takes on a card (a piece with "&" in it is its moves together).
+    const usual = f => /balance and swing/i.test(f) ? 16 : f.split(/\s*&\s*/).reduce((sum, q) => {
+      const k = parseFigure(q), b = k.fig && (TYPICAL_BEATS[k.fig] || (/^balance/.test(k.fig) ? 4 : 0));
+      return sum + (k.fig === 'swing' ? 8 : typeof b === 'function' ? b(k) : b || (sum ? 0 : 8));
+    }, 0) || 8;
+    // Beats shared among moves with no count: a balance keeps its 4 if it can; the rest share what's left by how long
+    // each usually takes, in whole bars of 2.
+    const share = (figs, total) => {
+      const bal = figs.map(f => /^balance\b(?!.*(?:\band\b|&))/i.test(f)), nb = bal.filter(Boolean).length;
+      const keep = nb && total - 4 * nb >= 2 * (figs.length - nb), want = figs.map(usual);
+      const left = keep ? total - 4 * nb : total, sum = want.reduce((a, w, i) => a + (keep && bal[i] ? 0 : w), 0) || 1;
+      const beats = want.map((w, i) => keep && bal[i] ? 4 : Math.max(2, Math.round((w * left) / sum / 2) * 2));
+      const last = keep ? bal.lastIndexOf(false) : figs.length - 1;
+      if (last >= 0) beats[last] += total - beats.reduce((a, b) => a + b, 0);
+      return beats;
+    };
+    // Commas between moves ("Bal Ring, Petronella"; "Larks allemande L 1½, PS"): split where every piece is a move.
+    const pieces = f => { const ps = f.split(/\s*,\s*(?![^()]*\))/).filter(Boolean); return ps.length > 1 && ps.every(q => parseFigure(q.split(/\s*&\s*/)[0]).fig) ? ps : [f]; };
     for (const p of parts) {
-      // A count written after a move, "(4)", is its beats; the rest of the part's 16 are shared among the others.
-      const given = p.figs.map(f => { const m = f.match(/\(\s*(\d{1,2})\s*\)\s*$/); return m ? +m[1] : null; });
-      const figs = p.figs.map(f => expandShorthand(f.replace(/\s*\(\s*\d{1,2}\s*\)\s*$/, ''))), want = figs.map(f => {
-        const k = parseFigure(f), b = k.fig && TYPICAL_BEATS[k.fig];
-        return /balance and swing/i.test(f) ? 16 : k.fig === 'swing' ? 8 : typeof b === 'function' ? b(k) : b || 8;
-      });
-      const left = 16 - given.reduce((a, b) => a + (b || 0), 0), free = want.filter((w, i) => given[i] == null), total = free.reduce((a, b) => a + b, 0);
-      const beats = want.map((w, i) => given[i] != null ? given[i] : Math.max(2, Math.round((w * Math.max(0, left)) / Math.max(1, total) / 2) * 2));
-      const lastFree = given.lastIndexOf(null);
-      if (lastFree >= 0) beats[lastFree] += 16 - beats.reduce((a, b) => a + b, 0);
+      // A count written after a move, "(4)", is its beats. Without counts, a part written on two lines is a line for each
+      // half (8 beats), unless one line is a balance and swing; otherwise the part's 16 are shared among its moves.
+      const count = f => { const m = f.match(/\(\s*(\d{1,2})\s*\)\s*$/); return m ? +m[1] : null; };
+      const strip = f => expandShorthand(f.replace(/\s*\(\s*\d{1,2}\s*\)\s*$/, ''));
+      const lines = p.lines.map(l => l.map(f => ({ given: count(f), figs: pieces(strip(f)) })));
+      const all = lines.flat(), anyGiven = all.some(x => x.given != null);
+      const halves = !anyGiven && lines.length === 2 && lines.every(l => l.every(x => x.figs.every(f => usual(f) < 16)));
+      const rows = [];
+      if (halves) for (const l of lines) { const figs = l.flatMap(x => x.figs), b = share(figs, 8); figs.forEach((f, i) => rows.push([b[i], f])); }
+      else {
+        // Moves with a count keep it; the others share what's left.
+        const left = 16 - all.reduce((a, x) => a + (x.given || 0), 0), free = all.filter(x => x.given == null).flatMap(x => x.figs);
+        const b = share(free, Math.max(2 * free.length, left));
+        let i = 0;
+        for (const x of all) {
+          if (x.given != null) { const g = x.figs.length > 1 ? share(x.figs, x.given) : [x.given]; x.figs.forEach((f, j) => rows.push([g[j], f])); }
+          else x.figs.forEach(f => rows.push([b[i++], f]));
+        }
+      }
       out.push(p.name);
-      figs.forEach((f, i) => out.push(`(${beats[i]}) ${f}`));
+      rows.forEach(([b, f]) => out.push(`(${b}) ${f}`));
       out.push('');
     }
     return out.join('\n').trim() + '\n';
