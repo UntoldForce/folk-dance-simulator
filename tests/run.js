@@ -1074,5 +1074,31 @@ for (const k of c.calls) {
   check(!bad.length, `no dance in dances/ has anyone jump between figures ${bad.map(([f, j]) => `${f} ${j.toFixed(2)} m`).join(', ')}`);
 }
 
+// Lines the simulator couldn't read before (December 2026): cues, named moves, and wordings.
+{
+  const one = text => Contra.parseDance(`A1\n(8) ${text}`).parts[0].calls[0];
+  const zero = text => Contra.parseDance(`A1\n(8) neighbors swing\n(0) ${text}`).parts[0].calls[1];
+  check(['look away from partner to form minor set with shadow and first neighbor ⁋', 'larks find new larks', '1s take free hands', 'larks drop out at home', 'return to neighbors', 'INSIDE FOURSOME:'].every(t => zero(t).fig === 'cue'),
+    'cue lines of no beats (look away…, find…, take hands, drop out, return to…, a heading) are read as cues');
+  const rt = one('neighbors rang tang right');
+  check(rt.subs && rt.subs.length === 2 && rt.subs[0].beats === 6 && /neighbors allemande right once/.test(rt.subs[0].text) && /larks cross/.test(rt.subs[1].text), 'a rang tang is an allemande once, then the larks cross over');
+  const eb = one('eggbeater');
+  check(eb.fig === 'allemande' && eb.who === 'larks' && eb.turns === 1.75 && eb.with && eb.with[0].who === 'robins' && eb.with[0].turns === 1.5 && eb.text === 'eggbeater',
+    'an eggbeater is larks allemande right 1¾ while robins allemande left 1½ (the card still says eggbeater)');
+  const rd = one('revolving door');
+  check(rd.subs && rd.subs.map(q => q.beats).join() === '5,3' && /star promenade/.test(rd.subs[0].text), 'a revolving door is a star promenade halfway, then robins allemande right halfway');
+  const al = one('neighbors allemande right ½ and a little bit more'), st = one('star left - hands across - 3 places 7/8ths until larks meet in temporary long wavy line');
+  check(al.fig === 'allemande' && al.turns === 0.625 && st.fig === 'star' && st.who === 'all' && st.turns === 0.875,
+    '"allemande ½ and a little bit more" is 5/8; "3 places 7/8ths until larks meet" is a star of everyone, 7/8 round');
+  const tk = one('larks take partners'), ch = one('robins chain courtesy turn ¼ extra to face up & down set'), dr = one('star left 4 places, then robins drop out'), wi = one('circle left 3 places with next neighbor and shadow');
+  check(tk.fig === 'giveAndTake' && tk.whom === 'partners' && ch.fig === 'chain' && dr.fig === 'star' && dr.who === 'all' && wi.fig === 'circle',
+    'larks take partners; a chain with its courtesy turn; a star the robins drop out of; a circle "with next neighbor and shadow"');
+  // A made-up dance: lines forward, larks take partners and swing; a cue with the progression mark.
+  const take = Contra.compile(Contra.parseDance('Formation: improper\nA1\n(8) neighbors balance & swing\n(4) long lines forward\n(4) larks take partners\nA2\n(8) partners swing\n(8) robins chain\nB1\n(8) star left 3 places\n(0) look away from the star to face new neighbors ⁋\n(8) circle left 3 places\nB2\n(8) partners do si do\n(8) robins chain'), { lines: 1, sets: 3, passes: 2 });
+  const k = take.calls.find(q => q.pass === 0 && q.fig === 'giveAndTake'), gap = id => { const p = Contra.poseAt(take, id, k.t1), q = Contra.poseAt(take, id.slice(0, -1) + 'R', k.t1); return Math.hypot(p.x - q.x, p.y - q.y); };
+  check(k && take.dancers.filter(d => d.id.endsWith('L')).every(d => gap(d.id) < 0.8) && take.flatCalls.some(q => q.fig === 'star' && /⁋/.test(q.text)) && !take.flatCalls.some(q => q.fig === 'cue'),
+    'larks take partners: each robin comes across to their lark; a cue is not danced, and its ⁋ goes with the star before it');
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
