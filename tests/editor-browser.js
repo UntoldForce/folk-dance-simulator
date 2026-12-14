@@ -416,6 +416,20 @@ const { chromium } = require('playwright');
     if (await p.isVisible('#cardBox')) await p.click('#boxClose');
   }
 
+  // Named moves and cues (rang tang, eggbeater, revolving door, larks take partners, "(0) larks find new larks") load,
+  // show in the rows as read (none greyed out as unknown), and keep their names on the card.
+  {
+    await p.click('#nowBtn'); await p.click('#dtAdd');
+    await p.fill('#cardText', 'Named Moves\nFormation: improper\nA1\n(6) neighbors rang tang right\n(2) neighbors pull by left\n(0) larks find new larks\n(8) eggbeater\nA2\n(8) revolving door\n(8) partners swing\nB1\n(4) long lines forward\n(4) larks take partners\n(8) partners swing\nB2\n(16) neighbors balance & swing');
+    await p.click('#cardLoad'); await p.waitForTimeout(150);
+    if (await p.evaluate(() => $('leaveDialog').open)) { await p.click('#leaveDrop'); await p.waitForTimeout(200); }
+    if (await p.isVisible('#cardBox')) await p.click('#boxClose');
+    await p.evaluate(() => setMode('edit')); await p.waitForTimeout(200);
+    const blocks = await p.locator('#rows .fblk').count(), soon = await p.locator('#rows .fblk.soon').count(), card = await p.evaluate(() => Contra.serialize(state.doc));
+    check(blocks === 10 && soon === 0 && /\(6\) neighbors rang tang right\n\(2\)/.test(card) && /\(8\) revolving door\n/.test(card), `named moves and cues load and show as read (${blocks} blocks, ${soon} unread), and the card keeps their names`);
+    await p.evaluate(() => setMode('watch'));
+  }
+
   // First visit: the tour opens by itself, steps through the basics lighting up each part, and once finished
   // doesn't come back; Help explains more and can show it again.
   for (const [label, opts] of [['computer', { viewport: { width: 1440, height: 1000 } }], ['phone', { ...require('playwright').devices['iPhone 13'] }]]) {
