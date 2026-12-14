@@ -309,6 +309,12 @@ check(made.every(k => { const r = Contra.parseDance('A1\n(8) ' + Contra.callText
   const moved = t => nb.dancers.filter(d => Math.abs(Contra.poseAt(nb, d.id, t).y - nb.start[d.id].y) > 0.2).map(d => d.id).sort().join();
   check(moved(4) === '0.1L,0.1R,0.2L,0.2R' && nb.dancers.every(d => Math.abs(Contra.poseAt(nb, d.id, 4).x - nb.start[d.id].x) < 0.35),
     'proper set: neighbours (beside you, same side) back to back along their own side');
+  // A contra danced proper (it swings) is still a contra: a neighbor is the opposite role in the other couple.
+  const sw = Contra.compile(Contra.parseDance('FormationBase: Duple Minor - Proper\nA1\n(8) Neighbors balance\n(8) Neighbors swing'), { lines: 1, sets: 1, passes: 1 });
+  const ends = sw.dancers.map(d => Contra.poseAt(sw, d.id, 15.9)), closest = Math.min(...ends.flatMap((p, i) => ends.slice(i + 1).map(q => Math.hypot(p.x - q.x, p.y - q.y))));
+  const pairOf = id => sw.dancers.map(d => d.id).filter(o => o !== id).sort((a, b) => { const p = Contra.poseAt(sw, id, 12), q = Contra.poseAt(sw, a, 12), r = Contra.poseAt(sw, b, 12); return Math.hypot(p.x - q.x, p.y - q.y) - Math.hypot(p.x - r.x, p.y - r.y); })[0];
+  check(pairOf('0.1L') === '0.2R' && closest > 0.3,
+    `proper contra: "neighbors swing" is each lark with the other couple's robin, and they end apart (0.1L with ${pairOf('0.1L')}, closest ${closest.toFixed(2)} m)`);
 }
 
 // English gate: neighbours on each side turn a full circle, mirror images, the ones stepping into the middle first.

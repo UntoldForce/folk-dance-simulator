@@ -5168,7 +5168,10 @@ const Contra = (() => {
     const ringP = sq => ({ ...P, partnerGap: 2 * sq.R });
     // In a proper set (as English dances almost always are), your neighbour is the one beside you on your side,
     // the same role; in other formations it is the opposite role in the other couple, as in contra.
-    const PROPER = (F.kind === 'longways' || F.kind === 'triple') && F.ones === -1 && F.twos === -1 || (F.kind === 'set' && !F.crossed(1));
+    // (A contra danced proper, with swings, or with ContraDB's gentlespoons and ladles, is still a contra: a neighbor
+    // is the opposite role in the other couple (Pecan Pie: "neighbors swing" was two larks swinging).)
+    const contraStyle = dance.parts.some(pt => pt.calls.some(k => k.fig === 'swing' || /\b(?:gentlespoons?|ladles?)\b/i.test(k.text || '')));
+    const PROPER = !contraStyle && ((F.kind === 'longways' || F.kind === 'triple') && F.ones === -1 && F.twos === -1 || (F.kind === 'set' && !F.crossed(1)));
     const hasSlot = p => F.grid && lines.some(sq => [1, 2, 3, 4].some(n => dist(slotPlaces(sq, n, P).mid, p) < 0.3));
     // Planning a figure: with others danced at the same time ("Women balance the wave || Men shift left"), each is
     // planned from where everyone stands, and each dancer dances the one that names them (larks, robins, ones,
