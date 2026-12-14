@@ -1643,14 +1643,23 @@ const Contra = (() => {
       if (p <= 2 * N - 1) return { x: cx - h, y: yTop - (p - N) * gap, a: -Math.PI / 2 };
       const th = Math.PI + Math.PI * (p - (2 * N - 1)); return { x: cx + h * Math.cos(th), y: yBot + h * Math.sin(th), a: th + Math.PI / 2 };
     };
+    // (On the two ovals everyone walks evenly: a place is an equal share of the way round, ends included.)
+    const even = (p, h) => {
+      const len = 2 * (N - 1) * gap + 2 * Math.PI * h, s = ((((p / M) % 1) + 1) % 1) * len, side = (N - 1) * gap, arc = Math.PI * h;
+      return s < side ? s / gap : s < side + arc ? N - 1 + (s - side) / arc : s < 2 * side + arc ? N + (s - side - arc) / gap : 2 * N - 1 + (s - 2 * side - arc) / arc;
+    };
+    const inv = (q, h) => { const len = 2 * (N - 1) * gap + 2 * Math.PI * h, side = (N - 1) * gap, arc = Math.PI * h;
+      const s = q <= N - 1 ? q * gap : q <= N ? side + (q - N + 1) * arc : q <= 2 * N - 1 ? side + arc + (q - N) * gap : 2 * side + arc + (q - 2 * N + 1) * arc;
+      return (s / len) * M; };
     const n = call.places || 4, roleOf = i => (ids && ids[i] ? (ids[i].endsWith('L') ? 'larks' : 'robins') : null);
     return pts.map((d, i) => {
       const role = roleOf(i), sgn = ((call.dirs && call.dirs[role]) || call.dir) === 'R' ? 1 : -1;
       const h = !rings ? h0 : call.inner === role ? 0.22 : call.inner ? h0 + 0.05 : h0;
       const row = Math.max(0, Math.min(N - 1, Math.round((d.y - yBot) / gap)));
       const p0 = !rings ? (d.x >= cx ? row : N + (N - 1 - row)) : d.x >= cx ? Math.max(0, Math.min(N - 1, (d.y - yBot) / gap)) : N + Math.max(0, Math.min(N - 1, (yTop - d.y) / gap));
+      const e0 = rings ? inv(p0, h) : p0;
       return u => {
-        const s = trap(u, 0.15), q = at(p0 + sgn * n * s, h), k = mj(clamp01(u / 0.12)), face = q.a + (sgn < 0 ? Math.PI : 0);
+        const s = trap(u, 0.15), pe = e0 + sgn * n * s, q = at(rings ? even(pe, h) : pe, h), k = mj(clamp01(u / 0.12)), face = q.a + (sgn < 0 ? Math.PI : 0);
         return { x: lerp(d.x, q.x, k), y: lerp(d.y, q.y, k), a: settle(d.a, face, u, 0.12) };
       };
     });
