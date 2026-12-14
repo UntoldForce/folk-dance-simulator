@@ -577,6 +577,24 @@ for (const k of c.calls) {
   const m1 = mk('March 3 places (counterclockwise, robins follow P)'), m2 = mk('w/ next Ns march 3 places (clockwise) & step into wave of 4 (PR, LL)');
   check(m1.fig === 'singleFile' && m1.dir === 'R' && m1.turns === 0.75 && m2.fig === 'singleFile' && m2.dir === 'L' && m2.form && m2.form.hand === 'R' && m2.form.centers === 'L' && m2.form.rel === 'P',
     `"march 3 places counterclockwise" is single file 3 places to the right; "… clockwise & step into wave of 4 (PR, LL)" ends in a wave, partners right, larks left (${JSON.stringify([m1.fig, m1.dir, m1.turns, m2.dir, m2.form])})`);
+  // Robins in the middle, an oval round the whole set, and back (as in Zombie Walk): a pass through up and down in A1
+  // brings new neighbors; "until robins stand left shoulder to left shoulder in the middle" ends the do-si-do there;
+  // "with robins in the center, single file … the oval (larks clockwise, robins counterclockwise)" is two ovals, one
+  // inside the other; "Return" goes back along the same way.
+  const zw = Contra.parseDance('Made Up Four\n\nFormation: Becket\n\nA1\n(4) Circle left 3/4\n(4) Pass through up and down\n' +
+    '(8) New neighbor do-si-do once and a little more, until robins stand left shoulder to left shoulder in the middle\n' +
+    'A2\n(8) With robins in the center, single file promenade the oval (larks clockwise, robins counterclockwise)\n(8) Return\n' +
+    'B1\n(8) Neighbor allemande left once\n(8) Robins allemande right 1 1/2\nB2\n(8) Partner balance\n(8) Partner swing');
+  const zc = Contra.compile(zw, { lines: 1, sets: 3, passes: 3 }), [dz, oz, rz] = [zw.parts[0].calls[2], zw.parts[1].calls[0], zw.parts[1].calls[1]];
+  const robinsZ = zc.dancers.filter(d => d.role === 'robin').map(d => d.id), larksZ = zc.dancers.filter(d => d.role === 'lark').map(d => d.id);
+  // (In the middle of the set: dancers level with someone else, not waiting out at the ends.)
+  const mids = robinsZ.filter(id => { const p = Contra.poseAt(zc, id, 16); return robinsZ.some(o => o !== id && Math.hypot(Contra.poseAt(zc, o, 16).x - p.x, Contra.poseAt(zc, o, 16).y - p.y) < 0.6); });
+  const midOk = mids.length >= 4 && mids.every(id => Math.abs(Contra.poseAt(zc, id, 16).x) < 0.3);
+  const inside = [18, 20, 22].every(t => robinsZ.every(id => larksZ.every(l => Math.abs(Contra.poseAt(zc, id, t).x) <= Math.abs(Contra.poseAt(zc, l, t).x) + 0.05)));
+  const back = zc.dancers.every(d => { const p = Contra.poseAt(zc, d.id, 16), q = Contra.poseAt(zc, d.id, 32); return Math.hypot(p.x - q.x, p.y - q.y) < 0.05; });
+  check(dz.endMiddle && dz.endMiddle.who === 'robins' && dz.turns > 1 && oz.scope === 'set' && oz.inner === 'robins' && oz.dirs.larks === 'L' && oz.dirs.robins === 'R' && rz.fig === 'retrace'
+    && midOk && inside && back && zc.progression.firstBad === -1 && zc.rescuedAt == null && !zc.puzzled.length,
+    `robins step into the middle, walk an oval inside the larks' oval, and everyone returns; it progresses as written (middle ${midOk} ${mids.length}, inside ${inside}, back ${back}, rescued ${zc.rescuedAt}, ${zc.puzzled.length} puzzled)`);
 }
 
 // Heys (Ryan, Five Long Years): "larks start a half hey - lefts in center" is the larks passing left shoulders in the

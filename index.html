@@ -1629,22 +1629,28 @@ const Contra = (() => {
   // side and round the other end, everyone walking behind the next, facing the way they go. Counted in places: a place is
   // one couple's spot along a side, and rounding an end (across the set) is one place too, so after whole places
   // everyone stands in a spot of the line again. To the left is clockwise, as in circle left.
-  function singleFileSet(pts, cx, P, call) {
-    const gap = P.neighborGap, h = P.partnerGap / 2, ys = pts.map(q => q.y);
+  // With `call.inner` ("with robins in the center") that role walks a narrow oval down the middle and the other role
+  // one round the outside; `call.dirs` gives each role its own way round ("larks clockwise, robins counter"). Each
+  // then keeps its own place along its oval as it stood, rather than snapping to a spot in the line.
+  function singleFileSet(pts, cx, P, call, ids) {
+    const gap = P.neighborGap, h0 = P.partnerGap / 2, ys = pts.map(q => q.y), rings = !!(call.inner || call.dirs);
     const yBot = Math.min(...ys), N = Math.max(1, Math.round((Math.max(...ys) - yBot) / gap) + 1), yTop = yBot + (N - 1) * gap, M = 2 * N;
     // Place p (counter-clockwise from the bottom of the +x side): up the +x side, round the top, down the -x side, round the bottom.
-    const at = p => {
+    const at = (p, h = h0) => {
       p = ((p % M) + M) % M;
       if (p <= N - 1) return { x: cx + h, y: yBot + p * gap, a: Math.PI / 2 };
       if (p < N) { const th = Math.PI * (p - (N - 1)); return { x: cx + h * Math.cos(th), y: yTop + h * Math.sin(th), a: th + Math.PI / 2 }; }
       if (p <= 2 * N - 1) return { x: cx - h, y: yTop - (p - N) * gap, a: -Math.PI / 2 };
       const th = Math.PI + Math.PI * (p - (2 * N - 1)); return { x: cx + h * Math.cos(th), y: yBot + h * Math.sin(th), a: th + Math.PI / 2 };
     };
-    const sgn = call.dir === 'R' ? 1 : -1, n = call.places || 4;
-    return pts.map(d => {
-      const row = Math.max(0, Math.min(N - 1, Math.round((d.y - yBot) / gap))), p0 = d.x >= cx ? row : N + (N - 1 - row);
+    const n = call.places || 4, roleOf = i => (ids && ids[i] ? (ids[i].endsWith('L') ? 'larks' : 'robins') : null);
+    return pts.map((d, i) => {
+      const role = roleOf(i), sgn = ((call.dirs && call.dirs[role]) || call.dir) === 'R' ? 1 : -1;
+      const h = !rings ? h0 : call.inner === role ? 0.22 : call.inner ? h0 + 0.05 : h0;
+      const row = Math.max(0, Math.min(N - 1, Math.round((d.y - yBot) / gap)));
+      const p0 = !rings ? (d.x >= cx ? row : N + (N - 1 - row)) : d.x >= cx ? Math.max(0, Math.min(N - 1, (d.y - yBot) / gap)) : N + Math.max(0, Math.min(N - 1, (yTop - d.y) / gap));
       return u => {
-        const s = trap(u, 0.15), q = at(p0 + sgn * n * s), k = mj(clamp01(u / 0.12)), face = q.a + (sgn < 0 ? Math.PI : 0);
+        const s = trap(u, 0.15), q = at(p0 + sgn * n * s, h), k = mj(clamp01(u / 0.12)), face = q.a + (sgn < 0 ? Math.PI : 0);
         return { x: lerp(d.x, q.x, k), y: lerp(d.y, q.y, k), a: settle(d.a, face, u, 0.12) };
       };
     });
@@ -1777,6 +1783,8 @@ const Contra = (() => {
     // Single file promenade (Ryan): no hands, each walking behind the next, facing the way they go, to the left
     // (clockwise, like circle left) or right, the named number of places. Around the hands-four here; around the whole
     // set ("whole set single file") is planned where the dance is put together (see singleFileSet), as everyone takes part.
+    // "Return": planned where the dance is put together, from the move before (each dancer's own path, backward).
+    retrace: { group: 'four', any: true, keepsFacing: true, plan: ps => ps.map(d => () => ({ ...d })) },
     singleFile: { group: 'four', any: true, plan(ps, call, ctx) {
       const dir = call.dir === 'R' ? 1 : -1, r = (1.25 * ctx.p.ringGap) / (2 * Math.sin(Math.PI / ps.length));
       return ringPlan(ps, dir * call.turns * TAU, r, ang => ang + dir * Math.PI / 2, true);
@@ -3281,7 +3289,7 @@ const Contra = (() => {
     { name: 'end facing', re: /\b(end|ends|ending|finish|finishes|finishing)( up)?,? (facing|to face) (up|down)\b/, used: k => k.end != null },
     { name: 'while others', re: /\bwhile\b|\bmeanwhile\b/, used: k => !!(k.with && k.with.length) || !!k.others || k.fig === 'centerWave' || k.fig === 'boxCirculate' },
     { name: 'orbit', re: /\borbit/, used: k => !!k.others || k.fig === 'orbit' },
-    { name: 'until', re: /\buntil\b|\btill?\b/, used: k => k.until != null || (['star', 'circle', 'poussette', 'allemande', 'promenadeAround'].includes(k.fig) && /\b\d+\s+places?\b|[½¼¾⅞]|\d\s*\/\s*\d/.test(k.text || '')) },
+    { name: 'until', re: /\buntil\b|\btill?\b/, used: k => k.until != null || !!k.endMiddle || (['star', 'circle', 'poussette', 'allemande', 'promenadeAround'].includes(k.fig) && /\b\d+\s+places?\b|[½¼¾⅞]|\d\s*\/\s*\d/.test(k.text || '')) },
     { name: 'pull back', re: /\bpulls? \S+ back\b/, used: k => !!k.pull },
     { name: 'loop', re: /\bloops?\b|\blooping\b/, used: k => k.fig === 'boxCirculate' || !!k.loop || (k.fig === 'turnAlone' && !!k.side) },
     { name: 'drop out', re: /\bdrops? out\b/, used: k => !!k.dropOut || (k.fig === 'star' && /\b\d+\s+places?\b/.test(k.text || '') && !/continue/.test(k.text || '')) },
@@ -3327,6 +3335,10 @@ const Contra = (() => {
     // ("On right diagonal, same-role neighbor pull by right", in a zipper: whoever is on that diagonal, a dancer of your
     // own role there.)
     if (r.diag && /\bsame[- ]role\b/i.test(main)) { r.who = 'diagonal'; r.sameRole = true; }
+    // "Do-si-do once and a little more, until robins stand left shoulder to left shoulder in the middle" (Zombie Walk):
+    // as it ends, the robins step into the middle of their hands-four, beside each other, those shoulders together.
+    const mm = main.toLowerCase().match(/\b(?:until|till?)\s+(?:the\s+)?(larks|robins)\s+(?:are\s+)?(?:stand(?:ing)?|end(?:\s+up)?|meet)?\s*(left|right)\s+shoulder\s+to\s+(?:left|right)\s+shoulder\s+(?:in\s+)?(?:the\s+)?(?:middle|center|centre)\b/);
+    if (mm && r.fig) r.endMiddle = { who: mm[1], side: mm[2][0].toUpperCase() };
     return form ? { ...r, form } : r;
   }
   function parseMain(text) {
@@ -3410,15 +3422,24 @@ const Contra = (() => {
     if ((m = t.match(/\b(?:loop|turn|spin|roll)s?(?: back)?(?: around)? over (?:their|your|his|her)? ?(?:own )?(right|left) shoulders?\b/)) && !/allemande|do-si-do|swing|\bstar\b|circle|chain|hey/.test(t))
       return { fig: 'turnAlone', who: who || 'all', side: m[1][0].toUpperCase() };
     if (/dixie twirl/.test(t)) return { fig: 'dixieTwirl', who: 'all' };
+    // "Return" (Zombie Walk: "single file promenade the oval (8); return (8)"): everyone turns around and goes back the
+    // way they came, to where the move before began.
+    if (/^(?:and\s+|then\s+)*(?:return|retrace(?: (?:your|their) steps)?|go back the (?:same )?way (?:you|they) came)(?:\s+(?:back|to (?:places?|home|where (?:you|they) (?:started|were|began))))?$/.test(t.replace(/\(.*?\)/g, '').trim())) return { fig: 'retrace', who: 'all' };
     if (/contra corners/.test(t)) return { fig: 'contraCorners', who: who === 'twos' ? 'twos' : 'ones' };
     // Round the set by places ("promenade counterclockwise around the set one place to meet new neighbors").
     // Single file promenade (or "circle ... single file"): around the hands-four, or the whole set when it says so.
     if (/single[- ]file/.test(t) && /promenade|circle|walk|around/.test(t) && !/\bstar\b|pass through|along the (set|line)/.test(t)) {
       const words = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 };
       const tt = t.replace(/\b(one|two|three|four|five|six|seven|eight)\s+places?\b/g, (m0, w) => words[w] + ' places');
-      const set = /\b(whole|entire|full) (set|line)|around the (whole |entire )?set\b|\bthe set\b/.test(tt), pm = tt.match(/(\d+)\s*places?/);
+      const set = /\b(whole|entire|full) (set|line)|around the (whole |entire )?set\b|\bthe set\b|\bthe (?:big |whole |giant )?oval\b/.test(tt), pm = tt.match(/(\d+)\s*places?/);
       const dir = /\bright\b|counter-?clockwise|\bccw\b/.test(tt) ? 'R' : 'L';
-      if (set) return { fig: 'singleFile', who: 'all', scope: 'set', dir, places: pm ? +pm[1] : 4, turns: (pm ? +pm[1] : 4) / 4 };
+      // ("Larks clockwise, robins counter(clockwise)", "with robins in the center": each role its own way round, one
+      // inside the other.)
+      const dirs = {};
+      for (const m of tt.matchAll(/\b(larks?|robins?)\s+(?:go\s+|walk\s+)?(counter-?clockwise|counter|anti-?clockwise|clockwise|ccw|cw)\b/g)) dirs[/lark/.test(m[1]) ? 'larks' : 'robins'] = /counter|anti|ccw/.test(m[2]) ? 'R' : 'L';
+      const im = tt.match(/\b(larks|robins)\s+(?:(?:are|stay|in|on)\s+)*(?:the\s+)?(?:center|centre|middle|inside)\b/);
+      const roles = Object.keys(dirs).length || im ? { ...(Object.keys(dirs).length ? { dirs } : {}), ...(im ? { inner: im[1] } : {}) } : {};
+      if (set) return { fig: 'singleFile', who: 'all', scope: 'set', dir, places: pm ? +pm[1] : 4, turns: (pm ? +pm[1] : 4) / 4, ...roles };
       return { fig: 'singleFile', who: 'all', scope: 'four', dir, turns: pm ? +pm[1] / 4 : parseTurns(tt.replace(/single[- ]file|promenade/g, ''), 1) };
     }
     if (/promenade/.test(t) && !/star promenade|single file|along the (set|line)/.test(t) && who !== 'heads' && who !== 'sides' && /\baround (the )?(set|ring|hands? ?four)|\bplaces?\b|clockwise|\bc?cw\b/.test(t)) {
@@ -3491,7 +3512,7 @@ const Contra = (() => {
     if (/\btrade\b/.test(t)) return { fig: 'trade', who, side: lr() };
     if (/\bcross\b/.test(t) && !/cross trail/.test(t)) return { fig: 'cross', who, side: lr() };
     if ((m = t.match(/pull\s*-?\s*by\s*(right|left)?/))) return { fig: 'pullBy', who, hand: m[1] ? m[1][0].toUpperCase() : 'R' };
-    if (/do-?s[ia]-?do|dosido|dosado/.test(t)) return { fig: 'dosido', who, turns: amount(1) };
+    if (/do-?s[ia]-?do|dosido|dosado/.test(t)) return { fig: 'dosido', who, turns: amount(1) + (/\band (?:a )?(?:little|tiny|wee)(?: bit)? (?:more|extra|further)\b/.test(t) ? 0.125 : 0) };
     if (/see-?saw/.test(t)) return { fig: 'seesaw', who, turns: amount(1) };
     // Mad robin: danced with the one of the other role beside you on your side of the set (usually your neighbor),
     // unless the card puts a name first ("partners mad robin"). "Larks in front" says which of the two passes
@@ -4825,7 +4846,11 @@ const Contra = (() => {
         // (A walk on to a new wave "with N2" (Gaye's Groove) meets the next neighbors there; a later one "with N3" is a
         // visit further on, and the dance comes back to N2.)
         const k = flat.findIndex((q, i) => marked(q, i) || (i < flat.length - 1 && q.call.fig === 'walkDiagonal' && /\bN2\b|\b(next|new)\b/i.test(q.call.text))
-          || (i < flat.length - 1 && !(endsWithMark && i === flat.length - 2) && NEXT_NEIGHBORS.test(flat[i + 1].call.text) && !NEXT_NEIGHBORS.test(q.call.text) && flat[i + 1].part !== dance.parts[0]
+          || (i < flat.length - 1 && !(endsWithMark && i === flat.length - 2) && NEXT_NEIGHBORS.test(flat[i + 1].call.text) && !NEXT_NEIGHBORS.test(q.call.text)
+            // (In the first part, only right after a pass through up and down the set, which is what brings them (Zombie Walk:
+            // "circle left 3/4, pass through up and down, new neighbor do-si-do"); otherwise they were met at the end of the
+            // time through before.)
+            && (flat[i + 1].part !== dance.parts[0] || (q.call.fig === 'passThrough' && q.call.who === 'along'))
             // (Not before a walk on "to the next neighbor": that is the move on, and the change comes after it.)
             && !(marked(flat[i + 1], i + 1) && /\b(to|meet) (the |your )?(next|new)\b/i.test(flat[i + 1].call.text))));
         if (k >= 0) regroupAfter.add(k);
@@ -5570,7 +5595,32 @@ const Contra = (() => {
         for (let i = holds.length - 1; i >= 0; i--) if (holds[i].fig === 'singleFile') holds.splice(i, 1);
         for (const L of lines) {
           const ids = dancers.map(d => d.id).filter(id => lines.reduce((b, M) => (Math.abs(M.cx - from[id].x) < Math.abs(b.cx - from[id].x) ? M : b)) === L);
-          singleFileSet(ids.map(id => from[id]), L.cx, P, call).forEach((f, i) => (fns[ids[i]] = f));
+          singleFileSet(ids.map(id => from[id]), L.cx, P, call, ids).forEach((f, i) => (fns[ids[i]] = f));
+        }
+      }
+      // "Return": each dancer goes back along the way they came in the move before, turned round to face where they go,
+      // and turns back at the end to face as they did when it began.
+      if (call.fig === 'retrace') {
+        holds.length = 0;
+        for (const d of dancers) {
+          const sg = segs[d.id][segs[d.id].length - 1];
+          if (!sg || Math.abs(sg.t1 - t0) > 1e-6) { const q = { ...from[d.id] }; fns[d.id] = () => q; continue; }
+          const f = sg.f, turn = u => (u < 0.15 ? mj(u / 0.15) : u > 0.85 ? mj((1 - u) / 0.15) : 1);
+          fns[d.id] = u => { const p = f(1 - clamp01(u)); return { x: p.x, y: p.y, a: p.a + Math.PI * turn(clamp01(u)) }; };
+        }
+      }
+      // "… until robins stand left shoulder to left shoulder in the middle": as the move ends, each of them steps beside
+      // the nearest dancer of their role, midway between them, with that shoulder toward them, facing as they were.
+      if (call.endMiddle) {
+        const role = call.endMiddle.who === 'larks' ? 'L' : 'R', ids = dancers.map(d => d.id).filter(id => id.endsWith(role) && fns[id]);
+        const end = Object.fromEntries(ids.map(id => [id, fns[id](1)]));
+        const near = a => ids.filter(b => b !== a && dist(end[a], end[b]) < 1.6).sort((x, y) => dist(end[a], end[x]) - dist(end[a], end[y]))[0];
+        for (const a of ids) {
+          const b = near(a);
+          if (!b || near(b) !== a) continue;
+          const e = end[a], m = mid(end[a], end[b]), side = call.endMiddle.side === 'L' ? 1 : -1;
+          const tx = m.x - side * 0.22 * Math.cos(e.a + Math.PI / 2), ty = m.y - side * 0.22 * Math.sin(e.a + Math.PI / 2), f = fns[a];
+          fns[a] = u => { const p = f(u), w = mj(clamp01((u - 0.7) / 0.3)); return w > 0 ? { ...p, x: p.x + (tx - e.x) * w, y: p.y + (ty - e.y) * w } : p; };
         }
       }
       for (const d of dancers) if (!fns[d.id]) fns[d.id] = standStill(from[d.id]);
@@ -6646,6 +6696,7 @@ const POOL = [
   { cat: 3, label: 'Sharp siding', fig: 'sharpSiding', who: PAIR, d: { who: 'partners' }, beats: 8, say: '{who} sharp siding', re: /sharp siding|swirly/, ecd: true },
   { cat: 3, label: 'Up a double', fig: 'upDouble', d: {}, beats: 8, say: 'Up a double and back', re: /(up|down) a double/, ecd: true },
   { cat: 3, label: 'Fall back', fig: 'fallBack', d: {}, beats: 4, say: 'Fall back', re: /fall back/, ecd: true },
+  { cat: 3, label: 'Return', fig: 'retrace', d: {}, beats: 8, say: 'Return', re: /^return\b|\bretrace\b/ },
   { cat: 3, label: 'Adjust', fig: 'adjust', who: ['all', 'larks', 'robins', 'ones', 'twos'], whoButtons: true, dirs: true, amount: 'steps', d: { who: 'robins', go: 'F', amt: 0.5 }, beats: 2,
     say: m => `${WHO_LABEL[m.who]} adjust ${AMOUNTS.steps.find(([v]) => v === m.amt)[1].toLowerCase()} ${{ F: 'forward', B: 'back', L: 'to the left', R: 'to the right' }[m.go]}`, re: /\badjust\b/ },
   { cat: 3, label: 'Honour', fig: 'honour', who: PAIR, d: { who: 'partners' }, beats: 2, say: 'Honour {who_l}', re: /hono(u)?r|bow|curts/, ecd: true },
@@ -7635,6 +7686,7 @@ const DESCRIPTIONS = {
   'Balance the ring': 'Hands in a ring: step in toward the middle and back.',
   'Circle': 'Hands in a ring, everyone facing the middle. Circle left travels clockwise; the amount counts places around the ring.',
   'Single file promenade': 'No hands: the hands-four walks around its ring one behind the other, facing the way they go, to the left (clockwise, as in circle left) or the right, the named number of places.',
+  'Return': 'Everyone turns around and goes back the way they came in the move before, to where it began, then turns to face as they did then.',
   'Single file around the set': 'Everyone in the set walks one behind the other along their side, round the corner at the end of the set, and on down the other side: to the left (clockwise) or the right. A place is one couple’s spot along a side; going round an end counts as one place.',
   'Star': 'Named hand in the middle, walk forward around. A right-hand star turns clockwise; the amount counts places.',
   'Facing star': 'A star with the dancers facing each other in pairs (neighbors or partners): one role walks forward round the star while the other backs up, facing them. So larks and robins put different hands in the middle (turning clockwise, those walking forward use their right, those backing up their left), and each joins their free hand with the dancer they face. The amount counts places.',
