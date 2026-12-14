@@ -508,6 +508,14 @@ choices (Partners and Neighbors as big buttons, anyone else in an "Other…" men
   lands there too). A swipe on a move in the list scrolls the list; a tap opens it.
 - The help text is behind a "?" beside the search box.
 
+### Dancer numbers on small screens (December 2026, Meghan)
+
+The numbers on the dancers used to be drawn only when a dancer was at least 9 px across, so on a laptop screen (about
+1366×768 or smaller), with the browser zoomed in, or with Windows display scaling, they vanished. It looked like a
+Firefox problem (its toolbars leave a little less room) but wasn't one. Now they're drawn down to dancers 4.5 px
+across, never smaller than 9 px type, outlined in the dancer's colour where the number spills past the dancer.
+tests/editor-browser.js checks a 1280×650 window shows every number.
+
 ## Dance editor (decisions)
 
 - The timeline is the editor: four rows (A1, A2, B1, B2), each 16 beats wide; each figure is a block as wide as its length.

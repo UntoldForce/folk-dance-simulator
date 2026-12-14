@@ -416,6 +416,18 @@ const { chromium } = require('playwright');
     if (await p.isVisible('#cardBox')) await p.click('#boxClose');
   }
 
+  // Dancer numbers on a small laptop screen (Meghan: they vanished when the dancers were drawn small).
+  {
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 650 } }), q = await ctx.newPage();
+    q.on('pageerror', e => errs.push(e.message));
+    await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} window.__nums = new Set();
+      const f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { if (/^\d+$/.test(String(t))) window.__nums.add(String(t)); return f.call(this, t, ...a); }; });
+    await q.goto('file://' + path.join(__dirname, '..', 'index.html') + '?notour'); await q.waitForTimeout(800);
+    const n = await q.evaluate(() => ({ seen: window.__nums.size, couples: Math.max(...state.c.dancers.map(d => d.num)), rad: 0.19 * view().s }));
+    check(n.seen >= n.couples, `on a small laptop screen (dancers ${n.rad.toFixed(1)} px) the dancers still show their numbers (${n.seen} of ${n.couples})`);
+    await ctx.close();
+  }
+
   // First visit: the tour opens by itself, steps through the basics lighting up each part, and once finished
   // doesn't come back; Help explains more and can show it again.
   for (const [label, opts] of [['computer', { viewport: { width: 1440, height: 1000 } }], ['phone', { ...require('playwright').devices['iPhone 13'] }]]) {
