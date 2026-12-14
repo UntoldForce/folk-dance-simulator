@@ -1221,5 +1221,17 @@ for (const k of c.calls) {
   check(slide.formation === 'becketCCW', `when a move names the way round ("slide left"), the label is kept (${slide.formation})`);
 }
 
+// "Robins roll away partners, right to left, to a new lark" (made up, after Winter Slide): each robin stays and rolls
+// her lark across in front of her and on, so a new lark comes to her side; it progresses. A plain roll away (a swap)
+// here just undoes the one before, and the dance stays home.
+{
+  const txt = 'Rolling Along\n\nFormation: Becket CW\n\nA1\n(8) Circle left 3/4\n(8) Neighbors swing\nA2\n(8) Robins chain\n(8) Larks allemande left 1 1/2\n' +
+    'B1\n(16) Partners balance and swing\nB2\n(4) Long lines forward\n(4) Larks roll away partners with a half sashay\n(4) Long lines back\n(4) Robins roll away partners, right to left, to a new lark';
+  const d = Contra.parseDance(txt), last = d.parts[3].calls[3], c = Contra.compile(d, { lines: 1, sets: 3, passes: 3 });
+  const plain = Contra.compile(Contra.parseDance(txt.replace(', to a new lark', '')), { lines: 1, sets: 3, passes: 3 });
+  check(last.fig === 'rollAway' && last.onward && last.roller === 'robins' && c.progression.firstBad === -1 && c.rescuedAt == null && plain.progression.firstBad >= 0,
+    `"robins roll away partners … to a new lark" rolls each lark on to the next robin, and the dance progresses; without those words it doesn't (onward ${last.onward}, plain ${plain.progression.firstBad >= 0 ? 'lost' : 'ok'})`);
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

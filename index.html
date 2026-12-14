@@ -1434,6 +1434,16 @@ const Contra = (() => {
       return { x: lerp(d.x, o.x, s) + fx * fwd * b, y: lerp(d.y, o.y, s) + fy * fwd * b, a: settle(d.a, F, u, 0.15) + spin * mj((u - 0.1) / 0.8) };
     });
   }
+  // The roller stays (facing as they were); the one rolled crosses in front of them, spinning once, to the place as far
+  // beyond them on the other side. (Returns [lark, robin].)
+  function rollOnPlan(roller, rolled, ctx, robinRolls) {
+    const F = facingOf(roller, rolled, ctx), fx = Math.cos(F), fy = Math.sin(F), to = { x: 2 * roller.x - rolled.x, y: 2 * roller.y - rolled.y };
+    const rightward = (to.x - rolled.x) * Math.sin(F) - (to.y - rolled.y) * Math.cos(F) > 0;
+    const plans = [u => ({ x: roller.x - fx * 0.12 * Math.sin(Math.PI * mj(u)), y: roller.y - fy * 0.12 * Math.sin(Math.PI * mj(u)), a: settle(roller.a, F, u, 0.15) }),
+      u => { const s = mj(u), b = Math.sin(Math.PI * s);
+        return { x: lerp(rolled.x, to.x, s) + fx * 0.4 * b, y: lerp(rolled.y, to.y, s) + fy * 0.4 * b, a: settle(rolled.a, F, u, 0.15) + (rightward ? -TAU : TAU) * mj((u - 0.1) / 0.8) }; }];
+    return robinRolls ? [plans[1], plans[0]] : plans;
+  }
   // Do-si-do (side -1, right shoulders) and seesaw (side 1, left shoulders): around each other, always facing the same way.
   function dosidoPlan([p, q], side, turns, ctx) {
     const c = mid(p, q), r0 = dist(p, q) / 2, sweep = side * (turns || 1) * TAU, rh = Math.min(r0, ctx.p.dosidoGap / 2);
@@ -1853,7 +1863,11 @@ const Contra = (() => {
     // Roll away with a half sashay: side by side; the robin rolls across in front of the lark, turning a full
     // circle without turning her back on him, while he sidesteps behind into her place.
     // (The larks roll the robins across in front of them, unless the robins are rolling the larks.)
-    rollAway: { group: 'pair', plan: ([lark, robin], call, ctx) => call.roller === 'robins' ? sashayPlan(robin, lark, ctx, true).reverse() : sashayPlan(lark, robin, ctx, true) },
+    // A roll away "to new lark" (Winter Slide: "robins roll away partners right to left to new lark"): the roller stays
+    // and rolls their partner across in front of them, on past to the far side, where the roller has someone new beside
+    // them (the one rolled to them from the next couple along).
+    rollAway: { group: 'pair', plan: ([lark, robin], call, ctx) => call.onward ? rollOnPlan(call.roller === 'robins' ? robin : lark, call.roller === 'robins' ? lark : robin, ctx, call.roller === 'robins')
+      : call.roller === 'robins' ? sashayPlan(robin, lark, ctx, true).reverse() : sashayPlan(lark, robin, ctx, true) },
     halfSashay: { group: 'pair', plan: ([lark, robin], call, ctx) => sashayPlan(lark, robin, ctx, false) },
 
     // ---------- Going out and coming back ----------
@@ -3532,7 +3546,8 @@ const Contra = (() => {
     // the pair is the larks with their partners (neighbors, shadows), not the larks with each other.
     if (/roll ?away/.test(t)) {
       const m = t.match(/\b(larks?|robins?|gents|ladies|men|women)\s+roll ?away\s+(?:their\s+|your\s+)?(partners?|neighbou?rs?|shadows?|corners?)?/);
-      if (m) return { fig: 'rollAway', who: m[2] ? (/^p/.test(m[2]) ? 'partners' : /^n/.test(m[2]) ? 'neighbors' : /^s/.test(m[2]) ? 'shadows' : 'corners') : 'beside you', roller: /lark|gent|men/.test(m[1]) ? 'larks' : 'robins' };
+      const onward = /\bto (the |a |your )?(next|new) (lark|robin|gent|lady|ladle|gentlespoon|partner|neighbou?r)/.test(t) ? { onward: true } : {};
+      if (m) return { fig: 'rollAway', who: m[2] ? (/^p/.test(m[2]) ? 'partners' : /^n/.test(m[2]) ? 'neighbors' : /^s/.test(m[2]) ? 'shadows' : 'corners') : 'beside you', roller: /lark|gent|men/.test(m[1]) ? 'larks' : 'robins', ...onward };
       return { fig: 'rollAway', who };
     }
     if (/half sashay/.test(t)) return { fig: 'halfSashay', who };
