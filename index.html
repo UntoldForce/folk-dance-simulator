@@ -1749,7 +1749,13 @@ const Contra = (() => {
       // Unless told otherwise, a swing ends facing across into the set, robin on the lark's right, on the side the
       // couple is nearer (see swingSideOf; "partners swing on robin's side" says which).
       // (Both couples of a hands-four swinging at once finish on opposite sides: planOne settles which, `ctx.swingSide`.)
-      const onRight = ctx.swingSide != null ? ctx.swingSide : swingSideOf(lark, robin, call, ctx).right;
+      const sso = swingSideOf(lark, robin, call, ctx), free = call.end == null && !call.places && !ctx.slot;
+      let onRight = ctx.swingSide != null ? ctx.swingSide : sso.right;
+      // (Dancers who know the dance finish a swing that could go either way on the side where the dance carries on:
+      // compile tries the other side, `ctx.flipSide`, when the dance doesn't progress. `ctx.noteSure` hears how clear
+      // the side was, so the least clear swings are tried first.)
+      if (free && ctx.flipSide) onRight = !onRight;
+      if (free && !call.onSide && ctx.noteSure) ctx.noteSure(sso.sure);
       const F = call.end != null ? call.end : (onRight ? Math.PI : 0);
       const half = P.partnerGap / 2, places = call.places;
       // Ending facing across, the couple drifts back to its side of the set while swinging.
@@ -4647,7 +4653,7 @@ const Contra = (() => {
     // its "next neighbor" is on the larks' left): if it only works counter-clockwise, as written, it is that way round.
     if (dance.becketUnsaid && dance.formation === 'becketCW' && opts.forceRegroup == null && !opts.leadIn) {
       const cw = compile({ ...dance, becketUnsaid: false }, opts);
-      if (cw.progression.firstBad < 0 && cw.rescuedAt == null) return cw;
+      if (cw.progression.firstBad < 0 && cw.rescuedAt == null && !cw.swingFlip) return cw;
       const key = JSON.stringify(['ccw', dance.parts.map(q => q.calls.map(k => [k.beats, k.text]))]);
       if (!rescueMemo.has(key)) {
         const small = { lines: 1, sets: 3, passes: 2, loop: false, params: opts.params };
@@ -4669,20 +4675,42 @@ const Contra = (() => {
       const small = { lines: 1, sets: 3, passes: 2, loop: false, params: swing ? { swingBeatsPerTurn: swing } : undefined };
       const score = r => ({ bumps: r.puzzled.filter(q => q.why === 'bump').length, speed: topSpeed(r) });
       const c0 = compileOnce(dance, small), mine = score(c0), n = c0.flatCalls.length, tried = new Set(c0.changeAtEnd ? [-1] : c0.changeAfter);
-      // Latest moment first (dancers stay with their neighbors until they are done with them); keep the one with fewest bumps.
+      const fits = r => { if (r.progression.firstBad >= 0) return null; const sc = score(r); return sc.speed > Math.max(RESCUE_SPEED, mine.speed) || sc.bumps > mine.bumps ? null : sc; };
+      // First, as dancers who know the dance would: a swing finished on the other side of the set (the least clear
+      // swings first, one, then two), keeping the one with fewest bumps.
+      const sw = [...c0.swingSure].filter(([, v]) => v < 99).sort((a, b) => a[1] - b[1]).map(([k]) => k);
+      let flip = null;
+      for (const sets of [sw.map(k => [k]), sw.flatMap((a, i) => sw.slice(i + 1).map(b => [a, b]))]) {
+        for (const ks of sets) {
+          const sc = fits(compileOnce(dance, { ...small, flipSwing: ks }));
+          if (sc && (!flip || sc.bumps < flip.sc.bumps)) flip = { sc, ks };
+          if (flip && !flip.sc.bumps) break;
+        }
+        if (flip) break;
+      }
+      // Else, when neighbors change: latest moment first (dancers stay with their neighbors until they are done with
+      // them); keep the one with fewest bumps.
       let best = null;
-      for (const k of [-1, ...Array.from({ length: n - 1 }, (_, i) => n - 2 - i)]) {
+      if (!flip) for (const k of [-1, ...Array.from({ length: n - 1 }, (_, i) => n - 2 - i)]) {
         if (tried.has(k)) continue;
-        const r = compileOnce(dance, { ...small, forceRegroup: k });
-        if (r.progression.firstBad >= 0) continue;
-        const sc = score(r);
-        if (sc.speed > Math.max(RESCUE_SPEED, mine.speed) || sc.bumps > mine.bumps) continue;
+        const sc = fits(compileOnce(dance, { ...small, forceRegroup: k }));
+        if (!sc) continue;
         if (!best || sc.bumps < best.sc.bumps) best = { sc, k };
         if (!best.sc.bumps) break;
       }
-      rescueMemo.set(key, best ? best.k : null);
+      rescueMemo.set(key, flip ? { flip: flip.ks } : best ? best.k : null);
     }
     const k = rescueMemo.get(key);
+    if (k && k.flip) {
+      const r = compileOnce(dance, { ...opts, flipSwing: k.flip });
+      if (r.progression.firstBad >= 0) return c;
+      for (const i of k.flip) {
+        const what = `“${r.flatCalls[i].text.replace(/\s*[⁋+*]+\s*$/, '')}”`, clear = (c.swingSure.get(i) || 0) > 0.1;
+        r.warnings.push({ level: 'info', text: `${what} could finish on either side of the set${clear ? ' (the nearer side is the usual guess)' : ''}; here it finishes on the side where the dance carries on to new neighbors.` });
+      }
+      r.swingFlip = k.flip;
+      return r;
+    }
     if (k == null) return c;
     const r = compileOnce(dance, { ...opts, forceRegroup: k });
     if (r.progression.firstBad >= 0) return c;
@@ -4848,6 +4876,7 @@ const Contra = (() => {
     // "next neighbors", couples form new hands-fours from where they stand. Once each time through.
     const PROGRESS_AFTER = /\b(to|meet) (the |your )?(next|new)\b|⁋|\balong (the )?(set|line)\b|\bprogress/i, NEXT_NEIGHBORS = nVisit ? /\b(next|new)\s+neighbou?rs?\b/i : /\b(next|new)\s+neighbou?rs?\b|\bN[2-9]\b/i;
     const regroupAfter = new Set();
+    const swingSure = new Map();   // flat call index of a swing → how clear its finishing side was (see the swing figure)
     let endChange = true;
     if (F.kind === 'longways' || F.kind === 'becket') {
       // In A1 a mark on a figure that stays put ("long lines forward & back ⁋"), or a figure danced with the "new
@@ -5395,6 +5424,10 @@ const Contra = (() => {
             ctx.others = Object.values(g.ids).filter(id => !whoSets(groupWho, g.ids).flat().includes(id)).map(loc);
           }
           if (sides) ctx.swingSide = sides[pi];
+          if (call.fig === 'swing') {
+            ctx.flipSide = !!(opts.flipSwing && opts.flipSwing.includes(k));
+            ctx.noteSure = v => swingSure.set(k, Math.min(swingSure.has(k) ? swingSure.get(k) : Infinity, v));
+          }
           if (g.center) ctx.sq = { R: g.ring.R, n: g.ring.n, spacing: g.ring.spacing, hasSlot: q => hasSlot(toWorld(frame, q)) };
           if (call.fig === 'contraCorners' && ids.length < 6) notes.add('contra corners needs both corners in the group (a triple minor or a three-couple set); the corners from the next hands-four are not included yet');
           if ((call.fig === 'heyThree' || call.fig === 'crossoverMirrorHey') && ids.length < 6) notes.add('a hey for three needs three dancers on each side (a hands-six or a three-couple set); dancers stand still');
@@ -5939,7 +5972,7 @@ const Contra = (() => {
     if (hi > Math.max(...ys) + 0.3) ys.push(hi);
     return {
       P, kind: F.kind, dancers, couples, start, segs, calls, parts, passes: passInfo, perPass, total: t, warnings, final: pose, puzzled,
-      progression: summarize(passInfo, nProg), changeAfter: [...regroupAfter], changeAtEnd: endChange, flatCalls: flat.map(e => e.call),
+      progression: summarize(passInfo, nProg), changeAfter: [...regroupAfter], swingSure, changeAtEnd: endChange, flatCalls: flat.map(e => e.call),
       bounds: { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) },
     };
   }
@@ -6090,7 +6123,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 53, date: '2026-12-14', commit: '' };
+const BUILD = { number: 54, date: '2026-12-14', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
