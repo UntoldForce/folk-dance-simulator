@@ -1182,5 +1182,17 @@ for (const k of c.calls) {
     'larks take partners: each robin comes across to their lark; a cue is not danced, and its ⁋ goes with the star before it');
 }
 
+// Lost dances (December 2026): dancers who know the dance finish a swing that could go either way on the side
+// where the dance carries on.
+{
+  // A made-up dance: the partner swing starts straight across the set, so either side would do; only one leads on.
+  const d = Contra.parseDance('Formation: improper\nA1\n(16) neighbors balance & swing\nA2\n(8) circle left 4 places\n(8) larks allemande left 1½\nB1\n(16) partners balance & swing\nB2\n(8) circle left 3 places\n(8) pass through ⁋');
+  const c = Contra.compile(d, { lines: 1, sets: 3, passes: 3 }), raw = Contra.compile(d, { lines: 1, sets: 3, passes: 3, noRescue: true });
+  const k = c.swingFlip && c.swingFlip[0];
+  check(raw.progression.firstBad >= 0 && c.progression.firstBad < 0 && c.rescuedAt == null && k != null && /^partners swing$/i.test(c.flatCalls[k].text)
+    && c.warnings.some(w => w.level === 'info' && /“partners swing” could finish on either side/i.test(w.text)),
+    `a swing from straight across finishes on the side where the dance progresses, and the Checks say so (flipped ${c.swingFlip}, as written breaks in time ${raw.progression.firstBad + 1})`);
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
