@@ -312,6 +312,8 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .callpanel .cvhint { margin: 0; color: var(--muted); }
 .icard.cvcard { flex: 1 1 auto; overflow-y: auto; font-size: 30px; --rule-h: 46px; cursor: default; min-height: 0; }
 .icard.cvcard .iline { white-space: normal; border-radius: 4px; transition: background .2s; }
+.icard.cvcard .ilines { flex: none; overflow: visible; }   /* the card itself scrolls, so no line is cut off */
+.callpanel .icard.cvcard { min-height: 0; }
 .cvcard .iline.cur { background: rgba(255, 225, 90, .55); }
 .cvcard .iline.next { box-shadow: inset 4px 0 0 #6aa0d8; }
 .cvprompt { flex: 0 0 300px; display: flex; flex-direction: column; gap: 12px; }
@@ -329,7 +331,18 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
   .side { scroll-margin-top: 64px; }
   body.mode-call .callpanel { order: -1; height: min(560px, 75vh); }
 }
-@media (max-width: 640px) { body.mode-call .stage { display: none; } body.mode-call .callpanel { height: max(var(--floorCap, 60vh), 340px); overflow: hidden; } .callpanel .icard.cvcard { overflow-y: auto !important; } .icard.cvcard { font-size: 22px; --rule-h: 34px; } .cvnext span { font-size: 20px; } .cvnow span { font-size: 16px; } .callpanel .cvhint { display: none; } }
+/* On a phone the card gets the screen: the highlighted line is "now" (the play bar says it too), so only the next call
+   has a box, a slim one above the card. */
+@media (max-width: 640px) {
+  body.mode-call .stage { display: none; }
+  body.mode-call .callpanel { height: max(var(--floorCap, 60vh), 300px); overflow: hidden; padding: 8px 10px; gap: 6px; }
+  .callpanel .cvhead h2 { font-size: 15px; } .callpanel .cvbody { gap: 8px; }
+  .callpanel .cvnow, .callpanel .cvhint { display: none; }
+  .callpanel .cvnext { padding: 6px 10px; gap: 0; border-radius: 8px; }
+  .callpanel .cvnext small { font-size: 11px; } .cvnext span { font-size: 18px; line-height: 1.25; }
+  .callpanel .icard.cvcard { overflow-y: auto !important; font-size: 20px; --rule-h: 30px; padding: 6px 12px 10px; }
+  .icard.cvcard .ipart { width: 1.4em; }
+}
 @media (min-width: 641px) { .phoneonly, .checkdot, .playbar { display: none !important; } #phoneMenu { inset: 52px 16px auto auto; width: 340px; border-radius: 12px; padding: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.2); } }
 #dancesOpen, #settingsOpen, #helpOpen, #refsOpen { display: none !important; }   /* pressed by the ☰ menu */
 .floorwrap.zoomed .legend { display: none; }   /* zoomed in, the key would sit on the dancers */
@@ -458,6 +471,8 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .boxgrid { flex: 1; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; align-content: start; padding: 4px 4px 12px; }
 .boxgrid .empty { grid-column: 1 / -1; }
 .boxdetail { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+/* A card that's open fills the window: the box's buttons, search and backup note come back with ← All cards. */
+#dpBox.cardopen > .boxacts, #dpBox.cardopen > .boxtools, #dpBox.cardopen > .boxlocal, #boxNote:empty { display: none; }
 .detailbody { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
 #detailCard { flex: 1 1 420px; min-width: 0; max-width: 640px; }
 #detailCard img { width: 100%; border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
@@ -489,7 +504,8 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .icard .itag { background: #eef2f7; border-radius: 999px; padding: 0 7px; }
 .icard .istar { color: #c99700; }
 .icard .ibits:empty, .icard .ilevel:empty { display: none; }
-@media (max-width: 640px) { .boxhead h2, #boxCount { order: -2; } #boxClose { order: -1; margin-left: auto; } .boxhead .grow { display: none; } .box { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; padding: 12px; } .boxgrid { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .icard.full { font-size: 20px; --rule-h: 30px; min-height: 0; } .icard.full header { flex-wrap: wrap; } .icard.full .ititle { white-space: normal; flex-basis: 100%; } .detailbody { gap: 14px; } .detailside { flex: 1 1 100%; }
+  .boxhead h2, #boxCount { order: -2; } #boxClose { order: -1; margin-left: auto; } .boxhead .grow { display: none; } .box { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; padding: 12px; } .boxgrid { grid-template-columns: 1fr; } }
 .refs { width: min(760px, 94vw); max-height: 88vh; padding: 20px 24px; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 12px; }
 .refs::backdrop { background: rgba(10, 16, 14, 0.45); }
 #leaveDialog { width: min(440px, 92vw); }
@@ -1613,22 +1629,37 @@ const Contra = (() => {
   // side and round the other end, everyone walking behind the next, facing the way they go. Counted in places: a place is
   // one couple's spot along a side, and rounding an end (across the set) is one place too, so after whole places
   // everyone stands in a spot of the line again. To the left is clockwise, as in circle left.
-  function singleFileSet(pts, cx, P, call) {
-    const gap = P.neighborGap, h = P.partnerGap / 2, ys = pts.map(q => q.y);
+  // With `call.inner` ("with robins in the center") that role walks a narrow oval down the middle and the other role
+  // one round the outside; `call.dirs` gives each role its own way round ("larks clockwise, robins counter"). Each
+  // then keeps its own place along its oval as it stood, rather than snapping to a spot in the line.
+  function singleFileSet(pts, cx, P, call, ids) {
+    const gap = P.neighborGap, h0 = P.partnerGap / 2, ys = pts.map(q => q.y), rings = !!(call.inner || call.dirs);
     const yBot = Math.min(...ys), N = Math.max(1, Math.round((Math.max(...ys) - yBot) / gap) + 1), yTop = yBot + (N - 1) * gap, M = 2 * N;
     // Place p (counter-clockwise from the bottom of the +x side): up the +x side, round the top, down the -x side, round the bottom.
-    const at = p => {
+    const at = (p, h = h0) => {
       p = ((p % M) + M) % M;
       if (p <= N - 1) return { x: cx + h, y: yBot + p * gap, a: Math.PI / 2 };
       if (p < N) { const th = Math.PI * (p - (N - 1)); return { x: cx + h * Math.cos(th), y: yTop + h * Math.sin(th), a: th + Math.PI / 2 }; }
       if (p <= 2 * N - 1) return { x: cx - h, y: yTop - (p - N) * gap, a: -Math.PI / 2 };
       const th = Math.PI + Math.PI * (p - (2 * N - 1)); return { x: cx + h * Math.cos(th), y: yBot + h * Math.sin(th), a: th + Math.PI / 2 };
     };
-    const sgn = call.dir === 'R' ? 1 : -1, n = call.places || 4;
-    return pts.map(d => {
-      const row = Math.max(0, Math.min(N - 1, Math.round((d.y - yBot) / gap))), p0 = d.x >= cx ? row : N + (N - 1 - row);
+    // (On the two ovals everyone walks evenly: a place is an equal share of the way round, ends included.)
+    const even = (p, h) => {
+      const len = 2 * (N - 1) * gap + 2 * Math.PI * h, s = ((((p / M) % 1) + 1) % 1) * len, side = (N - 1) * gap, arc = Math.PI * h;
+      return s < side ? s / gap : s < side + arc ? N - 1 + (s - side) / arc : s < 2 * side + arc ? N + (s - side - arc) / gap : 2 * N - 1 + (s - 2 * side - arc) / arc;
+    };
+    const inv = (q, h) => { const len = 2 * (N - 1) * gap + 2 * Math.PI * h, side = (N - 1) * gap, arc = Math.PI * h;
+      const s = q <= N - 1 ? q * gap : q <= N ? side + (q - N + 1) * arc : q <= 2 * N - 1 ? side + arc + (q - N) * gap : 2 * side + arc + (q - 2 * N + 1) * arc;
+      return (s / len) * M; };
+    const n = call.places || 4, roleOf = i => (ids && ids[i] ? (ids[i].endsWith('L') ? 'larks' : 'robins') : null);
+    return pts.map((d, i) => {
+      const role = roleOf(i), sgn = ((call.dirs && call.dirs[role]) || call.dir) === 'R' ? 1 : -1;
+      const h = !rings ? h0 : call.inner === role ? 0.22 : call.inner ? h0 + 0.05 : h0;
+      const row = Math.max(0, Math.min(N - 1, Math.round((d.y - yBot) / gap)));
+      const p0 = !rings ? (d.x >= cx ? row : N + (N - 1 - row)) : d.x >= cx ? Math.max(0, Math.min(N - 1, (d.y - yBot) / gap)) : N + Math.max(0, Math.min(N - 1, (yTop - d.y) / gap));
+      const e0 = rings ? inv(p0, h) : p0;
       return u => {
-        const s = trap(u, 0.15), q = at(p0 + sgn * n * s), k = mj(clamp01(u / 0.12)), face = q.a + (sgn < 0 ? Math.PI : 0);
+        const s = trap(u, 0.15), pe = e0 + sgn * n * s, q = at(rings ? even(pe, h) : pe, h), k = mj(clamp01(u / 0.12)), face = q.a + (sgn < 0 ? Math.PI : 0);
         return { x: lerp(d.x, q.x, k), y: lerp(d.y, q.y, k), a: settle(d.a, face, u, 0.12) };
       };
     });
@@ -1761,6 +1792,8 @@ const Contra = (() => {
     // Single file promenade (Ryan): no hands, each walking behind the next, facing the way they go, to the left
     // (clockwise, like circle left) or right, the named number of places. Around the hands-four here; around the whole
     // set ("whole set single file") is planned where the dance is put together (see singleFileSet), as everyone takes part.
+    // "Return": planned where the dance is put together, from the move before (each dancer's own path, backward).
+    retrace: { group: 'four', any: true, keepsFacing: true, plan: ps => ps.map(d => () => ({ ...d })) },
     singleFile: { group: 'four', any: true, plan(ps, call, ctx) {
       const dir = call.dir === 'R' ? 1 : -1, r = (1.25 * ctx.p.ringGap) / (2 * Math.sin(Math.PI / ps.length));
       return ringPlan(ps, dir * call.turns * TAU, r, ang => ang + dir * Math.PI / 2, true);
@@ -2278,7 +2311,10 @@ const Contra = (() => {
     // each other to face up the hall, while the ends walk forward, curl in and come back up under the arch (the
     // right-hand end first, the other just behind) and out to their places, facing up.
     downHall: { group: 'four', plan(ps, call, ctx) {
-      const c = centroid(ps), order = [0, 1, 2, 3].sort((i, j) => ps[j].x - ps[i].x), slot = {}, walk = call.thread ? 0.5 : call.turn ? 0.65 : 1;
+      // (Left to right as they stand. Partners side by side on a side of the set (Cascades, after a partner swing) stand
+      // level across it: as a couple wheels to face down, the one nearer the foot goes to the outside of the line.)
+      const c = centroid(ps), slot = {}, walk = call.thread ? 0.5 : call.turn ? 0.65 : 1;
+      const order = [0, 1, 2, 3].sort((i, j) => Math.abs(ps[j].x - ps[i].x) > 0.3 ? ps[j].x - ps[i].x : Math.sign((ps[i].x + ps[j].x) / 2 - ctx.cx) * (ps[i].y - ps[j].y));
       order.forEach((i, k) => (slot[i] = ctx.cx + (1.5 - k) * 0.7));
       // (The line forms over about a beat and a half, a fifth of an 8-beat move: a short "(4) down the hall" isn't a scramble.)
       const form = Math.min(0.4, Math.max(0.2, 1.5 / (call.beats || 8)));
@@ -3232,7 +3268,7 @@ const Contra = (() => {
   // A figure can end in a wave: "...; form wave of four (NR,WL)", "...; form long waves (NR, women face in)",
   // "circle to a wave". The parentheses give the ends' relationship and hand, and who is in the center (short wave)
   // or who faces in (long waves).
-  const FORM_RE = /[;,]?\s*(?:\band\s+)?(?:form|make|step to|to)\s+(?:an?\s+)?(long waves?|long wavy lines?|short waves?|short wavy lines?|wavy lines?|waves? of four|ocean wave|wave)\b(.*)$/i;
+  const FORM_RE = /[;,]?\s*(?:\band\s+)?(?:form|make|step (?:in)?to|to)\s+(?:an?\s+)?(long waves?|long wavy lines?|short waves?|short wavy lines?|wavy lines?|waves? of (?:four|4)|ocean wave|wave)\b(.*)$/i;
   function parseForm(t) {
     const m = t.match(FORM_RE);
     if (!m) return null;
@@ -3262,7 +3298,7 @@ const Contra = (() => {
     { name: 'end facing', re: /\b(end|ends|ending|finish|finishes|finishing)( up)?,? (facing|to face) (up|down)\b/, used: k => k.end != null },
     { name: 'while others', re: /\bwhile\b|\bmeanwhile\b/, used: k => !!(k.with && k.with.length) || !!k.others || k.fig === 'centerWave' || k.fig === 'boxCirculate' },
     { name: 'orbit', re: /\borbit/, used: k => !!k.others || k.fig === 'orbit' },
-    { name: 'until', re: /\buntil\b|\btill?\b/, used: k => k.until != null || (['star', 'circle', 'poussette', 'allemande', 'promenadeAround'].includes(k.fig) && /\b\d+\s+places?\b|[½¼¾⅞]|\d\s*\/\s*\d/.test(k.text || '')) },
+    { name: 'until', re: /\buntil\b|\btill?\b/, used: k => k.until != null || !!k.endMiddle || (['star', 'circle', 'poussette', 'allemande', 'promenadeAround'].includes(k.fig) && /\b\d+\s+places?\b|[½¼¾⅞]|\d\s*\/\s*\d/.test(k.text || '')) },
     { name: 'pull back', re: /\bpulls? \S+ back\b/, used: k => !!k.pull },
     { name: 'loop', re: /\bloops?\b|\blooping\b/, used: k => k.fig === 'boxCirculate' || !!k.loop || (k.fig === 'turnAlone' && !!k.side) },
     { name: 'drop out', re: /\bdrops? out\b/, used: k => !!k.dropOut || (k.fig === 'star' && /\b\d+\s+places?\b/.test(k.text || '') && !/continue/.test(k.text || '')) },
@@ -3308,6 +3344,10 @@ const Contra = (() => {
     // ("On right diagonal, same-role neighbor pull by right", in a zipper: whoever is on that diagonal, a dancer of your
     // own role there.)
     if (r.diag && /\bsame[- ]role\b/i.test(main)) { r.who = 'diagonal'; r.sameRole = true; }
+    // "Do-si-do once and a little more, until robins stand left shoulder to left shoulder in the middle" (Zombie Walk):
+    // as it ends, the robins step into the middle of their hands-four, beside each other, those shoulders together.
+    const mm = main.toLowerCase().match(/\b(?:until|till?)\s+(?:the\s+)?(larks|robins)\s+(?:are\s+)?(?:stand(?:ing)?|end(?:\s+up)?|meet)?\s*(left|right)\s+shoulder\s+to\s+(?:left|right)\s+shoulder\s+(?:in\s+)?(?:the\s+)?(?:middle|center|centre)\b/);
+    if (mm && r.fig) r.endMiddle = { who: mm[1], side: mm[2][0].toUpperCase() };
     return form ? { ...r, form } : r;
   }
   function parseMain(text) {
@@ -3325,14 +3365,18 @@ const Contra = (() => {
       // ("N2 women allemande": the women's, at their 2nd neighbor.)
       .replace(/\bneighbou?rs? n[1-9]\b|\bn[1-9] neighbou?rs?\b/g, 'neighbor').replace(/\bneighbou?rs? #\s?[1-9]\b/g, 'neighbor')
       .replace(/(^|\s)n[1-9]?(?=\s|$)(?!\s+(?:larks?|robins?|men|women|gents|ladies|man|woman|lady|gent)\b)/g, '$1neighbor').replace(/(^|\s)p(?=\s|$)/g, '$1partner')
-      .replace(/\bn[1-9]\b/g, ' ').replace(/\s+/g, ' ').trim().replace(/\brory o'?more (right|left)\b/g, 'slide $1 in the wave');
+      .replace(/\bn[1-9]\b/g, ' ').replace(/\s+/g, ' ').trim().replace(/\brory o'?more (right|left)\b/g, 'slide $1 in the wave')
+      // "March 3 places counterclockwise, robins follow partner" (March of the Coffee Zombies, from Christine's card):
+      // a circle walked single file, hands free.
+      .replace(/\bmarch(?:es)?\b(?=.*\b(?:\d+|one|two|three|four|five|six|seven)\s+places?\b)(?!.*single[- ]file)/, 'single file promenade');
     const handTag = (t.match(/\((rh|lh)\)/) || [])[1];
     // Who: the first dancers the line names ("robins do-si-do 1½ to meet partner" is the robins'); a more specific name
     // starting at the same place wins (the WHO list is in order of preference). Couple numbers ("1s and 3s first
     // corners") say which couples, so they count only when nothing else is named.
     let who = null, at = Infinity, num = null, numAt = Infinity;
     // ("Star left 7/8 until larks meet in a long wavy line": who it ends with isn't who dances it.)
-    const plain = t.replace(/\s+or\s+.*$/, '').replace(/(\S)\s+(?:until|till|til)\s+.*$/, '$1');
+    // ("California twirl to face new neighbors": nor who they face after it.)
+    const plain = t.replace(/\s+or\s+.*$/, '').replace(/(\S)\s+(?:until|till|til)\s+.*$/, '$1').replace(/(\S)\s+(?:to\s+)?face\s+(?:the\s+|your\s+)?(?:new|next)\b.*$/, '$1');
     for (const [re, name] of WHO) {
       const m = re.exec(plain);
       if (!m) continue;
@@ -3387,15 +3431,24 @@ const Contra = (() => {
     if ((m = t.match(/\b(?:loop|turn|spin|roll)s?(?: back)?(?: around)? over (?:their|your|his|her)? ?(?:own )?(right|left) shoulders?\b/)) && !/allemande|do-si-do|swing|\bstar\b|circle|chain|hey/.test(t))
       return { fig: 'turnAlone', who: who || 'all', side: m[1][0].toUpperCase() };
     if (/dixie twirl/.test(t)) return { fig: 'dixieTwirl', who: 'all' };
+    // "Return" (Zombie Walk: "single file promenade the oval (8); return (8)"): everyone turns around and goes back the
+    // way they came, to where the move before began.
+    if (/^(?:and\s+|then\s+)*(?:return|retrace(?: (?:your|their) steps)?|go back the (?:same )?way (?:you|they) came)(?:\s+(?:back|to (?:places?|home|where (?:you|they) (?:started|were|began))))?$/.test(t.replace(/\(.*?\)/g, '').trim())) return { fig: 'retrace', who: 'all' };
     if (/contra corners/.test(t)) return { fig: 'contraCorners', who: who === 'twos' ? 'twos' : 'ones' };
     // Round the set by places ("promenade counterclockwise around the set one place to meet new neighbors").
     // Single file promenade (or "circle ... single file"): around the hands-four, or the whole set when it says so.
     if (/single[- ]file/.test(t) && /promenade|circle|walk|around/.test(t) && !/\bstar\b|pass through|along the (set|line)/.test(t)) {
       const words = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 };
       const tt = t.replace(/\b(one|two|three|four|five|six|seven|eight)\s+places?\b/g, (m0, w) => words[w] + ' places');
-      const set = /\b(whole|entire|full) (set|line)|around the (whole |entire )?set\b|\bthe set\b/.test(tt), pm = tt.match(/(\d+)\s*places?/);
+      const set = /\b(whole|entire|full) (set|line)|around the (whole |entire )?set\b|\bthe set\b|\bthe (?:big |whole |giant )?oval\b/.test(tt), pm = tt.match(/(\d+)\s*places?/);
       const dir = /\bright\b|counter-?clockwise|\bccw\b/.test(tt) ? 'R' : 'L';
-      if (set) return { fig: 'singleFile', who: 'all', scope: 'set', dir, places: pm ? +pm[1] : 4, turns: (pm ? +pm[1] : 4) / 4 };
+      // ("Larks clockwise, robins counter(clockwise)", "with robins in the center": each role its own way round, one
+      // inside the other.)
+      const dirs = {};
+      for (const m of tt.matchAll(/\b(larks?|robins?)\s+(?:go\s+|walk\s+)?(counter-?clockwise|counter|anti-?clockwise|clockwise|ccw|cw)\b/g)) dirs[/lark/.test(m[1]) ? 'larks' : 'robins'] = /counter|anti|ccw/.test(m[2]) ? 'R' : 'L';
+      const im = tt.match(/\b(larks|robins)\s+(?:(?:are|stay|in|on)\s+)*(?:the\s+)?(?:center|centre|middle|inside)\b/);
+      const roles = Object.keys(dirs).length || im ? { ...(Object.keys(dirs).length ? { dirs } : {}), ...(im ? { inner: im[1] } : {}) } : {};
+      if (set) return { fig: 'singleFile', who: 'all', scope: 'set', dir, places: pm ? +pm[1] : 4, turns: (pm ? +pm[1] : 4) / 4, ...roles };
       return { fig: 'singleFile', who: 'all', scope: 'four', dir, turns: pm ? +pm[1] / 4 : parseTurns(tt.replace(/single[- ]file|promenade/g, ''), 1) };
     }
     if (/promenade/.test(t) && !/star promenade|single file|along the (set|line)/.test(t) && who !== 'heads' && who !== 'sides' && /\baround (the )?(set|ring|hands? ?four)|\bplaces?\b|clockwise|\bc?cw\b/.test(t)) {
@@ -3406,6 +3459,8 @@ const Contra = (() => {
     if (/promenade/.test(t) && !/star promenade/.test(t)) return { fig: 'promenade', who: who === 'heads' || who === 'sides' || who === 'neighbors' ? who : 'partners', turns: /home/.test(t) ? null : amount(null) };
     if (/bentley/.test(t)) return { fig: 'bentleyAllemande', who: who || 'partners', side: lr() };
     if ((m = t.match(/allemande\s+(left|right)(.*)/))) return { fig: 'allemande', who, hand: m[1][0].toUpperCase(), turns: parseTurns(m[2], 1) };
+    // ("Larks left allemande 1½", "left allemande your corner": the hand can come first.)
+    if ((m = t.match(/\b(left|right)\s+allemande\b(.*)/))) return { fig: 'allemande', who, hand: m[1][0].toUpperCase(), turns: parseTurns(m[2], 1) };
     // An allemande that doesn't say which hand ("handy hand allemande neighbor 1½"; ContraDB writes a blank,
     // "larks allemande ____ 1½"): by the handy hand, the one nearer the other dancer (see handyHand).
     if (/\ballemande\b/.test(t) && !/\b(left|right)[- ]hand/.test(t)) return { fig: 'allemande', who, hand: 'handy', turns: parseTurns(t.replace(/^.*?\ballemande\b/, '').replace(/\bhandy[- ]hand(ed)?\b|_+/g, ' '), 1) };
@@ -3466,7 +3521,7 @@ const Contra = (() => {
     if (/\btrade\b/.test(t)) return { fig: 'trade', who, side: lr() };
     if (/\bcross\b/.test(t) && !/cross trail/.test(t)) return { fig: 'cross', who, side: lr() };
     if ((m = t.match(/pull\s*-?\s*by\s*(right|left)?/))) return { fig: 'pullBy', who, hand: m[1] ? m[1][0].toUpperCase() : 'R' };
-    if (/do-?s[ia]-?do|dosido|dosado/.test(t)) return { fig: 'dosido', who, turns: amount(1) };
+    if (/do-?s[ia]-?do|dosido|dosado/.test(t)) return { fig: 'dosido', who, turns: amount(1) + (/\band (?:a )?(?:little|tiny|wee)(?: bit)? (?:more|extra|further)\b/.test(t) ? 0.125 : 0) };
     if (/see-?saw/.test(t)) return { fig: 'seesaw', who, turns: amount(1) };
     // Mad robin: danced with the one of the other role beside you on your side of the set (usually your neighbor),
     // unless the card puts a name first ("partners mad robin"). "Larks in front" says which of the two passes
@@ -3514,7 +3569,7 @@ const Contra = (() => {
     }
     if ((m = t.match(/circle\s*(left|right)?(.*)/))) return { fig: 'circle', who: 'all', dir: m[1] === 'right' ? 'R' : 'L', turns: parseTurns(m[2], 1) };
     if (/courtesy turn/.test(t) && !/right and left (through|thru)/.test(t) && !/\bchain\b/.test(t)) return { fig: 'courtesyTurn', who };
-    if (/turn as (a )?couples?|wheel around/.test(t)) return { fig: 'turnAsCouple', who };
+    if (/turn as (a )?couples?|wheel around/.test(t) && !/(down|up) the (hall|center)/.test(t)) return { fig: 'turnAsCouple', who };
     if (/butterfly whirl/.test(t)) return { fig: 'butterflyWhirl', who };
     // "Twos gate ones (to face down)", "larks gate neighbors to face into the set": the first named do the gating
     // with whoever the second names (neighbors unless said); the call says which way the pair ends up facing.
@@ -3607,7 +3662,7 @@ const Contra = (() => {
       // ("…, go forward and back" says how the figure before is danced: long lines, up a double.)
       // (Words that say how a figure ends or what to look for next aren't figures: "bend into a ring", "face the
       // next", "look for your partner", "meet new neighbors".)
-      const modifier = (pieces.length > 0 || !/^(form|make)\b/i.test(p) || !reads(p)) && /^(form|make|step to|to|end|ending|facing|face|bend|look|find|id|identify|meet|keep|stay|remain|continue|come back|straight back|return to|back out|go back)\b|^(go )?forward (and|&) back|\bto (start|begin)$|^with\b/i.test(p);
+      const modifier = (pieces.length > 0 || !/^(form|make)\b/i.test(p) || !reads(p)) && /^(form|make|step (?:in)?to|to|end|ending|facing|face|bend|look|find|id|identify|meet|keep|stay|remain|continue|come back|straight back|return to|back out|go back)\b|^(go )?forward (and|&) back|\bto (start|begin)$|^with\b/i.test(p);
       const own = modifier ? null : reads(p) || (whoWord && !WHO.some(([re]) => re.test(p.toLowerCase())) && reads(`${whoWord} ${p}`));
       // A part that names something the simulator doesn't know ("balance & box circulate") makes the line unknown,
       // rather than quietly dancing just the part it does know.
@@ -3629,15 +3684,29 @@ const Contra = (() => {
   // L and R at the start of a phrase are larks and robins ("L orbit"); after a move they are left and right ("alle L").
   function expandShorthand(text) {
     let t = String(text);
+    // Hands and shoulders first: "R sh R" (right shoulder round), and an R or L just before "allemande" is the hand when
+    // the phrase says who dances it some other way ("R allo w/P", "Larks L allemande", "N L. allemande").
+    t = t.replace(/\b([RL])\.?\s*sh\.?,?\s*\1\b\.?/gi, (m, h) => `${/r/i.test(h) ? 'right' : 'left'} shoulder round`)
+      .replace(/\b([RL])\.?\s*(?:sh|shldr)\b\.?/g, (m, h) => `${h === 'R' ? 'right' : 'left'} shoulder`)
+      .replace(/\bC\s*([LR])\b(?=\.?\s*(?:[½¼¾]|\d|x\b|once|twice))/g, 'circle $1')                 // "C L 3/4", "CL ¾"
+      .replace(/^(\s*)LLs?\b\.?/, '$1long lines')                                                      // "LL F&B", "LLs fwd"
+      .replace(/\)\s+(?=(?:[Rr]obins|[Ll]arks|Rs|Ls|W|M|P|N|[Pp]artners?|[Nn]eighbou?rs?)\b)/g, '), ')           // "(½ way) Robins L allo"
+      .replace(/\(\s*((?:\d+\s*)?(?:[½¼¾]|\d\s*\/\s*\d))\s*(?:way)?\s*\)/g, '$1');                  // "(½ way)" -> "½"
+    t = t.split(/(?<=[,;])/).map(ph => /\b(?:P|N|Sh|partners?|neighbou?rs?|shadows?|larks|robins|Ls|Rs|w\/)\b|\bw\//i.test(ph.replace(/^\s*[LR]\.?\s+(?=al)/, ''))
+      ? ph.replace(/\b([LR])\.?\s+(?=(?:allemande|alle|alla|allem|alem|alm|allo)\b)/g, (m, h) => `${h === 'R' ? 'right' : 'left'} `) : ph).join('');
     const R = [
-      [/\b(?:B|bal)\s*[&+]\s*(?:S|sw)\b/gi, 'balance and swing'],
+      [/\b(?:B|bal)\.?\s*[&+]\s*(?:S|sw)\b\.?/gi, 'balance and swing'],
+      [/\bPS\b/g, 'partner swing'], [/\bNS\b/g, 'neighbor swing'], [/\bS\b/g, 'swing'],
+      [/\bcal(?:if)?\.?\s*twirl\b/gi, 'California twirl'],
+      [/\b1x\b/gi, 'once'], [/\b2x\b/gi, 'twice'],
+      [/\bNs\b/g, 'neighbors'], [/\bPs\b/g, 'partners'], [/\bRs\b/g, 'robins'], [/\bLs\b/g, 'larks'],
       [/\bF\s*[&+]\s*B\b/g, 'forward and back'], [/\bfwd\b/gi, 'forward'],
       [/\bgrand\s+R\s*[&+]\s*L\b/gi, 'grand right and left'],
       [/\bR\s*[&+]\s*L(?:\s+(?:thru|through))?\b/g, 'right and left through'],
-      [/\b(?:alle|alla|allem|alem|alm)\b\.?/gi, 'allemande'],
+      [/\b(?:alle|alla|allem|alem|alm|allo)\b\.?/gi, 'allemande'],
       [/\b(?:dsd|d-s-d)\b/gi, 'do-si-do'],
       [/\b(?:ptnrs?|ptrs?|prtnrs?|pards?)\b/gi, 'partners'], [/\b(?:nbrs?|neighs?|nghbrs?)\b/gi, 'neighbors'], [/\bshads?\b/gi, 'shadows'],
-      [/\bprom\b\.?/gi, 'promenade'], [/\bbal\b\.?/gi, 'balance'], [/\bcirc\b\.?/gi, 'circle'], [/\bthru\b/gi, 'through'],
+      [/\bprom\b\.?/gi, 'promenade'], [/\bbal\b\.?/gi, 'balance'], [/\bcirc?\b\.?/gi, 'circle'], [/\bthru\b/gi, 'through'],
       [/\bw\/\s*/gi, 'with '], [/\bRH\b/g, 'right hand'], [/\bLH\b/g, 'left hand'], [/\bCCW\b/g, 'counterclockwise'], [/\bCW\b/g, 'clockwise'],
       [/\ball\s+8\b/gi, 'all eight'], [/\ball\s+4\b/gi, 'all four'],
       [/\bP\b/g, 'partner'], [/\bN\b/g, 'neighbor'], [/\bSh\b/g, 'shadow'], [/\bC\b/g, 'corner'],
@@ -3645,11 +3714,14 @@ const Contra = (() => {
       [/\b([LR])(?=[½¼¾\d])/g, '$1 '],                 // "R½" -> "R ½"
       [/(^|[,;:]\s*|\bthen\s+)L\s+(?=chain\b)/g, '$1ladies '],
       [/(^|[,;:]\s*|\bthen\s+)L\b(?!\s*[½¼¾\d])/g, '$1larks'], [/(^|[,;:]\s*|\bthen\s+)R\b(?!\s*[½¼¾\d])/g, '$1robins'],
+      [/\b([LR])\.(?=\s)/g, '$1'],                   // "L. allemande"
       [/\bL\b/g, 'left'], [/\bR\b/g, 'right'],
       [/["“”]([^"“”]+)["“”]/g, '$1'],                  // "spin the top" -> spin the top
     ];
     for (const [re, to] of R) t = t.replace(re, to);
     t = t.replace(/\s+/g, ' ').trim();
+    // "Bal & S partner": who dances it, written after the move, goes first.
+    t = t.replace(/^(balance and swing|swing|do-si-do|allemande\b.*?)\s+(partners?|neighbou?rs?|shadows?)$/i, '$2 $1');
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
   // Ditto marks (" " ") under a line repeat the words above them. Lined up by the words around them: leading marks
@@ -3692,16 +3764,22 @@ const Contra = (() => {
       if (isPart || (parts.length && !FORM.test(line0) && !/^by\s/i.test(line0))) {
         let body = isPart ? label[3] : line0;
         body = fillDittos(body, prevRaw); prevRaw = body;
-        if (isPart) parts.push({ name: label[1] + ('₁₂₃₄'.indexOf(label[2]) >= 0 && label[2] ? '₁₂₃₄'.indexOf(label[2]) + 1 : label[2] || ''), figs: [] });
-        parts[parts.length - 1].figs.push(...body.split(/\s*;\s*/).filter(Boolean));
+        if (isPart) parts.push({ name: label[1] + ('₁₂₃₄'.indexOf(label[2]) >= 0 && label[2] ? '₁₂₃₄'.indexOf(label[2]) + 1 : label[2] || ''), lines: [] });
+        parts[parts.length - 1].lines.push(body.split(/\s*;\s*/).filter(Boolean));
         continue;
       }
       if (/^by\s+/i.test(line0)) { author = line0.replace(/^by\s+/i, ''); continue; }
       const kv = line0.match(/^(formation|progression|author)\s*:\s*(.*)$/i);
       if (kv) { if (/formation/i.test(kv[1])) formation = kv[2]; else if (/author/i.test(kv[1])) author = kv[2]; continue; }
-      const fm = line0.match(FORM);
-      if (fm && !title) { title = line0.slice(0, fm.index).trim(); author = author || line0.slice(fm.index + fm[0].length).trim(); formation = fm[0]; }
-      else if (!title) title = line0; else if (fm) formation = fm[0];
+      // ("Zombie Walk by Donna Calhoun (becket)": the formation can be in brackets, and "by" starts the author.)
+      const head = line0.replace(/[()]/g, ' ').replace(/\s+/g, ' ').trim(), fm = head.match(FORM);
+      if (!title) {
+        title = fm ? head.slice(0, fm.index).trim() : head;
+        const rest = fm ? head.slice(fm.index + fm[0].length).trim() : '', by = title.match(/^(.+?)\s+by\s+(.+)$/i);
+        if (by) { title = by[1]; author = author || by[2]; }
+        author = author || rest.replace(/^by\s+/i, '');
+        if (fm) formation = fm[0];
+      } else if (fm) formation = fm[0];
     }
     const formName = /4\s*x\s*4|4\s*fac|four facing/i.test(formation) ? 'Four facing four' : /^imp$/i.test(formation) ? 'Improper' : formation;
     const out = [title || 'Untitled dance'];
@@ -3709,19 +3787,46 @@ const Contra = (() => {
     out.push('');
     if (formName) out.push('Formation: ' + formName.charAt(0).toUpperCase() + formName.slice(1));
     out.push('');
+    // How long a move usually takes on a card (a piece with "&" in it is its moves together).
+    const usual = f => /balance and swing/i.test(f) ? 16 : f.split(/\s*&\s*/).reduce((sum, q) => {
+      const k = parseFigure(q), b = k.fig && (TYPICAL_BEATS[k.fig] || (/^balance/.test(k.fig) ? 4 : 0));
+      return sum + (k.fig === 'swing' ? 8 : typeof b === 'function' ? b(k) : b || (sum ? 0 : 8));
+    }, 0) || 8;
+    // Beats shared among moves with no count: a balance keeps its 4 if it can; the rest share what's left by how long
+    // each usually takes, in whole bars of 2.
+    const share = (figs, total) => {
+      const bal = figs.map(f => /^balance\b(?!.*(?:\band\b|&))/i.test(f)), nb = bal.filter(Boolean).length;
+      const keep = nb && total - 4 * nb >= 2 * (figs.length - nb), want = figs.map(usual);
+      const left = keep ? total - 4 * nb : total, sum = want.reduce((a, w, i) => a + (keep && bal[i] ? 0 : w), 0) || 1;
+      const beats = want.map((w, i) => keep && bal[i] ? 4 : Math.max(2, Math.round((w * left) / sum / 2) * 2));
+      const last = keep ? bal.lastIndexOf(false) : figs.length - 1;
+      if (last >= 0) beats[last] += total - beats.reduce((a, b) => a + b, 0);
+      return beats;
+    };
+    // Commas between moves ("Bal Ring, Petronella"; "Larks allemande L 1½, PS"): split where every piece is a move.
+    const pieces = f => { const ps = f.split(/\s*,\s*(?![^()]*\))/).filter(Boolean); return ps.length > 1 && ps.every(q => parseFigure(q.split(/\s*&\s*/)[0]).fig) ? ps : [f]; };
     for (const p of parts) {
-      // A count written after a move, "(4)", is its beats; the rest of the part's 16 are shared among the others.
-      const given = p.figs.map(f => { const m = f.match(/\(\s*(\d{1,2})\s*\)\s*$/); return m ? +m[1] : null; });
-      const figs = p.figs.map(f => expandShorthand(f.replace(/\s*\(\s*\d{1,2}\s*\)\s*$/, ''))), want = figs.map(f => {
-        const k = parseFigure(f), b = k.fig && TYPICAL_BEATS[k.fig];
-        return /balance and swing/i.test(f) ? 16 : k.fig === 'swing' ? 8 : typeof b === 'function' ? b(k) : b || 8;
-      });
-      const left = 16 - given.reduce((a, b) => a + (b || 0), 0), free = want.filter((w, i) => given[i] == null), total = free.reduce((a, b) => a + b, 0);
-      const beats = want.map((w, i) => given[i] != null ? given[i] : Math.max(2, Math.round((w * Math.max(0, left)) / Math.max(1, total) / 2) * 2));
-      const lastFree = given.lastIndexOf(null);
-      if (lastFree >= 0) beats[lastFree] += 16 - beats.reduce((a, b) => a + b, 0);
+      // A count written after a move, "(4)", is its beats. Without counts, a part written on two lines is a line for each
+      // half (8 beats), unless one line is a balance and swing; otherwise the part's 16 are shared among its moves.
+      const count = f => { const m = f.match(/\(\s*(\d{1,2})\s*\)\s*$/); return m ? +m[1] : null; };
+      const strip = f => expandShorthand(f.replace(/\s*\(\s*\d{1,2}\s*\)\s*$/, ''));
+      const lines = p.lines.map(l => l.map(f => ({ given: count(f), figs: pieces(strip(f)) })));
+      const all = lines.flat(), anyGiven = all.some(x => x.given != null);
+      const halves = !anyGiven && lines.length === 2 && lines.every(l => l.every(x => x.figs.every(f => usual(f) < 16)));
+      const rows = [];
+      if (halves) for (const l of lines) { const figs = l.flatMap(x => x.figs), b = share(figs, 8); figs.forEach((f, i) => rows.push([b[i], f])); }
+      else {
+        // Moves with a count keep it; the others share what's left.
+        const left = 16 - all.reduce((a, x) => a + (x.given || 0), 0), free = all.filter(x => x.given == null).flatMap(x => x.figs);
+        const b = share(free, Math.max(2 * free.length, left));
+        let i = 0;
+        for (const x of all) {
+          if (x.given != null) { const g = x.figs.length > 1 ? share(x.figs, x.given) : [x.given]; x.figs.forEach((f, j) => rows.push([g[j], f])); }
+          else x.figs.forEach(f => rows.push([b[i++], f]));
+        }
+      }
       out.push(p.name);
-      figs.forEach((f, i) => out.push(`(${beats[i]}) ${f}`));
+      rows.forEach(([b, f]) => out.push(`(${b}) ${f}`));
       out.push('');
     }
     return out.join('\n').trim() + '\n';
@@ -3942,7 +4047,7 @@ const Contra = (() => {
       if (ccw && !cw) {
         dance.formation = 'becketCCW';
         dance.warnings.push({ level: 'info', text: `The formation says Becket without a direction; read as counter-clockwise, the way this dance moves.` });
-      }
+      } else if (!ccw && !cw) dance.becketUnsaid = true;   // (compile tries both ways: see there)
     }
     return dance;
   }
@@ -4524,6 +4629,21 @@ const Contra = (() => {
   const RESCUE_SPEED = 1.8;   // m per beat: nine in ten of the shared dances that already progress never go faster
   const rescueMemo = new Map();
   function compile(dance, opts = {}) {
+    // "Becket" with nothing in the dance to say which way it goes (Eight Years and Still Swinging, from Christine's card:
+    // its "next neighbor" is on the larks' left): if it only works counter-clockwise, as written, it is that way round.
+    if (dance.becketUnsaid && dance.formation === 'becketCW' && opts.forceRegroup == null && !opts.leadIn) {
+      const cw = compile({ ...dance, becketUnsaid: false }, opts);
+      if (cw.progression.firstBad < 0 && cw.rescuedAt == null) return cw;
+      const key = JSON.stringify(['ccw', dance.parts.map(q => q.calls.map(k => [k.beats, k.text]))]);
+      if (!rescueMemo.has(key)) {
+        const small = { lines: 1, sets: 3, passes: 2, loop: false, params: opts.params };
+        rescueMemo.set(key, compileOnce({ ...dance, formation: 'becketCCW', becketUnsaid: false }, small).progression.firstBad < 0);
+      }
+      if (!rescueMemo.get(key)) return cw;
+      dance.formation = 'becketCCW'; dance.becketUnsaid = false;
+      dance.warnings.push({ level: 'info', text: `The formation says Becket without a direction; read as counter-clockwise, the way this dance progresses.` });
+      return compile(dance, opts);
+    }
     const c = compileOnce(dance, opts);
     const longSet = c.kind === 'longways' || c.kind === 'becket';
     if (!longSet || c.progression.firstBad < 0 || opts.leadIn || opts.forceRegroup != null || opts.noRescue || (opts.passes || 0) < 2 || (dance.progression || 1) > 1) return c;
@@ -4712,7 +4832,7 @@ const Contra = (() => {
     // Progressing partway through (many dances do, in B2): after a figure that takes dancers on to new neighbors
     // ("pass through to new neighbors", "slide left along the set", ContraDB's ⁋ mark), or before one danced with the
     // "next neighbors", couples form new hands-fours from where they stand. Once each time through.
-    const PROGRESS_AFTER = /\b(to|meet) (the |your )?(next|new)\b|⁋|\balong (the )?(set|line)\b|\bprogress/i, NEXT_NEIGHBORS = nVisit ? /\b(next|new)\s+neighbou?rs?\b/ : /\b(next|new)\s+neighbou?rs?\b|\bN[2-9]\b/;
+    const PROGRESS_AFTER = /\b(to|meet) (the |your )?(next|new)\b|⁋|\balong (the )?(set|line)\b|\bprogress/i, NEXT_NEIGHBORS = nVisit ? /\b(next|new)\s+neighbou?rs?\b/i : /\b(next|new)\s+neighbou?rs?\b|\bN[2-9]\b/i;
     const regroupAfter = new Set();
     let endChange = true;
     if (F.kind === 'longways' || F.kind === 'becket') {
@@ -4735,7 +4855,11 @@ const Contra = (() => {
         // (A walk on to a new wave "with N2" (Gaye's Groove) meets the next neighbors there; a later one "with N3" is a
         // visit further on, and the dance comes back to N2.)
         const k = flat.findIndex((q, i) => marked(q, i) || (i < flat.length - 1 && q.call.fig === 'walkDiagonal' && /\bN2\b|\b(next|new)\b/i.test(q.call.text))
-          || (i < flat.length - 1 && !(endsWithMark && i === flat.length - 2) && NEXT_NEIGHBORS.test(flat[i + 1].call.text) && !NEXT_NEIGHBORS.test(q.call.text) && flat[i + 1].part !== dance.parts[0]
+          || (i < flat.length - 1 && !(endsWithMark && i === flat.length - 2) && NEXT_NEIGHBORS.test(flat[i + 1].call.text) && !NEXT_NEIGHBORS.test(q.call.text)
+            // (In the first part, only right after a pass through up and down the set, which is what brings them (Zombie Walk:
+            // "circle left 3/4, pass through up and down, new neighbor do-si-do"); otherwise they were met at the end of the
+            // time through before.)
+            && (flat[i + 1].part !== dance.parts[0] || (q.call.fig === 'passThrough' && q.call.who === 'along'))
             // (Not before a walk on "to the next neighbor": that is the move on, and the change comes after it.)
             && !(marked(flat[i + 1], i + 1) && /\b(to|meet) (the |your )?(next|new)\b/i.test(flat[i + 1].call.text))));
         if (k >= 0) regroupAfter.add(k);
@@ -5480,7 +5604,32 @@ const Contra = (() => {
         for (let i = holds.length - 1; i >= 0; i--) if (holds[i].fig === 'singleFile') holds.splice(i, 1);
         for (const L of lines) {
           const ids = dancers.map(d => d.id).filter(id => lines.reduce((b, M) => (Math.abs(M.cx - from[id].x) < Math.abs(b.cx - from[id].x) ? M : b)) === L);
-          singleFileSet(ids.map(id => from[id]), L.cx, P, call).forEach((f, i) => (fns[ids[i]] = f));
+          singleFileSet(ids.map(id => from[id]), L.cx, P, call, ids).forEach((f, i) => (fns[ids[i]] = f));
+        }
+      }
+      // "Return": each dancer goes back along the way they came in the move before, turned round to face where they go,
+      // and turns back at the end to face as they did when it began.
+      if (call.fig === 'retrace') {
+        holds.length = 0;
+        for (const d of dancers) {
+          const sg = segs[d.id][segs[d.id].length - 1];
+          if (!sg || Math.abs(sg.t1 - t0) > 1e-6) { const q = { ...from[d.id] }; fns[d.id] = () => q; continue; }
+          const f = sg.f, turn = u => (u < 0.15 ? mj(u / 0.15) : u > 0.85 ? mj((1 - u) / 0.15) : 1);
+          fns[d.id] = u => { const p = f(1 - clamp01(u)); return { x: p.x, y: p.y, a: p.a + Math.PI * turn(clamp01(u)) }; };
+        }
+      }
+      // "… until robins stand left shoulder to left shoulder in the middle": as the move ends, each of them steps beside
+      // the nearest dancer of their role, midway between them, with that shoulder toward them, facing as they were.
+      if (call.endMiddle) {
+        const role = call.endMiddle.who === 'larks' ? 'L' : 'R', ids = dancers.map(d => d.id).filter(id => id.endsWith(role) && fns[id]);
+        const end = Object.fromEntries(ids.map(id => [id, fns[id](1)]));
+        const near = a => ids.filter(b => b !== a && dist(end[a], end[b]) < 1.6).sort((x, y) => dist(end[a], end[x]) - dist(end[a], end[y]))[0];
+        for (const a of ids) {
+          const b = near(a);
+          if (!b || near(b) !== a) continue;
+          const e = end[a], m = mid(end[a], end[b]), side = call.endMiddle.side === 'L' ? 1 : -1;
+          const tx = m.x - side * 0.22 * Math.cos(e.a + Math.PI / 2), ty = m.y - side * 0.22 * Math.sin(e.a + Math.PI / 2), f = fns[a];
+          fns[a] = u => { const p = f(u), w = mj(clamp01((u - 0.7) / 0.3)); return w > 0 ? { ...p, x: p.x + (tx - e.x) * w, y: p.y + (ty - e.y) * w } : p; };
         }
       }
       for (const d of dancers) if (!fns[d.id]) fns[d.id] = standStill(from[d.id]);
@@ -5907,7 +6056,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 49, date: '2026-12-14', commit: '' };
+const BUILD = { number: 51, date: '2026-12-14', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -6051,6 +6200,7 @@ function build() {
   const compileStart = performance.now();
   state.c = Contra.compile(dance, { lines: +$('lines').value, sets: +$('sets').value, passes, params: { swingBeatsPerTurn: +$('swingRate').value, experience: +$('experience').value / 100 } });
   state.compileMs = performance.now() - compileStart;
+  $('formation').value = dance.formation;   // (a Becket that doesn't say which way can be found to go counter-clockwise)
   // How experienced dancers must be for the progression to work (shown in Checks): worked out after the floor is drawn.
   state.level = undefined; const levelFor = state.buildId;
   setTimeout(() => { if (state.buildId !== levelFor) return; state.level = Contra.progressionLevel(dance, { lines: 1, sets: 3, passes: 4, params: { swingBeatsPerTurn: +$('swingRate').value } }); showChecks(); }, 0);
@@ -6555,6 +6705,7 @@ const POOL = [
   { cat: 3, label: 'Sharp siding', fig: 'sharpSiding', who: PAIR, d: { who: 'partners' }, beats: 8, say: '{who} sharp siding', re: /sharp siding|swirly/, ecd: true },
   { cat: 3, label: 'Up a double', fig: 'upDouble', d: {}, beats: 8, say: 'Up a double and back', re: /(up|down) a double/, ecd: true },
   { cat: 3, label: 'Fall back', fig: 'fallBack', d: {}, beats: 4, say: 'Fall back', re: /fall back/, ecd: true },
+  { cat: 3, label: 'Return', fig: 'retrace', d: {}, beats: 8, say: 'Return', re: /^return\b|\bretrace\b/ },
   { cat: 3, label: 'Adjust', fig: 'adjust', who: ['all', 'larks', 'robins', 'ones', 'twos'], whoButtons: true, dirs: true, amount: 'steps', d: { who: 'robins', go: 'F', amt: 0.5 }, beats: 2,
     say: m => `${WHO_LABEL[m.who]} adjust ${AMOUNTS.steps.find(([v]) => v === m.amt)[1].toLowerCase()} ${{ F: 'forward', B: 'back', L: 'to the left', R: 'to the right' }[m.go]}`, re: /\badjust\b/ },
   { cat: 3, label: 'Honour', fig: 'honour', who: PAIR, d: { who: 'partners' }, beats: 2, say: 'Honour {who_l}', re: /hono(u)?r|bow|curts/, ecd: true },
@@ -7060,7 +7211,7 @@ const cardBox = (() => {
   }
   function openCard(id) {
     const c = cards.find(x => x.id === id); if (!c) return;
-    openId = id; $('boxGrid').hidden = true; $('boxDetail').hidden = false; document.querySelector('#cardBox .boxtools').hidden = true;
+    openId = id; $('boxGrid').hidden = true; $('boxDetail').hidden = false; $('dpBox').classList.add('cardopen');
     const holder = $('detailCard'); holder.innerHTML = '';
     if (showPhoto && c.photo) { const img = document.createElement('img'); img.alt = `Photo of the card for ${c.title}`; img.src = URL.createObjectURL(c.photo); holder.appendChild(img); }
     else holder.appendChild(cardEl(c, true));
@@ -7077,7 +7228,7 @@ const cardBox = (() => {
     $('detailEmail').onclick = async () => { const name = `${slug(c.title)}.txt`; $('boxNote').textContent = emailNote(await emailFile(name, toText(c), `“${c.title}”`), name); };
     $('detailDelete').onclick = async () => { if (!confirm(`Delete the card for “${c.title}”? This can’t be undone.`)) return; cards = cards.filter(x => x.id !== id); await store.del(id); lsSave(); closeCard(); };
   }
-  function closeCard() { openId = null; showPhoto = false; $('boxDetail').hidden = true; $('boxGrid').hidden = false; document.querySelector('#cardBox .boxtools').hidden = false; render(); }
+  function closeCard() { openId = null; showPhoto = false; $('boxDetail').hidden = true; $('boxGrid').hidden = false; $('dpBox').classList.remove('cardopen'); render(); }
   async function add(c) { cards.push(c); await store.put(c); lsSave(); return c; }
   // Save the dance on the floor: back onto its card if it came from the box, else as a new card.
   async function saveFloor(copy = false) {
@@ -7544,6 +7695,7 @@ const DESCRIPTIONS = {
   'Balance the ring': 'Hands in a ring: step in toward the middle and back.',
   'Circle': 'Hands in a ring, everyone facing the middle. Circle left travels clockwise; the amount counts places around the ring.',
   'Single file promenade': 'No hands: the hands-four walks around its ring one behind the other, facing the way they go, to the left (clockwise, as in circle left) or the right, the named number of places.',
+  'Return': 'Everyone turns around and goes back the way they came in the move before, to where it began, then turns to face as they did then.',
   'Single file around the set': 'Everyone in the set walks one behind the other along their side, round the corner at the end of the set, and on down the other side: to the left (clockwise) or the right. A place is one couple’s spot along a side; going round an end counts as one place.',
   'Star': 'Named hand in the middle, walk forward around. A right-hand star turns clockwise; the amount counts places.',
   'Facing star': 'A star with the dancers facing each other in pairs (neighbors or partners): one role walks forward round the star while the other backs up, facing them. So larks and robins put different hands in the middle (turning clockwise, those walking forward use their right, those backing up their left), and each joins their free hand with the dancer they face. The amount counts places.',

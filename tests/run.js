@@ -533,6 +533,70 @@ for (const k of c.calls) {
     'shorthand typed in the Text tab is read too (N alle R 1 1/2, P dsd, N B&S, W chain, R&L thru)');
 }
 
+// Christine's cards (December 2026), in a made-up dance: "Title by Author (becket)" on one line; LL, S, PS, Ns, Rs, R sh R,
+// C L 3/4, Cal. Twirl, allo., 1x, "R allo. w/P (½ way)"; commas between moves; a part on two lines is 8 beats a line.
+{
+  const card = 'Shorthand Sampler by Nobody In Particular (becket)\nA1: LL F&B\nRobins chain to N\nA2: Bal Ring, Petronella\nBal Ring, Petronella\n' +
+    'B1: N R sh R & S\nB2: Larks L allemande 1½, PS';
+  const d = Contra.parseDance(Contra.fromCard(card)), calls = d.parts.flatMap(p => p.calls), beats = d.parts.map(p => p.calls.map(k => k.beats).join('+')).join(' | ');
+  check(d.title === 'Shorthand Sampler' && d.author === 'Nobody In Particular' && /^becket/.test(d.formation), `"Title by Author (becket)" gives the title, author and formation (${d.title} / ${d.author} / ${d.formation})`);
+  check(calls.every(k => k.fig) && beats === '8+8 | 4+4+4+4 | 16 | 8+8', `every move is read, commas split moves, two lines are 8 beats each (${beats})`);
+  check(calls[0].fig === 'longLines' && calls[2].fig === 'balanceRing' && calls[3].fig === 'petronella' && /^Neighbor right shoulder round & swing$/.test(calls[6].text) &&
+    calls[7].fig === 'allemande' && calls[7].who === 'larks' && calls[7].hand === 'L' && calls[8].fig === 'swing' && calls[8].who === 'partners',
+    `LL, Bal Ring, R sh R & S, Larks L allemande, PS are long lines, balance the ring, right shoulder round and swing, larks' left allemande, partner swing (${calls.map(k => k.fig).join(', ')})`);
+  const e = Contra.expandShorthand;
+  const pairs = [['C L 3/4', 'Circle left 3/4'], ['Bal Ring & Cal. Twirl to face new Ns', 'Balance Ring & California twirl to face new neighbors'], ['Cir. L 3/4', 'Circle left 3/4'],
+    ['R allo. w/P (½ way) Robins L allo. (½)', 'Right allemande with partner ½, Robins left allemande ½'], ['N L. allemande 1x', 'Neighbor left allemande once'],
+    ['Rs R. allemande 1 1/2', 'Robins right allemande 1 1/2'], ['Bal. & S partner', 'Partner balance and swing'], ['P S', 'Partner swing'], ['L allemande 1½', 'Larks allemande 1½']];
+  const bad = pairs.filter(([a, b]) => e(a) !== b);
+  check(!bad.length, `card shorthand is written out${bad.length ? ': ' + bad.map(([a, b]) => `"${a}" gave "${e(a)}", not "${b}"`).join('; ') : ''}`);
+  // A Becket card that doesn't say which way, whose "Next neighbor swing" is with the robin on the larks' left (as in
+  // Eight Years and Still Swinging): it only works counter-clockwise, so it's read that way, with the change of neighbors
+  // just before the next neighbor (written with a capital N). Said to be clockwise, it stays clockwise.
+  const bk = f => Contra.parseDance(`Made Up\n\nFormation: ${f}\n\nA1\n(8) Long lines forward and back\n(8) Robins chain to neighbor\nA2\n(8) Circle left 1/2\n(8) Neighbors do-si-do\n` +
+    'B1\n(8) Neighbor swing\n(8) Next neighbor swing\nB2\n(8) Larks allemande left 1 1/2\n(8) Partner swing');
+  const plain = bk('Becket'), cp = Contra.compile(plain, { lines: 1, sets: 3, passes: 3 });
+  check(plain.formation === 'becketCCW' && cp.progression.firstBad === -1 && cp.rescuedAt == null && cp.changeAfter.join() === '4' && cp.warnings.some(w => /counter-clockwise, the way this dance progresses/.test(w.text)),
+    `"Becket" with a next neighbor on the larks' left is danced counter-clockwise, changing neighbors before "Next neighbor swing" (${plain.formation}, after ${cp.changeAfter})`);
+  check(bk('Becket CW').formation === 'becketCW' && Contra.compile(bk('Becket CW'), { lines: 1, sets: 3, passes: 3 }).kind === 'becket', '"Becket CW" stays clockwise');
+  // Down the hall from partners on the sides of the set (as in Cascades): each couple wheels to face down, so the robin is
+  // on the lark's right in the line; and a California twirl "to face new neighbors" is danced with partners.
+  const cz = Contra.parseDance('Made Up Too\n\nFormation: Improper\n\nA1\n(16) Neighbors balance and swing\nA2\n(8) Larks allemande left 1 1/2\n(8) Partners swing\n' +
+    'B1\n(8) Down the hall & turn as a couple\n(8) Up the hall & bend the line\nB2\n(8) Circle left 3/4\n(4) Balance the ring\n(4) California twirl to face new neighbors');
+  const cc = Contra.compile(cz, { lines: 1, sets: 3, passes: 3 }), tw = cz.parts[3].calls[2];
+  // (Couples waiting out at the ends aren't in a line: only those level with another couple count.)
+  const rightHand = [0, 1, 2].every(p => { const t = p * cc.perPass + 35.5, at = cc.couples.map(q => [Contra.poseAt(cc, q.lark, t), Contra.poseAt(cc, q.robin, t)]);
+    return at.every(([a, r], i) => !at.some(([b], j) => j !== i && Math.abs(b.y - a.y) < 0.1) || r.x < a.x); });
+  check(tw.who !== 'neighbors' && cc.progression.firstBad === -1 && cc.rescuedAt == null && !cc.puzzled.length && rightHand,
+    `down the hall from partners on the sides keeps each robin on her lark's right, and "California twirl to face new neighbors" is with partners: it progresses as written, nobody bumps (${tw.who || 'beside you'}, ${cc.puzzled.length} puzzled, rescued ${cc.rescuedAt}, right hand ${rightHand})`);
+  const k = Contra.parseDance('A1\n(8) Down the hall, turn as a couple\n(8) Up the hall and bend the line').parts[0].calls[0];
+  check(k.fig === 'downHall' && k.turn === 'couple', '"Down the hall, turn as a couple" is down the hall, turning as a couple at the end (not just the turn)');
+  // Marching (as in March of the Coffee Zombies): "march 3 places counterclockwise" is a single file circle, hands free;
+  // "step into a wave of 4 (PR, LL)" ends it in a wave, partners by right hands and larks by left.
+  const mk = t => Contra.parseDance(Contra.fromCard('Made Up Three (becket)\nA1: ' + t)).parts[0].calls[0];
+  const m1 = mk('March 3 places (counterclockwise, robins follow P)'), m2 = mk('w/ next Ns march 3 places (clockwise) & step into wave of 4 (PR, LL)');
+  check(m1.fig === 'singleFile' && m1.dir === 'R' && m1.turns === 0.75 && m2.fig === 'singleFile' && m2.dir === 'L' && m2.form && m2.form.hand === 'R' && m2.form.centers === 'L' && m2.form.rel === 'P',
+    `"march 3 places counterclockwise" is single file 3 places to the right; "… clockwise & step into wave of 4 (PR, LL)" ends in a wave, partners right, larks left (${JSON.stringify([m1.fig, m1.dir, m1.turns, m2.dir, m2.form])})`);
+  // Robins in the middle, an oval round the whole set, and back (as in Zombie Walk): a pass through up and down in A1
+  // brings new neighbors; "until robins stand left shoulder to left shoulder in the middle" ends the do-si-do there;
+  // "with robins in the center, single file … the oval (larks clockwise, robins counterclockwise)" is two ovals, one
+  // inside the other; "Return" goes back along the same way.
+  const zw = Contra.parseDance('Made Up Four\n\nFormation: Becket\n\nA1\n(4) Circle left 3/4\n(4) Pass through up and down\n' +
+    '(8) New neighbor do-si-do once and a little more, until robins stand left shoulder to left shoulder in the middle\n' +
+    'A2\n(8) With robins in the center, single file promenade the oval (larks clockwise, robins counterclockwise)\n(8) Return\n' +
+    'B1\n(8) Neighbor allemande left once\n(8) Robins allemande right 1 1/2\nB2\n(8) Partner balance\n(8) Partner swing');
+  const zc = Contra.compile(zw, { lines: 1, sets: 3, passes: 3 }), [dz, oz, rz] = [zw.parts[0].calls[2], zw.parts[1].calls[0], zw.parts[1].calls[1]];
+  const robinsZ = zc.dancers.filter(d => d.role === 'robin').map(d => d.id), larksZ = zc.dancers.filter(d => d.role === 'lark').map(d => d.id);
+  // (In the middle of the set: dancers level with someone else, not waiting out at the ends.)
+  const mids = robinsZ.filter(id => { const p = Contra.poseAt(zc, id, 16); return robinsZ.some(o => o !== id && Math.hypot(Contra.poseAt(zc, o, 16).x - p.x, Contra.poseAt(zc, o, 16).y - p.y) < 0.6); });
+  const midOk = mids.length >= 4 && mids.every(id => Math.abs(Contra.poseAt(zc, id, 16).x) < 0.3);
+  const inside = [18, 20, 22].every(t => robinsZ.every(id => larksZ.every(l => Math.abs(Contra.poseAt(zc, id, t).x) <= Math.abs(Contra.poseAt(zc, l, t).x) + 0.05)));
+  const back = zc.dancers.every(d => { const p = Contra.poseAt(zc, d.id, 16), q = Contra.poseAt(zc, d.id, 32); return Math.hypot(p.x - q.x, p.y - q.y) < 0.05; });
+  check(dz.endMiddle && dz.endMiddle.who === 'robins' && dz.turns > 1 && oz.scope === 'set' && oz.inner === 'robins' && oz.dirs.larks === 'L' && oz.dirs.robins === 'R' && rz.fig === 'retrace'
+    && midOk && inside && back && zc.progression.firstBad === -1 && zc.rescuedAt == null && !zc.puzzled.length,
+    `robins step into the middle, walk an oval inside the larks' oval, and everyone returns; it progresses as written (middle ${midOk} ${mids.length}, inside ${inside}, back ${back}, rescued ${zc.rescuedAt}, ${zc.puzzled.length} puzzled)`);
+}
+
 // Heys (Ryan, Five Long Years): "larks start a half hey - lefts in center" is the larks passing left shoulders in the
 // middle first; "robins ricochet" is the robins reaching out, bouncing off each other's hands and going back.
 {

@@ -1055,3 +1055,23 @@ hands-four, stretched across two waves. Now:
 - *Changes*: when the next figure puts dancers with someone else (a change of neighbors, or a visit), the old outlines
   fade out and the new ones fade in over the last 2 beats of the move that takes them there. The "out" labels beside
   couples waiting at the ends stay put as before.
+
+## Calling from a phone (December 2026)
+
+Ryan found the card view hard to use on a phone. The card in Call view couldn't scroll (its lines were clipped
+inside it), so by A2 the line being danced had dropped below the screen, and on a small phone no line showed at
+all. Now the card itself scrolls and keeps the line being danced in the middle. On a phone the "Now" box is
+dropped (the highlighted line, and the play bar, already say it) and "Call next" is a slim strip above the card,
+so most of the screen is the card. A card opened from the card box fills the window, without the box's buttons,
+search and backup note above it (they come back with ← All cards), and its title wraps instead of being cut off.
+`tests/editor-browser.js` checks the line being danced stays on screen on an iPhone 13 and an iPhone SE.
+
+## Christine's cards (December 2026)
+Christine, a caller, sent photos of four of her cards in her own shorthand. Read through ＋ Add a dance, all four now run as written: nobody is puzzled, and each one moves on to new neighbors where it should.
+- **Shorthand** the card reader now writes out: `R sh R` (right shoulder round), `C L 3/4`, `LLs`, `PS`/`NS`/`S`, `1x`/`2x`, `Ns`/`Rs`/`Ls`, `allo`, `Cal. twirl`, `Bal.`, "L allemande" for larks, a trailing "partner" moved to the front, and "Eight Years and Still Swinging by Bob Isaacs" split into title and author. A part with two lines and no beats written gets 8 and 8; balances keep 4.
+- **Becket without a direction** is tried clockwise first; if it only works with a rescue and counter-clockwise works as written, it is read counter-clockwise, with a note (Eight Years and Still Swinging: the next neighbor is on the larks' left).
+- **Down the hall from the sides** (Cascades): each couple wheels so the robin is on the lark's right; a California twirl "to face new neighbors" is with partners.
+- **Marching** (March of the Coffee Zombies): "march 3 places clockwise" is single file, hands free; "step into a wave of 4 (PR, LL)" ends in that wave.
+- **Zombie Walk**: "until robins stand left shoulder to left shoulder in the middle" ends a move with them there; the oval round the whole set with robins in the center is two ovals, each role its own way round; "Return" retraces the move before; "new neighbor" right after a pass through up and down, in A1, is where the neighbors change.
+- In the library of 402 ContraDB dances, Cascades-style down the hall made nine more dances work cleanly; Stoolie's Jig and Fan in the Doorway, which had worked only by chance (with many bumps), now get lost; neither is Christine's.
+

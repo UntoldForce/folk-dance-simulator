@@ -246,9 +246,17 @@ const { chromium } = require('playwright');
   check(await p.isVisible('#cardBox') && await p.isVisible('#boxDetail'), 'Card details… opens the card in the card box (its ratings, tags and notes)'); await p.click('#boxClose');
   await p.click('#edOpen'); await p.waitForTimeout(300);
   check(await p.isVisible('#cardBox') && await p.isVisible('#dpBox'), 'Open from my card box… opens your card box'); await p.click('#boxClose');
+  // Before reloading, wait until the card the dance is on, with the dance as it is now, is in the card box's database
+  // and the page's settings name that card (both are written a moment after a change), and no save is waiting.
+  await p.waitForFunction(() => new Promise(res => {
+    const id = state.cardId; if (!id || autoSave.t || localStorage.getItem('contra.card') !== id) return res(false);
+    const r = indexedDB.open('contra-cardbox', 1);
+    r.onsuccess = () => { const q = r.result.transaction('cards').objectStore('cards').get(id); q.onsuccess = () => { r.result.close(); res(!!q.result && sameDance(q.result.text, $('danceText').value) && localStorage.getItem('contra.dance') === $('danceText').value); }; q.onerror = () => res(false); };
+    r.onerror = () => res(false);
+  }), null, { timeout: 5000, polling: 200 }).catch(() => {});
   // (Chromium writes the page's saved settings out in batches: a reload in the same instant can find the older ones.)
-  await p.waitForTimeout(1500); await p.reload(); await p.waitForFunction(() => /On its card/.test(document.getElementById('edCardText').textContent), null, { timeout: 4000 }).catch(() => {});
-  check(/On its card/.test(await p.textContent('#edCardText')), 'after a reload the editor still knows which card the dance is on');
+  await p.waitForTimeout(1000); await p.reload(); await p.waitForFunction(() => /On its card/.test(document.getElementById('edCardText').textContent), null, { timeout: 6000 }).catch(() => {});
+  check(/On its card/.test(await p.textContent('#edCardText')), 'after a reload the editor still knows which card the dance is on' + (/On its card/.test(await p.textContent('#edCardText')) ? '' : ` (${await p.textContent('#edCardText')})`));
   await p.evaluate(() => { $('danceText').value = EXAMPLES[0]; state.sel = null; build(); commit(true); }); await p.waitForTimeout(150);
   await p.click('#viewJourney'); await p.waitForTimeout(150);
   check(await p.locator('#journeyCanvas').isVisible() && !(await p.locator('#rows').isVisible()), 'Journey swaps the part rows for the couple journey chart');
@@ -425,6 +433,31 @@ const { chromium } = require('playwright');
     await q.goto('file://' + path.join(__dirname, '..', 'index.html') + '?notour'); await q.waitForTimeout(800);
     const n = await q.evaluate(() => ({ seen: window.__nums.size, couples: Math.max(...state.c.dancers.map(d => d.num)), rad: 0.19 * view().s }));
     check(n.seen >= n.couples, `on a small laptop screen (dancers ${n.rad.toFixed(1)} px) the dancers still show their numbers (${n.seen} of ${n.couples})`);
+    await ctx.close();
+  }
+
+  // Calling from a phone (Ryan: the card view didn't work well on phones): the card scrolls along with the dance, so the
+  // line being danced is always on screen, on a small phone too; and a card opened from the card box starts at the top.
+  for (const dev of ['iPhone 13', 'iPhone SE']) {
+    const { devices } = require('playwright'), ctx = await b.newContext({ ...devices[dev] }), q = await ctx.newPage();
+    q.on('pageerror', e => errs.push(e.message));
+    await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} });
+    await q.goto('file://' + path.join(__dirname, '..', 'index.html') + '?notour'); await q.waitForTimeout(600);
+    await q.evaluate(() => setMode('call'));
+    const seen = [];
+    for (const t of [2, 20, 40, 52, 60]) {
+      await q.evaluate(t => { state.t = t; callerView.update(); }, t); await q.waitForTimeout(100);
+      seen.push(await q.evaluate(() => { const cur = document.querySelector('#cvCard .iline.cur'), r = cur.getBoundingClientRect(), c = $('cvCard').getBoundingClientRect(), bar = $('playbar').getBoundingClientRect();
+        return r.top >= c.top - 1 && r.bottom <= Math.min(c.bottom, bar.top) + 1; }));
+    }
+    check(seen.every(Boolean), `calling on a phone (${dev}): the line being danced stays on screen all the way through (${seen.map(x => x ? 'seen' : 'hidden').join(', ')})`);
+    if (dev === 'iPhone 13') {
+      await q.evaluate(() => setMode('watch'));
+      await viaMenu(q, 'dancesOpen'); await q.click('#dtAdd'); await q.fill('#cardText', 'Phone Card\nA1 N swing\nA2 P swing\nB1 N swing\nB2 P swing'); await q.click('#cardSave');
+      await q.click('#dtBox'); await q.click('#dpBox .icard'); await q.waitForTimeout(200);
+      const top = await q.evaluate(() => Math.round($('detailCard').getBoundingClientRect().top));
+      check(top < 200, `on a phone, a card opened from the card box starts near the top of the screen (${top} px down)`);
+    }
     await ctx.close();
   }
 
