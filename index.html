@@ -2013,7 +2013,16 @@ const Contra = (() => {
     // (lark backs up, robin walks forward) by half a turn.
     courtesyTurn: { group: 'pair', plan: (ps, call, ctx) => pivotPair(ps, ctx, Math.PI) },
     turnAsCouple: { group: 'pair', plan: (ps, call, ctx) => pivotPair(ps, ctx, Math.PI) },
-    butterflyWhirl: { group: 'pair', plan: (ps, call, ctx) => pivotPair(ps, ctx, Math.PI) },
+    // Butterfly whirl: the couple turns as one (lark backing up, robin walking forward) until they face into the set,
+    // usually half a turn; already facing in (after a star promenade that opened out), once round. (Whirl-A-Way.)
+    butterflyWhirl: { group: 'pair', plan(ps, call, ctx) {
+      const c = mid(ps[0], ps[1]);
+      if (call.turns != null || ctx.sq || Math.abs(c.x - ctx.cx) < 0.3) return pivotPair(ps, ctx, call.turns != null ? call.turns * TAU : Math.PI);
+      const F0 = facingOf(ps[0], ps[1], ctx), T = c.x > ctx.cx ? Math.PI : 0;
+      let th = ((T - F0) % TAU + TAU) % TAU;
+      if (th < 0.5) th += TAU;
+      return pivotPair(ps, ctx, th);
+    } },
     // Gate. In an English (proper) set, as in the tutorial's animation, neighbours on a side turn a full circle by
     // default, the two sides mirror images: the dancers being gated (the ones, unless "1s gate the 2s") walk
     // forward into the middle while the gaters back up. Elsewhere, half a turn counter-clockwise by default.
@@ -3962,6 +3971,9 @@ const Contra = (() => {
         // it's danced as its steps (see compile). It's read as its first step, for its name and colour.
         // (A line it can't read may be caller's shorthand, "P alle R½": read written out in full, if that reads.)
         let text = fig[2].trim();
+        // A slide along the set in brackets ("butterfly whirl (shift left to next couple)", Whirl-A-Way) is danced at
+        // the same time as the figure: the couples whirl as they slide.
+        text = text.replace(/^([^()|]+?)\s*\(\s*((?:shift|slide)\s+(?:to the\s+)?(?:left|right)\b[^()]*)\)\s*/i, '$1 || $2 ');
         // Figures danced at the same time (The Caller's Box writes "Women balance the wave || Men shift left"; also
         // "Robins allemande left while larks shift left"): one figure in the dance, the first, with the others it
         // goes `with`. Each dancer dances the one that names them (see compile).
@@ -5337,6 +5349,16 @@ const Contra = (() => {
         const moved = (fns, id) => [0.25, 0.5, 0.75, 1].some(u => dist(fns[id](u), from[id]) > 0.05);
         const mine = id => (role ? id.endsWith(role) : num ? pass.groups.some(g => Object.entries(g.ids).some(([key, v]) => v === id && key[1] === num))
           : moved(sub.fns, id) && !moved(main.fns, id));
+        // A slide along the set danced by the same dancers as the figure ("butterfly whirl || shift left"): they do
+        // both, dancing the figure as they travel.
+        if (w.call.fig === 'shift' && !role && !num) {
+          // (A couple waiting out at an end just slides, stepping in as the slide brings them.)
+          const out = new Set(pass.outs.flatMap(o => [o.couple.lark, o.couple.robin]));
+          for (const d of dancers) { const id = d.id, f = main.fns[id], g = sub.fns[id];
+            if (out.has(id)) { if (g) main.fns[id] = g; continue; }
+            if (f && g && moved(main.fns, id) && moved(sub.fns, id)) main.fns[id] = u => { const p = f(u), q = g(u); return { ...p, x: p.x + q.x - from[id].x, y: p.y + q.y - from[id].y }; }; }
+          continue;
+        }
         const ids = new Set(dancers.map(d => d.id).filter(mine));
         for (const id of ids) main.fns[id] = sub.fns[id];
         for (let i = main.holds.length - 1; i >= 0; i--) if (ids.has(main.holds[i].a) || ids.has(main.holds[i].b)) main.holds.splice(i, 1);

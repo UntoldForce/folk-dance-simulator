@@ -1233,5 +1233,17 @@ for (const k of c.calls) {
     `"robins roll away partners … to a new lark" rolls each lark on to the next robin, and the dance progresses; without those words it doesn't (onward ${last.onward}, plain ${plain.progression.firstBad >= 0 ? 'lost' : 'ok'})`);
 }
 
+// "Butterfly whirl (slide left to new neighbors)" (made up, after Whirl-A-Way): the slide in brackets is danced at the
+// same time as the whirl, and the whirl ends facing into the set with the lark on the left (here, from long lines,
+// once round). It progresses; without the slide it doesn't.
+{
+  const txt = 'Whirl Along\n\nFormation: Becket CW\n\nA1\n(8) Circle left 3/4\n(8) Neighbors swing\nA2\n(8) Robins chain\n(8) Larks allemande left 1 1/2\n' +
+    'B1\n(16) Partners balance and swing\nB2\n(8) Long lines forward and back\n(4) Butterfly whirl (slide left to new neighbors)\n(4) Neighbors balance';
+  const d = Contra.parseDance(txt), k = d.parts[3].calls[1], c = Contra.compile(d, { lines: 1, sets: 3, passes: 3 });
+  const plain = Contra.compile(Contra.parseDance(txt.replace(' (slide left to new neighbors)', '')), { lines: 1, sets: 3, passes: 3 });
+  check(k.fig === 'butterflyWhirl' && k.with && k.with[0].fig === 'shift' && c.progression.firstBad === -1 && c.rescuedAt == null && plain.progression.firstBad >= 0,
+    `a slide in brackets is danced with the whirl, and the dance progresses; without it, it doesn't (with ${k.with && k.with[0].fig}, plain ${plain.progression.firstBad >= 0 ? 'lost' : 'ok'})`);
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
