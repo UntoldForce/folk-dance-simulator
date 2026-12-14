@@ -1245,5 +1245,39 @@ for (const k of c.calls) {
     `a slide in brackets is danced with the whirl, and the dance progresses; without it, it doesn't (with ${k.with && k.with[0].fig}, plain ${plain.progression.firstBad >= 0 ? 'lost' : 'ok'})`);
 }
 
+// Nobody walks between two dancers holding hands in a promenade (Ryan: their hands can't pass through anyone). Made-up
+// dances: neighbors promenading across an improper set, partners promenading across with the hands-fours close, and
+// neighbors who face across meeting in the middle and turning as a couple; and every dance in dances/.
+{
+  const walksThrough = c => {
+    const ids = c.dancers.map(d => d.id), side = (a, b, p) => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+    const along = (a, b, p) => ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / ((b.x - a.x) ** 2 + (b.y - a.y) ** 2);
+    for (const k of c.calls) for (const h of k.holds || []) {
+      if (!/^promenade|starPromenade/.test(h.fig) || h.b == null) continue;
+      for (let t = h.t0; t < h.t1 - 1e-9; t += 0.05) {
+        const t2 = Math.min(h.t1, t + 0.05), A = Contra.poseAt(c, h.a, t), B = Contra.poseAt(c, h.b, t), A2 = Contra.poseAt(c, h.a, t2), B2 = Contra.poseAt(c, h.b, t2);
+        if (Math.hypot(B.x - A.x, B.y - A.y) < 0.05) continue;
+        for (const x of ids) {
+          if (x === h.a || x === h.b) continue;
+          const P = Contra.poseAt(c, x, t), P2 = Contra.poseAt(c, x, t2), u1 = along(A, B, P), u2 = along(A2, B2, P2);
+          if (side(A, B, P) * side(A2, B2, P2) < 0 && u1 > 0.05 && u1 < 0.95 && u2 > 0.05 && u2 < 0.95) return `${x} between ${h.a} and ${h.b} in ${k.part} "${k.text}" at beat ${t.toFixed(1)}`;
+        }
+      }
+    }
+    return null;
+  };
+  const tail = 'B1\n(16) Partners balance and swing\nB2\n(8) Circle left 3/4\n(8) Pass through to new neighbors';
+  const made = [
+    'Hand in Hand Across\n\nFormation: improper\n\nA1\n(8) Neighbors balance and swing\n(8) Robins chain\nA2\n(8) Neighbors promenade across the set\n(8) Partners do-si-do\n' + tail,
+    'Hand in Hand Again\n\nFormation: improper\n\nA1\n(8) Neighbors balance and swing\n(8) Long lines forward and back\nA2\n(8) Partners promenade across the set\n(8) Robins chain\n' + tail,
+    'Meet in the Middle\n\nFormation: improper\n\nA1\n(8) Neighbors balance and swing\n(8) Circle left 3/4\nA2\n(8) Partners swing, face across\n(8) Neighbors promenade\n' +
+      'B1\n(8) Circle left 3/4\n(8) Neighbors do-si-do\nB2\n(8) Partners balance and swing\n(8) Pass through to new neighbors',
+  ];
+  const dir = path.join(__dirname, '..', 'dances');
+  const all = [...made, ...fs.readdirSync(dir).filter(f => f.endsWith('.txt')).map(f => fs.readFileSync(path.join(dir, f), 'utf8'))];
+  const bad = all.map(t => [t.split('\n')[0], walksThrough(Contra.compile(Contra.parseDance(t), { lines: 1, sets: 3, passes: 3 }))]).filter(([, w]) => w);
+  check(!bad.length, `nobody walks between a promenading couple (${all.length} dances${bad.length ? ': ' + bad.map(([n, w]) => `${n}: ${w}`).join('; ') : ''})`);
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
