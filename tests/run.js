@@ -315,6 +315,13 @@ check(made.every(k => { const r = Contra.parseDance('A1\n(8) ' + Contra.callText
   const pairOf = id => sw.dancers.map(d => d.id).filter(o => o !== id).sort((a, b) => { const p = Contra.poseAt(sw, id, 12), q = Contra.poseAt(sw, a, 12), r = Contra.poseAt(sw, b, 12); return Math.hypot(p.x - q.x, p.y - q.y) - Math.hypot(p.x - r.x, p.y - r.y); })[0];
   check(pairOf('0.1L') === '0.2R' && closest > 0.3,
     `proper contra: "neighbors swing" is each lark with the other couple's robin, and they end apart (0.1L with ${pairOf('0.1L')}, closest ${closest.toFixed(2)} m)`);
+  // Both couples of a hands-four swinging at once end on opposite sides of the set, never both on one side (from a
+  // line down the middle, as after a gyre for all four, each swing alone would pick the same side).
+  const lc = Contra.compile(Contra.parseDance('FormationBase: Duple Minor - Proper\nA1\n(8) Long lines forward and back\n(8) All four gyre 1 1/4\nA2\n(16) Partners swing'), { lines: 1, sets: 1, passes: 1 });
+  const le = lc.dancers.map(d => Contra.poseAt(lc, d.id, 31.9)), sideOf = id => Math.sign(Contra.poseAt(lc, id, 31.9).x);
+  const apart = Math.min(...le.flatMap((p, i) => le.slice(i + 1).map(q => Math.hypot(p.x - q.x, p.y - q.y))));
+  check(sideOf('0.1L') === sideOf('0.1R') && sideOf('0.2L') === sideOf('0.2R') && sideOf('0.1L') !== sideOf('0.2L') && apart > 0.8,
+    `two couples swinging from a line down the middle end on opposite sides of the set (closest ${apart.toFixed(2)} m)`);
 }
 
 // English gate: neighbours on each side turn a full circle, mirror images, the ones stepping into the middle first.
