@@ -1947,8 +1947,9 @@ const Contra = (() => {
       const c = centroid(ps);
       return ps.map(d => {
         const a0 = angleTo(c, d), r = dist(c, d), f0 = a0 + Math.PI;
-        return u => { const s = mj(u), ang = a0 + (Math.PI / 2) * s;
-          return { x: c.x + r * Math.cos(ang), y: c.y + r * Math.sin(ang), a: settle(d.a, f0, u, 0.15) - 1.5 * Math.PI * mj((u - 0.1) / 0.9) }; };
+        const dir = call.left ? -1 : 1;
+        return u => { const s = mj(u), ang = a0 + dir * (Math.PI / 2) * s;
+          return { x: c.x + r * Math.cos(ang), y: c.y + r * Math.sin(ang), a: settle(d.a, f0, u, 0.15) - dir * 1.5 * Math.PI * mj((u - 0.1) / 0.9) }; };
       });
     } },
     // Poussette: couples hold two hands and orbit each other, never turning; one walks forward, one backs up.
@@ -2502,10 +2503,13 @@ const Contra = (() => {
     // Promenade across the set (contra): each couple, side by side in promenade hold, walks straight across to the
     // other side (couples level with each other bowing apart to pass by the left), then courtesy turns to face back
     // in, ending directly across from where they started.
+    // On a diagonal ("partners promenade left diagonal and face new neighbors", Carrot Cake and Candles) each couple
+    // also goes one place along, toward that side as they face across, to the new neighbors there.
     promenadeAcross: { group: 'four', plan(ps, call, ctx) {
       const c = centroid(ps), out = ps.map(d => () => d);
       for (const [i, j] of promenadePairs(ps, ctx, call.who)) {
-        const m0 = mid(ps[i], ps[j]), m1 = { x: 2 * ctx.cx - m0.x, y: m0.y }, bow = (Math.sign(m0.y - c.y) || (m0.x > ctx.cx ? 1 : -1)) * 0.35;
+        const m00 = mid(ps[i], ps[j]), along = call.diag ? (call.diag === 'L' ? 1 : -1) * Math.sign(ctx.cx - m00.x) * ctx.p.neighborGap : 0;
+        const m0 = m00, m1 = { x: 2 * ctx.cx - m0.x, y: m0.y + along }, bow = (Math.sign(m0.y - c.y) || (m0.x > ctx.cx ? 1 : -1)) * 0.35;
         const F = angleTo(m0, m1);
         for (const k of [i, j]) {
           const d = ps[k], off = { x: d.x - m0.x, y: d.y - m0.y };
@@ -3332,7 +3336,7 @@ const Contra = (() => {
     const t = String(text).toLowerCase().replace(/\bgentlespoons?\b/g, 'larks').replace(/\bladles?\b/g, 'robins');
     return DETAILS.filter(d => d.re.test(t) && !readings.some(k => k && k.fig && d.used(k))).map(d => d.name);
   }
-  const DIAG_FIGS = new Set(['chain', 'rightLeftThrough', 'pullBy', 'swing', 'allemande', 'hey', 'circle', 'balance', 'balanceWave', 'dosido', 'shoulderRound', 'passThrough', 'star', 'handTurn', 'boxTheGnat', 'seesaw']);
+  const DIAG_FIGS = new Set(['chain', 'rightLeftThrough', 'pullBy', 'swing', 'allemande', 'hey', 'circle', 'balance', 'balanceWave', 'dosido', 'shoulderRound', 'passThrough', 'star', 'handTurn', 'boxTheGnat', 'seesaw', 'promenade', 'promenadeAcross']);
   function parseFigure(text) {
     // A long wave in the center (or middle) of the set: any line that says both (Ryan), or that has dancers walk in to
     // a long wave ("larks back out and robins walk in to a long wavy line of robins"), is the named dancers stepping
@@ -3577,7 +3581,9 @@ const Contra = (() => {
       return { fig: 'facingStar', who: fwdRole, side, turns: parseTurns(t2.replace(/^.*?facing star/, ''), 1), face: /\bpartners?\b/.test(t) ? 'partners' : /\bneighbou?rs?\b/.test(t) ? 'neighbors' : null };
     }
     if (/(^|\s)star (right|left)|hands across/.test(t)) return { fig: 'star', who: who === 'larks' || who === 'robins' ? who : 'all', side: lr(), turns: amount(1) };
-    if (/petronella/.test(t)) return { fig: 'petronella', who: 'all' };
+    // ("Petronella spin LEFT" (The Wrong Way): each dancer turns to the left and moves one place to the left, clockwise
+    // round the ring, so the dance progresses the other way.)
+    if (/petronella/.test(t)) return { fig: 'petronella', who: 'all', ...(/petronella(?: (?:spin|turn|twirl))?,? (?:to (?:the |your )?)?left\b(?! hand)/.test(t) ? { left: true } : {}) };
     // "Half poussette - robins pull partners back then left": the robins walk backward, drawing their partners after
     // them, then the couples go to the robins' left round each other. (A Thing of Trust's "larks pull partners back
     // then left clockwise" and Songbird's two poussettes agree with this.)
@@ -4652,7 +4658,7 @@ const Contra = (() => {
     // "Becket" with nothing in the dance to say which way it goes (Eight Years and Still Swinging, from Christine's card:
     // its "next neighbor" is on the larks' left): if it only works counter-clockwise, as written, it is that way round.
     if (dance.becketUnsaid && dance.formation === 'becketCW' && opts.forceRegroup == null && !opts.leadIn) {
-      const cw = compile({ ...dance, becketUnsaid: false }, opts);
+      const cw = compile({ ...dance, becketUnsaid: false, becketFlipped: true }, opts);   // (as written, clockwise: no flip below)
       if (cw.progression.firstBad < 0 && cw.rescuedAt == null && !cw.swingFlip) return cw;
       const key = JSON.stringify(['ccw', dance.parts.map(q => q.calls.map(k => [k.beats, k.text]))]);
       if (!rescueMemo.has(key)) {
@@ -4663,6 +4669,24 @@ const Contra = (() => {
       dance.formation = 'becketCCW'; dance.becketUnsaid = false;
       dance.warnings.push({ level: 'info', text: `The formation says Becket without a direction; read as counter-clockwise, the way this dance progresses.` });
       return compile(dance, opts);
+    }
+    // A Becket dance whose moves go the other way round from its label (Carrot Cake and Candles says counter-clockwise,
+    // but its "promenade left diagonal" goes clockwise): dancers dance the calls, so where the dance doesn't progress
+    // the way the label says but does, as written, the other way, it is danced the way its moves go. (Not when a move
+    // names the way round, "slide left", "clockwise": then the label and the moves agree, and something else is wrong.)
+    const saysWay = () => dance.parts.some(q => q.calls.some(k => /clockwise|\bc?cw\b|slide (to the )?(left|right)/i.test(k.text)));
+    if (/^becketC/.test(dance.formation) && !dance.becketUnsaid && !dance.becketFlipped && opts.forceRegroup == null && !opts.leadIn && !opts.noRescue && !saysWay()) {
+      const other = dance.formation === 'becketCW' ? 'becketCCW' : 'becketCW';
+      const key = JSON.stringify(['becketFlip', dance.formation, dance.parts.map(q => q.calls.map(k => [k.beats, k.text]))]);
+      if (!rescueMemo.has(key)) {
+        const small = { lines: 1, sets: 3, passes: 2, loop: false, params: opts.params };
+        rescueMemo.set(key, compileOnce(dance, small).progression.firstBad >= 0 && compileOnce({ ...dance, formation: other }, small).progression.firstBad < 0);
+      }
+      if (rescueMemo.get(key)) {
+        const said = dance.formation === 'becketCW' ? 'clockwise' : 'counter-clockwise', done = other === 'becketCW' ? 'clockwise' : 'counter-clockwise';
+        dance.formation = other; dance.becketFlipped = true;
+        dance.warnings.push({ level: 'info', text: `The formation says Becket ${said}, but the dance's moves carry the couples ${done}; danced the way the moves go.` });
+      }
     }
     const c = compileOnce(dance, opts);
     const longSet = c.kind === 'longways' || c.kind === 'becket';
@@ -4875,6 +4899,7 @@ const Contra = (() => {
     // ("pass through to new neighbors", "slide left along the set", ContraDB's ⁋ mark), or before one danced with the
     // "next neighbors", couples form new hands-fours from where they stand. Once each time through.
     const PROGRESS_AFTER = /\b(to|meet) (the |your )?(next|new)\b|⁋|\balong (the )?(set|line)\b|\bprogress/i, NEXT_NEIGHBORS = nVisit ? /\b(next|new)\s+neighbou?rs?\b/i : /\b(next|new)\s+neighbou?rs?\b|\bN[2-9]\b/i;
+    const SENT_ON = /\b(to|face|facing|meet) (the |your |a )?(next|new) (neighbou?r|lark|robin|gent|lady|couple|ladle|gentlespoon|line|wave|ring|star)/i;
     const regroupAfter = new Set();
     const swingSure = new Map();   // flat call index of a swing → how clear its finishing side was (see the swing figure)
     let endChange = true;
@@ -4889,7 +4914,12 @@ const Contra = (() => {
       // Dance's "star left 4 places ⁋" and "ones swing, end facing down ⁋"). Without marks, "... new neighbors" says where.
       // ContraDB's marks aren't a reliable count (Star Step marks its star and its last swing for one progression), so
       // several changes are read only when the dance says it progresses more than once.
-      const marked = (q, i) => i < flat.length - 1 && PROGRESS_AFTER.test(q.call.text) && (q.part !== dance.parts[0] || along(q));
+      // (Words that send them on, "... face next neighbor ⁋" (The Wrong Way's petronella), count in A1 too when they
+      // are the dance's only cue. With a mark or "next neighbors" later on (A Different Bride: "petronella (turn a bit
+      // more to face new neighbors) ⁋ ... next neighbors balance & swing ... California twirl ⁋"), the A1 words say
+      // whom they meet at the start of the time through, as before.)
+      const onlyCue = i => !flat.some((r, j) => j > i && (PROGRESS_AFTER.test(r.call.text) || NEXT_NEIGHBORS.test(r.call.text)));
+      const marked = (q, i) => i < flat.length - 1 && (PROGRESS_AFTER.test(q.call.text) || SENT_ON.test(q.call.text)) && (q.part !== dance.parts[0] || along(q) || (SENT_ON.test(q.call.text) && onlyCue(i)));
       if (dance.progression > 1) {
         flat.forEach((q, i) => { if (marked(q, i)) regroupAfter.add(i); });
         endChange = endsWithMark || !regroupAfter.size;
@@ -5351,7 +5381,8 @@ const Contra = (() => {
       };
       // On a diagonal: each couple's half on one side with the next group's half on the other side (see diagGroups).
       const useDiag = call.diag && fig && (F.kind === 'longways' || F.kind === 'becket') && (fig.group === 'four' || ['diagonal', 'larks', 'robins'].includes(who))
-        && !/\b(next|new|prev(ious)?)\s+neighbou?rs?\b/i.test(call.text) && (e.zip || !PROGRESS_AFTER.test(call.text));
+        && !/\b(next|new|prev(ious)?)\s+neighbou?rs?\b/i.test(call.text) && (e.zip || !PROGRESS_AFTER.test(call.text))
+        && !/^promenade/.test(call.fig);   // (a promenade on a diagonal goes across and along: see promenadeAcross)
       // (In a zipper, a pull by across the set after one on the diagonal: with whoever is straight across.)
       const across = !call.diag && e.across && fig && fig.group === 'pair' && (F.kind === 'longways' || F.kind === 'becket');
       const groups = useDiag && fig.group === 'four' ? diagGroups(pass.groups, from, call.diag, call.fig === 'chain' ? (who === 'larks' ? 'L' : 'R') : null) : pass.groups;

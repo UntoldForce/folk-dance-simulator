@@ -1194,5 +1194,32 @@ for (const k of c.calls) {
     `a swing from straight across finishes on the side where the dance progresses, and the Checks say so (flipped ${c.swingFlip}, as written breaks in time ${raw.progression.firstBad + 1})`);
 }
 
+// Progression words inside a move (Ryan, December 2026), in made-up dances. "Petronella turn to the left, to face next
+// neighbors" in A1: each dancer goes one place to the left (clockwise), and that is where they meet new neighbors.
+{
+  const txt = 'Spin the Other Way\n\nFormation: Becket CW\n\nA1\n(4) Balance the ring\n(4) Petronella turn to the left, to face next neighbors\n' +
+    '(4) Balance the ring\n(4) Petronella turn to the left\nA2\n(8) Circle left 3/4\n(8) Neighbors swing\nB1\n(8) Robins chain\n(8) Larks allemande left 1 1/2\nB2\n(16) Partners balance and swing';
+  const d = Contra.parseDance(txt), calls = d.parts.flatMap(p => p.calls), c = Contra.compile(d, { lines: 1, sets: 3, passes: 3 });
+  const right = Contra.compile(Contra.parseDance(txt.replace(/ to the left/g, '')), { lines: 1, sets: 3, passes: 3, noRescue: true });
+  check(calls[1].left && !calls[3].text.includes('next') && c.progression.firstBad === -1 && c.rescuedAt == null && c.changeAfter.join() === '1' && right.progression.firstBad >= 0,
+    `"petronella turn to the left, to face next neighbors" goes the other way round and moves everyone on right there; to the right it doesn't progress (left ${calls[1].left}, change after ${c.changeAfter}, rescued ${c.rescuedAt}, to the right ${right.progression.firstBad >= 0 ? 'lost' : 'ok'})`);
+}
+// "Partners promenade across on the left diagonal, to face new neighbors": each couple crosses the set and goes one
+// place along to their left, meeting new neighbors there. That way round is clockwise, whatever the label says: a dance
+// labelled counter-clockwise whose moves go clockwise is danced the way the moves go, with a note.
+{
+  const txt = f => `Corner Shop Promenade\n\nFormation: Becket ${f}\n\nA1\n(8) Partners promenade across on the left diagonal, to face new neighbors\n(8) Neighbors do-si-do\n` +
+    'A2\n(16) Neighbors balance and swing\nB1\n(8) Circle left 3/4\n(8) Partners swing\nB2\n(8) Robins chain\n(8) Larks allemande left 1 1/2';
+  const cw = Contra.parseDance(txt('CW')), ccw = Contra.parseDance(txt('CCW'));
+  const c1 = Contra.compile(cw, { lines: 1, sets: 3, passes: 3 }), c2 = Contra.compile(ccw, { lines: 1, sets: 3, passes: 3 });
+  check(cw.parts[0].calls[0].diag === 'L' && c1.progression.firstBad === -1 && c1.rescuedAt == null && c1.changeAfter.join() === '0' && !c1.warnings.some(w => /formation says Becket/.test(w.text)),
+    `a promenade across on the left diagonal "to face new neighbors" moves couples on to them (diagonal ${cw.parts[0].calls[0].diag}, change after ${c1.changeAfter}, rescued ${c1.rescuedAt})`);
+  check(ccw.formation === 'becketCW' && c2.progression.firstBad === -1 && c2.rescuedAt == null && c2.warnings.some(w => /says Becket counter-clockwise, but the dance's moves carry the couples clockwise/.test(w.text)),
+    `labelled counter-clockwise, it is danced clockwise, the way its moves go, and the Checks say so (${ccw.formation})`);
+  const slide = Contra.parseDance(txt('CCW').replace('(8) Larks allemande left 1 1/2', '(8) Larks allemande left 1 1/2, then slide left'));
+  Contra.compile(slide, { lines: 1, sets: 3, passes: 3 });
+  check(slide.formation === 'becketCCW', `when a move names the way round ("slide left"), the label is kept (${slide.formation})`);
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
