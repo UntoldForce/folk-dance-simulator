@@ -21,7 +21,7 @@ Read `docs/DESIGN.md` first; it holds the agreed decisions. The original brief i
 - Lines marked `<!--wrap-->` are the document wrapper; `tools/preview.sh` strips them to publish a preview.
 - The page script's editor section (part rows, pool, dragging, settings) edits a parsed dance and writes it back with `Contra.serialize`.
 - `tests/figures.js` runs every figure on its own and checks speeds, turning and continuity; `tests/collisions.js` checks nobody walks into anyone (both share the move list in `tests/cases.js`).
-- `tests/editor-browser.js` drives the editor in a real browser (Playwright); run it after editor changes.
+- `tests/editor-browser.js` drives the editor in a real browser (Playwright); run it after editor changes. It serves the page from a small local web server, not as a file: Chromium sometimes loses a file page's saved settings (localStorage) when it reloads.
 - `tools/fetch-contradb.js` downloads shared dances from ContraDB into `library/` (not committed); `tests/library.js` runs them all and writes `library/report.txt`, a to-do list; `tools/bundle-library.js` makes `library/all-dances.txt` to load in the page's Dances panel (Check many dances).
 - `games/` holds silly side projects built on a copy of the engine (one self-contained file each): `games/dancer-bowling.html`. `tools/fork-engine.js` refreshes their engine copy from `index.html`; `tests/bowling-browser.js` plays the bowling game on a phone-sized screen.
 - Test dances live in `dances/`. How each figure moves is in `docs/FIGURES.md`; the review of every move and formation against The Caller's Box glossary and the English tutorial is `docs/REVIEW.md`.
