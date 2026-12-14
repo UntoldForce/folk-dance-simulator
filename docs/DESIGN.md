@@ -557,6 +557,45 @@ counted as infinitely fast, which let the progression search accept a fix that h
 doesn't. tests/run.js checks a made-up dance with a (0) pass through and a (0) MEANWHILE line, and that nobody in
 dances/ jumps between figures.
 
+### Lines the simulator couldn't read (December 2026, Ryan's request)
+
+Ryan asked to look into the lines the simulator couldn't read, and to use resources for moves that didn't make sense.
+The source for most was the choreographers' own notes on ContraDB (the dances' pages), plus Jeff Kaufman's write-up of
+Rang Tang Contra. In the shared library, dances with every line read went from 85% to 93%.
+
+- **Cues.** A line of no beats that tells dancers who to look for, which hands to take or who drops out ("(0) look
+  away from partner to form minor set with shadow and first neighbor ⁋", "(0) larks find new larks", "(0) 1s take free
+  hands", "(0) larks drop out at home", "(0) INSIDE FOURSOME:") is read as a cue: nobody moves, and the moves around
+  it do the dancing. A ⁋ on a cue goes with the move that ends where the cue is.
+- **Named moves**, read as moves the simulator knows (the card keeps the name; the editor writes back just the name):
+  - **rang tang right/left**: allemande once, then the larks cross over by the left (beats − 2, then 2);
+  - **eggbeater**: larks allemande right 1¾ while robins allemande left 1½;
+  - **revolving door**: a star promenade halfway with the neighbor, then robins allemande right halfway (as Gaye's
+    Groove writes it out);
+  - **waltz 1¼ around neighbors**: a two-hand turn 1¼;
+  - **allemande ½ and a little bit more**: 5/8 (Rick Mohr: just past halfway, into a diagonal wave);
+  - **balance the wave left and right**, **ones down the outsides one place** (a cast down one place),
+    **stand still, let go hands and turn** (turn alone), Gaye's Groove's **walk diagonally right to join neighbor #2**.
+- **Larks (robins) take partners / neighbors**: they bring that one back to their side of the set, like give and take
+  without the step in ("long lines forward / larks take partners / partners swing").
+- **Wordings**: "until larks meet …" says where a star ends, not who dances it; "3 places 7/8ths" is 7/8 of the way
+  round; "with next neighbor and shadow" names who; "up and down" says which way; "then robins drop out" is a note;
+  "robins chain, courtesy turn ¼ extra" is a chain.
+- **The eggbeater's progression**: after "star left 7/8 until larks meet in a temporary long wavy line", the larks
+  allemande with the lark they meet from the next hands-four. The move is right; the engine doesn't yet follow one
+  role changing hands-fours on its own, so Eggbeater still doesn't progress.
+
+Still not read (about 35 lines in 27 dances), by kind:
+- **Whole-set moves of the top couple** (Virginia Reel and the like): sashay down and back, dip and dive, peel the
+  banana, "ones down the outsides, followed by twos, threes…". These need figures for the whole set, not a hands-four.
+- **One couple going around or between the other**: ones split the twos, wizard's walk, ones up the outsides, separate
+  around one, arch and dive.
+- **Squares**: heads go around two to form lines.
+- **Sashay in and out** (a circle mixer).
+- **One-off moves that want a demo**: invert the star, larks loop around neighbors with robins following, robins cast
+  and loop, push back, slide across to an ocean wave, sliding doors, petronella and halfway more, mirror mad robin
+  beak-to-beak, Doorbits' own revolving door, Galena's walk on to the next neighbor (an open question for Ryan).
+
 ## Basic vs Advanced settings
 
 The engine always computes everything; the interface only decides what to show.
