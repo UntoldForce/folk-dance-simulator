@@ -550,6 +550,15 @@ for (const k of c.calls) {
     ['Rs R. allemande 1 1/2', 'Robins right allemande 1 1/2'], ['Bal. & S partner', 'Partner balance and swing'], ['P S', 'Partner swing'], ['L allemande 1½', 'Larks allemande 1½']];
   const bad = pairs.filter(([a, b]) => e(a) !== b);
   check(!bad.length, `card shorthand is written out${bad.length ? ': ' + bad.map(([a, b]) => `"${a}" gave "${e(a)}", not "${b}"`).join('; ') : ''}`);
+  // A Becket card that doesn't say which way, whose "Next neighbor swing" is with the robin on the larks' left (as in
+  // Eight Years and Still Swinging): it only works counter-clockwise, so it's read that way, with the change of neighbors
+  // just before the next neighbor (written with a capital N). Said to be clockwise, it stays clockwise.
+  const bk = f => Contra.parseDance(`Made Up\n\nFormation: ${f}\n\nA1\n(8) Long lines forward and back\n(8) Robins chain to neighbor\nA2\n(8) Circle left 1/2\n(8) Neighbors do-si-do\n` +
+    'B1\n(8) Neighbor swing\n(8) Next neighbor swing\nB2\n(8) Larks allemande left 1 1/2\n(8) Partner swing');
+  const plain = bk('Becket'), cp = Contra.compile(plain, { lines: 1, sets: 3, passes: 3 });
+  check(plain.formation === 'becketCCW' && cp.progression.firstBad === -1 && cp.rescuedAt == null && cp.changeAfter.join() === '4' && cp.warnings.some(w => /counter-clockwise, the way this dance progresses/.test(w.text)),
+    `"Becket" with a next neighbor on the larks' left is danced counter-clockwise, changing neighbors before "Next neighbor swing" (${plain.formation}, after ${cp.changeAfter})`);
+  check(bk('Becket CW').formation === 'becketCW' && Contra.compile(bk('Becket CW'), { lines: 1, sets: 3, passes: 3 }).kind === 'becket', '"Becket CW" stays clockwise');
   const k = Contra.parseDance('A1\n(8) Down the hall, turn as a couple\n(8) Up the hall and bend the line').parts[0].calls[0];
   check(k.fig === 'downHall' && k.turn === 'couple', '"Down the hall, turn as a couple" is down the hall, turning as a couple at the end (not just the turn)');
 }

@@ -246,9 +246,17 @@ const { chromium } = require('playwright');
   check(await p.isVisible('#cardBox') && await p.isVisible('#boxDetail'), 'Card details… opens the card in the card box (its ratings, tags and notes)'); await p.click('#boxClose');
   await p.click('#edOpen'); await p.waitForTimeout(300);
   check(await p.isVisible('#cardBox') && await p.isVisible('#dpBox'), 'Open from my card box… opens your card box'); await p.click('#boxClose');
+  // Before reloading, wait until the card the dance is on, with the dance as it is now, is in the card box's database
+  // and the page's settings name that card (both are written a moment after a change), and no save is waiting.
+  await p.waitForFunction(() => new Promise(res => {
+    const id = state.cardId; if (!id || autoSave.t || localStorage.getItem('contra.card') !== id) return res(false);
+    const r = indexedDB.open('contra-cardbox', 1);
+    r.onsuccess = () => { const q = r.result.transaction('cards').objectStore('cards').get(id); q.onsuccess = () => { r.result.close(); res(!!q.result && sameDance(q.result.text, $('danceText').value) && localStorage.getItem('contra.dance') === $('danceText').value); }; q.onerror = () => res(false); };
+    r.onerror = () => res(false);
+  }), null, { timeout: 5000, polling: 200 }).catch(() => {});
   // (Chromium writes the page's saved settings out in batches: a reload in the same instant can find the older ones.)
-  await p.waitForTimeout(1500); await p.reload(); await p.waitForFunction(() => /On its card/.test(document.getElementById('edCardText').textContent), null, { timeout: 4000 }).catch(() => {});
-  check(/On its card/.test(await p.textContent('#edCardText')), 'after a reload the editor still knows which card the dance is on');
+  await p.waitForTimeout(1000); await p.reload(); await p.waitForFunction(() => /On its card/.test(document.getElementById('edCardText').textContent), null, { timeout: 6000 }).catch(() => {});
+  check(/On its card/.test(await p.textContent('#edCardText')), 'after a reload the editor still knows which card the dance is on' + (/On its card/.test(await p.textContent('#edCardText')) ? '' : ` (${await p.textContent('#edCardText')})`));
   await p.evaluate(() => { $('danceText').value = EXAMPLES[0]; state.sel = null; build(); commit(true); }); await p.waitForTimeout(150);
   await p.click('#viewJourney'); await p.waitForTimeout(150);
   check(await p.locator('#journeyCanvas').isVisible() && !(await p.locator('#rows').isVisible()), 'Journey swaps the part rows for the couple journey chart');

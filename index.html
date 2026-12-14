@@ -4010,7 +4010,7 @@ const Contra = (() => {
       if (ccw && !cw) {
         dance.formation = 'becketCCW';
         dance.warnings.push({ level: 'info', text: `The formation says Becket without a direction; read as counter-clockwise, the way this dance moves.` });
-      }
+      } else if (!ccw && !cw) dance.becketUnsaid = true;   // (compile tries both ways: see there)
     }
     return dance;
   }
@@ -4592,6 +4592,21 @@ const Contra = (() => {
   const RESCUE_SPEED = 1.8;   // m per beat: nine in ten of the shared dances that already progress never go faster
   const rescueMemo = new Map();
   function compile(dance, opts = {}) {
+    // "Becket" with nothing in the dance to say which way it goes (Eight Years and Still Swinging, from Christine's card:
+    // its "next neighbor" is on the larks' left): if it only works counter-clockwise, as written, it is that way round.
+    if (dance.becketUnsaid && dance.formation === 'becketCW' && opts.forceRegroup == null && !opts.leadIn) {
+      const cw = compile({ ...dance, becketUnsaid: false }, opts);
+      if (cw.progression.firstBad < 0 && cw.rescuedAt == null) return cw;
+      const key = JSON.stringify(['ccw', dance.parts.map(q => q.calls.map(k => [k.beats, k.text]))]);
+      if (!rescueMemo.has(key)) {
+        const small = { lines: 1, sets: 3, passes: 2, loop: false, params: opts.params };
+        rescueMemo.set(key, compileOnce({ ...dance, formation: 'becketCCW', becketUnsaid: false }, small).progression.firstBad < 0);
+      }
+      if (!rescueMemo.get(key)) return cw;
+      dance.formation = 'becketCCW'; dance.becketUnsaid = false;
+      dance.warnings.push({ level: 'info', text: `The formation says Becket without a direction; read as counter-clockwise, the way this dance progresses.` });
+      return compile(dance, opts);
+    }
     const c = compileOnce(dance, opts);
     const longSet = c.kind === 'longways' || c.kind === 'becket';
     if (!longSet || c.progression.firstBad < 0 || opts.leadIn || opts.forceRegroup != null || opts.noRescue || (opts.passes || 0) < 2 || (dance.progression || 1) > 1) return c;
@@ -4780,7 +4795,7 @@ const Contra = (() => {
     // Progressing partway through (many dances do, in B2): after a figure that takes dancers on to new neighbors
     // ("pass through to new neighbors", "slide left along the set", ContraDB's ⁋ mark), or before one danced with the
     // "next neighbors", couples form new hands-fours from where they stand. Once each time through.
-    const PROGRESS_AFTER = /\b(to|meet) (the |your )?(next|new)\b|⁋|\balong (the )?(set|line)\b|\bprogress/i, NEXT_NEIGHBORS = nVisit ? /\b(next|new)\s+neighbou?rs?\b/ : /\b(next|new)\s+neighbou?rs?\b|\bN[2-9]\b/;
+    const PROGRESS_AFTER = /\b(to|meet) (the |your )?(next|new)\b|⁋|\balong (the )?(set|line)\b|\bprogress/i, NEXT_NEIGHBORS = nVisit ? /\b(next|new)\s+neighbou?rs?\b/i : /\b(next|new)\s+neighbou?rs?\b|\bN[2-9]\b/i;
     const regroupAfter = new Set();
     let endChange = true;
     if (F.kind === 'longways' || F.kind === 'becket') {
@@ -6119,6 +6134,7 @@ function build() {
   const compileStart = performance.now();
   state.c = Contra.compile(dance, { lines: +$('lines').value, sets: +$('sets').value, passes, params: { swingBeatsPerTurn: +$('swingRate').value, experience: +$('experience').value / 100 } });
   state.compileMs = performance.now() - compileStart;
+  $('formation').value = dance.formation;   // (a Becket that doesn't say which way can be found to go counter-clockwise)
   // How experienced dancers must be for the progression to work (shown in Checks): worked out after the floor is drawn.
   state.level = undefined; const levelFor = state.buildId;
   setTimeout(() => { if (state.buildId !== levelFor) return; state.level = Contra.progressionLevel(dance, { lines: 1, sets: 3, passes: 4, params: { swingBeatsPerTurn: +$('swingRate').value } }); showChecks(); }, 0);
