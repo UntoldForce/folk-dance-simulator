@@ -559,6 +559,16 @@ for (const k of c.calls) {
   check(plain.formation === 'becketCCW' && cp.progression.firstBad === -1 && cp.rescuedAt == null && cp.changeAfter.join() === '4' && cp.warnings.some(w => /counter-clockwise, the way this dance progresses/.test(w.text)),
     `"Becket" with a next neighbor on the larks' left is danced counter-clockwise, changing neighbors before "Next neighbor swing" (${plain.formation}, after ${cp.changeAfter})`);
   check(bk('Becket CW').formation === 'becketCW' && Contra.compile(bk('Becket CW'), { lines: 1, sets: 3, passes: 3 }).kind === 'becket', '"Becket CW" stays clockwise');
+  // Down the hall from partners on the sides of the set (as in Cascades): each couple wheels to face down, so the robin is
+  // on the lark's right in the line; and a California twirl "to face new neighbors" is danced with partners.
+  const cz = Contra.parseDance('Made Up Too\n\nFormation: Improper\n\nA1\n(16) Neighbors balance and swing\nA2\n(8) Larks allemande left 1 1/2\n(8) Partners swing\n' +
+    'B1\n(8) Down the hall & turn as a couple\n(8) Up the hall & bend the line\nB2\n(8) Circle left 3/4\n(4) Balance the ring\n(4) California twirl to face new neighbors');
+  const cc = Contra.compile(cz, { lines: 1, sets: 3, passes: 3 }), tw = cz.parts[3].calls[2];
+  // (Couples waiting out at the ends aren't in a line: only those level with another couple count.)
+  const rightHand = [0, 1, 2].every(p => { const t = p * cc.perPass + 35.5, at = cc.couples.map(q => [Contra.poseAt(cc, q.lark, t), Contra.poseAt(cc, q.robin, t)]);
+    return at.every(([a, r], i) => !at.some(([b], j) => j !== i && Math.abs(b.y - a.y) < 0.1) || r.x < a.x); });
+  check(tw.who !== 'neighbors' && cc.progression.firstBad === -1 && cc.rescuedAt == null && !cc.puzzled.length && rightHand,
+    `down the hall from partners on the sides keeps each robin on her lark's right, and "California twirl to face new neighbors" is with partners: it progresses as written, nobody bumps (${tw.who || 'beside you'}, ${cc.puzzled.length} puzzled, rescued ${cc.rescuedAt}, right hand ${rightHand})`);
   const k = Contra.parseDance('A1\n(8) Down the hall, turn as a couple\n(8) Up the hall and bend the line').parts[0].calls[0];
   check(k.fig === 'downHall' && k.turn === 'couple', '"Down the hall, turn as a couple" is down the hall, turning as a couple at the end (not just the turn)');
 }
