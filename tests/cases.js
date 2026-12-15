@@ -43,6 +43,16 @@ const LEADINS = [
   ['Duple Minor - Improper', '(8) Neighbor swing', 4, 'Box circulate, larks cross'],
   ['Duple Minor - Improper', '(8) In long lines, go forward and back', 4, 'Twos arch, ones dive'],
   ['Duple Minor - Improper', '(8) In long lines, go forward and back', 4, 'Cross trails'],
+  // Chorus Jig's moves (The Caller's Box): down and up the outside, the ones alone turning, leading back up, casting
+  // off from the middle, contra corners reaching into the next hands-four, and a gate after leading up.
+  ['Duple Minor - Proper', '(2) Long lines forward & back', 8, 'Ones go down the outside'],
+  ['Duple Minor - Proper', '(6) Ones go down the outside', 2, 'Ones turn alone'],
+  ['Duple Minor - Proper', '(6) Ones go down the outside\n(2) Ones turn alone', 8, 'Ones go up the outside'],
+  ['Duple Minor - Proper', '(6) Ones go down the outside\n(2) Ones turn alone', 8, 'Ones up the outsides and into the center for a line facing down'],
+  ['Duple Minor - Proper', '(6) Ones lead down\n(2) Ones turn alone', 4, 'Ones lead up'],
+  ['Duple Minor - Proper', '(6) Ones lead down\n(2) Ones turn alone\n(4) Ones lead up', 4, 'Ones cast off'],
+  ['Duple Minor - Improper', '(6) Ones lead down\n(2) Ones turn alone\n(4) Ones lead up', 8, 'Twos gate ones to face into the set'],
+  ['Duple Minor - Proper', '(4) Ones cast off', 16, 'Ones turn contra corners'],
   ['Duple Minor - Improper', '(4) Form long waves (NR, robins face in)', 4, 'Circulate'],
   ['Duple Minor - Improper', '(4) Form long waves (NR, robins face in)', 4, 'Walk and dodge'],
   ['Duple Minor - Improper', '(4) Form long waves (NR, robins face in)', 8, 'Scoot back'],

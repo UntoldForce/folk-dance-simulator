@@ -36,7 +36,7 @@ const add = (label, text, opts, window) => cases.push({ label, text, opts, windo
 for (const [beats, t] of FIGS) add(t, `A1\n${leadIn(t, '')}\n(${beats}) ${t}`, { lines: 1, sets: 3, passes: 1 }, 1);
 for (const [beats, t] of FIGS.filter(([b, t]) => ENGLISH.test(t)))
   add('[proper] ' + t, `FormationBase: Duple Minor - Proper\nA1\n${leadIn(t, 'FormationBase: Duple Minor - Proper\n')}\n(${beats}) ${t}`, { lines: 1, sets: 3, passes: 1 }, 1);
-for (const [form, lead, beats, t] of LEADINS) add('[lead-in] ' + t, `FormationBase: ${form}\nA1\n${lead}\n(${beats}) ${t}`, { lines: 1, sets: 3, passes: 1 }, 1);
+for (const [form, lead, beats, t] of LEADINS) add('[lead-in] ' + t, `FormationBase: ${form}\nA1\n${lead}\n(${beats}) ${t}`, { lines: 1, sets: 3, passes: 1 }, lead.split('\n').length);
 for (const [beats, t] of TRIPLET) add('[triplet] ' + t, `FormationBase: Triplet - Proper\nA1\n(8) In long lines, go forward and back\n(${beats}) ${t}`, { lines: 1, sets: 1, passes: 1 }, 1);
 for (const [beats, t] of SQUARE) add('[square] ' + t, `FormationBase: Square\nA1\n(8) Heads forward and back\n(${beats}) ${t}`, { lines: 1, sets: 1, passes: 1 }, 1);
 // Each test dance at two sizes (a ring's size, and which couples meet, depend on how many there are).
