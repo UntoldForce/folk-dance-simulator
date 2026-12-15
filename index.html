@@ -74,6 +74,15 @@ h1 { font: 600 24px/1.1 var(--font-display); margin: 0; letter-spacing: -0.01em;
 #followNow { color: var(--ink); }
 #followNow .muted { color: var(--muted); }
 #followNbrs { white-space: pre-line; margin-top: 4px; color: var(--ink); }
+#whoBox { margin-top: 4px; display: flex; flex-direction: column; gap: 4px; }
+.whopick { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+.whopick button { min-height: 0; padding: 2px 10px; border-radius: 999px; font: 600 12px var(--font-body); border: 1px solid var(--rule); background: var(--panel); box-shadow: none; }
+.whopick button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.wholist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; }
+.wholist li { padding-left: 34px; text-indent: -34px; }
+.wholist .chip { display: inline-block; min-width: 26px; text-align: center; text-indent: 0; border-radius: 8px; color: #fff; font: 700 11px var(--font-body); padding: 1px 6px; margin-right: 8px; }
+/* (On a phone the follow box sits over the floor: Who's who shrinks to one wrapped line of tags and names.) */
+@media (max-width: 640px) { .wholist { flex-direction: row; flex-wrap: wrap; gap: 3px 10px; } .wholist li { padding-left: 0; text-indent: 0; } .wholist .wlab, .wholist .wnote { display: none; } .wholist .chip { margin-right: 4px; } }
 #followMore summary { cursor: pointer; font-size: 12px; color: var(--accent); }
 #followMore .journey { margin-top: 4px; max-height: 180px; overflow-y: auto; }
 .legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -692,6 +701,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
             <div class="fhead"><strong id="followTitle">Couple</strong><button type="button" id="followClose" aria-label="Stop following">✕</button></div>
             <div id="followNow"></div>
             <div id="followNbrs" class="small" hidden></div>
+            <div id="whoBox" hidden><div class="whopick" id="whoPick"></div><ul class="wholist" id="whoList"></ul></div>
             <details id="followMore"><summary>Every time through</summary><ol class="journey" id="journey"></ol></details>
           </div>
         </div>
@@ -809,6 +819,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <fieldset><legend>How it looks</legend>
     <label class="check"><input id="puzzled" type="checkbox" checked> Confused dancers say so (“?”, “oof!”)</label>
     <label class="check"><input id="fours" type="checkbox" checked> Show the hands-fours (a faint shade round each group dancing together)</label>
+    <label class="check"><input id="whoTags" type="checkbox"> Who’s who: label the followed dancer’s partner, neighbors (1st, 2nd, 3rd) and shadow on the floor</label>
     <label for="trailLen">Trail</label><span class="inline"><input id="trailLen" type="range" min="0" max="8" step="0.5" value="3" aria-describedby="trailVal"><span class="small" id="trailVal">3 beats</span></span>
     <label for="roleNames">Role names</label><span class="inline"><select id="roleNames"><option value="larks">Larks / Robins</option><option value="gents">Gents / Ladies</option><option value="men">Men / Women</option></select>
       <span class="info" id="genderNote" hidden tabindex="0" role="note" aria-label="About gender-free calling">ⓘ<span class="tip">Many dance communities now call gender-free, with Larks and Robins, so anyone can dance either role. Give it a try!</span></span></span>
@@ -5922,7 +5933,7 @@ const Contra = (() => {
       const N = ord ? { '2nd': 2, second: 2, '3rd': 3, third: 3, '4th': 4, fourth: 4 }[ord.toLowerCase()] : 0;
       if (N && fig && fig.group === 'pair' && pass.nth && Object.keys(pass.nth).length) {
         const chain = chainPairs(k, pass), mate = id => (chain ? chain.get(id) : (pass.nth[id] || [])[N - 1]), done = new Set(), waiting = new Set(pass.outs.flatMap(o => [o.couple.lark, o.couple.robin]));
-        holds.length = 0;
+        holds.length = 0; together.length = 0;   // (who dances with whom is planned afresh)
         for (const n of [...notes]) if (/start [\d.]+ m apart/.test(n)) notes.delete(n);   // (the hands-four's pairs, which aren't danced)
         for (const d of dancers) {
           const a = d.id, b = mate(a);
@@ -5946,7 +5957,7 @@ const Contra = (() => {
         const nbr = {};
         if (shadows) for (const g of pass.groups) for (const [a, b] of [['L1', 'R2'], ['L2', 'R1']]) if (g.ids[a] && g.ids[b]) { nbr[g.ids[a]] = g.ids[b]; nbr[g.ids[b]] = g.ids[a]; }
         const near = a => ids.filter(b => b[b.length - 1] !== a[a.length - 1] && b !== partnerOf(a) && b !== nbr[a] && !waiting.has(b) && dist(from[a], from[b]) < (shadows ? 1.7 : 1.2)).sort((p, q) => dist(from[a], from[p]) - dist(from[a], from[q]))[0];
-        holds.length = 0;
+        holds.length = 0; together.length = 0;
         for (const n of [...notes]) if (/start [\d.]+ m apart/.test(n)) notes.delete(n);
         for (const a of ids) {
           if (done.has(a)) continue;
@@ -5996,6 +6007,7 @@ const Contra = (() => {
           .map(b => [b, dist(from[b], target(a))]).filter(([, d]) => d < 0.6 * row).sort((x, y) => x[1] - y[1])[0]?.[0];
         for (const id of ids) if (!role || id.endsWith(role)) { fns[id] = undefined; }
         for (let i = holds.length - 1; i >= 0; i--) if (!role || holds[i].a.endsWith(role)) holds.splice(i, 1);
+        for (let i = together.length - 1; i >= 0; i--) if (together[i].length === 2 && together[i].some(id => !role || id.endsWith(role))) together.splice(i, 1);
         const done = new Set();
         for (const a of ids) {
           if (done.has(a) || (role && !a.endsWith(role))) continue;
@@ -6251,7 +6263,7 @@ const Contra = (() => {
             if (typical && call.beats < typical && !call.shared) warnings.push({ level: 'info', text: `${part.name}: “${call.text}” gets ${call.beats} beats; ${SOURCE[call.fig] || 'the ContraLab timing chart'} gives it ${typical}. Expect it to feel quick.` });
             if ((call.beats === 8 && t0 % 8) || (call.beats === 16 && t0 % 16)) warnings.push({ level: 'info', text: `${part.name}: “${call.text}” is ${call.beats} beats but starts partway through a musical phrase.` });
           }
-          calls.push({ ...flat[k].call, part: part.name, pass: p, t0, t1, flagged: notes.size > 0 || !fig, holds, fours: foursOf(together, holds, pass, [0, 0.5, 1].map(u => Object.fromEntries(dancers.map(d => [d.id, room.fs[d.id](u)])))) });
+          calls.push({ ...flat[k].call, part: part.name, pass: p, t0, t1, flagged: notes.size > 0 || !fig, holds, together, fours: foursOf(together, holds, pass, [0, 0.5, 1].map(u => Object.fromEntries(dancers.map(d => [d.id, room.fs[d.id](u)])))) });
           t = t1; k++;
           pass = nextPass;
         }
@@ -6423,6 +6435,68 @@ const Contra = (() => {
     return handGeometry(c.dancers.map(d => d.id), k.holds || [], id => poseAt(c, id, t), t);
   }
 
+  // Who's who for one dancer at time t (Nicole): their partner; their neighbors, N1 the one in their hands-four now and
+  // N2, N3 the next ones they'll meet along the set (The Caller's Box numbering: "your current neighbor is N1, your next
+  // neighbor in the direction of progression is N2"); and their shadow, in a dance that names one: whoever they dance
+  // its shadow moves with (The Caller's Box: "someone who is always in your hands-four at that point of the dance, who
+  // is not your partner"). Neighbors only where the dance is made of hands-fours of ones and twos; `out` says which
+  // end a couple waiting out is at (they have no neighbor until they come back in, so the next one met is N2).
+  // The neighbor of the given couple's lark (or robin) in the hands-four they're in at time t, if any.
+  function relationsNeighbor(c, k, lark, t) {
+    const marks = []; c.passes.forEach(ps => [ps, ...(ps.stages || [])].forEach((st, s) => marks.push({ T: s ? st.t0 : ps.t0, groups: st.groups || [] })));
+    const m = marks.filter(x => x.T <= t + 1e-6).pop() || marks[0]; if (!m) return null;
+    const g = m.groups.find(g => g.ones === k.id || g.twos === k.id); if (!g || g.ones == null || g.twos == null) return null;
+    const o = c.couples.find(q => q.id === (g.ones === k.id ? g.twos : g.ones)); return o ? (lark ? o.robin : o.lark) : null;
+  }
+  function relations(c, id, t) {
+    const d = c.dancers.find(q => q.id === id); if (!d) return null;
+    const k = c.couples.find(q => q.id === d.couple), lark = d.role === 'lark';
+    const out = { id, partner: lark ? k.robin : k.lark, neighbors: [], shadow: null, out: null };
+    const opp = cid => { const o = c.couples.find(q => q.id === cid); return o ? (lark ? o.robin : o.lark) : null; };
+    const settings = [];
+    c.passes.forEach((ps, p) => [ps, ...(ps.stages || [])].forEach((st, s) => settings.push({ T: s ? st.t0 : ps.t0, groups: st.groups || [], outs: st.outs || [] })));
+    // (A dance that numbers its neighbors, "N2 neighbor swing", counts them from the top of the time through, as its card
+    // does, even after it has moved on to the next one; otherwise N1 is whoever they're with now, as "progress to new
+    // neighbors … neighbors swing" has it.)
+    const numbered = c.calls.some(q => /\bN[2-9]\b|\b(2nd|second|3rd|third)\s+neighbou?rs?\b/i.test(q.text || ''));
+    const at = Math.max(0, settings.filter(s => s.T <= t + 1e-6).length - 1);
+    const top = c.passes[Math.min(c.passes.length - 1, c.perPass ? Math.floor(Math.max(0, t) / c.perPass) : 0)].t0;
+    const now = numbered ? Math.min(at, settings.findIndex(s => s.T >= top - 1e-6)) : at;
+    let n = 0, last;
+    for (let i = now; i < settings.length && out.neighbors.length < 3; i++) {
+      const g = settings[i].groups.find(g => g.ones === k.id || g.twos === k.id);
+      const other = g && g.ones != null && g.twos != null ? (g.ones === k.id ? g.twos : g.ones) : null;
+      if (i === now) {
+        if (!other) { const o = settings[i].outs.find(o => (o.couple && o.couple.id || o.couple) === k.id); out.out = o ? o.end : null; n = 1; }
+        if (!other && !out.out) break;   // (not a dance of hands-fours: a square, a set, a circle)
+      }
+      if (other && other !== last) { n++; out.neighbors.push({ n, id: opp(other), couple: other }); last = other; }
+    }
+    // The shadow: who they dance the moves that name shadows with. Shadows progress together, so it's the same person
+    // all through the dance: whoever they dance those moves with most often, over every time through (at the ends of
+    // the set a move can go without one, or with someone else).
+    const named = c.calls.filter(q => q.who === 'shadows' || /\bshadows?\b/i.test(q.text || ''));
+    const withWhom = q => { for (const s of q.together || []) if (s.length === 2 && s.includes(id)) return s[0] === id ? s[1] : s[0];
+      for (const h of q.holds || []) if (h.b != null && !h.center) { if (h.a === id) return h.b; if (h.b === id) return h.a; } return null; };
+    const votes = new Map();
+    for (const q of named) {
+      const w = withWhom(q); if (!w || w === out.partner) continue;
+      const nb = relationsNeighbor(c, k, lark, q.t0); if (w === nb) continue;
+      votes.set(w, (votes.get(w) || 0) + 1 / (1 + Math.abs((q.t0 + q.t1) / 2 - t) / 1000));
+    }
+    if (votes.size) out.shadow = [...votes].sort((x, y) => y[1] - x[1])[0][0];
+    // (A move that names shadows without anyone being paired with them, "form a minor set with shadow and first
+    // neighbor": as the simulator pairs shadows, the nearest dancer of the other role who is neither partner nor neighbor.)
+    else if (named.length) {
+      const pass = c.perPass ? Math.floor(Math.max(0, t) / c.perPass) : 0, q = named.find(q => q.pass === pass) || named[0];
+      const me = poseAt(c, id, q.t0), nb = relationsNeighbor(c, k, lark, q.t0);
+      const cand = c.dancers.filter(o => o.role !== d.role && o.id !== out.partner && o.id !== nb).map(o => [o.id, dist(me, poseAt(c, o.id, q.t0))]).filter(x => x[1] < 1.7).sort((x, y) => x[1] - y[1])[0];
+      if (cand) { out.shadow = cand[0]; out.shadowGuessed = true; }
+    }
+    out.namesShadow = named.length > 0;
+    return out;
+  }
+
   function poseAt(c, id, t) {
     if (!c.calls.length) return c.start[id];
     t = Math.max(0, Math.min(c.total, t));
@@ -6459,7 +6533,7 @@ const Contra = (() => {
   // Several dances in one piece of text, one after another, separated by a line of ===== (or more).
   const splitDances = text => text.split(/^\s*={5,}\s*$/m).map(t => t.trim()).filter(Boolean);
 
-  return { DEFAULTS, FORMATIONS, FIGURE_INFO, TYPICAL_BEATS, SETUP, LEVEL_NAMES, progressionLevel, parseDance, fromCard, expandShorthand, serialize, callText, compile, poseAt, handsAt, callIndexAt, meetings, review, splitDances };
+  return { DEFAULTS, FORMATIONS, FIGURE_INFO, TYPICAL_BEATS, SETUP, LEVEL_NAMES, progressionLevel, parseDance, fromCard, expandShorthand, serialize, callText, compile, poseAt, handsAt, callIndexAt, meetings, relations, review, splitDances };
 })();
 </script>
 
@@ -6647,9 +6721,31 @@ function namedNeighbors(c, id, p) {
 }
 const dancerName = (c, id) => { const k = c.couples.find(q => q.lark === id || q.robin === id); return k ? `${(k.lark === id ? roleSet()[2] : roleSet()[3]).toLowerCase()} ${k.num}` : id; };
 const nthWord = n => ['', '1st', '2nd', '3rd', '4th'][n];
-// The followed couple's named neighbors this time through: listed in the follow box, tagged on the floor.
+// Who's who (Nicole), for the dancer being followed: their partner, 1st, 2nd and 3rd neighbors and shadow (see
+// Contra.relations), tagged on the floor and listed in the follow box. Colours: partner purple, neighbors green
+// (paler further on), shadow slate; the dancer themselves gets a "you" tag.
+const WHO_COLORS = { you: '#c2410c', P: '#7c3aed', N1: '#15803d', N2: '#4d9a6a', N3: '#7fb38f', S: '#475569' };
+function focusDancer() {
+  const c = state.c, k = state.highlight && c.couples.find(q => q.id === state.highlight); if (!k) return null;
+  return state.focusId === k.robin ? k.robin : k.lark;
+}
+function whoIsWho() {
+  if (!$('whoTags').checked || !state.highlight) return null;
+  const id = focusDancer(); if (!id) return null;
+  return Contra.relations(state.c, id, state.t);
+}
+// The followed couple's named neighbors this time through (or, with Who's who on, the followed dancer's partner,
+// neighbors and shadow): listed in the follow box, tagged on the floor.
 function followTags() {
   const c = state.c, id = state.highlight; if (!id) return null;
+  const rel = whoIsWho();
+  if (rel) {
+    const tags = [], rows = {}, add = (who, text) => { if (!who) return; rows[who] = (rows[who] || 0); tags.push({ id: who, text, color: WHO_COLORS[text] || WHO_COLORS.N3, row: rows[who]++ }); };
+    add(rel.id, 'you'); add(rel.partner, 'P');
+    for (const nb of rel.neighbors) add(nb.id, 'N' + nb.n);
+    add(rel.shadow, 'S');
+    return { tags, lines: [], rel };
+  }
   const k = c.couples.find(q => q.id === id), p = passAt(state.t), tags = [], lines = [];
   for (const [who, color] of [[k.lark, tokens.lark], [k.robin, tokens.robin]]) {
     const nb = namedNeighbors(c, who, p), ns = Object.keys(nb).map(Number).sort();
@@ -6660,6 +6756,34 @@ function followTags() {
     lines.push(`${dancerName(c, who).replace(/^./, ch => ch.toUpperCase())}'s neighbors: ${ns.map(n => `${nthWord(n)} ${dancerName(c, nb[n])}${partner(nb[n]) ? ' (partner)' : ''}`).join(' · ')}`);
   }
   return { tags, lines };
+}
+// The list in the follow box: which of the couple, and who's who for them now.
+function showWho(ft) {
+  const on = !!(ft && ft.rel); $('whoBox').hidden = !on; if (!on) return;
+  const c = state.c, k = c.couples.find(q => q.id === state.highlight), rel = ft.rel, cap = s => s.replace(/^./, ch => ch.toUpperCase());
+  const pick = $('whoPick'), want = [k.lark, k.robin].map(x => `${x}|${x === rel.id}`).join();
+  if (pick.dataset.k !== want) {
+    pick.dataset.k = want; pick.innerHTML = '<span class="small muted">Who’s who for</span>';
+    for (const x of [k.lark, k.robin]) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = cap(dancerName(c, x)); b.setAttribute('aria-pressed', String(x === rel.id));
+      b.onclick = () => { state.focusId = x; showJourney(); draw(); }; pick.appendChild(b);
+    }
+  }
+  const row = (tag, label, who, note = '') => `<li><span class="chip" style="background:${WHO_COLORS[tag]}">${tag}</span><span class="wlab">${label}: </span>${who ? `<b>${nerdEsc(dancerName(c, who))}</b>` : '<span class="muted">none</span>'}${note ? ` <span class="muted wnote">${note}</span>` : ''}</li>`;
+  let html = row('P', 'Partner', rel.partner);
+  const words = ['', '1st neighbor', '2nd neighbor', '3rd neighbor'];
+  if (rel.out) html += `<li class="muted">Waiting out at the ${rel.out}: no neighbor until they come back in</li>`;
+  for (const nb of rel.neighbors) html += row('N' + nb.n, words[nb.n], nb.id, nb.n > 1 ? (nb.n === 2 ? '(the next one along the set)' : '(the one after that)') : '(in their hands-four now)');
+  if (!rel.neighbors.length && !rel.out) html += `<li class="muted">No neighbors in this formation</li>`;
+  html += rel.shadow ? row('S', 'Shadow', rel.shadow, rel.shadowGuessed ? '(the nearest one; the dance names shadows but doesn’t pair them)' : '')
+    : `<li class="muted"><span class="chip" style="background:${WHO_COLORS.S}">S</span><span class="wlab">Shadow: </span>${rel.namesShadow ? 'couldn’t tell who' : 'none'}<span class="wnote">${rel.namesShadow ? '' : ' (no move in this dance names one)'}</span></li>`;
+  $('whoList').innerHTML = html;
+}
+// With Who's who just turned on and nobody followed, follow the couple at the top of the middle hands-four.
+function followMiddle() {
+  const c = state.c, line0 = c.couples.filter(k => k.line === 0).sort((a, b) => a.num - b.num); if (!line0.length) return;
+  const k = line0[Math.max(0, Math.floor((line0.length - 1) / 2))];
+  state.highlight = k.id; state.focusId = k.lark; state.panY = null;
 }
 function showJourney() {
   const c = state.c, id = state.highlight;
@@ -6682,6 +6806,7 @@ function updateFollowNow() {
   const p = passAt(state.t), m = state.journey[p], next = state.journey[p + 1];
   const ft = followTags();
   $('followNbrs').textContent = ft && ft.lines.length ? ft.lines.join('\n') : ''; $('followNbrs').hidden = !(ft && ft.lines.length);
+  showWho(ft);
   $('followNow').innerHTML = `Time ${p + 1}: ${journeyText(m)}${next ? `<br><span class="muted">Next: ${next.place ? `place ${next.place}` : next.square ? `square ${next.square} as couple ${next.as}` : next.with ? `couple ${next.with}` : `out at the ${next.out}`}</span>` : ''}`;
 }
 
@@ -8756,6 +8881,7 @@ function view(cv = canvas, b = state.c.bounds, pad) {
 function draw() {
   const nowMs = performance.now(); if (state.lastDraw) state.fps = 0.9 * (state.fps || 60) + 0.1 * (1000 / Math.max(1, nowMs - state.lastDraw)); state.lastDraw = nowMs;
   const ft = state.highlight ? followTags() : null;
+  if (ft && ft.rel) { const key = ft.tags.map(q => q.id + q.text).join() + (ft.rel.out || ''); if (key !== state.whoKey) { state.whoKey = key; showWho(ft); } }
   drawFloor(canvas, state.c, state.t, { trail: +$('trailLen').value, focus: state.highlight, full: true, hands: $('hands').checked, puzzled: $('puzzled').checked, fours: $('fours').checked, tags: ft && ft.tags });
   if (!$('journeyView').hidden) drawJourney();
   nerdsTick();
@@ -9421,7 +9547,7 @@ $('ruler').addEventListener('pointerdown', e => scrubFrom(e, null));
 // On a phone, start with one line so the dancers aren't tiny (until a choice is remembered).
 if (window.innerWidth < 640 && recall('contra.set.lines') == null) $('lines').value = '1';
 // Remember the settings on this device.
-for (const id of ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience', 'trailLen', 'speed', 'loop', 'music', 'melody', 'puzzled', 'fours', 'autoSave']) {
+for (const id of ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience', 'trailLen', 'speed', 'loop', 'music', 'melody', 'puzzled', 'fours', 'whoTags', 'autoSave']) {
   const el = $(id), v = recall('contra.set.' + id), box = el.type === 'checkbox';
   if (v != null) { if (box) el.checked = v === 'on'; else el.value = v; }
   el.addEventListener('change', () => store('contra.set.' + id, box ? (el.checked ? 'on' : 'off') : el.value));
@@ -9432,7 +9558,7 @@ $('refsDialog').onclick = e => { if (e.target === $('refsDialog')) $('refsDialog
 $('explorer').addEventListener('click', e => { if (e.target === $('explorer')) $('explorer').close(); });
 $('exPlay').onclick = () => { ex.playing = !ex.playing; $('exPlay').textContent = ex.playing ? 'Pause' : 'Play'; };
 $('exScrub').oninput = e => { if (!ex.pv) return; ex.playing = false; $('exPlay').textContent = 'Play'; ex.t = ex.pv.t0 + +e.target.value; };
-$('followClose').onclick = () => { state.highlight = null; showJourney(); };
+$('followClose').onclick = () => { state.highlight = null; state.focusId = null; showJourney(); draw(); };
 // Formation and progression live in the dance's header lines.
 function setMeta(key, value) {
   const at = state.doc.metaLines.findIndex(([k]) => k.toLowerCase() === key.toLowerCase());
@@ -9486,6 +9612,7 @@ $('redo').onclick = () => undoTo(history.at + 1);
 for (const id of ['lines', 'sets', 'swingRate', 'passes']) $(id).onchange = build;
 $('puzzled').addEventListener('change', () => draw());
 $('fours').addEventListener('change', () => draw());
+$('whoTags').addEventListener('change', () => { if ($('whoTags').checked && !state.highlight) followMiddle(); showJourney(); draw(); });
 $('hands').onchange = () => { store('contra.hands', $('hands').checked ? 'on' : 'off'); draw(); };
 if (recall('contra.hands') === 'off') $('hands').checked = false;
 const XP_NAMES = ['Clueless', 'Beginner', 'Intermediate', 'Experienced', 'Expert'];
@@ -9562,9 +9689,11 @@ canvas.addEventListener('click', e => {
     const p = Contra.poseAt(state.c, d.id, state.t), dd = Math.hypot(v.X(p.x) - mx, v.Y(p.y) - my);
     if (dd < bestD) { bestD = dd; best = d; }
   }
-  state.highlight = best && best.couple !== state.highlight ? best.couple : null;
+  // (Tapping the other dancer of the couple being followed follows them instead; tapping the same dancer again stops.)
+  if (best && best.couple === state.highlight && best.id !== state.focusId) state.focusId = best.id;
+  else { state.highlight = best && best.couple !== state.highlight ? best.couple : null; state.focusId = state.highlight ? best.id : null; }
   if (state.highlight) state.panY = null;   // (zoomed in, the floor follows the couple)
-  showJourney();
+  showJourney(); draw();
 });
 const scheme = window.matchMedia('(prefers-color-scheme: dark)');
 if (scheme.addEventListener) scheme.addEventListener('change', readTokens);
