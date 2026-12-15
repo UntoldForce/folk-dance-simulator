@@ -1693,9 +1693,11 @@ const Contra = (() => {
   // A path maps u (0 to 1 through the figure) to a pose { x, y, a }.
   const FIGURES = {
     longLines: { group: 'four', any: true, plan(ps, call, ctx) {
+      // (Never past the middle of the set: lines that start close in, say just out of a swing, step only as far as
+      // leaves the two lines a body's width apart, rather than walking through each other.)
       return ps.map(d => {
-        const dir = Math.sign(ctx.cx - d.x) || 1, face = dir > 0 ? 0 : Math.PI;
-        return u => ({ x: d.x + dir * ctx.p.linesStep * bump(u), y: d.y, a: settle(d.a, face, u) });
+        const dir = Math.sign(ctx.cx - d.x) || 1, face = dir > 0 ? 0 : Math.PI, step = Math.max(0, Math.min(ctx.p.linesStep, Math.abs(d.x - ctx.cx) - ctx.p.bodyGap / 2));
+        return u => ({ x: d.x + dir * step * bump(u), y: d.y, a: settle(d.a, face, u) });
       });
     } },
 
@@ -2353,7 +2355,7 @@ const Contra = (() => {
       // (Left to right as they stand. Partners side by side on a side of the set (Cascades, after a partner swing) stand
       // level across it: as a couple wheels to face down, the one nearer the foot goes to the outside of the line.)
       const c = centroid(ps), slot = {}, walk = call.thread ? 0.5 : call.turn ? 0.65 : 1;
-      const order = [0, 1, 2, 3].sort((i, j) => Math.abs(ps[j].x - ps[i].x) > 0.3 ? ps[j].x - ps[i].x : Math.sign((ps[i].x + ps[j].x) / 2 - ctx.cx) * (ps[i].y - ps[j].y));
+      const order = hallOrder(ps, ctx);
       order.forEach((i, k) => (slot[i] = ctx.cx + (1.5 - k) * 0.7));
       // (The line forms over about a beat and a half, a fifth of an 8-beat move: a short "(4) down the hall" isn't a scramble.)
       const form = Math.min(0.4, Math.max(0.2, 1.5 / (call.beats || 8)));
@@ -2375,6 +2377,16 @@ const Contra = (() => {
       // (Forward then backward: halfway down each turns about, toward the middle of the line, and backs on down.)
       if (call.backward) return ps.map((d, i) => { const f = down(d, i), toward = Math.sign(ctx.cx - slot[i]) || 1;
         return u => { const p = f(u); return u < 0.4 ? p : { ...p, a: -Math.PI / 2 + toward * Math.PI * mj((u - 0.4) / 0.25) }; }; });
+      // "...and bend into a ring": at the bottom the line bends round, the ends coming forward and the centers backing
+      // up, until the four stand in a ring facing in, ready to balance it or circle (Jonjak's Journey).
+      if (!call.thread && /\bbend\b[^.;]*\b(ring|circle)\b/i.test(call.text || '')) {
+        const yb = c.y - ctx.p.hallWalk, q = ctx.p.ringGap / 2, bendAt = 0.7;
+        const go = (d, i) => { const first = down(d, i), k = order.indexOf(i), sx = k < 2 ? 1 : -1, sy = k === 0 || k === 3 ? -1 : 1;
+          const to = { x: ctx.cx + sx * q, y: yb + sy * q }, face = angleTo(to, { x: ctx.cx, y: yb });
+          return u => { const p = first(Math.min(u, bendAt) / bendAt * walk); if (u <= bendAt) return p;
+            const v = mj((u - bendAt) / (1 - bendAt)); return { x: lerp(p.x, to.x, v), y: lerp(p.y, to.y, v), a: lerpAngle(p.a, face, v) }; }; };
+        return ps.map(go);
+      }
       if (!call.thread) return ps.map(down);
       const yb = c.y - ctx.p.hallWalk, wide = ctx.p.bodyGap + 0.05;
       return ps.map((d, i) => {
@@ -3095,6 +3107,8 @@ const Contra = (() => {
   };
   const sameHand = (h, u0, u1) => ps => [hold(0, h, 1, h, u0, u1)];
   // A line side by side facing F: each takes the right hand of the one on their right in their left.
+  // The order a hands-four stands in its line going down the hall, from the left end as you face down (see downHall).
+  const hallOrder = (ps, ctx) => [0, 1, 2, 3].sort((i, j) => Math.abs(ps[j].x - ps[i].x) > 0.3 ? ps[j].x - ps[i].x : Math.sign((ps[i].x + ps[j].x) / 2 - ctx.cx) * (ps[i].y - ps[j].y));
   const lineHolds = (ps, F, u0, u1, idx = ps.map((d, i) => i)) => {
     const rx = Math.sin(F), ry = -Math.cos(F), o = idx.slice().sort((i, j) => (ps[i].x * rx + ps[i].y * ry) - (ps[j].x * rx + ps[j].y * ry));
     return o.slice(1).map((j, k) => hold(o[k], 'R', j, 'L', u0, u1));
@@ -3224,7 +3238,9 @@ const Contra = (() => {
     leadDown: (ps, call, ctx) => { const act = call.who === 'twos' ? '2' : '1', two = ps.map((d, i) => i).filter(i => (ctx.keys[i] || '')[1] === act);
       return two.length === 2 ? [hold(two[0], 'near', two[1], 'near', 0.15, 1)] : []; },
     // Threading the needle, the ends let go as they go under; the centers keep their arch.
-    downHall: (ps, call) => !call.thread ? lineHolds(ps, -Math.PI / 2, 0.15, 1) : lineHolds(ps, -Math.PI / 2, 0.15, 0.62).map((h, k) => (k === 1 ? { ...h, u1: 1 } : h)),
+    // (Hands with whoever is beside you in the line as it forms: the same order as the line itself.)
+    downHall: (ps, call, ctx) => { const o = hallOrder(ps, ctx), u1 = call.thread ? 0.62 : 1;
+      return o.slice(1).map((j, k) => hold(o[k], 'R', j, 'L', 0.15, call.thread && k === 1 ? 1 : u1)); },
     // Up the hall: hands again once everyone has turned to face up.
     upHall: ps => lineHolds(ps, Math.PI / 2, 0.12, 0.75),
     upDouble: (ps, call, ctx) => partnerPairs(ctx).map(([l, r]) => hold(l, 'near', r, 'near')),
@@ -4638,8 +4654,10 @@ const Contra = (() => {
   // Two couples of a hands-four swinging (or allemanding) at once (Ryan: nobody may pass between dancers holding
   // hands): if their swings would overlap (say both couples change sides of the set while swinging), each couple, swinging as one,
   // curves round the other, passing by the left, just far enough that their swings stay a body's width apart.
-  function keepSwingsApart(fns, pairs, P, radius = P.swingRadius) {
-    const N = 60, D = 2 * radius + P.bodyGap, us = Array.from({ length: N + 1 }, (_, k) => k / N);
+  // (`gap`: how far apart the two turning circles stay; a swing's need a body's width, an allemande's, at arm's
+  // length and slower, only to stay clear of each other.)
+  function keepSwingsApart(fns, pairs, P, radius = P.swingRadius, gap = P.bodyGap) {
+    const N = 60, D = 2 * radius + gap, us = Array.from({ length: N + 1 }, (_, k) => k / N);
     const cen = ([a, b], u) => { const p = fns[a](u), q = fns[b](u); return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }; };
     const d = us.map(u => { const A = cen(pairs[0], u), B = cen(pairs[1], u); return { x: A.x - B.x, y: A.y - B.y }; });
     const len = v => Math.hypot(v.x, v.y);
@@ -5429,6 +5447,16 @@ const Contra = (() => {
         main.together = main.together.map(set => set.filter(id => !ids.has(id))).filter(set => set.length > 1);
         main.together.push(...sub.together.filter(set => set.every(id => ids.has(id))));
       }
+      // (Two pairs turning at once in one hands-four, one in each half of the line: "larks allemande left || robins
+      // allemande right". They keep clear of each other as two swinging couples do: see keepSwingsApart.)
+      const turnR = { swing: P.swingRadius, allemande: P.allemandeGap / 2 }, turnGap = { swing: P.bodyGap, allemande: 0.3 };
+      for (const g of pass.groups) {
+        const ids = Object.values(g.ids), seen = new Set(), pairs = [];
+        for (const h of main.holds) if (turnR[h.fig] && h.b != null && ids.includes(h.a) && ids.includes(h.b)) {
+          const key = [h.a, h.b].sort().join(); if (!seen.has(key)) { seen.add(key); pairs.push({ ids: [h.a, h.b], r: turnR[h.fig], gap: turnGap[h.fig] }); } }
+        if (pairs.length === 2 && new Set(pairs.flatMap(q => q.ids)).size === 4 && pairs.every(q => q.ids.every(id => main.fns[id])))
+          keepSwingsApart(main.fns, pairs.map(q => q.ids), P, Math.max(pairs[0].r, pairs[1].r), Math.max(pairs[0].gap, pairs[1].gap));
+      }
       return main;
     };
     // Groups for a figure on the diagonal: the half of each hands-four on one side of the set with the half of the next
@@ -5568,7 +5596,7 @@ const Contra = (() => {
         }
         // (Likewise two pairs allemanding at once: "larks allemande left while robins allemande right".)
         if ((call.fig === 'swing' || call.fig === 'allemande') && plans.length === 2 && plans.every(q => q.ids.length === 2) && !g.center)
-          keepSwingsApart(fns, plans.map(q => q.ids), P, call.fig === 'swing' ? P.swingRadius : P.allemandeGap / 2);
+          keepSwingsApart(fns, plans.map(q => q.ids), P, call.fig === 'swing' ? P.swingRadius : P.allemandeGap / 2, call.fig === 'swing' ? P.bodyGap : 0.3);
       }
       // "...; form a wave": the figure takes the first three quarters of its time, then everyone steps into the wave.
       // (The wave is made with whoever is there as the figure ends: where the neighbors change straight after it, that is
@@ -6260,7 +6288,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 56, date: '2026-12-14', commit: '' };
+const BUILD = { number: 57, date: '2026-12-15', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
