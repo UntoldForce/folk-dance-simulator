@@ -4839,26 +4839,45 @@ const Contra = (() => {
         if (!best || sc.bumps < best.sc.bumps) best = { sc, k };
         if (!best.sc.bumps) break;
       }
-      rescueMemo.set(key, flip ? { flip: flip.ks } : best ? best.k : null);
+      // Else both at once (Going Our Opposite Waves: an unclear swing finished on the other side, and the change of
+      // neighbors where the card's mark is, at the end): one swing at a time, the latest moment first.
+      // (Only where the card points: at its mark, or just before the marked move, or at the end when the mark is on
+      // the last move or there is none. Anywhere else, a dance that happens to come out right isn't the dance.)
+      const marks = c0.flatCalls.map((q, i) => (/⁋/.test(q.text) ? i : -1)).filter(i => i >= 0);
+      const pointed = new Set(marks.length ? marks.flatMap(i => (i === n - 1 ? [-1, n - 2] : [i, i - 1])) : [-1]);
+      let both = null;
+      if (!flip && !best) for (const k of [-1, ...Array.from({ length: n - 1 }, (_, i) => n - 2 - i)]) {
+        if (tried.has(k) || !pointed.has(k)) continue;
+        for (const s of sw) {
+          const sc = fits(compileOnce(dance, { ...small, flipSwing: [s], forceRegroup: k }));
+          if (sc && (!both || sc.bumps < both.sc.bumps)) both = { sc, ks: [s], k };
+        }
+        if (both && !both.sc.bumps) break;
+      }
+      rescueMemo.set(key, flip ? { flip: flip.ks } : best ? best.k : both ? { flip: both.ks, k: both.k } : null);
     }
     const k = rescueMemo.get(key);
     if (k && k.flip) {
-      const r = compileOnce(dance, { ...opts, flipSwing: k.flip });
+      const r = compileOnce(dance, { ...opts, flipSwing: k.flip, ...(k.k != null ? { forceRegroup: k.k } : {}) });
       if (r.progression.firstBad >= 0) return c;
       for (const i of k.flip) {
         const what = `“${r.flatCalls[i].text.replace(/\s*[⁋+*]+\s*$/, '')}”`, clear = (c.swingSure.get(i) || 0) > 0.1;
         r.warnings.push({ level: 'info', text: `${what} could finish on either side of the set${clear ? ' (the nearer side is the usual guess)' : ''}; here it finishes on the side where the dance carries on to new neighbors.` });
       }
       r.swingFlip = k.flip;
+      if (k.k != null) changedAt(r, k.k);
       return r;
     }
     if (k == null) return c;
     const r = compileOnce(dance, { ...opts, forceRegroup: k });
     if (r.progression.firstBad >= 0) return c;
+    changedAt(r, k);
+    return r;
+  }
+  function changedAt(r, k) {
     const where = k < 0 ? 'at the end of the time through' : `after “${r.flatCalls[k].text.replace(/\s*[⁋+*]+\s*$/, '')}”`;
     r.warnings.unshift({ level: 'warn', rescue: true, text: `Progression: as written, the dancers don't move on to new neighbors, so here they change neighbors ${where}, where the dance works. Check the card's progression mark (⁋), or a figure that should take them along the set.` });
     r.rescuedAt = k;
-    return r;
   }
   // The fastest any dancer moves in the second time through (m per beat), sampled every quarter beat.
   function topSpeed(c) {
