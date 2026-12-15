@@ -304,6 +304,35 @@ ul.checks li.passed { color: var(--muted); }
 .help summary { cursor: pointer; font: 600 16px var(--font-display); padding: 4px 0; }
 .help ul { margin: 6px 0 4px; padding-left: 20px; line-height: 1.5; }
 .help li { margin: 3px 0; }
+/* Step by step (Nicole): every move broken into its steps for the four dancers of the followed hands-four. */
+.detailpanel { flex: none; max-height: 38vh; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.detailpanel[hidden] { display: none; }
+.dphead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.dphead h2 { margin: 0; font: 600 16px var(--font-display); }
+.dphow { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+.dpcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 8px; }
+.dpcard { border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.4; background: var(--bg); min-width: 0; }
+.dpcard .dpwho { display: flex; align-items: center; gap: 6px; font-weight: 600; margin-bottom: 2px; }
+.dpcard .dpstep { margin: 2px 0 6px; }
+.dpcard .dpstep b { font-weight: 600; }
+.dpcard dl { display: grid; grid-template-columns: auto 1fr; gap: 1px 8px; margin: 0; }
+.dpcard dt { color: var(--muted); }
+.dpcard dd { margin: 0; }
+.dpcard .clash { color: var(--bad); font-weight: 600; }
+.dpcard details { margin-top: 6px; }
+.dpcard summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.steplist { margin: 4px 0 0; padding-left: 18px; }
+.steplist li { margin: 3px 0; }
+.steplist li.now { background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 4px; }
+.steplist .sh { color: var(--muted); font-size: 12px; }
+.chipw { display: inline-block; min-width: 26px; text-align: center; border-radius: 8px; color: #fff; font: 700 11px var(--font-body); padding: 1px 6px; }
+/* In the caller's card: each line's steps, small, under it. */
+.cvcard .isteps { grid-column: 1 / -1; font: 14px/1.4 var(--font-body); margin: 2px 0 8px; color: #232a33; background: #fffdf5; border-radius: 4px; padding: 2px 8px; }
+.cvcard .isteps summary { cursor: pointer; font-weight: 600; color: #3a6ea5; }
+.cvcard .isteps .idancer { margin: 6px 0 0; }
+.cvcard .isteps .idancer > b { display: block; }
+.cvcard .isteps ol { margin: 2px 0 0; padding-left: 20px; }
+.cvcard .isteps .sh { color: #5b6470; font-size: 13px; }
 /* Watch · Edit · Call: three ways to use the dance on the floor. Watch is the floor alone; Call puts the dance card
    beside it (below it on a small screen, instead of it on a phone); Edit puts the editor beside it. */
 .modeseg { flex-wrap: nowrap; gap: 0; border: 1px solid var(--rule); border-radius: 999px; padding: 2px; background: var(--panel); }
@@ -708,6 +737,12 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       </div>
     </div>
 
+    <section class="card detailpanel" id="detailPanel" hidden aria-label="Step by step">
+      <div class="dphead"><h2 id="dpTitle">Step by step</h2><span class="small muted" id="dpWhere"></span></div>
+      <p class="dphow" id="dpHow"></p>
+      <div class="dpcards" id="dpCards"></div>
+    </section>
+
     <div class="card timeline">
       <div class="tbar">
         <div class="grp">
@@ -820,6 +855,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <label class="check"><input id="puzzled" type="checkbox" checked> Confused dancers say so (“?”, “oof!”)</label>
     <label class="check"><input id="fours" type="checkbox" checked> Show the hands-fours (a faint shade round each group dancing together)</label>
     <label class="check"><input id="whoTags" type="checkbox"> Who’s who: label the followed dancer’s partner, neighbors (1st, 2nd, 3rd) and shadow on the floor</label>
+    <label class="check"><input id="detail" type="checkbox"> Step by step: describe every move in full detail (each dancer’s right hand, left hand, steps, facing and who they’re with), under the floor and on the caller’s card</label>
     <label for="trailLen">Trail</label><span class="inline"><input id="trailLen" type="range" min="0" max="8" step="0.5" value="3" aria-describedby="trailVal"><span class="small" id="trailVal">3 beats</span></span>
     <label for="roleNames">Role names</label><span class="inline"><select id="roleNames"><option value="larks">Larks / Robins</option><option value="gents">Gents / Ladies</option><option value="men">Men / Women</option></select>
       <span class="info" id="genderNote" hidden tabindex="0" role="note" aria-label="About gender-free calling">ⓘ<span class="tip">Many dance communities now call gender-free, with Larks and Robins, so anyone can dance either role. Give it a try!</span></span></span>
@@ -3224,10 +3260,10 @@ const Contra = (() => {
     boxTheGnat: sameHand('R', 0, 1),
     swatTheFlea: sameHand('L', 0, 1),
     // Swing: the lark's right arm around the robin, her left hand on his shoulder; his left holds her right.
-    // Swing (ballroom hold): his left hand holds her right out to the side, his right hand is at her back (her left
-    // hand rests on his shoulder, not drawn, to keep the picture clear).
+    // Swing (ballroom hold): his left hand holds her right out to the side, his right hand is at her back, her left
+    // hand rests on his right shoulder (`quiet`: not drawn, to keep the picture clear, but it's a hand in use).
     // (Held from when they've come together, 15% of the way in, as the swing plan has it, until they open out.)
-    swing: (ps, call, ctx) => { const [l, r] = larkFirst(ctx); return [hold(l, 'L', r, 'R', 0.15, 0.85), hold(l, 'R', r, 'back', 0.15, 0.85)]; },
+    swing: (ps, call, ctx) => { const [l, r] = larkFirst(ctx); return [hold(l, 'L', r, 'R', 0.15, 0.85), hold(l, 'R', r, 'back', 0.15, 0.85), { ...hold(r, 'L', l, 'shoulderR', 0.15, 0.85), quiet: true }]; },
     californiaTwirl: (ps, call, ctx) => { const [l, r] = larkFirst(ctx); return [hold(l, 'R', r, 'L')]; },
     starThrough: (ps, call, ctx) => { const [l, r] = larkFirst(ctx); return [hold(l, 'R', r, 'L', 0, 0.8)]; },
     // Courtesy turn: left hands joined in front, the lark's right hand at the small of her back.
@@ -3375,7 +3411,7 @@ const Contra = (() => {
       for (const h of ['L', 'R']) { const sh = shoulder(p, h); out[id][h] = { sh, x: sh.x + 0.1 * Math.cos(p.a), y: sh.y + 0.1 * Math.sin(p.a), held: false }; }
     }
     for (const k of holds) {
-      if (t < k.t0 || t > k.t1) continue;
+      if (t < k.t0 || t > k.t1 || k.quiet) continue;
       const ease = mj(Math.min((t - k.t0) / 0.4, (k.t1 - t) / 0.4, 1)), pa = poseOf(k.a);
       // `reach` is how far the hand has gone out toward its hold (0 at the side, 1 there).
       const set = (id, h, target, other) => {
@@ -5663,7 +5699,7 @@ const Contra = (() => {
       const addHolds = (name, ps, ctx, ids) => {
         if (!HOLDS[name] || /\bno hands\b/i.test(call.text || '')) return;   // ("circle left 4 places - no hands": none)
         for (const h of HOLDS[name](ps, call, ctx)) holds.push({ fig: name, a: ids[h.a], ah: h.ah, b: h.b == null ? null : ids[h.b], bh: h.bh,
-          center: h.center ? ids : null, t0: t0 + h.u0 * call.beats, t1: t0 + h.u1 * call.beats });
+          center: h.center ? ids : null, t0: t0 + h.u0 * call.beats, t1: t0 + h.u1 * call.beats, ...(h.quiet ? { quiet: true } : {}) });
       };
       // On a diagonal: each couple's half on one side with the next group's half on the other side (see diagGroups).
       const useDiag = call.diag && fig && (F.kind === 'longways' || F.kind === 'becket') && (fig.group === 'four' || ['diagonal', 'larks', 'robins'].includes(who))
@@ -6497,6 +6533,270 @@ const Contra = (() => {
     return out;
   }
 
+  // ---------- Step by step (Nicole) ----------
+  // How each move is danced, beyond where the simulator walks people: the hold and the footwork, in a sentence or two
+  // (The Caller's Box glossary, the English tutorial, the CDSS and Ravitz notes: see docs/REVIEW.md). `{w}` is who
+  // it's danced with, `{h}` the hand named.
+  const HOW = {
+    swing: 'Swing hold: the lark’s right hand on the robin’s back below the shoulder blade, the robin’s left hand on the lark’s right shoulder, the lark’s left hand holding the robin’s right hand out to the side. Right feet side by side; buzz step, pushing round clockwise with the left foot like a scooter, leaning back a little against each other’s arms.',
+    balance: 'Step forward onto the right foot and bring the left beside it (or rock onto it, or kick), then step back onto the left and bring the right beside it.',
+    balanceRing: 'Hands joined in the ring, elbows bent: step in toward the middle on the right foot, then back out on the left.',
+    balanceWave: 'Hands joined palm to palm, fingers up, with the dancers beside you in the wave: step forward on the right foot, then back on the left.',
+    allemande: 'Hands join palm to palm, fingers up, elbows bent and close to the body; lean back a little against each other and walk forward around each other, the joined hands at the middle.',
+    armTurn: 'Hook elbows (or hold forearms) and walk forward around each other.',
+    handTurn: 'Join the named hands at shoulder height and walk forward around each other.',
+    bentleyAllemande: 'One holds up the named hand and stands; the other takes it and walks around them by that shoulder; then both step back.',
+    twoHandTurn: 'Face each other, both hands joined (right in left, left in right), and walk around each other clockwise.',
+    dosido: 'Face each other; walk forward passing right shoulders, slide to your right behind them back to back, then walk backward passing left shoulders to place, facing the same way all the time. No hands.',
+    seesaw: 'A left-shoulder do-si-do: walk forward passing left shoulders, slide left behind them back to back, back up passing right shoulders. No hands.',
+    shoulderRound: 'Face each other and walk around each other, the named shoulders together, keeping eye contact all the way round. No hands.',
+    circle: 'Join hands in a ring, elbows bent, hands at about shoulder height; walk (or slide) sideways in the direction called, everyone facing the middle.',
+    star: 'Put the named hand into the middle (a wrist grip, or hands across with the one opposite) and walk forward around the middle.',
+    facingStar: 'One hand into the middle, the other joined with the one beside you; walk the star around.',
+    starPromenade: 'The named role puts a hand into the middle; their other arm is around the partner’s waist; walk the star around as a unit.',
+    pullBy: 'Take the named hand with the one facing you, pull past each other passing that shoulder, and let go.',
+    passThrough: 'Walk forward past the person facing you, passing right shoulders. No hands.',
+    boxTheGnat: 'Right hands joined (as after a balance): the robin turns counterclockwise under the raised hands while the lark walks around clockwise; they change places and face each other.',
+    swatTheFlea: 'Left hands joined: the robin turns clockwise under the raised hands while the lark walks around; they change places and face each other.',
+    californiaTwirl: 'Side by side, the lark’s right hand holding the robin’s left hand: raise them; the robin walks under counterclockwise while the lark walks around behind; they change places and face the other way.',
+    starThrough: 'Facing, the lark’s right hand to the robin’s left, raised: the robin turns under to the left while the lark turns right; they end side by side.',
+    courtesyTurn: 'Left hands joined in front, the lark’s right hand at the small of the robin’s back: the lark backs up while the robin walks forward, and the pair turns counterclockwise as one, to face in.',
+    turnAsCouple: 'Side by side with near hands (or arms round waists): the pair turns as one, the inside dancer backing up and the outside one walking forward.',
+    butterflyWhirl: 'Side by side, arms around each other’s waists: the couple turns clockwise in place, the lark backing up and the robin walking forward.',
+    rollAway: 'The roller guides the other with joined near hands; the one rolled crosses in front of the roller, turning once around, to the other side.',
+    halfSashay: 'Facing the same way, both slide sideways past each other, one passing in front of the other, so they change places.',
+    chain: 'The chainers pull by with right hands across the middle, then give their left hand to the one across, who puts their right hand at the small of the chainer’s back and courtesy turns them around to face in.',
+    openChain: 'The chainers pull by with right hands, then take left hands with the one across and turn around them, without a hand at the back.',
+    rightLeftThrough: 'Pass through with the couple across, then the lark takes the robin beside them in a courtesy turn (left hands, the right at the small of the back) to face in.',
+    hey: 'Weave through the other three in the line, passing the named shoulders in turn (right, then left, …). No hands, except a touch in passing.',
+    longLines: 'Join hands with those beside you along your side; four steps forward toward the other line, four steps back.',
+    forwardBack: 'Four steps forward and four steps back.',
+    petronella: 'From a ring, let go and each spin clockwise (to your right) 1¼ times as you move one place counterclockwise around the ring; clap twice as you finish.',
+    madRobin: 'A do-si-do with the person across the set, sliding so that you keep facing your partner (or neighbor) all the way round.',
+    giveAndTake: 'The takers walk across, take the one opposite with both hands, and draw them back across to the takers’ side.',
+    gate: 'Near hands joined: one stays as the hinge, backing round, while the other walks forward around, turning the pair like a gate.',
+    castOff: 'Turn away from the center and walk around behind the neighbor, who turns with you (an arm round the waist or near hands), to finish one place along.',
+    leadDown: 'Join near hands with your partner and walk down (or up) the center of the set.',
+    outside: 'Turn out, away from the center, and walk down (or up) behind your own line, outside the set.',
+    turnAlone: 'Turn around alone, in place, to face the other way.',
+    contraCorners: 'The actives turn each other by the right, a first corner by the left, each other by the right and a second corner by the left; each corner turns with them and stands still otherwise.',
+    downHall: 'Hands joined in a line of four facing down the hall; walk down, then turn as called and come back up.',
+    upHall: 'Hands joined in a line of four; walk up the hall.',
+    promenade: 'Skaters’ hold: right hands joined, left hands joined, side by side; walk together in the direction called.',
+    promenadeAcross: 'Skaters’ hold (right hands joined, left hands joined), side by side: walk across the set, passing the other couple (larks pass left shoulders), and turn as a couple to face in.',
+    promenadeAround: 'Skaters’ hold, side by side: walk around as a couple.',
+    poussette: 'Both hands joined with the other dancer: one pushes forward while the other backs up, then across, the two couples going around each other.',
+    slice: 'Hands along your side: step forward on the diagonal toward the couple named, then straight back.',
+    zigzag: 'Step on the diagonal one way, then the other, as called, to a new place.',
+    shift: 'Step sideways along the set to a new place.',
+    veer: 'Step on the diagonal, forward and to the side named.',
+    trade: 'Change places with the one beside you, walking around each other.',
+    cross: 'Cross the set to the other side.',
+    passOcean: 'Pass right shoulders with the one facing you and join hands in a wave with those beside you.',
+    formWave: 'Step into a wave: hands joined palm to palm with those beside you, facing alternate ways.',
+    circulate: 'Each walks forward one place around the box or wave, keeping the hand hold where there is one.',
+    flutterwheel: 'The leaders join right hands in the middle and walk across, each taking the dancer they come to on their free arm and bringing them back.',
+    squareThrough: 'A right hand to the one facing you, pull by; turn to face your partner; a left hand, pull by; and so on, for as many hands as called.',
+    grandRL: 'Face your partner; a right hand to them, pull by; a left hand to the next, pull by; and so on around the ring.',
+    turnSingle: 'Turn around alone, in place, in four small steps.',
+    set: 'Set: a small step to the right and close, then a step to the left and close (a pas de basque in English dance).',
+    siding: 'Walk forward to meet the other, passing left shoulders, and back again (siding, in English dance).',
+    honour: 'Honour (bow or curtsey) to the one you face.',
+    clap: 'Clap.',
+    archDive: 'One couple makes an arch with joined near hands; the other couple ducks under; they change places.',
+    figureEight: 'Walk a figure of eight around the other two, passing between them.',
+    retrace: 'Go back the way you came.',
+    singleFile: 'Walk one behind the other around the set.',
+    orbit: 'Walk around the one named, while they do the same.',
+    adjust: 'Small steps to your place for the next move.',
+  };
+
+  const NAMES0 = { L: 'lark', R: 'robin' };
+  // Names a dancer for the step-by-step text: the role and couple number ("robin 4"), and who they are to `me` now.
+  function nameFor(c, id, me, t, rel, opts = {}) {
+    const d = c.dancers.find(q => q.id === id); if (!d) return 'someone';
+    const k = c.couples.find(q => q.id === d.couple), base = opts.name ? opts.name(id) : `${d.role} ${k ? k.num : ''}`.trim();
+    if (!me || id === me) return base;
+    const r = rel || relations(c, me, t), nb = r && r.neighbors.find(n => n.id === id);
+    const tag = r && r.partner === id ? 'partner' : nb ? (nb.n === 1 ? 'neighbor' : ['', '', '2nd neighbor', '3rd neighbor'][nb.n]) : r && r.shadow === id ? 'shadow' : '';
+    return tag ? `${base} (${tag})` : base;
+  }
+  const HAND_WORD = { R: 'right hand', L: 'left hand' };
+  const SPOT_WORD = { back: 'back', shoulderR: 'right shoulder', shoulderL: 'left shoulder' };
+  // Every hand of one dancer at time t: free, holding someone's hand, on someone (a back, a shoulder), or in the middle
+  // of a star; and the hands others have on them. `clash` lists a hand doing a second job at once.
+  function handState(c, id, t) {
+    const out = { R: null, L: null, on: [], clash: [] };
+    if (!c.calls.length) return out;
+    const k = c.calls[callIndexAt(c, Math.max(0, Math.min(c.total - 1e-6, t)))];
+    const put = (hand, v) => { if (out[hand]) out.clash.push({ hand, a: out[hand], b: v }); else out[hand] = v; };
+    for (const h of k.holds || []) {
+      if (t < h.t0 || t > h.t1) continue;
+      if (h.center) { if (h.a === id) put(h.ah === 'L' ? 'L' : 'R', { kind: 'center', ids: h.center.filter(x => x !== id), fig: h.fig }); continue; }
+      const ah = h.ah === 'near' && h.b != null ? nearHand(poseAt(c, h.a, t), poseAt(c, h.b, t)) : h.ah;
+      if (h.a === id) put(ah, BODY_SPOTS.has(h.bh) ? { kind: 'body', with: h.b, spot: h.bh, fig: h.fig } : { kind: 'hand', with: h.b, theirs: h.bh === 'near' ? nearHand(poseAt(c, h.b, t), poseAt(c, h.a, t)) : h.bh, fig: h.fig });
+      else if (h.b === id) {
+        if (BODY_SPOTS.has(h.bh)) out.on.push({ who: h.a, hand: ah, spot: h.bh, fig: h.fig });
+        else put(h.bh === 'near' ? nearHand(poseAt(c, h.b, t), poseAt(c, h.a, t)) : h.bh, { kind: 'hand', with: h.a, theirs: ah, fig: h.fig });
+      }
+    }
+    return out;
+  }
+  const handSig = s => ['R', 'L'].map(h => { const v = s[h]; return !v ? '-' : v.kind === 'center' ? 'c' : `${v.kind}:${v.with}:${v.theirs || v.spot}`; }).join('|') + '|' + s.on.map(o => o.who + o.spot).sort().join();
+  function handText(c, me, t, v, rel, opts) {
+    if (!v) return 'free';
+    const nm = id => nameFor(c, id, me, t, rel, opts);
+    if (v.kind === 'center') return `in the middle of the star${v.ids.length ? ` (with ${v.ids.map(id => nameFor(c, id, null, t, rel, opts)).join(', ')})` : ''}`;
+    if (v.kind === 'body') return `on ${nm(v.with)}’s ${SPOT_WORD[v.spot]}`;
+    return `holding ${nm(v.with)}’s ${HAND_WORD[v.theirs] || 'hand'}`;
+  }
+  // Which way a facing (or a direction of travel) points on the floor: up the hall is toward the band; left and right
+  // are as seen facing the band.
+  function hallWord(a) {
+    const d = ((a * 180 / Math.PI) % 360 + 360) % 360;
+    return d < 22.5 || d >= 337.5 ? 'across the set to the right' : d < 67.5 ? 'up the hall on a diagonal, to the right' : d < 112.5 ? 'up the hall, toward the band'
+      : d < 157.5 ? 'up the hall on a diagonal, to the left' : d < 202.5 ? 'across the set to the left' : d < 247.5 ? 'down the hall on a diagonal, to the left'
+      : d < 292.5 ? 'down the hall, away from the band' : 'down the hall on a diagonal, to the right';
+  }
+  // Who a dancer is facing at time t: the nearest dancer within 1.8 m and 30° of straight ahead.
+  function facingWhom(c, id, t) {
+    const p = poseAt(c, id, t); if (p.a == null) return null;
+    let best = null, bd = 1.8;
+    for (const d of c.dancers) {
+      if (d.id === id) continue;
+      const q = poseAt(c, d.id, t), r = dist(p, q);
+      if (r < bd && Math.abs(wrap(angleTo(p, q) - p.a)) < Math.PI / 6) { bd = r; best = d.id; }
+    }
+    return best;
+  }
+  function facingText(c, id, t, rel, opts) {
+    const p = poseAt(c, id, t); if (p.a == null) return 'unknown';
+    const w = facingWhom(c, id, t);
+    return `${hallWord(p.a)}${w ? `, toward ${nameFor(c, w, id, t, rel, opts)}` : ''}`;
+  }
+  // How a dancer is moving at time t, from their path a tenth of a beat either side: speed (m a beat), which way
+  // relative to where they face, and how fast they turn (turns a beat; + is counterclockwise).
+  function motionAt(c, id, t, h = 0.1) {
+    const t0 = Math.max(0, t - h), t1 = Math.min(c.total, t + h), a = poseAt(c, id, t0), b = poseAt(c, id, t1), p = poseAt(c, id, t), dt = Math.max(1e-6, t1 - t0);
+    const vx = (b.x - a.x) / dt, vy = (b.y - a.y) / dt, speed = Math.hypot(vx, vy), w = (a.a == null || b.a == null ? 0 : wrap(b.a - a.a)) / dt / TAU;
+    const f = p.a == null ? 0 : p.a, fwd = vx * Math.cos(f) + vy * Math.sin(f), right = vx * Math.sin(f) - vy * Math.cos(f);
+    const way = speed < 0.12 ? 'still' : Math.abs(fwd) >= Math.abs(right) * 0.8 ? (fwd > 0 ? 'forward' : 'back') : right > 0 ? 'right' : 'left';
+    return { vx, vy, speed, w, way, heading: speed > 0.05 ? Math.atan2(vy, vx) : null };
+  }
+  const turnWord = x => { const q = Math.round(Math.abs(x) * 4) / 4, whole = Math.floor(q), frac = q - whole, f = { 0: '', 0.25: '¼', 0.5: '½', 0.75: '¾' }[frac];
+    return q === 0 ? 'a little' : `${whole || ''}${f}${whole === 1 && !frac ? ' turn' : ' turns'}`.replace(/^(¼|½|¾) turns$/, '$1 turn'); };
+  const meters = x => `${x < 0.95 ? x.toFixed(1) : (Math.round(x * 2) / 2).toFixed(1).replace(/\.0$/, '')} m`;
+  const beatWord = x => { const q = Math.round(x * 4) / 4, w = Math.floor(q + 1e-6), f = q - w, fr = { 0.25: '¼', 0.5: '½', 0.75: '¾' }[f] || ''; return `${w || !fr ? w : ''}${fr}`; };
+  // When a step happens, as a dancer counts it: "beats 1–2" for the whole of beats 1 and 2 of the part, "beat 3" for
+  // one beat, and for steps that start or end partway through a beat, how long they take from when they start
+  // ("½ beat from beat 4½"). `s` and `e` are beats gone in the part.
+  const spanWord = (s, e) => {
+    const qs = Math.round(s * 4) / 4, qe = Math.round(e * 4) / 4, whole = x => Math.abs(x - Math.round(x)) < 1e-6;
+    if (qe - qs < 0.25) return `beat ${beatWord(qs + 1)}`;
+    if (whole(qs) && whole(qe)) return qe - qs === 1 ? `beat ${qs + 1}` : `beats ${qs + 1}–${qe}`;
+    const d = qe - qs; return `${beatWord(d)} beat${d > 1 ? 's' : ''} from beat ${beatWord(qs + 1)}`;
+  };
+
+  // One move broken into its steps for one dancer, from what the simulator has them do: a new step wherever a hand is
+  // taken or let go, or they change how they move (walking forward, backing up, sliding, turning round someone, standing)
+  // for at least half a beat. Each step says what they do, with whom, both hands, any hand on them, and how they end up
+  // facing. Beats count within the part, from 1, as on a caller's card.
+  function moveSteps(c, id, k, opts = {}) {
+    c.stepCache = c.stepCache || {};
+    const key = `${id}#${k}#${opts.key || ''}`;
+    if (c.stepCache[key]) return c.stepCache[key];
+    const call = c.calls[k]; if (!call) return [];
+    const t0 = call.t0, t1 = call.t1, len = t1 - t0, dt = len > 0 ? Math.min(0.125, len / 8) : 0;
+    const rel = relations(c, id, t0 + len / 2);
+    const passT0 = call.pass * c.perPass, part = c.parts.find(q => q.name === call.part) || { t0: 0 };
+    const beatOf = t => t - passT0 - part.t0 + 1;
+    if (!(len > 0)) {
+      const hs = handState(c, id, t0);
+      return (c.stepCache[key] = [{ t0, t1, beats: `beat ${beatWord(beatOf(t0))}`, zero: true, text: 'No time of its own: a cue for what comes next.', R: handText(c, id, t0, hs.R, rel, opts), L: handText(c, id, t0, hs.L, rel, opts), on: [], facing: facingText(c, id, t0, rel, opts), way: 'still' }]);
+    }
+    const ss = [];
+    for (let t = t0; t < t1 - 1e-9; t += dt) {
+      const tm = Math.min(t + dt / 2, t1 - 1e-6), m = motionAt(c, id, tm), hs = handState(c, id, tm);
+      const cls = m.way === 'still' ? (Math.abs(m.w) > 0.12 ? (m.w < 0 ? 'spin-cw' : 'spin-ccw') : 'still') : `${m.way}${Math.abs(m.w) > 0.12 ? (m.w < 0 ? '-cw' : '-ccw') : ''}`;
+      ss.push({ t, t2: Math.min(t + dt, t1), cls, sig: handSig(hs), hs, m });
+    }
+    // Runs of the same hands and the same way of moving; short wobbles (under half a beat) of movement join the run before.
+    let runs = [];
+    for (const s of ss) {
+      const last = runs[runs.length - 1];
+      if (last && last.sig === s.sig && last.cls === s.cls) { last.t2 = s.t2; last.n.push(s); } else runs.push({ t: s.t, t2: s.t2, sig: s.sig, cls: s.cls, n: [s] });
+    }
+    for (let changed = true; changed;) {
+      changed = false;
+      for (let i = 0; i < runs.length; i++) {
+        const r = runs[i]; if (r.t2 - r.t >= 0.5 || runs.length < 2) continue;
+        // (Into the run before when the hands are the same; otherwise into the run after, so that hands let go of and
+        // taken in passing are said as that run begins.)
+        const prev = runs[i - 1], next = runs[i + 1], into = prev && prev.sig === r.sig ? prev : next || prev;
+        if (into === prev) { prev.t2 = r.t2; prev.n.push(...r.n); } else { next.t = r.t; next.n.unshift(...r.n.map(q => ({ ...q, hs: next.n[0].hs }))); }
+        runs.splice(i, 1); changed = true; break;
+      }
+    }
+    // (Neighbouring runs that now match, after the joins.)
+    runs = runs.reduce((acc, r) => { const l = acc[acc.length - 1]; if (l && l.sig === r.sig && l.cls === r.cls) { l.t2 = r.t2; l.n.push(...r.n); } else acc.push(r); return acc; }, []);
+    const nm = x => nameFor(c, x, id, t0, rel, opts);
+    const out = [];
+    let prevHs = handState(c, id, Math.max(0, t0 - 0.05));
+    for (const r of runs) {
+      const a = poseAt(c, id, r.t), b = poseAt(c, id, Math.min(r.t2, t1 - 1e-6)), hs = r.n[Math.floor(r.n.length / 2)].hs;
+      const travelled = r.n.reduce((s, q) => s + q.m.speed * (q.t2 - q.t), 0), net = dist(a, b);
+      const turned = r.n.reduce((s, q) => s + q.m.w * (q.t2 - q.t), 0);
+      // Who they go round: the one whose hand (or body) they hold, else the nearest within a metre all the way.
+      const heldWith = ['R', 'L'].map(h => hs[h] && hs[h].with).find(Boolean) || (hs.on[0] && hs.on[0].who);
+      const parts = [];
+      // Hands taken and let go as the step begins.
+      const said = new Set();
+      for (const h of ['R', 'L']) {
+        const was = prevHs[h], now = hs[h];
+        const same = (x, y) => x && y && x.kind === y.kind && x.with === y.with && (x.theirs || x.spot) === (y.theirs || y.spot);
+        if (was && !same(was, now)) parts.push(was.kind === 'center' ? `take your ${HAND_WORD[h]} out of the star` : `let go of ${nm(was.with)} with your ${HAND_WORD[h]}`);
+        if (now && !same(was, now)) {
+          parts.push(now.kind === 'center' ? `put your ${HAND_WORD[h]} into the middle of the star` : now.kind === 'body' ? `put your ${HAND_WORD[h]} on ${nm(now.with)}’s ${SPOT_WORD[now.spot]}`
+            : `take ${nm(now.with)}’s ${HAND_WORD[now.theirs] || 'hand'} in your ${HAND_WORD[h]}`);
+          said.add(now.with);
+        }
+      }
+      for (const o of hs.on) if (!prevHs.on.some(q => q.who === o.who && q.spot === o.spot)) parts.push(`${nm(o.who)} puts their ${HAND_WORD[o.hand]} on your ${SPOT_WORD[o.spot]}`);
+      for (const o of prevHs.on) if (!hs.on.some(q => q.who === o.who && q.spot === o.spot)) parts.push(`${nm(o.who)} takes their hand off your ${SPOT_WORD[o.spot]}`);
+      // How they move.
+      const spin = Math.abs(turned) >= 0.2 ? `${turned < 0 ? 'clockwise' : 'counterclockwise'}, ${turnWord(turned)}` : '';
+      const dir = r.cls.split('-')[0], where = b.x !== a.x || b.y !== a.y ? hallWord(angleTo(a, b)).replace(/, toward the band|, away from the band/, '') : '';
+      const ahead = facingWhom(c, id, (r.t + r.t2) / 2);
+      if (dir === 'still' || travelled < 0.15) parts.push(spin ? `turn in place ${spin}` : 'stand in place');
+      else if (spin && Math.abs(turned) >= 0.5 && (heldWith || net < 0.6 * travelled)) parts.push(`turn ${spin} around${heldWith ? ` with ${said.has(heldWith) ? 'them' : nm(heldWith)}` : ''}, moving about ${meters(travelled)}${net > 0.3 ? `, ending ${meters(net)} ${where}` : ''}`);
+      else {
+        const small = (net > 0.6 * travelled ? net : travelled) < 0.35;
+        const verb = small ? (dir === 'forward' ? 'step forward' : dir === 'back' ? 'step back' : `step to your ${dir}`) : dir === 'forward' ? 'walk forward' : dir === 'back' ? 'back up' : `slide to your ${dir}`;
+        parts.push(`${verb} ${meters(net > 0.6 * travelled ? net : travelled)}${net > 0.3 ? ` ${where}` : ''}${dir === 'forward' && ahead && !said.has(ahead) ? `, toward ${nm(ahead)}` : ''}${spin ? `, turning ${spin} as you go` : ''}`);
+      }
+      const text = parts.join('; ').replace(/^./, ch => ch.toUpperCase()) + '.';
+      const tm = Math.min(r.t2, t1 - 1e-6);
+      out.push({ t0: r.t, t1: r.t2, beats: spanWord(beatOf(r.t) - 1, beatOf(r.t2) - 1),
+        text, R: handText(c, id, (r.t + r.t2) / 2, hs.R, rel, opts), L: handText(c, id, (r.t + r.t2) / 2, hs.L, rel, opts),
+        on: hs.on.map(o => `${nm(o.who)}’s ${HAND_WORD[o.hand]} on your ${SPOT_WORD[o.spot]}`), facing: facingText(c, id, tm, rel, opts), way: r.cls, clash: hs.clash.length > 0 });
+      prevHs = hs;
+    }
+    return (c.stepCache[key] = out);
+  }
+  // Right now, for one dancer: the move, the step of it they're in, both hands, who has a hand on them, which way
+  // they face and how they're moving.
+  function describe(c, id, t, opts = {}) {
+    if (!c.calls.length) return null;
+    const tt = Math.max(0, Math.min(c.total - 1e-6, t)), k = callIndexAt(c, tt), call = c.calls[k], steps = moveSteps(c, id, k, opts);
+    const step = steps.find(s => tt >= s.t0 - 1e-9 && tt < s.t1) || steps[steps.length - 1];
+    const rel = relations(c, id, tt), hs = handState(c, id, tt), m = motionAt(c, id, tt);
+    const moving = m.way === 'still' ? (Math.abs(m.w) > 0.12 ? `turning in place ${m.w < 0 ? 'clockwise' : 'counterclockwise'}` : 'standing still')
+      : `${m.way === 'forward' ? 'walking forward' : m.way === 'back' ? 'backing up' : `sliding to the ${m.way}`} ${hallWord(m.heading)}${Math.abs(m.w) > 0.12 ? `, turning ${m.w < 0 ? 'clockwise' : 'counterclockwise'}` : ''} (${(m.speed).toFixed(1)} m a beat)`;
+    return { id, name: nameFor(c, id, null, tt, rel, opts), k, call: call.text, fig: call.fig, how: HOW[call.fig] || null, steps, step, stepIndex: steps.indexOf(step),
+      R: handText(c, id, tt, hs.R, rel, opts), L: handText(c, id, tt, hs.L, rel, opts), on: hs.on.map(o => `${nameFor(c, o.who, id, tt, rel, opts)}’s ${HAND_WORD[o.hand]} on your ${SPOT_WORD[o.spot]}`),
+      clash: hs.clash, facing: facingText(c, id, tt, rel, opts), moving };
+  }
+
   function poseAt(c, id, t) {
     if (!c.calls.length) return c.start[id];
     t = Math.max(0, Math.min(c.total, t));
@@ -6533,7 +6833,7 @@ const Contra = (() => {
   // Several dances in one piece of text, one after another, separated by a line of ===== (or more).
   const splitDances = text => text.split(/^\s*={5,}\s*$/m).map(t => t.trim()).filter(Boolean);
 
-  return { DEFAULTS, FORMATIONS, FIGURE_INFO, TYPICAL_BEATS, SETUP, LEVEL_NAMES, progressionLevel, parseDance, fromCard, expandShorthand, serialize, callText, compile, poseAt, handsAt, callIndexAt, meetings, relations, review, splitDances };
+  return { DEFAULTS, FORMATIONS, FIGURE_INFO, TYPICAL_BEATS, SETUP, LEVEL_NAMES, progressionLevel, parseDance, fromCard, expandShorthand, serialize, callText, compile, poseAt, handsAt, callIndexAt, meetings, relations, describe, moveSteps, handState, HOW, review, splitDances };
 })();
 </script>
 
@@ -8884,6 +9184,7 @@ function draw() {
   if (ft && ft.rel) { const key = ft.tags.map(q => q.id + q.text).join() + (ft.rel.out || ''); if (key !== state.whoKey) { state.whoKey = key; showWho(ft); } }
   drawFloor(canvas, state.c, state.t, { trail: +$('trailLen').value, focus: state.highlight, full: true, hands: $('hands').checked, puzzled: $('puzzled').checked, fours: $('fours').checked, tags: ft && ft.tags });
   if (!$('journeyView').hidden) drawJourney();
+  detailView.tick();
   nerdsTick();
 }
 
@@ -9349,8 +9650,60 @@ function setupCardImport() {
 // ---------- Caller view (Ryan): the dance card as a caller reads it while calling ----------
 // The dance on a big index card; the line being danced is highlighted and the next call is prompted, lighting up in
 // its last few beats, when a caller gives it. Playing, stepping and the speed are the floor's own.
+// ---------- Step by step (Nicole) ----------
+// Under the floor, for the four dancers of the followed couple's hands-four (the followed dancer first, then their
+// partner, neighbor and the neighbor's partner): the move, the step of it each is in, both hands, any hand on them,
+// which way they face and how they're moving, and every step of the move (Contra.describe). Refreshed when the move or
+// a step changes, and a few times a second as dancers turn and travel.
+const detailView = (() => {
+  let last = '', lastAt = 0;
+  const esc = s => nerdEsc(s), cap = s => String(s).replace(/^./, ch => ch.toUpperCase());
+  const opts = () => ({ name: id => dancerName(state.c, id), key: roleSet()[2] });
+  // Who to describe at time t: the followed dancer, their partner, their neighbor now and the neighbor's partner.
+  function crew(t) {
+    const c = state.c, me = focusDancer(); if (!me) return [];
+    const rel = Contra.relations(c, me, t), nb = rel.neighbors.find(n => n.n === 1 && !rel.out) || null;
+    const ids = [me, rel.partner];
+    if (nb) { const k = c.couples.find(q => q.id === nb.couple); ids.push(nb.id, nb.id === k.lark ? k.robin : k.lark); }
+    return ids.map(id => ({ id, tag: id === me ? 'you' : id === rel.partner ? 'P' : nb && id === nb.id ? 'N1' : '' }));
+  }
+  function tick(force) {
+    const on = $('detail').checked && !!state.c && state.c.calls.length > 0;
+    if ($('detailPanel').hidden === on) { $('detailPanel').hidden = !on; requestAnimationFrame(fitFloor); }
+    if (!on) return;
+    if (!state.highlight) { followMiddle(); showJourney(); }
+    const c = state.c, t = Math.min(state.t, c.total - 1e-6), who = crew(t), o = opts();
+    const ds = who.map(w => ({ ...w, d: Contra.describe(c, w.id, t, o) })).filter(w => w.d);
+    if (!ds.length) return;
+    const key = ds.map(w => `${w.id}:${w.d.k}:${w.d.stepIndex}`).join() + o.key, now = performance.now();
+    if (!force && key === last && now - lastAt < 250) return;
+    const full = key !== last; last = key; lastAt = now;
+    const k = c.calls[ds[0].d.k], p = passAt(t), part = c.parts.find(q => q.name === k.part) || { t0: 0 };
+    $('dpTitle').textContent = `Step by step: ${roleWords(k.text)}`;
+    $('dpWhere').textContent = `${k.part} · ${k.t1 - k.t0} beat${k.t1 - k.t0 === 1 ? '' : 's'} · beat ${Math.floor(t - p * c.perPass - part.t0) + 1}`;
+    $('dpHow').textContent = ds[0].d.how ? `How it’s danced: ${roleWords(ds[0].d.how)}` : '';
+    if (full) {
+      $('dpCards').innerHTML = ds.map(w => `<div class="dpcard" data-id="${w.id}">
+        <div class="dpwho">${w.tag ? `<span class="chipw" style="background:${WHO_COLORS[w.tag]}">${w.tag}</span>` : ''}${esc(cap(w.d.name))}</div>
+        <div class="dpstep"></div><dl></dl>
+        <details${state.detailOpen ? ' open' : ''}><summary>Every step of this move</summary><ol class="steplist">${w.d.steps.map((s, i) => `<li class="${i === w.d.stepIndex ? 'now' : ''}"><b>${esc(cap(s.beats))}:</b> ${esc(roleWords(s.text))}<br><span class="sh">Right hand ${esc(roleWords(s.R))} · left hand ${esc(roleWords(s.L))}${s.on.length ? ` · ${esc(roleWords(s.on.join('; ')))}` : ''} · ends facing ${esc(roleWords(s.facing))}</span></li>`).join('')}</ol></details></div>`).join('');
+      for (const dt of $('dpCards').querySelectorAll('details')) dt.addEventListener('toggle', () => { state.detailOpen = dt.open; for (const o2 of $('dpCards').querySelectorAll('details')) o2.open = dt.open; });
+    }
+    for (const w of ds) {
+      const el = $('dpCards').querySelector(`[data-id="${CSS.escape(w.id)}"]`); if (!el) continue;
+      const s = w.d.step, n = w.d.steps.length;
+      el.querySelector('.dpstep').innerHTML = `<b>Step ${w.d.stepIndex + 1} of ${n}</b> (${esc(s.beats)}): ${esc(roleWords(s.text))}`;
+      const row = (a, b, cls = '') => `<dt>${a}</dt><dd${cls ? ` class="${cls}"` : ''}>${esc(roleWords(b))}</dd>`;
+      el.querySelector('dl').innerHTML = row('Right hand', w.d.R) + row('Left hand', w.d.L) + (w.d.on.length ? row('On them', w.d.on.join('; ')) : '')
+        + (w.d.clash.length ? row('Problem', `one hand doing two jobs at once (${w.d.clash.map(x => x.hand === 'R' ? 'right' : 'left').join(', ')})`, 'clash') : '')
+        + row('Facing', w.d.facing) + row('Moving', w.d.moving);
+    }
+  }
+  return { tick, reset: () => { last = ''; tick(true); } };
+})();
+
 const callerView = (() => {
-  let lines = [], last = '';
+  let lines = [], last = '', stepsKey = '';
   const formName = key => { const o = $('formation').querySelector(`option[value="${key}"]`); return o ? o.textContent : key; };
   function build() {
     const d = state.doc, card = $('cvCard'); card.innerHTML = ''; lines = [];
@@ -9363,8 +9716,10 @@ const callerView = (() => {
       line.innerHTML = `<span class="ipart"></span><span class="itext"></span><span class="ibeats"></span>`;
       line.children[0].textContent = i ? '' : part.name; line.children[1].textContent = roleWords(k.text); line.children[2].textContent = k.beats;
       body.appendChild(line); lines.push({ el: line, t0: t, t1: t + k.beats, text: roleWords(k.text), part: part.name }); t += k.beats;
+      // (Step by step: the line's steps for each of the four, filled in by update() for the time through being danced.)
+      if ($('detail').checked) { const st = document.createElement('details'); st.className = 'isteps'; st.innerHTML = '<summary>Step by step</summary><div></div>'; line.appendChild(st); lines[lines.length - 1].steps = st; }
     });
-    card.append(head, body); last = '';
+    card.append(head, body); last = ''; stepsKey = '';
     update();
   }
   function update() {
@@ -9372,6 +9727,7 @@ const callerView = (() => {
     const per = c.perPass || 1, pass = Math.min(Math.floor(state.t / per), (c.passes || []).length - 1), local = state.t - pass * per;
     const i = Math.max(0, lines.findIndex(q => local >= q.t0 - 1e-6 && local < q.t1 - 1e-6)), cur = lines[i], nx = lines[(i + 1) % lines.length];
     const left = Math.max(0, Math.ceil(cur.t1 - local - 1e-6)), soon = left <= Math.min(4, Math.max(2, (cur.t1 - cur.t0) / 2));
+    fillSteps(pass, i);
     const key = `${pass}|${i}|${left}`;
     if (key === last) return;
     const moved = !last || last.split('|')[1] !== String(i); last = key;
@@ -9382,7 +9738,29 @@ const callerView = (() => {
     $('cvIn').textContent = i === lines.length - 1 ? `(next time through) in ${left} beat${left === 1 ? '' : 's'}` : `in ${left} beat${left === 1 ? '' : 's'}`;
     $('cvNextBox').classList.toggle('soon', soon);
     // (Scroll the card itself, never the page: the switch and the play bar stay where they are.)
-    if (moved) { const card = $('cvCard'); card.scrollTo({ top: Math.max(0, cur.el.offsetTop - card.clientHeight / 2 + cur.el.offsetHeight / 2), behavior: state.playing ? 'smooth' : 'auto' }); }
+    if (moved) { const card = $('cvCard'); card.scrollTo({ top: Math.max(0, cur.el.offsetTop - (cur.steps ? 12 : card.clientHeight / 2 - cur.el.offsetHeight / 2)), behavior: state.playing ? 'smooth' : 'auto' }); }
+  }
+  // Each line's steps, for the followed dancer and the others of their hands-four, this time through; the line being
+  // danced is opened, the one before closed (unless opened by hand).
+  function fillSteps(pass, cur) {
+    if (!$('detail').checked || !lines.length || !lines[0].steps) return;
+    const c = state.c; if (!state.highlight) { followMiddle(); showJourney(); }
+    const me = focusDancer(), key = `${pass}|${me}|${roleSet()[2]}|${c.total}`;
+    if (key !== stepsKey) {
+      stepsKey = key;
+      const o = { name: id => dancerName(c, id), key: roleSet()[2] }, esc = nerdEsc, cap = x => String(x).replace(/^./, ch => ch.toUpperCase());
+      for (const ln of lines) {
+        const T0 = pass * c.perPass + ln.t0, T1 = pass * c.perPass + ln.t1, ks = c.calls.map((k, j) => [k, j]).filter(([k]) => k.pass === pass && k.t0 >= T0 - 1e-6 && k.t0 < Math.max(T1, T0 + 1e-3) - 1e-6);
+        if (!ks.length) { ln.steps.lastChild.innerHTML = '<p class="sh">Nothing to break down.</p>'; continue; }
+        const rel = Contra.relations(c, me, (T0 + T1) / 2), nb = rel.neighbors.find(n => n.n === 1 && !rel.out);
+        const ids = [me, rel.partner]; if (nb) { const kk = c.couples.find(q => q.id === nb.couple); ids.push(nb.id, nb.id === kk.lark ? kk.robin : kk.lark); }
+        ln.steps.lastChild.innerHTML = ks.map(([k, j]) => `${ks.length > 1 ? `<div class="sh">${esc(roleWords(k.text))}</div>` : ''}${Contra.HOW[k.fig] ? `<div class="sh">How: ${esc(roleWords(Contra.HOW[k.fig]))}</div>` : ''}`
+          + ids.map(id => `<div class="idancer"><b>${esc(cap(dancerName(c, id)))}${id === me ? ' (followed)' : id === rel.partner ? ' (partner)' : nb && id === nb.id ? ' (neighbor)' : ''}</b><ol>${Contra.moveSteps(c, id, j, o).map(st =>
+            `<li>${esc(cap(st.beats))}: ${esc(roleWords(st.text))}<br><span class="sh">Right hand ${esc(roleWords(st.R))} · left hand ${esc(roleWords(st.L))}${st.on.length ? ` · ${esc(roleWords(st.on.join('; ')))}` : ''} · facing ${esc(roleWords(st.facing))}</span></li>`).join('')}</ol></div>`).join('')).join('');
+      }
+    }
+    if (cur !== fillSteps.cur) { const was = lines[fillSteps.cur]; if (was && was.steps && was.steps.dataset.auto) { was.steps.open = false; delete was.steps.dataset.auto; }
+      const ln = lines[cur]; if (ln && ln.steps && !ln.steps.open) { ln.steps.open = true; ln.steps.dataset.auto = '1'; } fillSteps.cur = cur; }
   }
   return { build, update };
 })();
@@ -9547,7 +9925,7 @@ $('ruler').addEventListener('pointerdown', e => scrubFrom(e, null));
 // On a phone, start with one line so the dancers aren't tiny (until a choice is remembered).
 if (window.innerWidth < 640 && recall('contra.set.lines') == null) $('lines').value = '1';
 // Remember the settings on this device.
-for (const id of ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience', 'trailLen', 'speed', 'loop', 'music', 'melody', 'puzzled', 'fours', 'whoTags', 'autoSave']) {
+for (const id of ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience', 'trailLen', 'speed', 'loop', 'music', 'melody', 'puzzled', 'fours', 'whoTags', 'detail', 'autoSave']) {
   const el = $(id), v = recall('contra.set.' + id), box = el.type === 'checkbox';
   if (v != null) { if (box) el.checked = v === 'on'; else el.value = v; }
   el.addEventListener('change', () => store('contra.set.' + id, box ? (el.checked ? 'on' : 'off') : el.value));
@@ -9613,6 +9991,7 @@ for (const id of ['lines', 'sets', 'swingRate', 'passes']) $(id).onchange = buil
 $('puzzled').addEventListener('change', () => draw());
 $('fours').addEventListener('change', () => draw());
 $('whoTags').addEventListener('change', () => { if ($('whoTags').checked && !state.highlight) followMiddle(); showJourney(); draw(); });
+$('detail').addEventListener('change', () => { if ($('detail').checked && !state.highlight) { followMiddle(); showJourney(); } detailView.reset(); if (document.body.classList.contains('mode-call')) callerView.build(); requestAnimationFrame(() => { fitFloor(); draw(); }); });
 $('hands').onchange = () => { store('contra.hands', $('hands').checked ? 'on' : 'off'); draw(); };
 if (recall('contra.hands') === 'off') $('hands').checked = false;
 const XP_NAMES = ['Clueless', 'Beginner', 'Intermediate', 'Experienced', 'Expert'];
