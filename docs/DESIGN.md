@@ -1130,3 +1130,38 @@ Traced the 68 shared dances that still didn't progress, one by one. Most turn on
 - **A mark in A1** usually means you met these neighbors at the start of the time through, so it is passed over; not when the next line is a cue like "larks find new larks" (or "look for"): then the neighbors change there. (Snake in the Garden, both copies, now as written.)
 - **The rescue search**, after trying another side for an unclear swing and another moment to change neighbors, now also tries both together: one swing finished on the other side, with the change where the card points (at its mark, just before the marked move, or at the end). Only those moments: allowed anywhere it found 11 more dances that "work" by accident at moments the card doesn't suggest, so those are not used. (Walking on Air, Allemandery My Dear Watson, Eggbeater, Going Our Opposite Waves, March of the Coffee Zombies.)
 Library: lost 68 → 61 (clean or rescued 334 → 341), no other dance changed. Tried and undone: dancing a marked diagonal move ("left diagonal right left through ⁋") on the diagonal; it carried couples two places and broke two dances that worked.
+
+## Moves checked against the web (December 2026, Ryan's request)
+
+Ryan asked for each move to be broken down and checked against contra dance websites. Sources read: The Caller's
+Box glossary and its dance pages (ibiblio.org), Cary Ravitz's choreography notes (beat counts and flow), the
+Wikipedia contra choreography article, Paul Balliet's glossary and CDSS's Mary Dart appendix B. The move-by-move
+findings are in REVIEW.md ("Web research"). The October review had already compared most moves with The Caller's Box,
+so this pass looked hardest at the moves behind dances that still get stuck, and found that the old-style moves of
+Chorus Jig, the best-known traditional contra, were nearly all read wrongly:
+
+- **Down / up the outside** (new): the ones turn out and walk down behind their own line, two places, and back up the
+  same lane to place. "... and into the center for a line facing down" ends in a line of four across the middle of
+  the hands-four, the ones in the middle.
+- **"Ones down the center"** sent the whole line down the hall; it is the ones leading down. Leading down, each
+  stays on their own side of the middle (a proper couple used to cross over to have the lark on the left), and "lead
+  up" comes back the same distance. A couple waiting at the foot steps apart to let them by.
+- **"Ones turn alone"** turned everyone; now only the named dancers. Turn alone also now sees which way dancers face,
+  so a move before it no longer turns them to face across first.
+- **Cast off from the middle** (after leading up): the ones first part to their own sides, then cast, while the
+  others wait. Chorus Jig's "ones up the center, cast around same-role neighbor" is read as The Caller's Box writes
+  it: lead up, then cast off.
+- **Contra corners in a duple minor**: your first corner is on your right diagonal, the second on your left (The
+  Caller's Box), and in a duple minor one of them is in the next hands-four. The figure is now planned for the whole
+  line at once; before, those allemandes were skipped.
+- **A partner swing that ends a proper dance** finishes across the set, each on their own side, as the dance began
+  (The Caller's Box: "Ones swing; face up", then to places), instead of both on one side as in an improper contra.
+- **A gate after leading up** is a hand cast (The Caller's Box, Jefferson's Remorse: "the hand cast is called a
+  gate"): the ones come up only as far as the twos, a line of four facing up, and are gated three quarters round into
+  the place below, opening out a place apart.
+
+Library: Chorus Jig now dances as written and progresses with no bumps; Contra Corners Special has fewer bumps
+(18 → 8); Speed the Plough (American) now needs one swing finished on the other side (it used to work by accident,
+with everyone walking down the hall). Hull's Victory and the Virginia Reel are still stuck (a couple turning as a
+couple at the bottom then casting; a whole-set progression), with more bumps now that only the ones move. Not built
+yet: arch and dive in a line of four (Jefferson's Reel), Galena's "walk to next neighbor 1s up, 2s down".

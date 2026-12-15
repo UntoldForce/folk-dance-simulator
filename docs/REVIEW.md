@@ -95,7 +95,7 @@ the move explorer.
 | Grand right and left | CB | ✓ | Larks counter-clockwise, robins clockwise, alternate hands |
 | Next square | CB | ✓ | Grid squares: progress to an adjacent square |
 | Promenade across | CB | new | The usual contra promenade: straight across as couples, then courtesy turn |
-| Contra corners | CB | new / approx. | Four allemandes in CB's order and amounts; needs both corners in the group (triple minor or three-couple set). In a duple minor the second corner is in the next hands-four, which isn't supported yet |
+| Contra corners | CB | new | Four allemandes in CB's order and amounts; the corners are found on the diagonals along the whole line, so a duple minor (one corner in the next hands-four) works too (December 2026) |
 
 ### Waves (added after the review, from CB and the CALLERLAB definitions in Taminations)
 
@@ -119,6 +119,46 @@ the move explorer.
 **Not built** (in CB, less common): do paso, arch and dive / dip and dive, bend the line,
 hand cast, assisted cast off, hey for three across the set, the contra "open ladies chain", Allemande X, grand square,
 and the rest of CB's 276 entries that aren't in the pool. Each would be a new move.
+
+## Web research (December 2026)
+
+Ryan asked for each move to be broken down and checked against contra dance websites. Sources:
+**CB** [The Caller's Box glossary](https://www.ibiblio.org/contradance/thecallersbox/Glossary.htm) and its dance pages;
+**CR** [Cary Ravitz's choreography notes](https://www.dance.ravitz.us/choreography.pdf) (beat counts and flow);
+**W** [Wikipedia: Contra dance choreography](https://en.wikipedia.org/wiki/Contra_dance_choreography);
+**PB** [Paul Balliet's glossary](https://sites.google.com/site/contradancesbypaulballiet/contra-dances-by-paul-balliet/glossary);
+**MD** [CDSS, Mary Dart's appendix B](https://store.cdss.org/elibrary/dart/appendix_b.htm).
+Videos (The Library of Dance, the dance pages' video links) can't be watched from here, so shapes come from the text.
+
+| Move | Source | What it says | Verdict |
+|---|---|---|---|
+| Down the outside / up the outside | CB, MD | The ones separate to the outside of the set and walk down behind their line; back up the outside to place. "Down outside" is usually the way you face, "cast down" against it | **new** (was unread; Chorus Jig) |
+| Lead down / up | CB | The active couple go down the center holding near hands; usually lead down, turn alone, lead up, cast off | **fixed**: "ones down the center" sent everyone down the hall; a proper couple crossed over to lead; leading up came back a different distance |
+| Turn alone | CB | Each dancer faces the other way | **fixed**: "ones turn alone" turned everyone |
+| Cast off | CB, MD | Unassisted: ones go down the outside into second place while the twos move up. Assisted (a hand cast): from a line of four facing up, centers walk forward and ends back up, holding hands, like a gate | **fixed**: casting from the middle (after leading up) parts to the sides first; a gate after leading up is the hand cast (Jefferson's Remorse) |
+| Contra corners | CB, W | Ones: across right ⅝, first corner left 1, across right ¾, second corner left 1. First corner is on your right diagonal facing across, second on your left. Easier in a triple minor | **fixed**: in a duple minor the corner in the next hands-four was skipped; now found along the whole line |
+| Swing | CB, CR | No set number of turns; ends at the phrase, lady (robin) on the right, facing as the next figure needs | **fixed** for the end of a proper dance: finishes across the set, as the dance began |
+| Mad robin | CB, W | Facing across, travel round the person beside you; clockwise starts with the left-hand dancer in front | ✓ |
+| Gate | CB | Two face the same way, hold near hands and pivot round the middle; "gate 1" is once round | ✓ (contra hinge to the facing called) |
+| Orbit | CB, CR | Two go round the outside of the other two while they allemande. CR: an orbit takes 5–6 counts against an 8-count allemande, so it is often mistimed | ✓ (walks the named fraction at an even pace) |
+| Slide right / left (Rory O'More) | CB, PB | From a wave, drop hands and sidestep right (left) in front of one person into their place, with an optional spin; ends sometimes slide two places | ✓ in a wave of four: the right-hand (left-hand) pairs trade. The spin isn't drawn. Galena's stuck line is "walk to next neighbor 1s up, 2s down", not the slide |
+| Eggbeater | CB | Allemandes in the middle offset in time: women left, men from another minor set right between them | approx. (read as larks right 1¾ while robins left 1½, ContraDB's note) |
+| Revolving door | CB | Stay with the one you swung; women hook right arms and star promenade across, drop off the men, and allemande right ½ to the other one; usually into a swing | ✓ (star promenade ½, then robins allemande right ½) |
+| Run | CB | The named one goes halfway round the other into their place, facing the other way; the other sidesteps across | not built (no ContraDB dance uses it alone) |
+| Pass the ocean | CB | Pass through across into a wave of four; the right-hand dancers hook left as they cross | ✓ |
+| Petronella | CB, W, PB | From a ring, one place to the right, spinning clockwise (¾ round W); often a clap. CR: like circle left ¾ | ✓ |
+| Shoulder round | CB | An allemande without touching, facing; right shoulder is clockwise ("gypsy" in older cards) | ✓ |
+| Give and take | CB, W | The named one steps back and pulls the other across; usually into a swing | ✓ |
+| Courtesy turn | CB, PB | Counter-clockwise, the left one backing up, usually half | ✓ |
+| Split / separate | CB | An active couple go between an inactive couple, separate, and cast back round them to place | not built (Star Through's "separate around one") |
+| Sashay down / up | CB | (Virginia Reel, Galopede) a couple slides down the center, facing, hands joined | not built; the "top couple sashay to the bottom, others move up" whole-set progression isn't either |
+| Arch and dive in a line | CB | (Jefferson's Reel) in a line of four, the ones arch and the twos dive, to progress | not built (built for two couples facing) |
+
+**Beat counts (CR):** allemande 1 in 4 rushed or 6; 1½ in 8; balance 4; box the gnat and California twirl 4; circle
+or star once 8 (rushed); ¾ in 6–8; contra corners 16; do-si-do 8; gypsy (shoulder round) 1½ in 8 (rushed); half
+figure eight 8; half poussette 6–8; hey 16 (rushed); long lines 8; mad robin 6–8; petronella or Rory O'More balance
+and spin 8; promenade across 8; pull by 2; right and left through 8; square through with balances 16; swing 8–12,
+ending at the phrase. These agree with the timing chart the simulator already warns from.
 
 ## Formations
 

@@ -53,7 +53,8 @@ for (const [beats, text] of FIGS.filter(([b, t]) => ENGLISH.test(t))) {
 // Moves that need a particular lead-in: [formation, lead-in, beats, figure].
 for (const [form, lead, beats, text] of LEADINS) {
   const dance = Contra.parseDance(`FormationBase: ${form}\nA1\n${lead}\n(${beats}) ${text}`);
-  const call = dance.parts[0].calls[1], c = Contra.compile(dance, { lines: 1, sets: 3, passes: 1 }), t0 = c.calls[1].t0;
+  // (A lead-in of several lines: the figure is the last line.)
+  const n = lead.split('\n').length, call = dance.parts[0].calls[n], c = Contra.compile(dance, { lines: 1, sets: 3, passes: 1 }), t0 = c.calls[n].t0;
   let peak = 0, spin = 0, nan = false;
   for (const d of c.dancers) {
     let prev = Contra.poseAt(c, d.id, t0);

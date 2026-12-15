@@ -317,7 +317,8 @@ check(made.every(k => { const r = Contra.parseDance('A1\n(8) ' + Contra.callText
     `proper contra: "neighbors swing" is each lark with the other couple's robin, and they end apart (0.1L with ${pairOf('0.1L')}, closest ${closest.toFixed(2)} m)`);
   // Both couples of a hands-four swinging at once end on opposite sides of the set, never both on one side (from a
   // line down the middle, as after a gyre for all four, each swing alone would pick the same side).
-  const lc = Contra.compile(Contra.parseDance('FormationBase: Duple Minor - Proper\nA1\n(8) Long lines forward and back\n(8) All four gyre 1 1/4\nA2\n(16) Partners swing'), { lines: 1, sets: 1, passes: 1 });
+  // (Not the last figure: a partner swing that ends a proper dance finishes across the set, as the dance began.)
+  const lc = Contra.compile(Contra.parseDance('FormationBase: Duple Minor - Proper\nA1\n(8) Long lines forward and back\n(8) All four gyre 1 1/4\nA2\n(16) Partners swing\nB1\n(16) Long lines forward and back'), { lines: 1, sets: 1, passes: 1 });
   const le = lc.dancers.map(d => Contra.poseAt(lc, d.id, 31.9)), sideOf = id => Math.sign(Contra.poseAt(lc, id, 31.9).x);
   const apart = Math.min(...le.flatMap((p, i) => le.slice(i + 1).map(q => Math.hypot(p.x - q.x, p.y - q.y))));
   check(sideOf('0.1L') === sideOf('0.1R') && sideOf('0.2L') === sideOf('0.2R') && sideOf('0.1L') !== sideOf('0.2L') && apart > 0.8,
@@ -1311,6 +1312,48 @@ for (const k of c.calls) {
   const larks = c.dancers.filter(d => d.role === 'lark').map(d => ({ id: d.id, p: Contra.poseAt(c, d.id, k.t1 - 0.01) })).filter(q => Math.abs(q.p.x) < 0.1).sort((a, b) => a.p.y - b.p.y);
   const pairs = []; for (let i = 0; i + 1 < larks.length; i++) if (larks[i + 1].p.y - larks[i].p.y < 1.2) { pairs.push([larks[i], larks[i + 1]]); i++; }
   check(pairs.length > 0 && pairs.every(([lo, hi]) => Math.cos(lo.p.a) > 0.9 && Math.cos(hi.p.a) < -0.9), `out of the left allemande, the lower lark faces right and the upper left, left hands joined (${pairs.map(([a, b]) => `${a.id} ${Math.round(a.p.a * 57.3)}°/${b.id} ${Math.round(b.p.a * 57.3)}°`).join(', ')})`);
+}
+
+// The ones' moves of an old-style proper dance (made up, after The Caller's Box's glossary): down the outside behind
+// the twos and back, the ones alone turning, leading down the center on their own sides and back, casting off from the
+// middle, contra corners in a duple minor (one corner in the next hands-four), and the closing partner swing finishing
+// across the set, as the dance began.
+{
+  const t = 'Outside Lanes\n\nFormation: Duple Minor - Proper\n\nA1\n(6) Ones go down the outside\n(2) Ones turn alone\n(8) Ones go up the outside\nA2\n(6) Ones down the center and turn alone\n(8) Ones up the center, cast off ⁋\n' +
+    'B1\n(16) Ones turn contra corners\nB2\n(4) Partners balance\n(12) Partners swing';
+  const c = Contra.compile(Contra.parseDance(t), { lines: 1, sets: 3, passes: 2, noRescue: true }), at = (id, tt) => Contra.poseAt(c, id, tt);
+  const k = re => c.calls.find(q => q.pass === 0 && re.test(q.text)), down = k(/down the outside/), turn = k(/^Ones turn alone/), up = k(/up the outside/);
+  const L0 = at('0.3L', down.t0 + 0.01), Lb = at('0.3L', down.t1 - 0.01), T0 = at('0.4L', down.t0 + 0.01), Tb = at('0.4L', down.t1 - 0.01);
+  check(down.fig === 'outside' && Math.abs(Lb.y - (L0.y - 2)) < 0.15 && Math.abs(Lb.x) > Math.abs(T0.x) + 0.3 && Math.hypot(Tb.x - T0.x, Tb.y - T0.y) < 0.05,
+    `ones go down the outside: two places down, outside the twos, who stand (lark ${L0.y.toFixed(2)} → ${Lb.y.toFixed(2)}, x ${Lb.x.toFixed(2)})`);
+  const twoTurn = Math.abs(at('0.4L', turn.t1 - 0.01).a - at('0.4L', turn.t0 + 0.01).a), oneTurn = Math.abs(at('0.3L', turn.t1 - 0.01).a - at('0.3L', turn.t0 + 0.01).a);
+  check(oneTurn > 2.5 && twoTurn < 0.3, `"ones turn alone" turns only the ones (ones ${Math.round(oneTurn * 57.3)}°, twos ${Math.round(twoTurn * 57.3)}°)`);
+  const Lu = at('0.3L', up.t1 - 0.01);
+  check(Math.hypot(Lu.x - L0.x, Lu.y - L0.y) < 0.2, `and up the outside brings them back to place (${Lu.x.toFixed(2)},${Lu.y.toFixed(2)})`);
+  const ld = k(/down the center/), lu = k(/lead up/), cast = k(/cast off/);
+  const side = [ld, lu].every(q => [0.1, 0.5, 0.9].every(f => at('0.3L', q.t0 + f * q.beats).x < -0.1 && at('0.3R', q.t0 + f * q.beats).x > 0.1));
+  check(ld.fig === 'leadDown' && lu && side, `leading down and back up the center, each stays on their own side (proper: lark on the left)`);
+  const Lc = at('0.3L', cast.t1 - 0.01), Rc = at('0.3R', cast.t1 - 0.01), Tc = at('0.4L', cast.t1 - 0.01);
+  check(cast.fig === 'castOff' && Math.abs(Lc.y - (L0.y - 1)) < 0.2 && Lc.x < -0.45 && Rc.x > 0.45 && Math.abs(Tc.y - L0.y) < 0.2,
+    `cast off from the middle: the ones end a place down on their own sides, the twos in their places (lark ${Lc.x.toFixed(2)},${Lc.y.toFixed(2)}; two ${Tc.y.toFixed(2)})`);
+  const cc = k(/contra corners/), fours = new Map(cc.fours.flatMap((f, i) => f.map(id => [id, i])));
+  const turnsWith = id => [...new Set(cc.holds.filter(h => h.a === id || h.b === id).map(h => (h.a === id ? h.b : h.a)))];
+  const others = turnsWith('0.3L').filter(o => fours.get(o) !== fours.get('0.3L'));
+  check(!c.warnings.some(w => /needs both corners/.test(w.text)) && turnsWith('0.3L').length === 3 && others.length >= 1,
+    `contra corners in a duple minor: partner and both corners, one from another hands-four (${turnsWith('0.3L').join(', ')})`);
+  const sw = k(/Partners swing/), Ls = at('0.3L', sw.t1 - 0.01), Rs = at('0.3R', sw.t1 - 0.01);
+  check(Ls.x < -0.45 && Rs.x > 0.45 && Math.abs(Ls.y - Rs.y) < 0.15, `the closing partner swing of a proper dance finishes across the set, lark on the left (${Ls.x.toFixed(2)},${Ls.y.toFixed(2)} / ${Rs.x.toFixed(2)},${Rs.y.toFixed(2)})`);
+  check(c.progression.firstBad === -1, `and the dance progresses (first off: ${c.progression.firstBad})`);
+}
+
+// A hand cast (made up; The Caller's Box: Jefferson's Remorse calls its cast a gate): the ones lead up only as far as the
+// twos, a line of four facing up, and the twos gate them round, three quarters, into the place below.
+{
+  const t = 'Gate Below\n\nFormation: improper\n\nA1\n(8) Circle left 4 places\n(8) Circle right 4 places\nA2\n(8) Star left 4 places\n(8) Star right 4 places\n' +
+    'B1\n(4) Ones down the center and turn alone\n(4) Ones up the center\n(8) Twos gate ones to face into the set\nB2\n(16) Ones swing in the middle, end facing down ⁋';
+  const c = Contra.compile(Contra.parseDance(t), { lines: 1, sets: 3, passes: 2, noRescue: true });
+  const g = c.calls.find(q => q.pass === 0 && q.fig === 'gate'), O = Contra.poseAt(c, '0.3L', g.t1 - 0.01), T = Contra.poseAt(c, '0.4R', g.t1 - 0.01);
+  check(O.y < T.y - 0.8 && Math.abs(O.x - T.x) < 0.2 && c.progression.firstBad === -1, `twos gate the ones below them, a place apart on the side (one ${O.x.toFixed(2)},${O.y.toFixed(2)}; two ${T.x.toFixed(2)},${T.y.toFixed(2)}), and it progresses`);
 }
 
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
