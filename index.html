@@ -2888,8 +2888,11 @@ const Contra = (() => {
         const mine = !role || (ctx.keys[i] || '')[0] === role, inMiddle = Math.abs(d.x - ctx.cx) < 0.3, inside = Math.abs(d.x - ctx.cx) < half - 0.1;
         if (!mine && !inside) return () => ({ ...d });
         const face = faceOf(d);
-        // (Facing across the set, toward one wall or the other: whichever is nearer the way they faced, say out of a star.)
-        const across = Math.cos(face) >= 0 ? 0 : Math.PI;
+        // (Facing across the set, toward one wall or the other: whichever is nearer the way they faced, say out of a star.
+        // Out of an allemande, the two who turned keep that hand joined: by the left, the lower one faces the wall on
+        // the right of the set, the way their left hand reaches up to the other; by the right, the other wall.)
+        const joinedAt = role && movers.length === 2 && (call.joined === 'L' || call.joined === 'R') ? movers.indexOf(i) : -1;
+        const across = joinedAt >= 0 ? ((joinedAt === 0) === (call.joined === 'L') ? 0 : Math.PI) : Math.cos(face) >= 0 ? 0 : Math.PI;
         if (mine) return u => ({ x: lerp(d.x, ctx.cx, mj(u)), y: lerp(d.y, ty[i], mj(u)), a: lerpAngle(face, across, mj(u)) });
         // Backing out: away from the way they face, to their side of the set, then facing in. (Anyone else standing
         // inside the set, say out of a star, steps out to the side they are on.)
@@ -3370,6 +3373,8 @@ const Contra = (() => {
   function parseForm(t) {
     const m = t.match(FORM_RE);
     if (!m) return null;
+    // ("... to long wavy line of larks", "a long wave in the center": one role's wave down the middle, not long waves on the sides.)
+    if (/long/i.test(m[1]) && /^\s*(?:of\s+(?:the\s+)?(?:larks?|robins?|gents|ladies|men|women|gentlespoons?|ladles?)\b|in\s+the\s+(?:center|centre|middle)\b)/i.test(m[2])) return null;
     let paren = (m[2].match(/\(([^)]*)\)/) || [])[1] || '';
     // In words (ContraDB): "robins by left hands and partners by right hands" is (PR, WL).
     if (!paren) {
@@ -4914,7 +4919,7 @@ const Contra = (() => {
       if (endsCenter.has(call)) out[out.length - 1] = { ...out[out.length - 1], centerEnd: endsCenter.get(call) };
       // ("Larks allemande right ¾ to a fleeting long line": the same, said on the one line.)
       const q = out[out.length - 1];
-      if (!q.centerEnd && !q.form && q.fig && q.fig !== 'centerWave' && (q.who === 'larks' || q.who === 'robins') && /\bto (?:a |an |the )?(?:fleeting |brief |short |momentary )?long (?:line|wave)\b/i.test(q.text)) out[out.length - 1] = { ...q, centerEnd: q.who };
+      if (!q.centerEnd && !q.form && q.fig && q.fig !== 'centerWave' && (q.who === 'larks' || q.who === 'robins') && /\bto (?:a |an |the )?(?:fleeting |brief |short |momentary )?long (?:wavy )?(?:line|wave)\b/i.test(q.text)) out[out.length - 1] = { ...q, centerEnd: q.who };
       // ("Star left 7/8 until larks meet in temporary long wavy line": the larks meet in a long line down the middle.)
       const until = !q.centerEnd && !q.form && q.fig && q.fig !== 'centerWave' && q.text.match(/\b(?:until|till|til)\s+(?:the\s+)?(larks|robins|gentlespoons|ladles)\s+meet\b.*\blong\s+(?:wav(?:e|y\s+line)|line)\b/i);
       if (until) out[out.length - 1] = { ...q, centerEnd: /^(larks|gentlespoons)$/i.test(until[1]) ? 'larks' : 'robins' };
@@ -4951,7 +4956,7 @@ const Contra = (() => {
       // petronella), the ring.
       if (call.fig === 'balance' && (!call.who || call.who === 'all')) {
         const i = allCalls.findIndex(q => q.src === call.src && q.text === call.text), prev = allCalls[(i - 1 + allCalls.length) % allCalls.length], next = allCalls[(i + 1) % allCalls.length];
-        if (prev && (prev.fig === 'formWave' || prev.form)) call = { ...call, fig: 'balanceWave', who: 'all' };
+        if (prev && (prev.fig === 'formWave' || prev.form || prev.centerEnd || prev.fig === 'centerWave')) call = { ...call, fig: 'balanceWave', who: 'all' };
         else if ((prev && (['circle', 'balanceRing'].includes(prev.fig) || /\bring\b/i.test(prev.text))) || (next && next.fig === 'petronella')) call = { ...call, fig: 'balanceRing', who: 'all' };
       }
       // "Robins dance in to a long wave … and remain", then "larks dance in …": the robins stay in the middle, so
@@ -5031,7 +5036,9 @@ const Contra = (() => {
       // more to face new neighbors) ⁋ ... next neighbors balance & swing ... California twirl ⁋"), the A1 words say
       // whom they meet at the start of the time through, as before.)
       const onlyCue = i => !flat.some((r, j) => j > i && (PROGRESS_AFTER.test(r.call.text) || NEXT_NEIGHBORS.test(r.call.text)));
-      const marked = (q, i) => i < flat.length - 1 && (PROGRESS_AFTER.test(q.call.text) || SENT_ON.test(q.call.text)) && (q.part !== dance.parts[0] || along(q) || (SENT_ON.test(q.call.text) && onlyCue(i)));
+      // (Nor when the card's next line says so: "neighbors balance & swing ⁋", then "(0) larks find new larks".)
+      const findNew = q => { const k = seq[q.call.src + 1]; return !!k && k.fig === 'cue' && /\b(find|look for|meet)\b.*\b(new|next)\b/i.test(k.text); };
+      const marked = (q, i) => i < flat.length - 1 && (PROGRESS_AFTER.test(q.call.text) || SENT_ON.test(q.call.text)) && (q.part !== dance.parts[0] || along(q) || (SENT_ON.test(q.call.text) && onlyCue(i)) || (PROGRESS_AFTER.test(q.call.text) && findNew(q)));
       if (dance.progression > 1) {
         flat.forEach((q, i) => { if (marked(q, i)) regroupAfter.add(i); });
         endChange = endsWithMark || !regroupAfter.size;
@@ -5632,7 +5639,7 @@ const Contra = (() => {
         if (g.center || g.longSet) continue;
         const keys = Object.keys(g.ids).slice(0, 4), ids = keys.map(k => g.ids[k]), fr = g.frame;
         const fn = id => fns[id] || standStill(from[id]), end = ids.map(id => { const e = fn(id)(1); return fr ? toLocal(fr, e) : e; });
-        const t = FIGURES.centerWave.plan(end, { ...call, fig: 'centerWave', who: call.centerEnd }, { p: P, cx: fr ? 0 : g.cx, keys }).map(f => f(1));
+        const t = FIGURES.centerWave.plan(end, { ...call, fig: 'centerWave', who: call.centerEnd, joined: call.fig === 'allemande' ? call.hand : null }, { p: P, cx: fr ? 0 : g.cx, keys }).map(f => f(1));
         ids.forEach((id, i) => {
           if (dist(t[i], end[i]) < 0.02 && (t[i].a == null || end[i].a == null || Math.abs(wrap(t[i].a - end[i].a)) < 0.05)) return;
           const f = fn(id), T = fr ? toWorld(fr, t[i]) : t[i];
