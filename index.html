@@ -2162,7 +2162,12 @@ const Contra = (() => {
       const N = 400, d = k => Math.min(...pairs.map(([i, j]) => dist(full[i](k / N), full[j](k / N))));
       const meets = [];
       for (let k = 1; k < N; k++) if (k / N > 0.04 && d(k) < 0.9 && d(k) <= d(k - 1) && d(k) < d(k + 1)) meets.push(k / N);
-      const u1 = meets[(call.until.n || 1) - 1];
+      // Passing on an end loop, two dancers come close, drift a little apart as they curl round, and come close again:
+      // that is one meeting. A pair meets only twice in a whole hey, half a hey apart, so close dips are one meeting
+      // (its middle is the moment they meet).
+      const groups = [];
+      for (const m of meets) { const g = groups[groups.length - 1]; if (g && m - g[g.length - 1] < 0.22) g.push(m); else groups.push([m]); }
+      const u1 = groups.map(g => (g[0] + g[g.length - 1]) / 2)[(call.until.n || 1) - 1];
       if (u1 == null) return full;
       const stop = Math.max(0.05, u1 - 0.02);
       return full.map(f => u => f(u * stop));
