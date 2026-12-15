@@ -408,7 +408,7 @@ let PAGE;
     check(await q.isVisible('.side') && await q.isVisible('#floor'), '✎ Edit shows the editor, under the floor');
     await q.waitForTimeout(500);
     const segBox = await q.locator('#modeSeg').boundingBox();
-    check(await q.evaluate(() => scrollY) > 200 && segBox.y >= 0 && segBox.y < 30 && segBox.y >= 2, `phone: ✎ Edit scrolls down to the editor, and the Watch · Call · Edit switch stays pinned at the top (at ${Math.round(segBox.y)}px)`);
+    check(await q.evaluate(() => scrollY) > 200 && segBox.y >= 0 && segBox.y < 30 && segBox.y >= 2, `phone: ✎ Edit scrolls down to the editor, and the Watch · Edit · Call switch stays pinned at the top (at ${Math.round(segBox.y)}px)`);
     const chip = q.locator('.chip:has-text("Petronella")').first(); await chip.scrollIntoViewIfNeeded(); const y0 = await q.evaluate(() => scrollY);
     await chip.tap(); await q.waitForTimeout(300);
     const box = await q.locator('#builder').boundingBox(), vh = await q.evaluate(() => innerHeight);

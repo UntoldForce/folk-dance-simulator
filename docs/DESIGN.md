@@ -1165,3 +1165,5 @@ Library: Chorus Jig now dances as written and progresses with no bumps; Contra C
 with everyone walking down the hall). Hull's Victory and the Virginia Reel are still stuck (a couple turning as a
 couple at the bottom then casting; a whole-set progression), with more bumps now that only the ones move. Not built
 yet: arch and dive in a line of four (Jefferson's Reel), Galena's "walk to next neighbor 1s up, 2s down".
+
+**Switch order: Watch · Edit · Call (Ryan, December 2026).** Ryan asked for Edit in the middle and Call on the far right. Only the order of the buttons and the wording that names them changed; what each one does is the same.
