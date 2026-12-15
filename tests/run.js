@@ -1287,5 +1287,31 @@ for (const k of c.calls) {
   check(!bad.length, `nobody walks between two dancers holding hands (${all.length} dances${bad.length ? ': ' + bad.map(([n, w]) => `${n}: ${w}`).join('; ') : ''})`);
 }
 
+// Hey "until partners meet the second time" (made up): passing on an end loop is one meeting, not two, so partners
+// meet the second time back on the side where the lark began the hey (Laura's 3/4 Century).
+{
+  const t = 'Second Meeting\n\nFormation: improper\n\nA1\n(16) Neighbors balance and swing\nA2\n(12) Larks start a hey - lefts in center, rights on ends - until partners meet the second time\n(4) Partners do-si-do\n' +
+    'B1\n(16) Partners balance and swing\nB2\n(8) Circle left 3/4\n(8) Pass through to new neighbors';
+  const c = Contra.compile(Contra.parseDance(t), { lines: 1, sets: 3, passes: 2, noRescue: true });
+  const k = c.calls.find(q => q.pass === 0 && /until partners meet/.test(q.text)), L0 = Contra.poseAt(c, '0.1L', k.t0 + 0.01), L1 = Contra.poseAt(c, '0.1L', k.t1 - 0.01), R1 = Contra.poseAt(c, '0.1R', k.t1 - 0.01);
+  check(k.until && Math.hypot(L1.x - R1.x, L1.y - R1.y) < 1.1 && Math.sign(L1.x) === Math.sign(L0.x), `hey until partners meet the second time: they meet on the lark's starting side (lark ${L1.x.toFixed(2)},${L1.y.toFixed(2)}, robin ${R1.x.toFixed(2)},${R1.y.toFixed(2)})`);
+}
+
+// A wave of larks down the middle (made up): "to a long wavy line of larks" is one role's wave in the middle, not long
+// waves on the sides; out of a left allemande each keeps the left hand joined; a bare "balance" balances that wave; and
+// a mark in A1 followed by "larks look for new larks" is where the neighbors change.
+{
+  const t = 'Larks in the Middle\n\nFormation: improper\n\nA1\n(16) Neighbors balance and swing ⁋\nA2\n(0) Larks look for new larks\n(8) Larks allemande left 3/4 to a long wavy line of larks\n(8) Balance\n' +
+    'B1\n(16) Partners balance and swing\nB2\n(8) Circle left 3/4\n(8) Pass through to new neighbors';
+  const c = Contra.compile(Contra.parseDance(t), { lines: 1, sets: 3, passes: 2, noRescue: true });
+  const al = c.calls.findIndex(q => q.pass === 0 && /allemande/.test(q.text)), k = c.calls[al];
+  check(k.centerEnd === 'larks' && !k.form, `"to a long wavy line of larks" is a wave of larks down the middle (${JSON.stringify(k.form || k.centerEnd)})`);
+  check(c.calls[al + 1].fig === 'balanceWave', `a bare balance after it balances the wave (${c.calls[al + 1].fig})`);
+  check(JSON.stringify(c.changeAfter) === '[1]', `A1 mark then "larks look for new larks": neighbors change after the A1 swing (${JSON.stringify(c.changeAfter)})`);
+  const larks = c.dancers.filter(d => d.role === 'lark').map(d => ({ id: d.id, p: Contra.poseAt(c, d.id, k.t1 - 0.01) })).filter(q => Math.abs(q.p.x) < 0.1).sort((a, b) => a.p.y - b.p.y);
+  const pairs = []; for (let i = 0; i + 1 < larks.length; i++) if (larks[i + 1].p.y - larks[i].p.y < 1.2) { pairs.push([larks[i], larks[i + 1]]); i++; }
+  check(pairs.length > 0 && pairs.every(([lo, hi]) => Math.cos(lo.p.a) > 0.9 && Math.cos(hi.p.a) < -0.9), `out of the left allemande, the lower lark faces right and the upper left, left hands joined (${pairs.map(([a, b]) => `${a.id} ${Math.round(a.p.a * 57.3)}°/${b.id} ${Math.round(b.p.a * 57.3)}°`).join(', ')})`);
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

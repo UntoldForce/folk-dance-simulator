@@ -2162,7 +2162,12 @@ const Contra = (() => {
       const N = 400, d = k => Math.min(...pairs.map(([i, j]) => dist(full[i](k / N), full[j](k / N))));
       const meets = [];
       for (let k = 1; k < N; k++) if (k / N > 0.04 && d(k) < 0.9 && d(k) <= d(k - 1) && d(k) < d(k + 1)) meets.push(k / N);
-      const u1 = meets[(call.until.n || 1) - 1];
+      // Passing on an end loop, two dancers come close, drift a little apart as they curl round, and come close again:
+      // that is one meeting. A pair meets only twice in a whole hey, half a hey apart, so close dips are one meeting
+      // (its middle is the moment they meet).
+      const groups = [];
+      for (const m of meets) { const g = groups[groups.length - 1]; if (g && m - g[g.length - 1] < 0.22) g.push(m); else groups.push([m]); }
+      const u1 = groups.map(g => (g[0] + g[g.length - 1]) / 2)[(call.until.n || 1) - 1];
       if (u1 == null) return full;
       const stop = Math.max(0.05, u1 - 0.02);
       return full.map(f => u => f(u * stop));
@@ -2883,8 +2888,11 @@ const Contra = (() => {
         const mine = !role || (ctx.keys[i] || '')[0] === role, inMiddle = Math.abs(d.x - ctx.cx) < 0.3, inside = Math.abs(d.x - ctx.cx) < half - 0.1;
         if (!mine && !inside) return () => ({ ...d });
         const face = faceOf(d);
-        // (Facing across the set, toward one wall or the other: whichever is nearer the way they faced, say out of a star.)
-        const across = Math.cos(face) >= 0 ? 0 : Math.PI;
+        // (Facing across the set, toward one wall or the other: whichever is nearer the way they faced, say out of a star.
+        // Out of an allemande, the two who turned keep that hand joined: by the left, the lower one faces the wall on
+        // the right of the set, the way their left hand reaches up to the other; by the right, the other wall.)
+        const joinedAt = role && movers.length === 2 && (call.joined === 'L' || call.joined === 'R') ? movers.indexOf(i) : -1;
+        const across = joinedAt >= 0 ? ((joinedAt === 0) === (call.joined === 'L') ? 0 : Math.PI) : Math.cos(face) >= 0 ? 0 : Math.PI;
         if (mine) return u => ({ x: lerp(d.x, ctx.cx, mj(u)), y: lerp(d.y, ty[i], mj(u)), a: lerpAngle(face, across, mj(u)) });
         // Backing out: away from the way they face, to their side of the set, then facing in. (Anyone else standing
         // inside the set, say out of a star, steps out to the side they are on.)
@@ -3365,6 +3373,8 @@ const Contra = (() => {
   function parseForm(t) {
     const m = t.match(FORM_RE);
     if (!m) return null;
+    // ("... to long wavy line of larks", "a long wave in the center": one role's wave down the middle, not long waves on the sides.)
+    if (/long/i.test(m[1]) && /^\s*(?:of\s+(?:the\s+)?(?:larks?|robins?|gents|ladies|men|women|gentlespoons?|ladles?)\b|in\s+the\s+(?:center|centre|middle)\b)/i.test(m[2])) return null;
     let paren = (m[2].match(/\(([^)]*)\)/) || [])[1] || '';
     // In words (ContraDB): "robins by left hands and partners by right hands" is (PR, WL).
     if (!paren) {
@@ -3956,7 +3966,7 @@ const Contra = (() => {
     // Gaye's Groove as ContraDB has it: "walk diagonally right to join neighbor #2 in new wave".
     [/^walk diagonally (right|left) to join neighbou?r #?(\d) in (?:a )?new wave$/i, m => `walk forward on ${m[1].toLowerCase()} diagonal; form wave of four with N${m[2]}`],
   ];
-  const CUE = /^(?:look\b|(?:\S+\s+)?find\b|return to\b|open up\b|stay(?:ing)? with\b|meanwhile\b)|\b(?:take|catch|drop|join)\b.*\bhands?\b|\bdrop out\b|\bturn out\b|:\s*$/i;
+  const CUE = /^(?:(?:\S+\s+)?(?:look|find)\b|return to\b|open up\b|stay(?:ing)? with\b|meanwhile\b)|\b(?:take|catch|drop|join)\b.*\bhands?\b|\bdrop out\b|\bturn out\b|:\s*$/i;
   function parseDance(src) {
     // Copied from The Caller's Box with its glossary links ("[Women](https://…#women) [allemande](…)"): the words only.
     src = String(src).replace(/\[([^\]\n]*)\]\((?:https?:)?[^)\s]*\)/g, '$1');
@@ -4829,26 +4839,45 @@ const Contra = (() => {
         if (!best || sc.bumps < best.sc.bumps) best = { sc, k };
         if (!best.sc.bumps) break;
       }
-      rescueMemo.set(key, flip ? { flip: flip.ks } : best ? best.k : null);
+      // Else both at once (Going Our Opposite Waves: an unclear swing finished on the other side, and the change of
+      // neighbors where the card's mark is, at the end): one swing at a time, the latest moment first.
+      // (Only where the card points: at its mark, or just before the marked move, or at the end when the mark is on
+      // the last move or there is none. Anywhere else, a dance that happens to come out right isn't the dance.)
+      const marks = c0.flatCalls.map((q, i) => (/⁋/.test(q.text) ? i : -1)).filter(i => i >= 0);
+      const pointed = new Set(marks.length ? marks.flatMap(i => (i === n - 1 ? [-1, n - 2] : [i, i - 1])) : [-1]);
+      let both = null;
+      if (!flip && !best) for (const k of [-1, ...Array.from({ length: n - 1 }, (_, i) => n - 2 - i)]) {
+        if (tried.has(k) || !pointed.has(k)) continue;
+        for (const s of sw) {
+          const sc = fits(compileOnce(dance, { ...small, flipSwing: [s], forceRegroup: k }));
+          if (sc && (!both || sc.bumps < both.sc.bumps)) both = { sc, ks: [s], k };
+        }
+        if (both && !both.sc.bumps) break;
+      }
+      rescueMemo.set(key, flip ? { flip: flip.ks } : best ? best.k : both ? { flip: both.ks, k: both.k } : null);
     }
     const k = rescueMemo.get(key);
     if (k && k.flip) {
-      const r = compileOnce(dance, { ...opts, flipSwing: k.flip });
+      const r = compileOnce(dance, { ...opts, flipSwing: k.flip, ...(k.k != null ? { forceRegroup: k.k } : {}) });
       if (r.progression.firstBad >= 0) return c;
       for (const i of k.flip) {
         const what = `“${r.flatCalls[i].text.replace(/\s*[⁋+*]+\s*$/, '')}”`, clear = (c.swingSure.get(i) || 0) > 0.1;
         r.warnings.push({ level: 'info', text: `${what} could finish on either side of the set${clear ? ' (the nearer side is the usual guess)' : ''}; here it finishes on the side where the dance carries on to new neighbors.` });
       }
       r.swingFlip = k.flip;
+      if (k.k != null) changedAt(r, k.k);
       return r;
     }
     if (k == null) return c;
     const r = compileOnce(dance, { ...opts, forceRegroup: k });
     if (r.progression.firstBad >= 0) return c;
+    changedAt(r, k);
+    return r;
+  }
+  function changedAt(r, k) {
     const where = k < 0 ? 'at the end of the time through' : `after “${r.flatCalls[k].text.replace(/\s*[⁋+*]+\s*$/, '')}”`;
     r.warnings.unshift({ level: 'warn', rescue: true, text: `Progression: as written, the dancers don't move on to new neighbors, so here they change neighbors ${where}, where the dance works. Check the card's progression mark (⁋), or a figure that should take them along the set.` });
     r.rescuedAt = k;
-    return r;
   }
   // The fastest any dancer moves in the second time through (m per beat), sampled every quarter beat.
   function topSpeed(c) {
@@ -4909,7 +4938,7 @@ const Contra = (() => {
       if (endsCenter.has(call)) out[out.length - 1] = { ...out[out.length - 1], centerEnd: endsCenter.get(call) };
       // ("Larks allemande right ¾ to a fleeting long line": the same, said on the one line.)
       const q = out[out.length - 1];
-      if (!q.centerEnd && !q.form && q.fig && q.fig !== 'centerWave' && (q.who === 'larks' || q.who === 'robins') && /\bto (?:a |an |the )?(?:fleeting |brief |short |momentary )?long (?:line|wave)\b/i.test(q.text)) out[out.length - 1] = { ...q, centerEnd: q.who };
+      if (!q.centerEnd && !q.form && q.fig && q.fig !== 'centerWave' && (q.who === 'larks' || q.who === 'robins') && /\bto (?:a |an |the )?(?:fleeting |brief |short |momentary )?long (?:wavy )?(?:line|wave)\b/i.test(q.text)) out[out.length - 1] = { ...q, centerEnd: q.who };
       // ("Star left 7/8 until larks meet in temporary long wavy line": the larks meet in a long line down the middle.)
       const until = !q.centerEnd && !q.form && q.fig && q.fig !== 'centerWave' && q.text.match(/\b(?:until|till|til)\s+(?:the\s+)?(larks|robins|gentlespoons|ladles)\s+meet\b.*\blong\s+(?:wav(?:e|y\s+line)|line)\b/i);
       if (until) out[out.length - 1] = { ...q, centerEnd: /^(larks|gentlespoons)$/i.test(until[1]) ? 'larks' : 'robins' };
@@ -4946,7 +4975,7 @@ const Contra = (() => {
       // petronella), the ring.
       if (call.fig === 'balance' && (!call.who || call.who === 'all')) {
         const i = allCalls.findIndex(q => q.src === call.src && q.text === call.text), prev = allCalls[(i - 1 + allCalls.length) % allCalls.length], next = allCalls[(i + 1) % allCalls.length];
-        if (prev && (prev.fig === 'formWave' || prev.form)) call = { ...call, fig: 'balanceWave', who: 'all' };
+        if (prev && (prev.fig === 'formWave' || prev.form || prev.centerEnd || prev.fig === 'centerWave')) call = { ...call, fig: 'balanceWave', who: 'all' };
         else if ((prev && (['circle', 'balanceRing'].includes(prev.fig) || /\bring\b/i.test(prev.text))) || (next && next.fig === 'petronella')) call = { ...call, fig: 'balanceRing', who: 'all' };
       }
       // "Robins dance in to a long wave … and remain", then "larks dance in …": the robins stay in the middle, so
@@ -5026,7 +5055,9 @@ const Contra = (() => {
       // more to face new neighbors) ⁋ ... next neighbors balance & swing ... California twirl ⁋"), the A1 words say
       // whom they meet at the start of the time through, as before.)
       const onlyCue = i => !flat.some((r, j) => j > i && (PROGRESS_AFTER.test(r.call.text) || NEXT_NEIGHBORS.test(r.call.text)));
-      const marked = (q, i) => i < flat.length - 1 && (PROGRESS_AFTER.test(q.call.text) || SENT_ON.test(q.call.text)) && (q.part !== dance.parts[0] || along(q) || (SENT_ON.test(q.call.text) && onlyCue(i)));
+      // (Nor when the card's next line says so: "neighbors balance & swing ⁋", then "(0) larks find new larks".)
+      const findNew = q => { const k = seq[q.call.src + 1]; return !!k && k.fig === 'cue' && /\b(find|look for|meet)\b.*\b(new|next)\b/i.test(k.text); };
+      const marked = (q, i) => i < flat.length - 1 && (PROGRESS_AFTER.test(q.call.text) || SENT_ON.test(q.call.text)) && (q.part !== dance.parts[0] || along(q) || (SENT_ON.test(q.call.text) && onlyCue(i)) || (PROGRESS_AFTER.test(q.call.text) && findNew(q)));
       if (dance.progression > 1) {
         flat.forEach((q, i) => { if (marked(q, i)) regroupAfter.add(i); });
         endChange = endsWithMark || !regroupAfter.size;
@@ -5627,7 +5658,7 @@ const Contra = (() => {
         if (g.center || g.longSet) continue;
         const keys = Object.keys(g.ids).slice(0, 4), ids = keys.map(k => g.ids[k]), fr = g.frame;
         const fn = id => fns[id] || standStill(from[id]), end = ids.map(id => { const e = fn(id)(1); return fr ? toLocal(fr, e) : e; });
-        const t = FIGURES.centerWave.plan(end, { ...call, fig: 'centerWave', who: call.centerEnd }, { p: P, cx: fr ? 0 : g.cx, keys }).map(f => f(1));
+        const t = FIGURES.centerWave.plan(end, { ...call, fig: 'centerWave', who: call.centerEnd, joined: call.fig === 'allemande' ? call.hand : null }, { p: P, cx: fr ? 0 : g.cx, keys }).map(f => f(1));
         ids.forEach((id, i) => {
           if (dist(t[i], end[i]) < 0.02 && (t[i].a == null || end[i].a == null || Math.abs(wrap(t[i].a - end[i].a)) < 0.05)) return;
           const f = fn(id), T = fr ? toWorld(fr, t[i]) : t[i];
@@ -6288,7 +6319,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 57, date: '2026-12-15', commit: '' };
+const BUILD = { number: 58, date: '2026-12-15', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
