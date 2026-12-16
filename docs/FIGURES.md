@@ -56,6 +56,13 @@ figure that doesn't start on a phrase boundary (8-beat calls start an 8-beat phr
   turning over the last part of the figure (up to 1½ beats). Anyone who stands still in the next figure finishes facing
   into the set instead (e.g. in "111" the robins end the partner pull by facing in while the larks pull by).
 - **Hey amounts:** ¼ = two passes; ½ = three or four passes (everyone crosses); full = seven or eight passes.
+- **Hands** (Nicole, December 2026): each dancer has one right hand and one left, and each does one job at a time; a hand
+  lets go of one hold before it takes the next. No hands in a do-si-do, shoulder round, pass through, hey (unless it
+  says hands), mad robin, cross trails or figure eight. The swing hold: the lark's right hand on the robin's back, the
+  lark's left hand holding the robin's right, the robin's left hand on the lark's right shoulder. `moveChecks` checks
+  all this, and that moves are danced with the people they name, without running or spinning (DESIGN.md).
+- **Neighbor numbers:** your 1st neighbor is the one you dance with now; your 2nd is the next one along the way you
+  progress. A card that numbers its neighbors counts from the top of the time through.
 
 ### How dances are written (The Caller's Box layout)
 

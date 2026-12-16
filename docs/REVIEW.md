@@ -160,6 +160,26 @@ figure eight 8; half poussette 6–8; hey 16 (rushed); long lines 8; mad robin 6
 and spin 8; promenade across 8; pull by 2; right and left through 8; square through with balances 16; swing 8–12,
 ending at the phrase. These agree with the timing chart the simulator already warns from.
 
+## Hand by hand (December 2026, Nicole)
+
+The step-by-step description (Settings › Step by step) says what each hand of each dancer is doing, sampled from the
+animation, and `moveChecks` checks it (DESIGN.md, "Who's who, step by step"). What reading the moves hand by hand
+turned up:
+
+| Move | What was wrong | Now |
+|---|---|---|
+| Swing | The robin's left hand wasn't counted, so it looked free for another hold | On the lark's right shoulder (counted, not drawn) |
+| Circle into a wave, allemande into a line | One hand held two people for a moment | The first hold lets go a quarter beat before the next |
+| Flutterwheel | The leader's right hand went from the star to the turn in the same instant | Lets go an eighth of a beat first; the description says how it is danced here (a right-hand turn back across) |
+| Circle "hands free" | Hands drawn | No hands |
+| Shadow moves | Each dancer took their nearest; some were left out | Everyone paired at once, on the side of the hand named |
+| Long lines in a circle mixer | Hands only within each group of four | Hands all round the ring |
+| Eggbeater | The lark at the end of the line counted as turning with their own hands-four | Stands by |
+| Box the gnat, swat the flea | Description left out the draw-in | Draw in, ease out, trade under the arch (Ryan's breakdown) |
+
+Still to look at: the flutterwheel is danced as a right-hand turn after the star, where many callers teach an
+arm-around pick-up (as in a star promenade); Becket dances with 2nd and 3rd neighbors in turn; same-role shadows.
+
 ## Formations
 
 | Formation | Source | Verdict | Notes |
