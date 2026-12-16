@@ -3239,6 +3239,14 @@ const Contra = (() => {
     return order.map((i, k) => hold(i, 'near', order[(k + 1) % order.length], 'near', u0, u1));
   };
   const sameHand = (h, u0, u1) => ps => [hold(0, h, 1, h, u0, u1)];
+  // Dancers standing in one or more rings round a middle (split where the distance from it jumps by half a metre): each
+  // holds near hands with the dancers either side in their ring, where they're within reach (1.6 m).
+  const ringsHolds = ps => {
+    const c = centroid(ps), byR = ps.map((d, i) => i).sort((i, j) => dist(c, ps[i]) - dist(c, ps[j])), rings = [[]];
+    byR.forEach((i, n) => { if (n && dist(c, ps[i]) - dist(c, ps[byR[n - 1]]) > 0.5) rings.push([]); rings[rings.length - 1].push(i); });
+    return rings.flatMap(r => { const o = r.slice().sort((i, j) => angleTo(c, ps[i]) - angleTo(c, ps[j]));
+      return o.length < 2 ? [] : o.map((i, k) => [i, o[(k + 1) % o.length]]).filter(([i, j], k) => (o.length > 2 || k === 0) && dist(ps[i], ps[j]) < 1.6).map(([i, j]) => hold(i, 'near', j, 'near')); });
+  };
   // A line side by side facing F: each takes the right hand of the one on their right in their left.
   // The order a hands-four stands in its line going down the hall, from the left end as you face down (see downHall).
   const hallOrder = (ps, ctx) => [0, 1, 2, 3].sort((i, j) => Math.abs(ps[j].x - ps[i].x) > 0.3 ? ps[j].x - ps[i].x : Math.sign((ps[i].x + ps[j].x) / 2 - ctx.cx) * (ps[i].y - ps[j].y));
@@ -3276,7 +3284,9 @@ const Contra = (() => {
     poussette: (ps, call) => whoSets(call.who === 'neighbors' ? 'neighbors' : 'partners', { L1: 0, R1: 1, L2: 2, R2: 3 })
       .flatMap(([i, j]) => [hold(i, 'R', j, 'L'), hold(i, 'L', j, 'R')]),
     // Long lines: hands along each side, with whoever is beside you (across hands-fours too: see linesAcross).
-    longLines: (ps, call, ctx) => [-1, 1].flatMap(side => { const on = ps.map((d, i) => i).filter(i => Math.sign(ps[i].x - ctx.cx) === side).sort((i, j) => ps[i].y - ps[j].y);
+    // (In a circle, a circle mixer's ring or a Sicilian circle's inner and outer rings, each ring holds hands all round:
+    // Nicole's step-by-step checks found a circle mixer's ring split in two between partners.)
+    longLines: (ps, call, ctx) => ctx.sq && ps.length > 4 ? ringsHolds(ps) : [-1, 1].flatMap(side => { const on = ps.map((d, i) => i).filter(i => Math.sign(ps[i].x - ctx.cx) === side).sort((i, j) => ps[i].y - ps[j].y);
       return on.slice(1).filter((j, k) => Math.abs(ps[j].y - ps[on[k]].y) < 1.6 * ctx.p.neighborGap).map((j, k) => hold(on[k], 'near', j, 'near')); }),
     shortLines: (ps, call) => lineHolds(ps, shortLineFacing(ps, call), call.fb ? 0.25 : 0.6, 1),
     circle: ps => ringHolds(ps, 0.08, 0.92),
@@ -5697,7 +5707,7 @@ const Contra = (() => {
       // (`together`: who this figure has dancing with whom, for the page's outlines of each hands-four.)
       // Holds come back with dancer ids and times in beats.
       const addHolds = (name, ps, ctx, ids) => {
-        if (!HOLDS[name] || /\bno hands\b/i.test(call.text || '')) return;   // ("circle left 4 places - no hands": none)
+        if (!HOLDS[name] || /\bno hands\b|\bhands free\b|\bwithout hands\b/i.test(call.text || '')) return;   // ("circle left 4 places - no hands": none)
         for (const h of HOLDS[name](ps, call, ctx)) holds.push({ fig: name, a: ids[h.a], ah: h.ah, b: h.b == null ? null : ids[h.b], bh: h.bh,
           center: h.center ? ids : null, t0: t0 + h.u0 * call.beats, t1: t0 + h.u1 * call.beats, ...(h.quiet ? { quiet: true } : {}) });
       };
@@ -5992,13 +6002,26 @@ const Contra = (() => {
         const ids = dancers.map(d => d.id), done = new Set(), partnerOf = id => id.slice(0, -1) + (id.endsWith('L') ? 'R' : 'L'), waiting = new Set(pass.outs.flatMap(o => [o.couple.lark, o.couple.robin]));
         const nbr = {};
         if (shadows) for (const g of pass.groups) for (const [a, b] of [['L1', 'R2'], ['L2', 'R1']]) if (g.ids[a] && g.ids[b]) { nbr[g.ids[a]] = g.ids[b]; nbr[g.ids[b]] = g.ids[a]; }
-        const near = a => ids.filter(b => b[b.length - 1] !== a[a.length - 1] && b !== partnerOf(a) && b !== nbr[a] && !waiting.has(b) && dist(from[a], from[b]) < (shadows ? 1.7 : 1.2)).sort((p, q) => dist(from[a], from[p]) - dist(from[a], from[q]))[0];
+        // (Two about as near, as in a long wave with a neighbor's dancer on each side: the one whose hand they've just been
+        // holding, as "… catch shadow in left hand" has it; Nicole's step-by-step checks found shadows left with nobody.)
+        const held = {}, last = calls.length ? calls[calls.length - 1] : null;
+        if (last && Math.abs(last.t1 - t0) < 1e-6) for (const h of last.holds || []) if (h.b != null && !h.center && h.t1 >= t0 - 0.5) { (held[h.a] = held[h.a] || new Set()).add(h.b); (held[h.b] = held[h.b] || new Set()).add(h.a); }
+        // (And, for a move by one hand, "shadows allemande left", the one on that side of them.)
+        const hand = call.hand === 'R' || call.hand === 'L' ? call.hand : call.side === 'R' || call.side === 'L' ? call.side : null;
+        const onSide = (a, b) => { if (!hand || from[a].a == null) return false; const sn = Math.sin(angleTo(from[a], from[b]) - from[a].a); return hand === 'L' ? sn > 0.3 : sn < -0.3; };
+        const rank = (a, b) => dist(from[a], from[b]) - (held[a] && held[a].has(b) ? 0.3 : 0) - (onSide(a, b) ? 0.25 : 0);
+        const near = a => ids.filter(b => b[b.length - 1] !== a[a.length - 1] && b !== partnerOf(a) && b !== nbr[a] && !waiting.has(b) && dist(from[a], from[b]) < (shadows ? 1.7 : 1.2)).sort((p, q) => rank(a, p) - rank(a, q))[0];
+        // Everyone paired at once, the closest (best-ranked) pairs first, so that two about as near don't leave a dancer out.
+        const match = new Map(), cand = [];
+        for (const a of ids) { const nb = near(a); if (!nb) continue;
+          for (const b of ids) if (a < b && b[b.length - 1] !== a[a.length - 1] && b !== partnerOf(a) && b !== nbr[a] && a !== nbr[b] && !waiting.has(a) && !waiting.has(b) && dist(from[a], from[b]) < (shadows ? 1.7 : 1.2)) cand.push([a, b, rank(a, b) + rank(b, a)]); }
+        for (const [a, b] of cand.sort((x, y) => x[2] - y[2])) if (!match.has(a) && !match.has(b)) { match.set(a, b); match.set(b, a); }
         holds.length = 0; together.length = 0;
         for (const n of [...notes]) if (/start [\d.]+ m apart/.test(n)) notes.delete(n);
         for (const a of ids) {
           if (done.has(a)) continue;
-          const b = near(a);
-          if (!b || done.has(b) || near(b) !== a) {
+          const b = match.get(a);
+          if (!b || done.has(b)) {
             // (With no one there, at the end of the set, they dance it with an imaginary neighbor beside them on the
             // hand named, as dancers at the ends do, so they finish where the others do.)
             // (In a wave of four the dancers holding hands stand in its two halves: an end with the center beside it.)
@@ -6352,6 +6375,25 @@ const Contra = (() => {
         if (h.bh === 'near') { h.bh = pick(h.b, votes.b, h); taken.push({ id: h.b, hand: h.bh, h, with: h.a }); }
       }
     }
+    // One hand, one job (Nicole): a hand let go of one hold before it takes the next. Where the simulator has a hand in
+    // two holds at once (a circle that ends in a wave, an allemande into a line), the earlier lets go as the later takes
+    // hold, a quarter of a beat before; a hand's job doesn't start before the one it follows has ended.
+    {
+      const uses = new Map(), use = (id, hand, h) => { const key = id + hand; if (!uses.has(key)) uses.set(key, []); uses.get(key).push(h); };
+      for (const h of new Set(calls.flatMap(k => k.holds || []))) {
+        if (h.center) { use(h.a, h.ah === 'L' ? 'L' : 'R', h); continue; }
+        use(h.a, h.ah, h); if (h.b != null && !BODY_SPOTS.has(h.bh)) use(h.b, h.bh, h);
+      }
+      for (const list of uses.values()) {
+        list.sort((x, y) => x.t0 - y.t0);
+        for (let i = 1; i < list.length; i++) for (let j = 0; j < i; j++) {
+          const e = list[j], l = list[i];
+          if (e === l || e.t1 <= l.t0 + 1e-9 || l.t1 <= e.t0 + 1e-9) continue;
+          if (e.t1 <= l.t1) e.t1 = Math.max(e.t0 + 0.25, l.t0 - 0.25);   // (the earlier hold lets go)
+          if (e.t1 > l.t0) l.t0 = Math.min(l.t1 - 0.25, e.t1 + 0.125);   // (or the later waits for it)
+        }
+      }
+    }
     warnings.push(...handChecks(calls.filter(k => k.pass === 0), poseThen));
 
     const xs = Object.values(start).map(p => p.x), ys = Object.values(start).map(p => p.y);
@@ -6361,11 +6403,13 @@ const Contra = (() => {
     if (F.kind === 'longways' || F.kind === 'becket') for (const id in segs) for (const sg of segs[id]) for (const u of [0, 0.5, 1]) { const y = sg.f(u).y; lo = Math.min(lo, y); hi = Math.max(hi, y); }
     if (lo < Math.min(...ys) - 0.3) ys.push(lo);
     if (hi > Math.max(...ys) + 0.3) ys.push(hi);
-    return {
+    const result = {
       P, kind: F.kind, dancers, couples, start, segs, calls, parts, passes: passInfo, perPass, total: t, warnings, final: pose, puzzled,
       progression: summarize(passInfo, nProg), changeAfter: [...regroupAfter], swingSure, changeAtEnd: endChange, flatCalls: flat.map(e => e.call),
       bounds: { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) },
     };
+    if (opts.logic !== false) warnings.push(...moveChecks(result));
+    return result;
   }
 
   // After each time through: is everyone where the progression should have put them, facing the same way
@@ -6462,6 +6506,158 @@ const Contra = (() => {
       if (across) out.push({ level: 'info', hands: true, text: `${where}: someone reaches across their body to take a hand, which can feel awkward.` });
     }
     return out;
+  }
+
+  // ---------- Do the moves make sense? (Nicole) ----------
+  // Checks over the first time through that each move is logical, possible and can be danced, from the step-by-step
+  // view of every dancer: one hand does one job at a time (each dancer has one right hand and one left); hands are
+  // used as the move is danced (no hands in a do-si-do, right hands in an allemande right, the swing hold, hands all
+  // along a long line, …); the people a move names are the ones who dance it (partners with partners, the neighbor
+  // the dance means, the shadow); nobody is left without anyone to dance a move with; and nobody has to run, spin or
+  // jump faster than a person can. One note per move and kind of problem, naming a dancer and the beat.
+  const NO_HANDS = new Set(['dosido', 'seesaw', 'shoulderRound', 'passThrough', 'turnAlone', 'outside', 'madRobin', 'cross', 'turnSingle', 'siding', 'sharpSiding',
+    'honour', 'figureEight', 'heyThree', 'heyThreeSide', 'crossTrails', 'orbit', 'petronella']);
+  const NUM_WORD = { '2nd': 2, second: 2, '3rd': 3, third: 3 };
+  const ROLE_HANDS = new Set(['swing', 'californiaTwirl', 'courtesyTurn']);   // (moves whose hands differ by role)
+  // The hands a move is danced with, for one dancer of it (by role), as { R, L }: { kind: 'hand', theirs } for a hand
+  // holding the other's right or left hand, { kind: 'body' } for a hand on them, { kind: 'center' } for a hand in the
+  // middle of a star, 'held' for a hand joined with someone; undefined where the move doesn't say.
+  function handsCalledFor(call, role) {
+    const h = call.hand === 'R' || call.hand === 'L' ? call.hand : null, sd = call.side === 'R' || call.side === 'L' ? call.side : null, lark = role === 'L';
+    const one = x => (x ? { [x]: { kind: 'hand', theirs: x } } : {});
+    switch (call.fig) {
+      case 'allemande': return one(h || sd);
+      case 'armTurn': case 'handTurn': case 'bentleyAllemande': return one(sd);
+      case 'pullBy': case 'balance': return one(h);
+      case 'boxTheGnat': return one('R');
+      case 'swatTheFlea': return one('L');
+      case 'twoHandTurn': return { R: { kind: 'hand', theirs: 'L' }, L: { kind: 'hand', theirs: 'R' } };
+      case 'swing': return lark ? { R: { kind: 'body' }, L: { kind: 'hand', theirs: 'R' } } : { R: { kind: 'hand', theirs: 'L' }, L: { kind: 'body' } };
+      case 'californiaTwirl': return lark ? { R: { kind: 'hand', theirs: 'L' } } : { L: { kind: 'hand', theirs: 'R' } };
+      case 'courtesyTurn': return lark ? { R: { kind: 'body' }, L: { kind: 'hand', theirs: 'L' } } : { L: { kind: 'hand', theirs: 'L' } };
+      case 'circle': case 'balanceRing': return { R: 'held', L: 'held' };
+      case 'star': return { [sd === 'L' ? 'L' : 'R']: { kind: 'center' } };
+      default: return {};
+    }
+  }
+  function moveChecks(c) {
+    const out = [], calls = c.calls.map((k, i) => [k, i]).filter(([k]) => k.pass === 0 && k.t1 > k.t0);
+    if (!calls.length) return out;
+    const nameOf = id => { const d = c.dancers.find(q => q.id === id), k = d && c.couples.find(q => q.id === d.couple); return d ? `${d.role} ${k ? k.num : ''}`.trim() : id; };
+    const outAt = (t, id) => { const k = c.dancers.find(q => q.id === id); const r = relations(c, id, t); return r && r.out ? true : false; };
+    const sameHand = (v, want) => v && (want === 'held' ? v.kind === 'hand' : v.kind === want.kind && (!want.theirs || v.theirs === want.theirs));
+    const say = (where, kind, level, text) => { if (!out.some(o => o.where === where && o.kind === kind)) out.push({ level, logic: true, where, kind, text: `${where}: ${text}` }); };
+    for (const [k, i] of calls) {
+      const where = `${k.part}: “${k.text}”`, len = k.t1 - k.t0, fig = k.fig;
+      if (!fig) continue;
+      const inFour = new Set((k.together || []).flat()), info0 = FIGURE_INFO[fig];
+      // One hand, one job: no hand holds two things at once (a quarter of a beat in from each end of the move, where
+      // one hold hands over to the next).
+      for (let t = k.t0 + 0.25; t <= k.t1 - 0.25 + 1e-9; t += 0.25) {
+        for (const d of c.dancers) {
+          const hs = handState(c, d.id, t);
+          if (hs.clash.length) { const x = hs.clash[0]; say(where, 'clash', 'warn', `${nameOf(d.id)}’s ${x.hand === 'R' ? 'right' : 'left'} hand would have to do two things at once (beat ${beatIn(c, k, t)}).`); break; }
+        }
+      }
+      // The hands the move is danced with, in the middle of it, for everyone dancing it.
+      // (Two moves at once, "larks allemande while robins pause", name different dancers; only the role a move names
+      // dances it; "no hands" and "like a swing" say how it's danced.)
+      const both = /\b(while|meanwhile)\b|\|\|/i.test(k.text), noHands = /\bno hands\b|\bhands free\b|\bwithout hands\b/i.test(k.text), loose = /\blike an?\b/i.test(k.text);
+      const role = k.who === 'larks' ? 'L' : k.who === 'robins' ? 'R' : null;
+      const mid = k.t0 + len / 2, dancing = c.dancers.filter(d => inFour.has(d.id) && !outAt(mid, d.id) && (!role || d.id.endsWith(role)));
+      if (both || loose) { /* (checked move by move where the simulator reads them apart) */ }
+      else if (NO_HANDS.has(fig) || (fig === 'hey' && !k.ricochet) || noHands) {
+        for (const t of [k.t0 + 0.35 * len, mid, k.t0 + 0.65 * len]) for (const d of c.dancers) {
+          if (!inFour.has(d.id)) continue;
+          const hs = handState(c, d.id, t), held = ['R', 'L'].find(x => hs[x] && hs[x].kind !== 'center');
+          if (held) { say(where, 'nohands', 'warn', `${nameOf(d.id)} is still holding ${hs[held].with ? nameOf(hs[held].with) + '’s' : 'a'} hand (${held === 'R' ? 'right' : 'left'}) at beat ${beatIn(c, k, t)}, but this move is danced without hands.`); break; }
+        }
+      } else {
+        const pairOf = id => (k.together || []).find(st => st.length === 2 && st.includes(id));
+        for (const d of dancing) {
+          // (For a move for two, only those it pairs up, a lark with a robin where the move gives them different hands:
+          // a dancer left over at an end of the set, or two of one role, are for the other checks.)
+          const pr = pairOf(d.id), mate = pr && (pr[0] === d.id ? pr[1] : pr[0]);
+          if (info0 && info0.group === 'pair' && (!mate || (ROLE_HANDS.has(fig) && mate.slice(-1) === d.id.slice(-1)) || outAt(mid, mate))) continue;
+          const want = handsCalledFor(k, d.id.slice(-1)), hs = handState(c, d.id, mid);
+          for (const hand of ['R', 'L']) {
+            const w = want[hand]; if (!w) continue;
+            if (!sameHand(hs[hand], w)) {
+              const what = w === 'held' ? 'joined with the next dancer' : w.kind === 'body' ? 'on the other dancer' : w.kind === 'center' ? 'in the middle of the star' : `holding the other’s ${w.theirs === 'R' ? 'right' : 'left'} hand`;
+              say(where, 'hands', 'warn', `${nameOf(d.id)}’s ${hand === 'R' ? 'right' : 'left'} hand should be ${what} in the middle of this move, but it’s ${handText(c, d.id, mid, hs[hand]).replace(/^holding/, 'holding')}.`);
+            }
+          }
+        }
+        // Lines: hands with whoever stands beside you, facing the same way, along the line.
+        if (fig === 'longLines' || fig === 'downHall' || fig === 'upHall') {
+          const t = mid;
+          for (const d of dancing) {
+            const p = poseAt(c, d.id, t), hs = handState(c, d.id, t); if (p.a == null) continue;
+            for (const hand of ['R', 'L']) {
+              if (hs[hand]) continue;
+              const s = hand === 'R' ? -1 : 1, beside = c.dancers.find(o => { if (o.id === d.id || !inFour.has(o.id)) return false; const q = poseAt(c, o.id, t); if (q.a == null) return false;
+                const r = dist(p, q), side = wrap(angleTo(p, q) - p.a); return r > 0.4 && r < 1.3 && Math.abs(side - s * Math.PI / 2) < Math.PI / 5 && Math.abs(wrap(q.a - p.a)) < Math.PI / 4; });
+              if (beside) say(where, 'line', 'info', `${nameOf(d.id)}’s ${hand === 'R' ? 'right' : 'left'} hand is free, though ${nameOf(beside.id)} is right beside them in the line (beat ${beatIn(c, k, t)}).`);
+            }
+          }
+        }
+      }
+      // Who dances with whom: the people the move names.
+      const info = FIGURE_INFO[fig], who = k.who;
+      // (Not in dances that change partners, "now your neighbor is your partner", nor where the move says which
+      // neighbor in other words: next, new, previous, original.)
+      const swaps = c.calls.some(q => /\b(new|next) partners?\b|\bneighbou?r is (now )?your (new )?partner\b|\bpartner is (now )?your\b/i.test(q.text || ''));
+      if (info && info.group === 'pair' && !both && !swaps && ['partners', 'neighbors', 'shadows'].includes(who) && !/\b(next|new|prev(ious)?|original|old|former|N0|other|opposite|same[- ]role)\b/i.test(k.text)) {
+        const m = (k.text.match(/\bN([1-9])\b/) || [])[1] || NUM_WORD[((k.text.match(/\b(2nd|second|3rd|third)\s+neighbou?r/i) || [])[1] || '').toLowerCase()];
+        for (const d of c.dancers) {
+          if (outAt(k.t0, d.id)) continue;
+          const pair = (k.together || []).find(s => s.length === 2 && s.includes(d.id)), mate = pair ? (pair[0] === d.id ? pair[1] : pair[0]) : null;
+          const r = relations(c, d.id, k.t0 + 0.01);
+          if (!mate) {
+            // (At the ends of the set there may be no neighbor or shadow to dance with; in the middle there always is.)
+            const want = who === 'partners' ? r.partner : who === 'shadows' ? r.shadow : (r.neighbors.find(n => n.n === (+m || 1)) || {}).id;
+            if (want && inMiddle(c, d.id, k.t0)) say(where, 'alone', 'warn', `${nameOf(d.id)} has nobody to dance it with${want ? ` (their ${who === 'partners' ? 'partner' : who === 'shadows' ? 'shadow' : 'neighbor'} would be ${nameOf(want)})` : ''}, at beat ${beatIn(c, k, k.t0)}.`);
+            continue;
+          }
+          if (who === 'partners' && mate !== r.partner) say(where, 'who', 'warn', `${nameOf(d.id)} dances it with ${nameOf(mate)}, who isn’t their partner (${nameOf(r.partner)}).`);
+          if (who === 'neighbors' && d.id.slice(-1) !== mate.slice(-1)) {
+            const nb = r.neighbors.find(n => n.id === mate), wantN = +m || 1;
+            if (!nb && mate !== r.partner && r.neighbors.length && inMiddle(c, d.id, k.t0)) say(where, 'who', 'warn', `${nameOf(d.id)} dances it with ${nameOf(mate)}, who isn’t one of their neighbors (their neighbor is ${nameOf(r.neighbors[0].id)}).`);
+            else if (nb && nb.n !== wantN && inMiddle(c, d.id, k.t0)) say(where, 'who', 'warn', `${nameOf(d.id)} dances it with ${nameOf(mate)}, their ${['', '1st', '2nd', '3rd'][nb.n]} neighbor, but the dance means their ${['', '1st', '2nd', '3rd'][wantN]} neighbor.`);
+          }
+          if (who === 'shadows' && r.shadow && mate !== r.shadow && inMiddle(c, d.id, k.t0)) say(where, 'who', 'info', `${nameOf(d.id)} dances it with ${nameOf(mate)}, but their shadow in the rest of the dance is ${nameOf(r.shadow)}.`);
+        }
+      }
+      // Possible to dance: no running (over 1.8 m a beat, about 3.5 m a second at 120 beats a minute), no spinning faster
+      // than a turn and a half a beat, no jumps from one place to another, each for at least a quarter of a beat.
+      for (const d of c.dancers) {
+        let fast = 0, spin = 0;
+        for (let t = k.t0; t < k.t1 - 1e-9; t += 0.125) {
+          const a = poseAt(c, d.id, t), b = poseAt(c, d.id, Math.min(k.t1, t + 0.125)), dt = Math.min(0.125, k.t1 - t);
+          const v = dist(a, b) / dt, w = a.a == null || b.a == null ? 0 : Math.abs(wrap(b.a - a.a)) / dt / TAU;
+          fast = v > 1.8 ? fast + dt : 0; spin = w > 1.5 ? spin + dt : 0;
+          if (fast >= 0.25) { say(where, 'fast', inMiddle(c, d.id, t) ? 'warn' : 'info', `${nameOf(d.id)} would have to run (${v.toFixed(1)} m a beat) to get there in time, at beat ${beatIn(c, k, t)}.`); break; }
+          if (spin >= 0.25) { say(where, 'spin', inMiddle(c, d.id, t) ? 'warn' : 'info', `${nameOf(d.id)} would have to spin ${w.toFixed(1)} turns a beat, faster than anyone can, at beat ${beatIn(c, k, t)}.`); break; }
+        }
+        const s0 = c.segs[d.id][i], s1 = c.segs[d.id][i + 1];
+        if (s0 && s1) { const e = s0.f(1), b = s1.f(0); if (dist(e, b) > 0.2) say(where, 'jump', 'warn', `${nameOf(d.id)} would have to jump ${dist(e, b).toFixed(1)} m as the move ends.`); }
+      }
+    }
+    return out;
+  }
+  // The beat within the part, as a caller counts it, for a moment of a move.
+  function beatIn(c, k, t) { const part = c.parts.find(q => q.name === k.part) || { t0: 0 }; return Math.floor(t - k.pass * c.perPass - part.t0 + 1e-6) + 1; }
+  // A dancer in the middle of the set (not in its top or bottom hands-four, and not waiting out), where every
+  // neighbor and shadow is there to dance with.
+  function inMiddle(c, id, t) {
+    const d = c.dancers.find(q => q.id === id), marks = [];
+    c.passes.forEach(ps => [ps, ...(ps.stages || [])].forEach((st, s) => marks.push({ T: s ? st.t0 : ps.t0, groups: st.groups || [] })));
+    const m = marks.filter(x => x.T <= t + 1e-6).pop() || marks[0]; if (!m) return false;
+    const mine = m.groups.filter(g => g.line === d.line && g.ones != null).sort((x, y) => y.cy - x.cy), i = mine.findIndex(g => g.ones === d.couple || g.twos === d.couple);
+    if (i >= 0) return i > 0 && i < mine.length - 1;
+    // (Not in a hands-four of ones and twos: by where they stand.)
+    const p = poseAt(c, id, t), same = c.dancers.filter(q => q.line === d.line).map(q => poseAt(c, q.id, t).y);
+    return p.y < Math.max(...same) - 1.5 * c.P.neighborGap && p.y > Math.min(...same) + 1.5 * c.P.neighborGap;
   }
 
   // Every dancer's hands at time t (see handGeometry).
