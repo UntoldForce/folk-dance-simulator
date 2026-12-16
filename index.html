@@ -7046,7 +7046,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 61, date: '2026-12-16', commit: '' };
+const BUILD = { number: 62, date: '2026-12-16', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -7285,6 +7285,7 @@ function showWho(ft) {
     : `<li class="muted"><span class="chip" style="background:${WHO_COLORS.S}">S</span><span class="wlab">Shadow: </span>${rel.namesShadow ? 'couldn’t tell who' : 'none'}<span class="wnote">${rel.namesShadow ? '' : ' (no move in this dance names one)'}</span></li>`;
   $('whoList').innerHTML = html;
 }
+const NOBODY_STEPS = 'Tap a dancer on the floor to follow them: their steps, and their partner’s and neighbor’s, show here, hand by hand.';
 // With Who's who just turned on and nobody followed, follow the couple at the top of the middle hands-four.
 function followMiddle() {
   const c = state.c, line0 = c.couples.filter(k => k.line === 0).sort((a, b) => a.num - b.num); if (!line0.length) return;
@@ -9878,7 +9879,11 @@ const detailView = (() => {
     const on = $('detail').checked && !!state.c && state.c.calls.length > 0;
     if ($('detailPanel').hidden === on) { $('detailPanel').hidden = !on; requestAnimationFrame(fitFloor); }
     if (!on) return;
-    if (!state.highlight) { followMiddle(); showJourney(); }
+    // (Nobody followed, as after tapping the followed dancer again: say how to choose someone, and leave it to them.)
+    if (!state.highlight) {
+      if (last !== 'nobody') { last = 'nobody'; $('dpTitle').textContent = 'Step by step'; $('dpWhere').textContent = ''; $('dpHow').textContent = ''; $('dpCards').innerHTML = `<p class="small muted">${NOBODY_STEPS}</p>`; }
+      return;
+    }
     const c = state.c, t = Math.min(state.t, c.total - 1e-6), who = crew(t), o = opts();
     const ds = who.map(w => ({ ...w, d: Contra.describe(c, w.id, t, o) })).filter(w => w.d);
     if (!ds.length) return;
@@ -9951,12 +9956,12 @@ const callerView = (() => {
   // danced is opened, the one before closed (unless opened by hand).
   function fillSteps(pass, cur) {
     if (!$('detail').checked || !lines.length || !lines[0].steps) return;
-    const c = state.c; if (!state.highlight) { followMiddle(); showJourney(); }
-    const me = focusDancer(), key = `${pass}|${me}|${roleSet()[2]}|${c.total}`;
+    const c = state.c, me = focusDancer(), key = `${pass}|${me}|${roleSet()[2]}|${c.total}`;
     if (key !== stepsKey) {
       stepsKey = key;
+      if (!me) { for (const ln of lines) ln.steps.lastChild.innerHTML = `<p class="sh">${NOBODY_STEPS}</p>`; }
       const o = { name: id => dancerName(c, id), key: roleSet()[2] }, esc = nerdEsc, cap = x => String(x).replace(/^./, ch => ch.toUpperCase());
-      for (const ln of lines) {
+      if (me) for (const ln of lines) {
         const T0 = pass * c.perPass + ln.t0, T1 = pass * c.perPass + ln.t1, ks = c.calls.map((k, j) => [k, j]).filter(([k]) => k.pass === pass && k.t0 >= T0 - 1e-6 && k.t0 < Math.max(T1, T0 + 1e-3) - 1e-6);
         if (!ks.length) { ln.steps.lastChild.innerHTML = '<p class="sh">Nothing to break down.</p>'; continue; }
         const rel = Contra.relations(c, me, (T0 + T1) / 2), nb = rel.neighbors.find(n => n.n === 1 && !rel.out);
