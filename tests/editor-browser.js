@@ -336,6 +336,23 @@ let PAGE;
   await p.evaluate(() => { state.highlight = null; draw(); nerdsTick(true); });
   await p.evaluate(() => $('nerdClose').click());
   check(await p.evaluate(() => $('nerds').hidden && !document.querySelector('.floorwrap').classList.contains('nerding')), 'Stats for nerds closes');
+
+  // Who's who and Step by step both on (Ryan's bug): tapping the followed dancer again stops following, and it stays
+  // stopped; the step panel says to tap a dancer instead of choosing one itself. Then both off again.
+  {
+    const tog = on => p.evaluate(on => { for (const id of ['whoTags', 'detail']) { $(id).checked = on; $(id).dispatchEvent(new Event('change', { bubbles: true })); } }, on);
+    await tog(true); await p.evaluate(() => { setPlaying(false); state.t = 30; draw(); }); await p.waitForTimeout(200);
+    const at = id => p.evaluate(id => { const r = $('floor').getBoundingClientRect(), v = view($('floor'), state.c.bounds), q = Contra.poseAt(state.c, id, state.t); return { x: r.left + v.X(q.x), y: r.top + v.Y(q.y) }; }, id);
+    const id = await p.evaluate(() => { const k = state.c.couples.find(q => q.id !== state.highlight); return k.robin; });
+    let pt = await at(id); await p.mouse.click(pt.x, pt.y); await p.waitForTimeout(150);
+    const on = await p.evaluate(id => state.focusId === id && $('dpCards').querySelectorAll('.dpcard').length > 0, id);
+    pt = await at(id); await p.mouse.click(pt.x, pt.y); await p.waitForTimeout(400);
+    const off = await p.evaluate(() => ({ h: state.highlight, note: /Tap a dancer/.test($('dpCards').textContent), box: $('followBox').hidden }));
+    check(on && off.h === null && off.note && off.box, `with Who's who and Step by step on, tapping the followed dancer again stops following, and it stays stopped (${JSON.stringify(off)})`);
+    await p.evaluate(() => $('modeCall').click()); await p.waitForTimeout(300);
+    check(await p.evaluate(() => state.highlight === null && [...document.querySelectorAll('.isteps')].some(d => /Tap a dancer/.test(d.textContent))), 'and in Call mode the card\'s steps say to tap a dancer, without following anyone');
+    await p.evaluate(() => $('modeEdit').click()); await tog(false); await p.waitForTimeout(200);
+  }
   check(await p.evaluate(() => [...document.querySelectorAll('[data-build]')].length >= 2 && [...document.querySelectorAll('[data-build]')].every(e => /^Build \d+ · \d+ [A-Z][a-z]+ \d{4}/.test(e.textContent))), 'the Menu and Help show the build number and date');
 
   // Workspace: nothing scrolls on a computer screen; the timeline sits right under the floor.
