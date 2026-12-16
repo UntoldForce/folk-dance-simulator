@@ -162,7 +162,7 @@ ending at the phrase. These agree with the timing chart the simulator already wa
 
 ## Hand by hand (December 2026, Nicole)
 
-The step-by-step description (Settings › Step by step) says what each hand of each dancer is doing, sampled from the
+The step-by-step description (Settings › Study the dance › Step by step) says what each hand of each dancer is doing, sampled from the
 animation, and `moveChecks` checks it (DESIGN.md, "Who's who, step by step"). What reading the moves hand by hand
 turned up:
 
