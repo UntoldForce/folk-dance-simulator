@@ -1356,5 +1356,33 @@ for (const k of c.calls) {
   check(O.y < T.y - 0.8 && Math.abs(O.x - T.x) < 0.2 && c.progression.firstBad === -1, `twos gate the ones below them, a place apart on the side (one ${O.x.toFixed(2)},${O.y.toFixed(2)}; two ${T.x.toFixed(2)},${T.y.toFixed(2)}), and it progresses`);
 }
 
+// Who's who, step by step, and the move checks (Nicole, December 2026). In 111, lark 2 box the gnats with robin 1.
+{
+  const fresh = file => Contra.compile(Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', file), 'utf8')), { lines: 1, sets: 3, passes: 2 });
+  const c = fresh('111.txt'), r = Contra.relations(c, '0.2L', 30);
+  check(r.partner === '0.2R' && r.neighbors.length === 1 && r.neighbors[0].n === 1 && r.neighbors[0].id === '0.1R', `who's who: lark 2's partner is robin 2 and 1st neighbor robin 1 (${r.partner}, ${r.neighbors.map(n => n.id)})`);
+  const d = Contra.describe(c, '0.2L', 30);
+  check(d.fig === 'boxTheGnat' && /robin 1.*right hand/.test(d.R) && d.L === 'free' && d.steps.length >= 2 && d.steps.every(s => s.t1 > s.t0),
+    `step by step: in the box the gnat, lark 2's right hand holds robin 1's right, the left is free, in ${d.steps.length} steps (${d.R}; ${d.L})`);
+  const sw = Contra.describe(c, '0.2L', 40);
+  check(sw.fig === 'swing' && /back/.test(sw.R) && /right hand/.test(sw.L) && sw.on.some(o => /robin 2.*left hand on your right shoulder/.test(o)), `step by step: in the swing, the lark's right hand is on the robin's back, the left holds the robin's right, and the robin's left is on the lark's shoulder (${sw.R}; ${sw.L})`);
+  // Every test dance: nobody's hand does two jobs, hands as each move is danced, the right people, nobody runs or spins.
+  for (const f of fs.readdirSync(path.join(__dirname, '..', 'dances')).filter(f => f.endsWith('.txt'))) {
+    const w = Contra.compile(Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', f), 'utf8')), { lines: 1, sets: 3, passes: 4 }).warnings.filter(w => w.logic && w.level === 'warn');
+    check(!w.length, `${f}: the moves make sense${w.length ? ` (${w.length}: ${w[0].text})` : ''}`);
+  }
+  // And the checks catch what they should: a hand given a second job, hands held in a do-si-do, the wrong hand.
+  const c2 = fresh('111.txt'), bal = c2.calls.find(q => q.pass === 0 && /Partner balance/.test(q.text));
+  bal.holds.push({ fig: 'balance', a: '0.2L', ah: 'R', b: '0.1R', bh: 'L', t0: bal.t0, t1: bal.t1 });
+  check(Contra.moveChecks(c2).some(w => w.kind === 'clash' && /lark 2’s right hand/.test(w.text)), 'the checks catch a right hand holding two people at once');
+  const al = c2.calls.find(q => q.pass === 0 && /allemande left/.test(q.text));
+  for (const h of al.holds) if (!h.center) { h.ah = 'R'; h.bh = 'R'; }
+  check(Contra.moveChecks(c2).some(w => w.kind === 'hands' && w.where.includes('allemande left')), 'the checks catch an allemande left danced by right hands');
+  const c3 = fresh('3-33-33.txt'), ds = c3.calls.find(q => q.pass === 0 && q.fig === 'dosido'), [a, b] = ds.together[0];
+  ds.holds.push({ fig: 'dosido', a, ah: 'R', b, bh: 'R', t0: ds.t0, t1: ds.t1 });
+  check(Contra.moveChecks(c3).some(w => w.kind === 'nohands'), 'the checks catch hands held in a do-si-do');
+  check(Contra.review(fs.readFileSync(path.join(__dirname, '..', 'dances', '111.txt'), 'utf8')).logic === undefined, 'Check many dances reports move problems (none in 111)');
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

@@ -1005,7 +1005,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li><b>Now playing</b> at the top names the dance on the floor. <b>♫ Dances</b> beside it (or tapping the name) opens all the dances: the featured dances, your own card box, and ways to add a dance. <b>☆</b> beside it saves the dance to your card box (★ when it's there).</li>
       <li>The switch beside it says what you're doing with the dance: <b>▶ Watch</b> shows the floor; <b>✎ Edit</b> shows the editor; <b>🎤 Call</b> shows the dance card as a caller reads it. It's always the same dance; you're just using it differently. The page remembers your choice on this device.</li>
       <li>In a wide window, the card or the editor sits beside the floor. In a narrow one (a phone, or Claude's side panel on a computer), the page is one long column: <b>Call</b> puts the card at the top, <b>Edit</b> scrolls down to the editor, and the switch stays pinned at the top of the screen as you scroll.</li>
-      <li><b>Checks</b> (the lights, or the coloured dot on a phone) say whether the dance works. <b>☰ Menu</b> has the rest: Dances, Checks, Settings, this Help, and the references and thanks.</li>
+      <li><b>Checks</b> (the lights, or the coloured dot on a phone) say whether the dance works, including whether every move makes sense: each hand does one job at a time, hands are used as the move is danced, the move is danced with the people it names, and nobody has to run or spin. <b>☰ Menu</b> has the rest: Dances, Checks, Settings, this Help, and the references and thanks.</li>
     </ul>
   </details>
   <details><summary>Watching a dance (▶ Watch)</summary>
@@ -1042,6 +1042,8 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li>Couples at the ends of the line <b>wait out</b> and come back in, as on a real floor: they step just beyond the end of the set, out of the way, facing into it, and walk back in about 4 beats before the next couple reaches them. <b>Next end effect ⏭</b> jumps to the next time that happens.</li>
       <li>A dancer with a <b>“?”</b> doesn't know what to do: the move isn't one the simulator knows yet, or it can't work out who they dance it with. An <b>“oof!”</b> means two dancers bumped. (Turn these off in Settings.)</li>
       <li>A <b>trail</b> shows where each dancer has just been; change its length in Settings.</li>
+      <li><b>Who’s who</b> (turn it on in Settings): while you follow a couple, small tags on the floor mark the followed dancer’s partner (P), neighbors (N1, N2, N3) and shadow (S), and a line under the follow box names them. Your 1st neighbor is the one you dance with now; your 2nd is the next one along. Tap the other dancer of the couple to see it from their side.</li>
+      <li><b>Step by step</b> (turn it on in Settings): a panel under the floor describes, for the dancer you follow, their partner and their neighbors, exactly what each is doing right now: the step, what the right hand and the left hand are each doing, which way they face, and every step of the move with its beats. In 🎤 Call, each line of the card opens to show the same steps.</li>
       <li><b>Stats for nerds</b> (under the timeline, or in the ☰ Menu) opens a panel of everything the simulator knows about the couple you're following: speed, acceleration, how fast they're spinning, the “g-force” of a swing, whose hands they hold, whether they're waiting out or looking for new neighbors, graphs of the whole time through, and what the engine decided about the dance. With nobody followed it describes the whole floor. <b>Copy JSON</b> copies it all, for a bug report.</li>
     </ul>
   </details>
@@ -6048,6 +6050,9 @@ const Contra = (() => {
         if (pairs.length) {
           for (const id of ids) fns[id] = undefined;
           for (let i = holds.length - 1; i >= 0; i--) if (holds[i].a.endsWith(role) && holds[i].b && holds[i].b.endsWith(role)) holds.splice(i, 1);
+          // (And they no longer dance it with the one in their own hands-four; one at the end of the line stands by.)
+          for (let i = together.length - 1; i >= 0; i--) if (together[i].some(id => ids.includes(id))) together.splice(i, 1);
+          for (const id of ids) if (!pairs.some(q => q.includes(id))) fns[id] = standStill(from[id]);
           for (const [a, b] of pairs) {
             const ps = [from[a], from[b]], ctx = { p: P, cx: lineCx[a], keys: [role + '1', role + '2'] };
             together.push([a, b]); FIGURES[call.fig].plan(ps, call, ctx).forEach((f, i) => (fns[[a, b][i]] = f));
@@ -6388,9 +6393,13 @@ const Contra = (() => {
         list.sort((x, y) => x.t0 - y.t0);
         for (let i = 1; i < list.length; i++) for (let j = 0; j < i; j++) {
           const e = list[j], l = list[i];
-          if (e === l || e.t1 <= l.t0 + 1e-9 || l.t1 <= e.t0 + 1e-9) continue;
-          if (e.t1 <= l.t1) e.t1 = Math.max(e.t0 + 0.25, l.t0 - 0.25);   // (the earlier hold lets go)
-          if (e.t1 > l.t0) l.t0 = Math.min(l.t1 - 0.25, e.t1 + 0.125);   // (or the later waits for it)
+          if (e === l || l.t1 <= e.t0 + 1e-9) continue;
+          // (A hand that goes straight from one person to another, the one hold ending as the next starts, lets go an
+          // eighth of a beat first; one that carries on holding the same hand of the same person needs no gap.)
+          const touch = e.t1 <= l.t0 + 1e-9, same = (e.a === l.a && e.b === l.b && e.ah === l.ah && e.bh === l.bh) || (e.a === l.b && e.b === l.a && e.ah === l.bh && e.bh === l.ah);
+          if (touch && (same || e.t1 < l.t0 - 0.06)) continue;
+          if (e.t1 <= l.t1) e.t1 = Math.max(e.t0 + 0.25, l.t0 - (touch ? 0.125 : 0.25));   // (the earlier hold lets go)
+          if (e.t1 > l.t0 - 0.06) l.t0 = Math.min(l.t1 - 0.25, e.t1 + 0.125);   // (or the later waits for it)
         }
       }
     }
@@ -6752,8 +6761,8 @@ const Contra = (() => {
     starPromenade: 'The named role puts a hand into the middle; their other arm is around the partner’s waist; walk the star around as a unit.',
     pullBy: 'Take the named hand with the one facing you, pull past each other passing that shoulder, and let go.',
     passThrough: 'Walk forward past the person facing you, passing right shoulders. No hands.',
-    boxTheGnat: 'Right hands joined (as after a balance): the robin turns counterclockwise under the raised hands while the lark walks around clockwise; they change places and face each other.',
-    swatTheFlea: 'Left hands joined: the robin turns clockwise under the raised hands while the lark walks around; they change places and face each other.',
+    boxTheGnat: 'Right hands joined (as after a balance): on beat 1 both draw in a little, on beat 2 ease back out; on beats 3–4 the lark raises the joined hands, the robin turns counterclockwise under them while the lark walks around clockwise; they change places and face each other, and the lark lets go at the end. Left hands free.',
+    swatTheFlea: 'Left hands joined: the mirror image of box the gnat. Draw in a little and ease back out, then the lark raises the joined hands, the robin turns clockwise under them while the lark walks around counterclockwise; they change places and face each other. Right hands free.',
     californiaTwirl: 'Side by side, the lark’s right hand holding the robin’s left hand: raise them; the robin walks under counterclockwise while the lark walks around behind; they change places and face the other way.',
     starThrough: 'Facing, the lark’s right hand to the robin’s left, raised: the robin turns under to the left while the lark turns right; they end side by side.',
     courtesyTurn: 'Left hands joined in front, the lark’s right hand at the small of the robin’s back: the lark backs up while the robin walks forward, and the pair turns counterclockwise as one, to face in.',
@@ -6791,7 +6800,7 @@ const Contra = (() => {
     passOcean: 'Pass right shoulders with the one facing you and join hands in a wave with those beside you.',
     formWave: 'Step into a wave: hands joined palm to palm with those beside you, facing alternate ways.',
     circulate: 'Each walks forward one place around the box or wave, keeping the hand hold where there is one.',
-    flutterwheel: 'The leaders join right hands in the middle and walk across, each taking the dancer they come to on their free arm and bringing them back.',
+    flutterwheel: 'The leaders (usually robins) join right hands in the middle and walk across, half way; each lets go and takes the dancer they come to by the right hand, turning them back across with them, so the leaders end where they started and the others have traded places.',
     squareThrough: 'A right hand to the one facing you, pull by; turn to face your partner; a left hand, pull by; and so on, for as many hands as called.',
     grandRL: 'Face your partner; a right hand to them, pull by; a left hand to the next, pull by; and so on around the ring.',
     turnSingle: 'Turn around alone, in place, in four small steps.',
@@ -7022,14 +7031,15 @@ const Contra = (() => {
     const unread = dance.parts.flatMap(p => p.calls.filter(k => !k.fig).map(k => k.unknownPart ? `${k.text} (“${k.unknownPart}”)` : k.text));
     const partial = dance.parts.flatMap(p => p.calls.filter(k => k.partial).map(k => `${k.text} (${k.partial.join(', ')})`));
     const bump = c.warnings.find(w => w.bump), hands = c.warnings.find(w => w.hands && w.level === 'warn');
+    const logic = c.warnings.find(w => w.logic && w.level === 'warn');
     const progression = unread.length ? -1 : c.progression.firstBad;
     return { title: dance.title || 'Untitled dance', author: dance.author, formation: dance.formation, beats: c.perPass, unread, partial, progression,
-      bump: bump && bump.text, hands: hands && hands.text, ok: !unread.length && progression < 0 && !bump && !hands };
+      bump: bump && bump.text, hands: hands && hands.text, logic: logic && logic.text, ok: !unread.length && progression < 0 && !bump && !hands && !logic };
   }
   // Several dances in one piece of text, one after another, separated by a line of ===== (or more).
   const splitDances = text => text.split(/^\s*={5,}\s*$/m).map(t => t.trim()).filter(Boolean);
 
-  return { DEFAULTS, FORMATIONS, FIGURE_INFO, TYPICAL_BEATS, SETUP, LEVEL_NAMES, progressionLevel, parseDance, fromCard, expandShorthand, serialize, callText, compile, poseAt, handsAt, callIndexAt, meetings, relations, describe, moveSteps, handState, HOW, review, splitDances };
+  return { DEFAULTS, FORMATIONS, FIGURE_INFO, TYPICAL_BEATS, SETUP, LEVEL_NAMES, progressionLevel, parseDance, fromCard, expandShorthand, serialize, callText, compile, poseAt, handsAt, callIndexAt, meetings, relations, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
 })();
 </script>
 
@@ -9091,6 +9101,7 @@ function showChecks() {
   }
   if (!c.warnings.some(w => w.call)) items.push(['ok', 'Every figure is animated.']);
   if (!c.warnings.some(w => w.hands)) items.push(['ok', 'Hands: every hand hold can reach, and nobody holds two people with one hand.']);
+  if (!c.warnings.some(w => w.logic && w.level !== 'info')) items.push(['ok', 'Moves make sense: each hand does one job at a time, hands are used as each move is danced, each move is danced with the people it names, and nobody has to run, spin or jump.']);
   if (!c.warnings.some(w => /beats long/.test(w.text))) items.push(['ok', 'Every part is 16 beats and the dance is 64.']);
   if (!c.warnings.some(w => /musical phrase/.test(w.text))) items.push(['ok', '8- and 16-beat figures start on a phrase.']);
   const count = l => items.filter(i => i[0] === l).length;

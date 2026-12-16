@@ -1,5 +1,5 @@
 // Runs every figure from the starting (improper) formation, after long lines so dancers arrive facing the way
-// the figure starts (as they would in a dance), and checks the motion is sane.
+// the figure starts (as they would in a dance), and checks the motion is sane and the move checks pass (hands).
 // Run: node tests/figures.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
@@ -12,6 +12,8 @@ const FIGS = BASE.slice();
 const wrap = a => ((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
 let failures = 0;
 const rows = [];
+// The move checks (moveChecks in the engine): one hand, one job; hands as the move is danced; the right people.
+const logic = c => { const w = c.warnings.filter(w => w.logic && w.level === 'warn'); return w.length ? `, ${w[0].text}` : ''; };
 for (const [beats, text] of FIGS) {
   const dance = Contra.parseDance(`A1\n(8) In long lines, go forward and back\n(${beats}) ${text}`);
   const call = dance.parts[0].calls[1];
@@ -28,9 +30,9 @@ for (const [beats, text] of FIGS) {
       prev = p;
     }
   }
-  const ok = call.fig && !nan && !off && peak < 5 && spin < 1500;
+  const ok = call.fig && !nan && !off && peak < 5 && spin < 1500 && !logic(c);
   if (!ok) failures++;
-  rows.push(`${ok ? 'PASS' : 'FAIL'}  ${text.padEnd(42)} ${String(call.fig).padEnd(17)} peak ${peak.toFixed(2)} m/s, turning up to ${Math.round(spin)}°/s${nan ? ', NaN' : ''}${off ? ', leaves the floor' : ''}`);
+  rows.push(`${ok ? 'PASS' : 'FAIL'}  ${text.padEnd(42)} ${String(call.fig).padEnd(17)} peak ${peak.toFixed(2)} m/s, turning up to ${Math.round(spin)}°/s${nan ? ', NaN' : ''}${off ? ', leaves the floor' : ''}${logic(c)}`);
 }
 // English figures again, in a proper set (as English dances usually are).
 for (const [beats, text] of FIGS.filter(([b, t]) => ENGLISH.test(t))) {
@@ -45,9 +47,9 @@ for (const [beats, text] of FIGS.filter(([b, t]) => ENGLISH.test(t))) {
       peak = Math.max(peak, Math.hypot(p.x - prev.x, p.y - prev.y) / 0.01); spin = Math.max(spin, Math.abs(wrap(p.a - prev.a)) / 0.01 * 180 / Math.PI); prev = p;
     }
   }
-  const ok = call.fig && !nan && peak < 5 && spin < 1500;
+  const ok = call.fig && !nan && peak < 5 && spin < 1500 && !logic(c);
   if (!ok) failures++;
-  rows.push(`${ok ? 'PASS' : 'FAIL'}  ${('[proper] ' + text).padEnd(42)} ${String(call.fig).padEnd(17)} peak ${peak.toFixed(2)} m/s, turning up to ${Math.round(spin)}°/s`);
+  rows.push(`${ok ? 'PASS' : 'FAIL'}  ${('[proper] ' + text).padEnd(42)} ${String(call.fig).padEnd(17)} peak ${peak.toFixed(2)} m/s, turning up to ${Math.round(spin)}°/s${logic(c)}`);
 }
 
 // Moves that need a particular lead-in: [formation, lead-in, beats, figure].
@@ -64,10 +66,10 @@ for (const [form, lead, beats, text] of LEADINS) {
       peak = Math.max(peak, Math.hypot(p.x - prev.x, p.y - prev.y) / 0.01); spin = Math.max(spin, Math.abs(wrap(p.a - prev.a)) / 0.01 * 180 / Math.PI); prev = p;
     }
   }
-  const ok = call.fig && !nan && peak < 5 && spin < 1500 && !c.warnings.some(w => /needs both corners/.test(w.text));
+  const ok = call.fig && !nan && peak < 5 && spin < 1500 && !c.warnings.some(w => /needs both corners/.test(w.text)) && !logic(c);
   if (!ok) failures++;
   FIGS.push([beats, text]);
-  rows.push(`${ok ? 'PASS' : 'FAIL'}  ${('[lead-in] ' + text).padEnd(42)} ${String(call.fig).padEnd(17)} peak ${peak.toFixed(2)} m/s, turning up to ${Math.round(spin)}°/s`);
+  rows.push(`${ok ? 'PASS' : 'FAIL'}  ${('[lead-in] ' + text).padEnd(42)} ${String(call.fig).padEnd(17)} peak ${peak.toFixed(2)} m/s, turning up to ${Math.round(spin)}°/s${logic(c)}`);
 }
 
 // Hey for three, in a three-couple set.
@@ -83,10 +85,10 @@ for (const [beats, text] of TRIPLET) {
       peak = Math.max(peak, Math.hypot(p.x - prev.x, p.y - prev.y) / 0.01); moved = Math.max(moved, Math.hypot(p.x - c.start[d.id].x, p.y - c.start[d.id].y)); prev = p;
     }
   }
-  const ok = /heyThree|crossoverMirrorHey/.test(call.fig) && !nan && peak < 5 && moved > 0.5;
+  const ok = /heyThree|crossoverMirrorHey/.test(call.fig) && !nan && peak < 5 && moved > 0.5 && !logic(c);
   if (!ok) failures++;
   FIGS.push([beats, text]);
-  rows.push(`${ok ? 'PASS' : 'FAIL'}  ${('[triplet] ' + text).padEnd(42)} ${String(call.fig).padEnd(17)} peak ${peak.toFixed(2)} m/s`);
+  rows.push(`${ok ? 'PASS' : 'FAIL'}  ${('[triplet] ' + text).padEnd(42)} ${String(call.fig).padEnd(17)} peak ${peak.toFixed(2)} m/s${logic(c)}`);
 }
 
 for (const [beats, text] of SQUARE) {
@@ -105,9 +107,9 @@ for (const [beats, text] of SQUARE) {
       prev = p;
     }
   }
-  const ok = call.fig && !nan && !off && peak < 5 && spin < 1500;
+  const ok = call.fig && !nan && !off && peak < 5 && spin < 1500 && !logic(c);
   if (!ok) failures++;
-  rows.push(`${ok ? 'PASS' : 'FAIL'}  ${('[square] ' + text).padEnd(42)} ${String(call.fig).padEnd(17)} peak ${peak.toFixed(2)} m/s, turning up to ${Math.round(spin)}°/s${nan ? ', NaN' : ''}${off ? ', leaves the floor' : ''}`);
+  rows.push(`${ok ? 'PASS' : 'FAIL'}  ${('[square] ' + text).padEnd(42)} ${String(call.fig).padEnd(17)} peak ${peak.toFixed(2)} m/s, turning up to ${Math.round(spin)}°/s${nan ? ', NaN' : ''}${off ? ', leaves the floor' : ''}${logic(c)}`);
 }
 console.log(rows.join('\n'));
 console.log(failures ? `\n${failures} figure(s) failed` : `\nAll ${FIGS.length + SQUARE.length} figures run`);
