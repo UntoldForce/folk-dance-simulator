@@ -1203,3 +1203,21 @@ Nicole asked for three things: a way to see, at any moment, who a dancer's partn
 - **Chains: the one who stays faces the chainer** (Nicole): in a robins chain the lark turns to face the robin coming toward him, takes her left hand as she comes out of the middle, and keeps turning with her (to his left) until they stand side by side, ready for the courtesy turn. A larks chain is the mirror image. Before, the lark turned his back to the set and waited facing out. The step-by-step text says the same.
 - **A promenade that starts across the set is a caution** (Ryan chose caution): Nicole couldn't think of a promenade that starts with the two dancers on opposite sides of the set; some copies of the Eggbeater say "neighbor promenade" where Olson's card says the partners promenade. Checks now says, for example, "lark 1 and their neighbor (robin 2) start this promenade on opposite sides of the set, but a promenade starts side by side. Does the card mean partners?" (Not for a single file or chainsaw promenade, or one the move before sets up.) In the 402 library dances it finds only that copy of the Eggbeater.
 - **The eggbeater allemandes** looked missing because the card didn't load; traced move by move, the larks turn 1¾ and the robins 1½ around alternating centers along the middle of the set without bumping. Nicole to recheck now that the card loads.
+
+## Dance ratings (planned, Ryan, December 2026)
+Ryan's pet project: the simulator grades every dance on **Difficulty, Flow and Speed**, each **1–5 stars** (the same
+scale as the caller's own Difficulty and Flow stars on the card box cards, so the two can sit side by side). It starts
+as its own phase **after Nicole's feedback is merged**. The ratings show in **Checks** (each with a short "why"),
+on **card box cards** (and as sort options), in the **library report**, and in the **Dances window** (Featured).
+
+- **Difficulty**: how hard the moves are. Simple moves (balance, swing, circle, long lines) are easy; harder figures
+  (contra corners, heys, mad robin, figure eights, and progressions that are hard to read) are hard. Ingredients: a
+  difficulty for each move (to be agreed with Ryan), the hardest moves in the dance, how many different ones, and the
+  progression difficulty the engine already works out (`Contra.progressionLevel`).
+- **Speed** (Ryan's definition): (1) how the beats each move gets compare with the recommended timing (The Caller's
+  Box where it gives counts; the engine already uses the ContraLab timing chart for "expect it to feel quick"), and
+  (2) the dance's average travelling speed and turning speed, measured in the simulation, compared with the average over
+  the ~400 library dances.
+- **Flow**: still to be agreed with Ryan (his message was cut off). Proposal: how smoothly each move leads into the
+  next, from what the engine already measures (see "Motion and flow"): reversals of travel or turning direction between
+  moves, sudden starts and stops, hands let go and taken again, and dancers standing still waiting.
