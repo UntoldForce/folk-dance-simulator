@@ -1256,6 +1256,32 @@ Nicole asked for three things: a way to see, at any moment, who a dancer's partn
 - Made-up dances in `tests/run.js` check all of this. Library: 345 dances work (was 344); Beneficial Tradition is the
   one that changed. The Menagerie needs a three-part tune (its B2 is 48 beats), so it stays out of scope.
 
+## Nicole's feedback, December 2026 (step 5: the editor, Who, and Sicilian long lines)
+- **Replacing a move** (Nicole: setting up a new move, then deleting the old one, lost the new move's settings). A
+  move set up in the move card is now kept while you tap a move in the dance. The card for that move then says "Set
+  up: (8) Robins allemande left …" with a **Replace this move with it** button, which puts the new move, settings and
+  all, in the old one's place. Remove brings the set-up move back to finish placing it; closing the card does too.
+- **Change to** (for moves that don't import cleanly): every move in the dance has a "Change to" menu that turns it
+  into another move, keeping its beats, and its who and hand where the new move has them.
+- **Who › Other, in groups** (Nicole: "Threes" made no sense for an allemande, "Ones" was unclear, and there was no
+  same-role choice). The choices are grouped: Neighbors by number (N2, N3), Same role (same-role neighbors (SRN),
+  same-role N2 (SRN2) and N3 (SRN3)), One role (larks, robins, Lark 2, Lark 3, Robin 2, Robin 3: the larks with their N2 lark,
+  and so on), Couples ("Ones (1s, the actives)", "Twos (2s)"; the threes only in a triple minor), and Others
+  (shadows, corners). They write what a card would say: "N3 neighbor allemande …", "Same-role N2 …", "N2 larks …", and
+  read back the same way. Custom… still takes any words.
+- **The engine reads same-role neighbors**: "same-role neighbors", "same role", "SRN", "SRN2" pair larks with larks
+  and robins with robins (the nearest ones, or the next ones along for N2 and N3). A move's preview shows them in a
+  proper set, where same-role neighbors stand side by side (in an improper or Becket set they are on the diagonal,
+  and two allemandes there would cross in the middle).
+- **Long lines in a Sicilian circle hold hands round each ring** (Ryan): the inner ring and the outer ring each join
+  hands all the way round, two circles of hands, instead of hands only within each couple's line. "As couples forward
+  and back" keeps partners' hands joined.
+- `docs/BACKLOG.md` holds ideas agreed but not scheduled (the Chorus Jig casting hands; whether a dance wants more
+  room along the set or between sets). `docs/NOT-YET.md` lists the dances the simulator can't do yet, and why
+  (The Menagerie's three-part tune, whole-set dances like the Virginia Reel, two Sicilian circles, mistyped cards).
+- Library: unchanged (345 dances progress); the editor tests in a real browser cover Replace, Change to and the new
+  Who choices.
+
 ## Dance ratings (planned, Ryan, December 2026)
 Ryan's pet project: the simulator grades every dance on **Difficulty, Flow and Speed**, each **1–5 stars** (the same
 scale as the caller's own Difficulty and Flow stars on the card box cards, so the two can sit side by side). It starts

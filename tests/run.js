@@ -1450,6 +1450,10 @@ for (const k of c.calls) {
   // Long lines: inner ring out and back in, outer ring in and back out (radius from the circle's middle).
   const rad = (id, t) => Math.hypot(P(id, t).x, P(id, t).y), m = (ll.t0 + ll.t1) / 2;
   const r0 = ['0.1L', '0.1R'].map(id => rad(id, ll.t0)), r1 = ['0.1L', '0.1R'].map(id => rad(id, m)), inner = r0[0] < r0[1] ? 0 : 1, outer = 1 - inner;
+  // (Ryan: hands held all the way round the inner ring and all the way round the outer ring, two circles of hands.)
+  const ringOf = id => rad(id, ll.t0) < (r0[0] + r0[1]) / 2, live = ll.holds.filter(h => h.b != null && h.t0 <= m && h.t1 >= m);
+  const twoEach = c.dancers.every(d => live.filter(h => h.a === d.id || h.b === d.id).length === 2), sameRing = live.every(h => ringOf(h.a) === ringOf(h.b));
+  check(twoEach && sameRing, `in long lines everyone holds hands with the two beside them in their own ring (${live.length} holds for ${c.dancers.length} dancers)`);
   check(r1[inner] > r0[inner] + 0.1 && r1[outer] < r0[outer] - 0.1, `long lines in a Sicilian circle: the inner ring goes out and the outer ring comes in (${r0.map(x => x.toFixed(2))} → ${r1.map(x => x.toFixed(2))})`);
 }
 
@@ -1493,6 +1497,20 @@ for (const k of c.calls) {
   check(whirl && w1, `and in the butterfly whirl partners stay close all the way round, opening out to their places at the end (${four.map(q => gap(bw.t1, q.lark, q.robin).toFixed(2))})`);
   const wr = Contra.parseDance('A1\n(4) N2 neighbor star promenade 1/2 (WR)').parts[0].calls[0], nb = Contra.parseDance('A1\n(8) Larks allemande left 1, pick up neighbor\n(4) Star promenade left ½').parts[0].calls[1];
   check(wr.center === 'R' && wr.hand === 'R' && nb.mate === 'neighbors' && nb.hand === 'L', `"(WR)" is the robins' right hands in the middle; "pick up neighbor" makes it a neighbors' star promenade`);
+}
+
+// Same-role neighbors (Nicole): "Same-role neighbors", "SRN", "Same-role N2", "SRN2" pair larks with larks and robins
+// with robins, the nearest ones or the next-but-one; "N2 larks" is the larks alone.
+{
+  const dance = line => 'Formation: improper\nA1\n(8) Neighbors balance\n(8) Neighbors swing\nA2\n(8) Long lines forward and back\n(8) Partners swing\n' +
+    `B1\n(8) Robins chain\n(8) ${line}\nB2\n(8) Circle left 3 places\n(8) Partners California twirl ⁋`;
+  const pairsOf = line => { const c = Contra.compile(Contra.parseDance(dance(line)), { lines: 1, sets: 4, passes: 1 }), k = c.calls.find(q => q.t0 === 40); return { who: k.who, pairs: (k.together || []).map(p => p.join('+')) }; };
+  for (const [line, first, who] of [['Same-role neighbors allemande right 1', '0.1L+0.2L', 'sameRole'], ['SRN allemande right 1', '0.1L+0.2L', 'sameRole'],
+    ['Same-role N2 allemande right 1', '0.1L+0.4L', 'sameRole'], ['SRN2 allemande right 1', '0.1L+0.4L', 'sameRole'], ['N2 larks allemande right 1', '0.1L+0.4L', 'larks']]) {
+    const r = pairsOf(line), same = r.pairs.every(p => { const [a, b] = p.split('+'); return a.slice(-1) === b.slice(-1); });
+    check(r.who === who && r.pairs[0] === first && same && (who === 'larks' ? r.pairs.every(p => /L\+.*L$/.test(p)) : r.pairs.includes(first.replace(/L/g, 'R'))),
+      `"${line}" pairs ${who === 'larks' ? 'larks with larks' : 'larks with larks and robins with robins'} (${r.who}: ${r.pairs.slice(0, 4).join(' ')})`);
+  }
 }
 
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');

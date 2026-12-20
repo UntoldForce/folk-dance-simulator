@@ -218,6 +218,8 @@ label.small { font-size: 13px; color: var(--muted); display: inline-flex; align-
 .bnav { display: inline-flex; gap: 2px; }
 .bnav button { padding: 2px 8px; font-size: 14px; line-height: 1.2; }
 .bnote { font-size: 13px; color: var(--ok); }
+.bheld { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; padding: 8px 10px; border: 1px dashed var(--accent); border-radius: 8px; }
+.bheld b { font-weight: 600; flex: 1 1 auto; }
 .bhandle { display: none; }
 .chip.cur { border-color: var(--cat, var(--accent)); box-shadow: inset 0 0 0 1.5px var(--cat, var(--accent)); }
 .searchrow { display: flex; gap: 6px; align-items: center; }
@@ -3571,7 +3573,7 @@ const Contra = (() => {
     [/\b(ones|1s)\b/, 'ones'], [/\b(twos|2s)\b/, 'twos'], [/\b(threes|3s)\b/, 'threes'], [/\b(fours|4s)\b/, 'fours'],
     [/\bcorners?\b/, 'corners'], [/\bheads\b|\bhead couples?\b/, 'heads'], [/\bsides\b|\bside couples?\b/, 'sides'],
   ];
-  const WHO_LABEL = { partners: 'partners', neighbors: 'neighbors', shadows: 'shadows', robins: 'robins', larks: 'larks', ones: 'ones', twos: 'twos', corners: 'corners', firstCorners: 'first corners', secondCorners: 'second corners', fours: 'fours', heads: 'heads', sides: 'sides', all: 'everyone' };
+  const WHO_LABEL = { sameRole: 'same-role neighbors', partners: 'partners', neighbors: 'neighbors', shadows: 'shadows', robins: 'robins', larks: 'larks', ones: 'ones', twos: 'twos', corners: 'corners', firstCorners: 'first corners', secondCorners: 'second corners', fours: 'fours', heads: 'heads', sides: 'sides', all: 'everyone' };
 
   function parseTurns(s, fallback) {
     // "Once or once and a half": the first is what's danced. "3 places" (round a circle or star of four) is three
@@ -3672,6 +3674,9 @@ const Contra = (() => {
     // ("On right diagonal, same-role neighbor pull by right", in a zipper: whoever is on that diagonal, a dancer of your
     // own role there.)
     if (r.diag && /\bsame[- ]role\b/i.test(main)) { r.who = 'diagonal'; r.sameRole = true; }
+    // "Same-role neighbors allemande right", "Same-role N3 …" (Nicole: SRN3): larks with larks and robins with robins,
+    // the neighbors of their own role.
+    else if (/\bsame[- ]role\b|\bsrn[1-9]?\b/i.test(main) && r.fig && (!r.who || r.who === 'neighbors')) r.who = 'sameRole';
     // "Do-si-do once and a little more, until robins stand left shoulder to left shoulder in the middle" (Zombie Walk):
     // as it ends, the robins step into the middle of their hands-four, beside each other, those shoulders together.
     const mm = main.toLowerCase().match(/\b(?:until|till?)\s+(?:the\s+)?(larks|robins)\s+(?:are\s+)?(?:stand(?:ing)?|end(?:\s+up)?|meet)?\s*(left|right)\s+shoulder\s+to\s+(?:left|right)\s+shoulder\s+(?:in\s+)?(?:the\s+)?(?:middle|center|centre)\b/);
@@ -3691,7 +3696,7 @@ const Contra = (() => {
       // of the figure; where neighbors change is read from it when the dance is put together.
       // Caller's shorthand standing alone: N, N1, N2 (neighbors), P (partner): "N1 swing", "Swing P".
       // ("N2 women allemande": the women's, at their 2nd neighbor.)
-      .replace(/\bneighbou?rs? n[1-9]\b|\bn[1-9] neighbou?rs?\b/g, 'neighbor').replace(/\bneighbou?rs? #\s?[1-9]\b/g, 'neighbor')
+      .replace(/\bsrn[1-9]?\b/g, 'same-role neighbor').replace(/\bneighbou?rs? n[1-9]\b|\bn[1-9] neighbou?rs?\b/g, 'neighbor').replace(/\bneighbou?rs? #\s?[1-9]\b/g, 'neighbor')
       .replace(/(^|\s)n[1-9]?(?=\s|$)(?!\s+(?:larks?|robins?|men|women|gents|ladies|man|woman|lady|gent)\b)/g, '$1neighbor').replace(/(^|\s)p(?=\s|$)/g, '$1partner')
       .replace(/\bn[1-9]\b/g, ' ').replace(/\s+/g, ' ').trim().replace(/\brory o'?more (right|left)\b/g, 'slide $1 in the wave')
       // "March 3 places counterclockwise, robins follow partner" (March of the Coffee Zombies, from Christine's card):
@@ -4956,7 +4961,7 @@ const Contra = (() => {
       case 'all': return [L3 ? [L1, R1, L2, R2, L3, R3] : [L1, R1, L2, R2]];
       case 'neighbors': case 'corners': return [[L1, R2], [L2, R1]];
       case 'shadows': return [];   // (in the next hands-four: see planOne)
-      case 'beside': return [[L1, L2], [R1, R2]];   // English neighbours in a proper set: the one beside you
+      case 'beside': case 'sameRole': return [[L1, L2], [R1, R2]];   // English neighbours in a proper set: the one beside you
       case 'firstCorners': return [[L1, R2]];
       case 'secondCorners': return [[R1, L2]];
       case 'larks': return [[L1, L2]];
@@ -5386,13 +5391,13 @@ const Contra = (() => {
     // Which neighbor a figure names: "2nd neighbors" (as in 3, 33-33), or in The Caller's Box shorthand N1, N2, N3. N2 is
     // the 2nd neighbor along the set when the dance comes back to N1 later in the time through (a visit); otherwise
     // it is the next neighbors, met for good (Robins on a Wire): see NEXT_NEIGHBORS below.
-    const nVisit = flat.some((q, i) => /\bN[2-4]\b/.test(q.call.text) && flat.slice(i + 1).some(r => /\bN1\b|\b(1st|first)\s+neighbou?rs?\b/i.test(r.call.text)));
+    const nVisit = flat.some((q, i) => /\b(?:SR)?N[2-4]\b/.test(q.call.text) && flat.slice(i + 1).some(r => /\b(?:SR)?N1\b|\b(1st|first)\s+neighbou?rs?\b/i.test(r.call.text)));
     const ordWord = text => { const m = text.match(/\b(1st|first|2nd|3rd|4th|second|third|fourth)\s+neighbou?rs?\b/i); if (m) return m[1];
-      const n = nVisit && text.match(/\bN([1-4])\b/); return n ? ['1st', '2nd', '3rd', '4th'][n[1] - 1] : null; };
+      const n = nVisit && text.match(/\b(?:SR)?N([1-4])\b/); return n ? ['1st', '2nd', '3rd', '4th'][n[1] - 1] : null; };
     // Progressing partway through (many dances do, in B2): after a figure that takes dancers on to new neighbors
     // ("pass through to new neighbors", "slide left along the set", ContraDB's ⁋ mark), or before one danced with the
     // "next neighbors", couples form new hands-fours from where they stand. Once each time through.
-    const PROGRESS_AFTER = /\b(to|meet) (the |your )?(next|new)\b|⁋|\balong (the )?(set|line)\b|\bprogress/i, NEXT_NEIGHBORS = nVisit ? /\b(next|new)\s+neighbou?rs?\b/i : /\b(next|new)\s+neighbou?rs?\b|\bN[2-9]\b/i;
+    const PROGRESS_AFTER = /\b(to|meet) (the |your )?(next|new)\b|⁋|\balong (the )?(set|line)\b|\bprogress/i, NEXT_NEIGHBORS = nVisit ? /\b(next|new)\s+neighbou?rs?\b/i : /\b(next|new)\s+neighbou?rs?\b|\b(?:SR)?N[2-9]\b/i;
     const SENT_ON = /\b(to|face|facing|meet) (the |your |a )?(next|new) (neighbou?r|lark|robin|gent|lady|couple|ladle|gentlespoon|line|wave|ring|star)/i;
     const regroupAfter = new Set();
     const swingSure = new Map();   // flat call index of a swing → how clear its finishing side was (see the swing figure)
@@ -5730,6 +5735,7 @@ const Contra = (() => {
         case 'secondCorners': return mid3 ? [plan([R(1), L(2)]), plan([R(2), L(3)])] : pairs.map(([a, b]) => plan([R(a), L(b)]));
         case 'larks': return pairs.map(([a, b]) => plan([L(a), L(b)]));
         case 'robins': return pairs.map(([a, b]) => plan([R(a), R(b)]));
+        case 'sameRole': return pairs.flatMap(([a, b]) => [plan([L(a), L(b)]), plan([R(a), R(b)])]);
         default: return (nums.length && nums.every(ok) ? nums : all).map(c => plan([L(c), R(c)]));
       }
     };
@@ -6129,7 +6135,21 @@ const Contra = (() => {
           FIGURES.longLines.plan([from[lark], from[robin]], call, { p: P, cx: o.cx }).forEach((f, i) => (fns[[lark, robin][i]] = f));
         }
         for (let i = holds.length - 1; i >= 0; i--) if (holds[i].fig === 'longLines') holds.splice(i, 1);
-        for (const L of lines) for (const side of [-1, 1]) {
+        // In a Sicilian circle the long lines are the two rings (Ryan): hands held all the way round the inner ring
+        // and all the way round the outer ring, two circles of hands.
+        // ("As couples forward and back" is each couple toward the couple they face, partners' inside hands joined.)
+        if (F.kind === 'sicilian' && /\bas couples\b/i.test(call.text)) for (const c of couples) holds.push({ fig: 'longLines', a: c.lark, ah: 'near', b: c.robin, bh: 'near', t0, t1: t0 + call.beats });
+        else if (F.kind === 'sicilian') for (const [li, L] of lines.entries()) {
+          const ids = couples.filter(c => c.line === li).flatMap(c => [c.lark, c.robin]), rad = id => Math.hypot(from[id].x - L.center.x, from[id].y - L.center.y);
+          const mean = ids.reduce((s, id) => s + rad(id), 0) / Math.max(1, ids.length), ang = id => Math.atan2(from[id].y - L.center.y, from[id].x - L.center.x);
+          for (const ring of [ids.filter(id => rad(id) < mean), ids.filter(id => rad(id) >= mean)]) {
+            ring.sort((a, b) => ang(a) - ang(b));
+            ring.forEach((a, j) => { const b = ring[(j + 1) % ring.length], d = dist(from[a], from[b]);
+              // (Between hands-fours the outer ring stands further apart: arms reach.)
+              if (ring.length > 2 && d > 0.3 && d < 2.1 * P.neighborGap) holds.push({ fig: 'longLines', a, ah: 'near', b, bh: 'near', t0, t1: t0 + call.beats }); });
+          }
+        }
+        else for (const L of lines) for (const side of [-1, 1]) {
           const on = dancers.map(d => d.id).filter(id => { const q = from[id], near = lines.reduce((b, M) => (Math.abs(M.cx - q.x) < Math.abs(b.cx - q.x) ? M : b));
             return near === L && Math.sign(q.x - L.cx) === side && Math.abs(q.x - L.cx) > 0.2; }).sort((a, b) => from[a].y - from[b].y);
           for (let j = 1; j < on.length; j++) {
@@ -7023,7 +7043,7 @@ const Contra = (() => {
     openChain: 'The chainers pull by with right hands, then take left hands with the one across and turn around them, without a hand at the back.',
     rightLeftThrough: 'Pass through with the couple across, then the lark takes the robin beside them in a courtesy turn (left hands, the right at the small of the back) to face in.',
     hey: 'Weave through the other three in the line, passing the named shoulders in turn (right, then left, …). No hands, except a touch in passing.',
-    longLines: 'Join hands with those beside you along your side; four steps forward toward the other line, four steps back.',
+    longLines: 'Join hands with those beside you along your side (in a Sicilian circle, all the way round your ring); four steps forward toward the other line, four steps back.',
     forwardBack: 'Four steps forward and four steps back.',
     petronella: 'From a ring, let go and each spin clockwise (to your right) 1¼ times as you move one place counterclockwise around the ring; clap twice as you finish.',
     madRobin: 'A do-si-do with the person across the set, sliding so that you keep facing your partner (or neighbor) all the way round.',
@@ -7973,7 +7993,23 @@ const icon = cat => `<svg class="cicon" viewBox="0 0 16 16" aria-hidden="true" f
 // ----- Moves and their modifiers -----
 // Each move has a base and up to three modifiers: who dances it, which side (hand, shoulder or direction),
 // and how far. `say` writes the move as a line of dance text; modifiers fill in {who}, {side} and {amt}.
-const PAIR = ['partners', 'neighbors', 'shadows', 'corners', 'firstCorners', 'secondCorners', 'larks', 'robins', 'ones', 'twos', 'threes'];
+// Numbered and same-role neighbors (Nicole): who they are, how a line of dance writes them, and how to know them again.
+// "Lark 2" is the larks with the lark of their 2nd neighbor couple (The Caller's Box: "N2 women allemande").
+const WHO_EXTRA = {
+  n2: { word: 'N2 neighbor', label: 'Neighbor 2 (N2)', re: /^(?:n2|neighbou?rs? n2|n2 neighbou?rs?|2nd neighbou?rs?|second neighbou?rs?)$/ },
+  n3: { word: 'N3 neighbor', label: 'Neighbor 3 (N3)', re: /^(?:n3|neighbou?rs? n3|n3 neighbou?rs?|3rd neighbou?rs?|third neighbou?rs?)$/ },
+  srn: { word: 'Same-role neighbors', label: 'Same-role neighbors (SRN)', re: /^(?:same[- ]role neighbou?rs?|srn1?)$/ },
+  srn2: { word: 'Same-role N2', label: 'Same-role N2 (SRN2)', re: /^(?:same[- ]role n2(?: neighbou?rs?)?|srn2)$/ },
+  srn3: { word: 'Same-role N3', label: 'Same-role N3 (SRN3)', re: /^(?:same[- ]role n3(?: neighbou?rs?)?|srn3)$/ },
+  larks2: { word: 'N2 larks', role: 0, n: 2, re: /^n2 (?:larks|men|gents)$/ },
+  larks3: { word: 'N3 larks', role: 0, n: 3, re: /^n3 (?:larks|men|gents)$/ },
+  robins2: { word: 'N2 robins', role: 1, n: 2, re: /^n2 (?:robins|women|ladies)$/ },
+  robins3: { word: 'N3 robins', role: 1, n: 3, re: /^n3 (?:robins|women|ladies)$/ },
+};
+const PAIR = ['partners', 'neighbors', 'shadows', 'corners', 'firstCorners', 'secondCorners', 'larks', 'robins', 'ones', 'twos', 'threes', ...Object.keys(WHO_EXTRA)];
+// The Other… menu in groups, so "Ones" reads as the 1s (the actives), not neighbor 1.
+const WHO_GROUPS = [['Neighbors by number', ['n2', 'n3']], ['Same role', ['srn', 'srn2', 'srn3']], ['One role', ['larks', 'robins', 'larks2', 'larks3', 'robins2', 'robins3']],
+  ['Couples', ['ones', 'twos', 'threes']], ['Others', ['shadows', 'corners', 'firstCorners', 'secondCorners']]];
 const WHO_WORD = { all: 'Everyone', partners: 'Partner', neighbors: 'Neighbor', shadows: 'Shadow', corners: 'Corner', firstCorners: 'First corners', secondCorners: 'Second corners', larks: 'Larks', robins: 'Robins', ones: 'Ones', twos: 'Twos', threes: 'Threes', heads: 'Heads', sides: 'Sides' };
 const WHO_LABEL = { all: 'Everyone', partners: 'Partners', neighbors: 'Neighbors', shadows: 'Shadows', corners: 'Corners', firstCorners: 'First corners', secondCorners: 'Second corners', larks: 'Larks', robins: 'Robins', ones: 'Ones', twos: 'Twos', threes: 'Threes', heads: 'Heads', sides: 'Sides' };
 // Sides are stored as 'L' or 'R'. `spin` is the way the move turns seen from above: 1 counter-clockwise, -1 clockwise.
@@ -8126,7 +8162,7 @@ const amtText = (def, a) => {
   return whole && f ? `${whole} & ${f}` : f || String(whole);
 };
 // Who a move is danced by, as written: one of the usual words, or the caller's own ("Custom…": "Same-role N2").
-const whoWord = m => (m.who === 'custom' ? m.whoText || '' : WHO_WORD[m.who] || '');
+const whoWord = m => (m.who === 'custom' ? m.whoText || '' : WHO_EXTRA[m.who] ? WHO_EXTRA[m.who].word : WHO_WORD[m.who] || '');
 // Whether words before a move ("Neighbors", "the larks") are just one of the usual choices, any role names.
 const usualWho = w => {
   const norm = x => x.toLowerCase().replace(/^the\s+/, '').replace(/s$/, '');
@@ -8162,6 +8198,9 @@ function readMods(def, k) {
     const phrase = def.say.replace(/^\{who\}\s+/, '').split('{')[0].trim().toLowerCase(), at = phrase ? t.indexOf(phrase) : -1;
     const before = at > 0 ? k.text.slice(0, at).trim() : '';
     if (before && !usualWho(before)) { m.who = 'custom'; m.whoText = before; }
+    // (Unless they are one of the numbered or same-role choices: "N2 neighbor", "Same-role N3", "N2 robins".)
+    const extra = before && Object.keys(WHO_EXTRA).find(w => def.who.includes(w) && WHO_EXTRA[w].re.test(before.toLowerCase().replace(/\s+/g, ' ')));
+    if (extra) { m.who = extra; delete m.whoText; }
   }
   if (def.side) {
     if (k.fig && ('side' in k || 'hand' in k || 'dir' in k)) m.side = 'side' in k ? k.side : 'hand' in k ? k.hand : k.dir;
@@ -8942,14 +8981,15 @@ function onDragEnd(e) {
   document.querySelectorAll('.dropmark').forEach(m => m.remove());
   if (d.kind === 'resize') { if (d.moved) { state.sel = { part: d.part, index: d.index }; commit(true); } return; }
   if (!d.moved) {
-    if (d.kind === 'pool') { if (d.el.id !== 'bDrag') { state.sel = null; state.build = { def: d.def, m: { ...d.def.d }, beats: d.def.beats || Contra.TYPICAL_BEATS[d.def.fig] || 4 }; renderRows(); } }
-    else { state.sel = { part: d.part, index: d.index }; state.build = null; seekToFigure(d.part, d.index); renderRows(); }
+    if (d.kind === 'pool') { if (d.el.id !== 'bDrag') { state.sel = null; state.held = null; state.build = { def: d.def, m: { ...d.def.d }, beats: d.def.beats || Contra.TYPICAL_BEATS[d.def.fig] || 4 }; renderRows(); } }
+    // (A move being set up is kept while you look at one in the dance, to replace it with: Nicole.)
+    else { if (state.build) state.held = state.build; state.sel = { part: d.part, index: d.index }; state.build = null; seekToFigure(d.part, d.index); renderRows(); }
     return;
   }
   if (!d.target) { renderRows(); return; }
   const parts = state.doc.parts;
   let k, { part, index } = d.target;
-  if (d.kind === 'pool') { k = newCall(d.def, d.m || d.def.d, d.beats); state.build = null; }
+  if (d.kind === 'pool') { k = newCall(d.def, d.m || d.def.d, d.beats); state.build = null; state.held = null; }
   else {
     k = parts[d.part].calls.splice(d.index, 1)[0];
     if (d.part === part && d.index < index) index--;
@@ -9088,12 +9128,13 @@ const previews = new Map();
 // The little dance a move's preview plays: its set-up (if it needs one) and the move, in the formation it's danced in.
 function previewText(def, m, beats) {
   let setup = typeof def.setup === 'function' ? def.setup(m) : def.setup === 'triplet' || def.setup === 'none' ? '' : def.setup === 'triple' ? '(4) Ones cast off' : def.setup || Contra.SETUP[def.fig] || '';
-  if (setup === 'pair') setup = `(8) ${WHO_WORD[m.who] || 'Partner'} swing`;
+  if (setup === 'pair') setup = /^srn/.test(m.who || '') ? '' : `(8) ${WHO_WORD[m.who] || 'Partner'} swing`;
   if (setup === 'facing') setup = `(8) ${m.who === 'partners' ? 'Neighbor' : 'Partner'} swing`;
   // Square moves are shown in a square (passing to the next square needs two squares of a grid).
   // English moves are shown in a proper set, as English dances almost always are (the half open ladies chain needs
   // a lark and a robin on each side, so it stays improper, as the tutorial describes it).
-  const base = def.square || (def.setup === 'triplet' ? 'Triplet - Proper' : def.setup === 'triple' ? 'Triple Minor - Proper' : def.ecd && def.fig !== 'openChain' ? 'Duple Minor - Proper' : '');
+  // Same-role neighbors stand side by side in a proper set (in an improper or Becket one they are on the diagonal).
+  const base = def.square || (def.setup === 'triplet' ? 'Triplet - Proper' : def.setup === 'triple' ? 'Triple Minor - Proper' : (def.ecd && def.fig !== 'openChain') || /^srn/.test(m.who || '') ? 'Duple Minor - Proper' : '');
   const line = sayMove(def, m);
   return { line, text: [base ? `FormationBase: ${base}` : '', 'A1', setup, `(${beats}) ${line}`].filter(Boolean).join('\n') };
 }
@@ -9129,7 +9170,7 @@ function openExplorer(def, m, beats) {
   $('exCat').textContent = cat ? cat.name : '';
   $('exDesc').textContent = roleWords(DESCRIPTIONS[def.label] || '');
   const facts = [['Line', `(${beats}) ${sayMove(def, m)}`]];
-  if (def.who && m.who) facts.push(['Who', m.who === 'larks' ? roleSet()[0] : m.who === 'robins' ? roleSet()[1] : WHO_LABEL[m.who]]);
+  if (def.who && m.who) facts.push(['Who', m.who === 'larks' ? roleSet()[0] : m.who === 'robins' ? roleSet()[1] : WHO_EXTRA[m.who] ? roleWords(WHO_EXTRA[m.who].label || WHO_EXTRA[m.who].word) : m.who === 'custom' ? m.whoText : WHO_LABEL[m.who]]);
   if (def.ecd) facts.push(['Style', 'English country dance']);
   if (def.side && m.side) {
     const S = SIDES[def.side], i = m.side === 'L' ? 0 : 1, spin = S.spin[i];
@@ -9212,14 +9253,20 @@ function renderBuilder() {
   if (def) {
     html += `<div class="bgrid">`;
     // Who: big buttons when there are only a few choices (partners / neighbors), a menu when there are many.
-    const whoName = w => (w === 'larks' ? roleSet()[0] : w === 'robins' ? roleSet()[1] : WHO_LABEL[w]);
+    const whoName = w => { const x = WHO_EXTRA[w];
+      if (x && x.role != null) { const [L, R, l1, r1] = roleSet(), one = x.role ? r1 : l1; return `${one} ${x.n} (${(x.role ? R : L).toLowerCase()} with their N${x.n} ${one.toLowerCase()})`; }
+      return x ? x.label : w === 'larks' ? roleSet()[0] : w === 'robins' ? roleSet()[1] : w === 'ones' ? 'Ones (1s, the actives)' : w === 'twos' ? 'Twos (2s)' : w === 'threes' ? 'Threes (3s)' : WHO_LABEL[w]; };
     const customWho = m.who === 'custom' || whoCustomOpen === builderKey();
     if (def.who && (def.who.length <= 4 || def.whoButtons)) html += `<span class="blabel">${def.whoLabel || 'Who'}</span><div class="seg" role="group" aria-label="Who">${def.who.map(w => `<button type="button" data-who="${w}" aria-pressed="${m.who === w}">${whoName(w)}</button>`).join('')}</div>`;
     else if (def.who) {
       // Many choices: the everyday ones (partners, neighbors) as buttons, everyone else in a menu beside them.
-      const big = ['partners', 'neighbors'].filter(w => def.who.includes(w)), other = def.who.filter(w => !big.includes(w));
+      // (The 3s only in a triple minor; the rest in groups, Nicole: "Ones" could be the 1s or neighbor 1.)
+      const big = ['partners', 'neighbors'].filter(w => def.who.includes(w)), triple = /^triple/.test(state.doc.formation || '');
+      const other = def.who.filter(w => !big.includes(w) && (w !== 'threes' || triple || m.who === 'threes')), sel = !(big.includes(m.who) && !customWho);
+      const opt = w => `<option value="${w}"${m.who === w && !customWho ? ' selected' : ''}>${whoName(w)}</option>`, grouped = new Set(WHO_GROUPS.flatMap(g => g[1]));
+      const groups = WHO_GROUPS.map(([name, ws]) => [name, ws.filter(w => other.includes(w))]).filter(g => g[1].length);
       html += `<span class="blabel">Who</span><div class="seg" role="group" aria-label="Who">${big.map(w => `<button type="button" data-who="${w}" aria-pressed="${m.who === w}">${whoName(w)}</button>`).join('')}
-        <select id="bWho" aria-label="Someone else"${big.includes(m.who) && !customWho ? '' : ' class="on"'}><option value=""${big.includes(m.who) && !customWho ? ' selected' : ''}>Other…</option>${other.map(w => `<option value="${w}"${m.who === w && !customWho ? ' selected' : ''}>${whoName(w)}</option>`).join('')}<option value="custom"${customWho ? ' selected' : ''}>Custom…</option></select></div>`;
+        <select id="bWho" aria-label="Someone else"${sel ? ' class="on"' : ''}><option value=""${sel ? '' : ' selected'}>Other…</option>${other.filter(w => !grouped.has(w)).map(opt).join('')}${groups.map(([name, ws]) => `<optgroup label="${name}">${ws.map(opt).join('')}</optgroup>`).join('')}<option value="custom"${customWho ? ' selected' : ''}>Custom…</option></select></div>`;
       // Custom: the caller's own words for who, written before the move ("Same-role N2", "N2 neighbors").
       if (customWho) html += `<label for="bWhoText">Who exactly</label><input id="bWhoText" type="text" placeholder="Same-role N2, N2 neighbors…" value="${(m.who === 'custom' ? m.whoText || '' : whoWord(m)).replace(/"/g, '&quot;')}">`;
     }
@@ -9244,7 +9291,13 @@ function renderBuilder() {
   }
   html += `<div class="bgrid"><span class="blabel">Beats</span><div class="stepper"><button type="button" id="bLess" aria-label="One beat fewer">−</button><input id="bBeats" type="number" inputmode="numeric" min="1" max="64" step="1" value="${beats}" aria-label="Beats"><button type="button" id="bMore" aria-label="One beat more">+</button></div></div>`;
   const into = state.addTo != null && state.doc.parts[state.addTo] ? state.addTo : playingPart();
-  html += editing ? `<div class="bactions"><button type="button" id="bRemove">Remove</button><button type="button" class="primary" id="bDone">Done</button></div>`
+  // A move in the dance can be changed into another (Nicole: "a better way to edit existing moves, especially for moves
+  // that don't import cleanly"), keeping its beats; and replaced with a move set up beforehand, its settings and all.
+  const held = editing && state.held;
+  if (editing) html += `<div class="bgrid"><label for="bChange">Change to</label><select id="bChange"><option value="">${def ? 'Another move…' : 'Choose a move…'}</option>${CATEGORIES.map(c => {
+    const ds = POOL.filter(d => d.cat === c.id); return ds.length ? `<optgroup label="${c.name}">${ds.map(d => `<option value="${POOL.indexOf(d)}">${d.label}</option>`).join('')}</optgroup>` : ''; }).join('')}</select></div>`;
+  if (held) html += `<div class="bheld" role="status">Set up: <b>(${held.beats}) ${sayMove(held.def, held.m).replace(/</g, '&lt;')}</b><button type="button" class="primary" id="bReplace">Replace this move with it</button></div>`;
+  html += editing ? `<div class="bactions"><button type="button" id="bRemove">Remove</button><button type="button"${held ? '' : ' class="primary"'} id="bDone">Done</button></div>`
     : `<div class="bactions"><span class="bdrag" id="bDrag" title="Drag into a part">⠿ Drag into a part</span><select id="bPart" aria-label="Part to add it to">${state.doc.parts.map((p, i) => `<option value="${i}"${i === into ? ' selected' : ''}>${p.name}</option>`).join('')}</select><button type="button" class="primary" id="bAdd">Add to ${state.doc.parts[into] ? state.doc.parts[into].name : ''}</button></div>
        ${state.added ? `<div class="bnote" role="status">${state.added}</div>` : ''}`;
   state.added = null;
@@ -9299,7 +9352,18 @@ function renderBuilder() {
   if ($('bPart')) $('bPart').onchange = e => { state.addTo = +e.target.value; $('bAdd').textContent = `Add to ${state.doc.parts[state.addTo].name}`; };
   dragToClose($('bHandle'), box);
   if ($('bExplore')) $('bExplore').onclick = () => openExplorer(def, m, beats);
-  if (editing) $('bRemove').onclick = () => { state.doc.parts[sel.part].calls.splice(sel.index, 1); state.sel = null; commit(true); };
+  // (Removing a move, or closing its card, brings back the one being set up.)
+  if (editing) $('bRemove').onclick = () => { state.doc.parts[sel.part].calls.splice(sel.index, 1); state.sel = null; if (state.held) { state.build = state.held; state.held = null; } commit(true); };
+  if ($('bReplace')) $('bReplace').onclick = () => { const h = state.held; state.doc.parts[sel.part].calls[sel.index] = newCall(h.def, h.m, h.beats); state.held = null; commit(true); };
+  if ($('bChange')) $('bChange').onchange = e => {
+    const nd = POOL[+e.target.value]; if (!nd) return;
+    // (Keeping who dances it, and the hand or way round, where the new move takes them.)
+    const nm = { ...nd.d };
+    if (m && nd.who && nd.who.includes(m.who)) nm.who = m.who;
+    if (m && m.who === 'custom' && nd.who && typeof nd.say === 'string' && /^\{who\}\s/.test(nd.say)) { nm.who = 'custom'; nm.whoText = m.whoText; }
+    if (m && nd.side && m.side && def && def.side === nd.side) nm.side = m.side;
+    state.doc.parts[sel.part].calls[sel.index] = newCall(nd, nm, beats); commit(true);
+  };
   else {
     $('bAdd').onclick = () => addMove(+$('bPart').value, newCall(def, m, beats), !phone);
     $('bDrag').addEventListener('pointerdown', e => startDrag(e, 'pool', { def, m, beats, el: $('bDrag') }));
@@ -9323,7 +9387,7 @@ function addMove(pi, k, keepOpen) {
 const SHEET = matchMedia('(max-width: 1000px), (max-height: 560px)');
 const cardIsSheet = () => SHEET.matches;
 SHEET.addEventListener('change', () => renderBuilder());
-function closeCard() { state.sel = null; state.build = null; renderRows(); }
+function closeCard() { const back = state.sel && state.held; state.sel = null; state.build = back || null; state.held = null; renderRows(); }
 // The move before or after this one in the list as it's shown (search included), skipping repeats.
 function flipMove(def, step) {
   const labels = [...new Set([...document.querySelectorAll('#pool .chip')].map(c => c.dataset.label))], i = labels.indexOf(def.label);
@@ -10510,7 +10574,7 @@ document.addEventListener('keydown', e => {
   if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); undoTo(history.at + (e.shiftKey ? 1 : -1)); return; }
   if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); undoTo(history.at + 1); return; }
   if ((e.key === 'Delete' || e.key === 'Backspace') && state.sel) { e.preventDefault(); $('bRemove').click(); return; }
-  if (e.key === 'Escape' && (state.sel || state.build)) { state.sel = null; state.build = null; renderRows(); return; }
+  if (e.key === 'Escape' && (state.sel || state.build)) { state.sel = null; state.build = null; state.held = null; renderRows(); return; }
   if (e.key === ' ') { e.preventDefault(); setPlaying(!state.playing); }
   else if (e.key === 'ArrowRight') { e.preventDefault(); $('fwd').click(); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); $('back').click(); }
