@@ -1349,6 +1349,10 @@ for (const k of c.calls) {
   const sw = k(/Partners swing/), Ls = at('0.3L', sw.t1 - 0.01), Rs = at('0.3R', sw.t1 - 0.01);
   check(Ls.x < -0.45 && Rs.x > 0.45 && Math.abs(Ls.y - Rs.y) < 0.15, `the closing partner swing of a proper dance finishes across the set, lark on the left (${Ls.x.toFixed(2)},${Ls.y.toFixed(2)} / ${Rs.x.toFixed(2)},${Rs.y.toFixed(2)})`);
   check(c.progression.firstBad === -1, `and the dance progresses (first off: ${c.progression.firstBad})`);
+  // (Nicole, Chorus Jig: the partner balance and swing after the ones' contra corners are the ones'; the twos stand.)
+  const b2 = c.calls.filter(q => q.pass === 0 && q.part === 'B2'), still = id => [0.25, 0.5, 0.75, 1].every(f => {
+    const p = at(id, b2[0].t0 + f * (b2[b2.length - 1].t1 - b2[0].t0)), q = at(id, b2[0].t0); return Math.hypot(p.x - q.x, p.y - q.y) < 0.1; });
+  check(['0.4L', '0.4R'].every(still) && !['0.3L', '0.3R'].every(still), 'after the ones\' contra corners, "partners balance" and "partners swing" are danced by the ones; the twos stand');
 }
 
 // A hand cast (made up; The Caller's Box: Jefferson's Remorse calls its cast a gate): the ones lead up only as far as the
@@ -1447,6 +1451,48 @@ for (const k of c.calls) {
   const rad = (id, t) => Math.hypot(P(id, t).x, P(id, t).y), m = (ll.t0 + ll.t1) / 2;
   const r0 = ['0.1L', '0.1R'].map(id => rad(id, ll.t0)), r1 = ['0.1L', '0.1R'].map(id => rad(id, m)), inner = r0[0] < r0[1] ? 0 : 1, outer = 1 - inner;
   check(r1[inner] > r0[inner] + 0.1 && r1[outer] < r0[outer] - 0.1, `long lines in a Sicilian circle: the inner ring goes out and the outer ring comes in (${r0.map(x => x.toFixed(2))} → ${r1.map(x => x.toFixed(2))})`);
+}
+
+// Nicole's notes, step 4 (December 2026), with made-up dances.
+// A zipper written out as its four pull-bys, the way some cards share it: the left pull-bys across the set and the
+// right ones on the diagonal with your own role, two changes of neighbors each time through (a double progression),
+// each checked where it happens.
+{
+  const d = Contra.parseDance('Formation: Becket\nA1\n(8) circle left 4 places\n(8) neighbors swing\nA2\n(8) long lines forward & back\n(8) partners swing\nB1\n(8) circle left 4 places\n(8) right and left through\n' +
+    'B2\n(4) pull by left across the set\n(4) pull by right diagonal\n(4) pull by left diagonal\n(4) pull by right diagonal - look for new robins');
+  const z = d.parts[3].calls;
+  check(z.every(k => k.zipped && k.fig === 'pullBy') && z.every((k, n) => k.hand === (n % 2 ? 'R' : 'L')) && z.filter((k, n) => n % 2).every(k => k.diag === 'R' && k.sameRole),
+    'a zipper written out as pull-bys reads as one: left across the set, right on the right diagonal with your own role');
+  const ok = [4, 6].map(sets => Contra.compile(d, { lines: 1, sets, passes: 3 })).map(c => c.progression.firstBad === -1 && c.progression.expected === 2 && !c.warnings.some(w => w.level !== 'info'));
+  check(ok.every(Boolean), `and it progresses two places each time through, everyone in place, with no notes (4 and 6 couples: ${ok})`);
+}
+// An allemande "to a short wave", then "balance the wave": the turning hands stay joined into the wave.
+{
+  const c = Contra.compile(Contra.parseDance('Formation: Becket\nA1\n(4) Robins allemande left 1 to a short wave\n(4) Balance the wave\n(8) Partners swing\nA2\n(8) Circle left 3 places\n(8) Neighbors swing\n' +
+    'B1\n(8) Robins chain\n(8) Long lines forward and back\nB2\n(8) Partners promenade across\n(8) Circle left 3 places ⁋'), { lines: 1, sets: 4, passes: 1 });
+  const [al, bw] = c.calls.filter(k => k.t0 < 8), pair = h => h.b != null && h.ah === 'L' && h.bh === 'L', a = al.holds.find(pair), b = a && bw.holds.find(h => pair(h) && [h.a, h.b].sort().join() === [a.a, a.b].sort().join());
+  check(a && b && a.t1 >= al.t1 - 1e-6 && b.t0 <= bw.t0 + 1e-6, `the robins' left hands stay joined from the allemande into the wave and its balance (${a && a.t1} → ${b && b.t0})`);
+}
+// Star promenade (Nicole: partners close side by side, near arms round each other; the named role's hands in the
+// middle; it turns the way those hands go), then a butterfly whirl with partners close all the way round.
+{
+  const d = Contra.parseDance('Formation: Becket\nA1\n(8) Robins allemande right 1, pick up partner\n(4) Star promenade right ½\n(4) Butterfly whirl\nA2\n(8) Neighbors balance\n(8) Neighbors swing\n' +
+    'B1\n(8) Robins chain\n(8) Circle left 3 places\nB2\n(8) Partners balance\n(8) Partners swing ⁋');
+  const k = d.parts[0].calls[1];
+  check(k.fig === 'starPromenade' && k.hand === 'R' && k.mate === 'partners', `"star promenade right" after "pick up partner": right hands in the middle, with partners (${k.hand}, ${k.mate})`);
+  const c = Contra.compile(d, { lines: 1, sets: 4, passes: 1 }), sp = c.calls.find(q => q.fig === 'starPromenade'), bw = c.calls.find(q => q.fig === 'butterflyWhirl');
+  const P = (id, t) => Contra.poseAt(c, id, t), gap = (t, a, b) => Math.hypot(P(a, t).x - P(b, t).x, P(a, t).y - P(b, t).y);
+  const four = c.couples.slice(0, 2), mid = sp.t0 + sp.beats / 2, ctr = { x: four.reduce((s, q) => s + P(q.lark, mid).x + P(q.robin, mid).x, 0) / 4, y: four.reduce((s, q) => s + P(q.lark, mid).y + P(q.robin, mid).y, 0) / 4 };
+  const r = id => Math.hypot(P(id, mid).x - ctr.x, P(id, mid).y - ctr.y), ang = (id, t) => Math.atan2(P(id, t).y - ctr.y, P(id, t).x - ctr.x);
+  const inside = four.every(q => r(q.robin) < r(q.lark)), close = four.every(q => [0.3, 0.5, 0.7].every(f => gap(sp.t0 + f * sp.beats, q.lark, q.robin) < 0.6));
+  const turn = Math.atan2(Math.sin(ang(four[0].robin, mid + 0.5) - ang(four[0].robin, mid)), Math.cos(ang(four[0].robin, mid + 0.5) - ang(four[0].robin, mid)));
+  const hands = sp.holds.some(h => h.center && h.ah === 'R' && four.some(q => q.robin === h.a));
+  check(inside && close && turn < 0 && hands, `in the star promenade the robins' right hands are in the middle, partners close beside them, turning clockwise (in ${inside}, close ${close}, turn ${turn.toFixed(2)})`);
+  const whirl = four.every(q => [0.25, 0.5, 0.75].every(f => gap(bw.t0 + f * bw.beats, q.lark, q.robin) < 0.6));
+  const w1 = four.every(q => gap(bw.t1, q.lark, q.robin) > 0.85);
+  check(whirl && w1, `and in the butterfly whirl partners stay close all the way round, opening out to their places at the end (${four.map(q => gap(bw.t1, q.lark, q.robin).toFixed(2))})`);
+  const wr = Contra.parseDance('A1\n(4) N2 neighbor star promenade 1/2 (WR)').parts[0].calls[0], nb = Contra.parseDance('A1\n(8) Larks allemande left 1, pick up neighbor\n(4) Star promenade left ½').parts[0].calls[1];
+  check(wr.center === 'R' && wr.hand === 'R' && nb.mate === 'neighbors' && nb.hand === 'L', `"(WR)" is the robins' right hands in the middle; "pick up neighbor" makes it a neighbors' star promenade`);
 }
 
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');

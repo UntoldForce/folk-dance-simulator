@@ -1566,11 +1566,33 @@ const Contra = (() => {
   // beside it. `th` is how far it has turned.
   const tuckR = (r0, th, P) => (r0 > P.coupleTuck ? P.coupleTuck + (r0 - P.coupleTuck) * Math.cos(th) ** 2 : r0);
   // A couple turning together around the point between them by `sweep` (counter-clockwise positive).
-  function pivotPair([p, q], ctx, sweep) {
+  // Who has a hand in the middle of a star promenade, and which: as the card says ("robins star promenade",
+  // "star promenade right"), else robins with right hands after the robins' right allemande (The Menagerie), else larks'
+  // left hands, the usual.
+  function starPromenadeWho(call) {
+    const role = call.center || (call.hand === 'R' ? 'R' : 'L');
+    return { role, hand: call.hand || (role === 'R' ? 'R' : 'L') };
+  }
+  // Who walks beside whom in a star promenade: partners or neighbors as the card says ("N2 neighbor star promenade"
+  // in Gaye's Groove) or the move before ("pick up neighbor"), else partners.
+  function starPromenadeMates(ps, call, ctx) {
+    const keys = ctx.keys || [], ix = k => keys.indexOf(k), mates = new Array(ps.length).fill(-1);
+    const byPartner = [['L1', 'R1'], ['L2', 'R2']], byNeighbor = [['L1', 'R2'], ['L2', 'R1']];
+    const ok = m => m.every(([a, b]) => ix(a) >= 0 && ix(b) >= 0), words = call.line || call.text || '';
+    const pick = call.mate ? (call.mate === 'neighbors' ? byNeighbor : byPartner) : call.who === 'neighbors' || /\bneighbou?rs?\b|\bN\d\b/i.test(words) ? byNeighbor : byPartner;
+    if (ok(pick)) for (const [a, b] of pick) { mates[ix(a)] = ix(b); mates[ix(b)] = ix(a); }
+    return mates;
+  }
+  // (`close`: the pair stay close together all the way round, as in a butterfly whirl (Nicole), coming in at the
+  // start and opening out again only at the very end.)
+  function pivotPair([p, q], ctx, sweep, close) {
     const c = mid(p, q), F = facingOf(p, q, ctx);
     return [p, q].map(d => {
-      const a0 = angleTo(c, d), r0 = dist(c, d);
-      return u => { const th = sweep * trap(u, 0.25), ang = a0 + th, r = tuckR(r0, th, ctx.p);
+      // (Opening out at the end to stand as a couple usually does, side by side a place apart, even when they began
+      // closer, as from a star promenade; not in the middle of the set, where the other couple is.)
+      const a0 = angleTo(c, d), r0 = dist(c, d), rc = Math.min(r0, ctx.p.coupleTuck), r1 = ctx.sq || Math.abs(c.x - ctx.cx) < 0.3 ? r0 : Math.max(r0, ctx.p.neighborGap / 2);
+      return u => { const th = sweep * trap(u, 0.25), ang = a0 + th, out = mj(clamp01((u - 0.85) / 0.15));
+        const r = close ? (out > 0 ? lerp(rc, r1, out) : lerp(r0, rc, mj(clamp01(u / 0.15)))) : tuckR(r0, th, ctx.p);
         return { x: c.x + r * Math.cos(ang), y: c.y + r * Math.sin(ang), a: settle(d.a, F, u, 0.15) + th }; };
     });
   }
@@ -2115,11 +2137,21 @@ const Contra = (() => {
     } },
     // Star promenade (and weathervane): two couples, arms around each other, larks' left hands in the middle;
     // the whole group turns counter-clockwise together.
+    // (Nicole, from a caller's definition: "A four-person figure, done in a two-faced line orientation. Couples are in
+    // a modified promenade hold, where their nearest arm is on each other's back. One person from each couple has hands
+    // in the center in an allemande hold. The whole contraption rotates forward.") Partners close side by side, facing
+    // the way they go; the named role (larks unless the card or the allemande before says robins) in the middle with
+    // the named hand (larks left, robins right), turning that way: left hands counter-clockwise, right clockwise.
     starPromenade: { group: 'four', plan(ps, call, ctx) {
-      const c = centroid(ps), sweep = call.turns * TAU;
-      return ps.map(d => { const a0 = angleTo(c, d), r = Math.min(dist(c, d), 0.7);
-        return u => { const ang = a0 + sweep * trap(u, 0.2), rr = lerp(dist(c, d), r, mj(u / 0.2));
-          return { x: c.x + rr * Math.cos(ang), y: c.y + rr * Math.sin(ang), a: settle(d.a, ang + Math.PI / 2, u) }; }; });
+      const c = centroid(ps), { role, hand } = starPromenadeWho(call), dir = hand === 'R' ? -1 : 1, sweep = dir * call.turns * TAU;
+      const keys = ctx.keys || [], rIn = ctx.p.coupleTuck, rOut = rIn + 2 * ctx.p.coupleTuck, out = [], mates = starPromenadeMates(ps, call, ctx);   // (partners as close as in a courtesy turn)
+      const coupleOf = i => (mates[i] >= 0 ? mid(ps[i], ps[mates[i]]) : ps[i]);
+      ps.forEach((d, i) => {
+        const k = keys[i] || '', inner = k[0] === role, aC = angleTo(c, coupleOf(i)), r1 = inner ? rIn : rOut, r0 = dist(c, d), a0 = angleTo(c, d);
+        out[i] = u => { const s = mj(clamp01(u / 0.2)), ang = lerp(a0, a0 + wrap(aC - a0), s) + sweep * trap(u, 0.2), r = lerp(r0, r1, s);
+          return { x: c.x + r * Math.cos(ang), y: c.y + r * Math.sin(ang), a: settle(d.a, ang + dir * Math.PI / 2, u) }; };
+      });
+      return out;
     } },
 
     // ---------- Couple turns ----------
@@ -2129,13 +2161,13 @@ const Contra = (() => {
     turnAsCouple: { group: 'pair', plan: (ps, call, ctx) => pivotPair(ps, ctx, Math.PI) },
     // Butterfly whirl: the couple turns as one (lark backing up, robin walking forward) until they face into the set,
     // usually half a turn; already facing in (after a star promenade that opened out), once round. (Whirl-A-Way.)
-    butterflyWhirl: { group: 'pair', plan(ps, call, ctx) {
+    butterflyWhirl: { group: 'pair', keepsFacing: true, plan(ps, call, ctx) {
       const c = mid(ps[0], ps[1]);
-      if (call.turns != null || ctx.sq || Math.abs(c.x - ctx.cx) < 0.3) return pivotPair(ps, ctx, call.turns != null ? call.turns * TAU : Math.PI);
+      if (call.turns != null || ctx.sq || Math.abs(c.x - ctx.cx) < 0.3) return pivotPair(ps, ctx, call.turns != null ? call.turns * TAU : Math.PI, true);
       const F0 = facingOf(ps[0], ps[1], ctx), T = c.x > ctx.cx ? Math.PI : 0;
       let th = ((T - F0) % TAU + TAU) % TAU;
       if (th < 0.5) th += TAU;
-      return pivotPair(ps, ctx, th);
+      return pivotPair(ps, ctx, th, true);
     } },
     // Gate. In an English (proper) set, as in the tutorial's animation, neighbours on a side turn a full circle by
     // default, the two sides mirror images: the dancers being gated (the ones, unless "1s gate the 2s") walk
@@ -3348,7 +3380,11 @@ const Contra = (() => {
     star: (ps, call) => ps.map((d, i) => ({ a: i, ah: call.side === 'L' ? 'L' : 'R', center: true, u0: 0.1, u1: 0.9 })),
     facingStar: (ps, call, ctx) => { const st = facingStarSetup(ps, call, ctx);
       return [...ps.map((d, i) => ({ a: i, ah: st.center(i), center: true, u0: 0.1, u1: 0.9 })), ...st.pairs.map(([i, j]) => hold(i, st.free(i), j, st.free(j), 0.15, 0.85))]; },
-    starPromenade: (ps, call, ctx) => ps.flatMap((d, i) => (roleAt(ctx, i) === 'L' ? [{ a: i, ah: 'L', center: true, u0: 0, u1: 1 }] : [])),
+    starPromenade: (ps, call, ctx) => { const { role, hand } = starPromenadeWho(call), other = hand === 'R' ? 'L' : 'R', mates = starPromenadeMates(ps, call, ctx);
+      return ps.flatMap((d, i) => { const mate = mates[i];
+        if (roleAt(ctx, i) !== role) return [];
+        // (The hand in the middle, and near arms round each other's backs.)
+        return [{ a: i, ah: hand, center: true, u0: 0.15, u1: 1 }, ...(mate >= 0 ? [hold(i, other, mate, 'back', 0.15, 1), hold(mate, hand, i, 'back', 0.15, 1)] : [])]; }); },
     // Chain: the travellers take hands passing in the middle, then courtesy turn with the one across.
     chain: (ps, call, ctx) => {
       const mover = call.who === 'larks' ? 'L' : 'R', hand = mover === 'R' ? 'R' : 'L', movers = ps.map((d, i) => i).filter(i => roleAt(ctx, i) === mover);
@@ -3838,7 +3874,12 @@ const Contra = (() => {
     if (/balance/.test(t)) return { fig: 'balance', who, hand: handTag ? handTag[0].toUpperCase() : null };
     if (/swing/.test(t)) { const os = t.match(/\bon (?:the )?(larks?|robins?|gents?|ladies|lady|men|man|women|woman)'?s?'? side\b/);
       return { fig: 'swing', who, ...(os ? { onSide: /^(lark|gent|men|man)/.test(os[1]) ? 'L' : 'R' } : {}) }; }
-    if (/star promenade|weathervane/.test(t)) return { fig: 'starPromenade', who: 'all', turns: amount(/weathervane/.test(t) ? 1 : 0.5) };   // a weathervane goes once around
+    if (/star promenade|weathervane/.test(t)) {
+      // (The Caller's Box writes the hands in the middle as "(WR)": women's right.)
+      const ab = t.match(/\((w|m|g)(r|l)\)/), abRole = ab && (ab[1] === 'w' ? 'R' : 'L'), abHand = ab && ab[2].toUpperCase();
+      const named = /\b(robins|ladies|women|ladles)\b/.test(t) ? 'R' : /\b(larks|gents|men|gentlespoons)\b/.test(t) ? 'L' : abRole, h = /\bright\b/.test(t) ? 'R' : /\bleft\b/.test(t) ? 'L' : abHand;
+      return { fig: 'starPromenade', who: 'all', turns: amount(/weathervane/.test(t) ? 1 : 0.5), ...(named ? { center: named } : {}), ...(h ? { hand: h } : {}) };
+    }   // a weathervane goes once around
     // Facing star (Ryan): who walks forward ("larks walk forward", or "robins … backing up"), which way it turns
     // ("clockwise", "CCW"; or from a hand in the middle: "robins putting their left hands in and backing up" turns
     // clockwise), and who face each other ("neighbors facing star").
@@ -4344,6 +4385,31 @@ const Contra = (() => {
       call.subs = Array.from({ length: n }, () => [{ beats: b, text: 'Pull by left across the set' }, { beats: b, text: 'On right diagonal, same-role neighbor pull by right' }]).flat(); call.named = true;
       if (/⁋/.test(call.text)) call.subs[call.subs.length - 1].text += ' ⁋';
     }
+    // A zipper written out as its pull-bys (Nicole, Beneficial Tradition as shared on ContraDB: "pull by left across
+    // the set", "pull by right diagonal", "pull by left diagonal", "pull by right diagonal - look for new robins"):
+    // pull-bys alternating left and right, the first across the set and the rights on a diagonal. There "left" and
+    // "right" are the hands, and a hint like "look for new robins" doesn't name who dances; each is danced as the
+    // zipper's own: left across the set, then right on the right diagonal with a dancer of your own role.
+    for (const p of dance.parts) {
+      const cs = p.calls, isPull = k => k && !k.subs && !k.with && k.fig === 'pullBy';
+      for (let i = 0; i < cs.length; i++) {
+        let j = i; while (isPull(cs[j])) j++;
+        const run = cs.slice(i, j);
+        if (run.length >= 2 && run.length % 2 === 0 && run.every((k, n) => k.hand === (n % 2 ? 'R' : 'L')) && /\bacross\b/i.test(run[0].text)
+          && run.filter((k, n) => n % 2).every(k => /\bdiagonal\b/i.test(k.text)) && run.every(k => !k.who || /\blook for\b/i.test(k.text)) && run.some(k => /\bdiagonal\b/i.test(k.text) && k.hand === 'L' || /\blook for\b/i.test(k.text))) {
+          run.forEach((k, n) => Object.assign(k, { who: undefined, diag: undefined, zipped: true }, parseFigure(n % 2 ? 'On right diagonal, same-role neighbor pull by right' : 'Pull by left across the set')));
+        }
+        i = Math.max(i, j);
+      }
+    }
+    // Who walks beside whom in a star promenade, from the move before when the star promenade doesn't say: "larks
+    // allemande left once, pick up neighbor" (215), "scoop your partner" (418), "look for your partner and" (254).
+    { const all = dance.parts.flatMap(p => p.calls);
+      all.forEach((call, i) => {
+        if (call.fig !== 'starPromenade' || /\bneighbou?rs?\b|\bpartners?\b|\bN\d\b/i.test(call.text) || !i) return;
+        const m = all[i - 1].text.match(/\b(?:pick(?:ing)? up|scoop(?:ing)?|look(?:ing)? for|find)\b[^,.;]*?\b(partner|neighbou?r)/i);
+        if (m) call.mate = /^p/i.test(m[1]) ? 'partners' : 'neighbors';
+      }); }
     for (const p of dance.parts) for (const call of p.calls) {
       if (call.subs || call.with) continue;
       const t = call.text.replace(/\s*[⁋+*]+\s*$/, '').trim();
@@ -4388,7 +4454,7 @@ const Contra = (() => {
     }
     // Lines read as a move whose details weren't all used (see DETAILS).
     for (const p of dance.parts) for (const call of p.calls) {
-      if (!call.fig) continue;
+      if (!call.fig || call.zipped) continue;
       const readings = [call, ...(call.with || []), ...(call.steps ? splitLine(call.text, call.beats).map(([, t]) => parseFigure(t)) : []), ...(call.subs || []).map(q => parseFigure(q.text))];
       const missed = ignoredDetails(call.text, readings);
       if (missed.length) {
@@ -5269,6 +5335,17 @@ const Contra = (() => {
       const crew = !sq || F.mixer ? null : /^\s*(the )?(heads|head couples?)\b/i.test(call.text) || call.who === 'heads' ? 'heads'
         : /^\s*(the )?(sides|side couples?)\b/i.test(call.text) || call.who === 'sides' ? 'sides' : null;
       let who = call.who;
+      // In a proper dance, a partner balance or swing straight after the actives' contra corners is theirs too: they
+      // finish the corners in the middle, facing each other (Nicole: Chorus Jig's B2 "partners balance & swing" is
+      // the ones', and so is "partners balance", then "partners swing"), unless it says everyone, both couples or the
+      // twos. (Only after contra corners: after the ones' half figure eight, as in Pieces of Eight, everyone swings.)
+      if ((F.kind === 'longways' || F.kind === 'triple') && F.ones === -1 && F.twos === -1 && who === 'partners' && ['balance', 'swing'].includes(call.fig)
+        && !/\b(?:all|every(?:one|body)|both|twos)\b/i.test(call.line || call.text || '')) {
+        const i = allCalls.findIndex(q => q.src === call.src && q.text === call.text), own = call.line || call.text;
+        // (Past a partner balance just before, on its own line: "partners balance", then "partners swing".)
+        const before = allCalls.slice(0, Math.max(0, i)).reverse().find(q => (q.line || q.text) !== own && !(q.fig === 'balance' && q.who === 'partners'));
+        if (before && before.who === 'ones' && before.fig === 'contraCorners') who = 'ones';
+      }
       // An unnamed pass through right after a circle or a star goes along the set (on to new neighbors, the usual
       // progression); otherwise across, to whoever is facing you.
       if (who === 'facing') { const prev = flatPrev(); who = prev && ['circle', 'star', 'balanceRing', 'petronella'].includes(prev.fig) ? 'along' : 'across'; }
@@ -5280,7 +5357,8 @@ const Contra = (() => {
       if (fig && fig.group === 'pair' && (!who || who === 'all') && ['turnAsCouple', 'courtesyTurn', 'butterflyWhirl', 'californiaTwirl', 'rollAway', 'halfSashay'].includes(call.fig)) who = 'beside you';
       if (fig && fig.group === 'pair' && (!who || who === 'all')) {
         who = 'partners';
-        warnings.push({ level: 'warn', text: `${part.name}: “${call.text}” doesn't say who dances it; assuming partners.` });
+        // (A pull by across the set naming nobody, as in a zipper, is with whoever is across: nothing to say.)
+        if (!(call.fig === 'pullBy' && (call.zipped || /\bacross\b/i.test(call.text)))) warnings.push({ level: 'warn', text: `${part.name}: “${call.text}” doesn't say who dances it; assuming partners.` });
       }
       // Couples named by number ("1s and 3s circle left"), for sets of a fixed size.
       const nums = [...new Set([...call.text.toLowerCase().matchAll(/\b(1s|2s|3s|4s|5s|6s|ones|twos|threes|fours|fives|sixes|first|second|third|fourth|fifth|sixth|1st|2nd|3rd|4th|5th|6th)\b(?! corner)/g)]
@@ -5952,7 +6030,15 @@ const Contra = (() => {
           // (Into the wave over the last quarter, blending out of the figure as it finishes rather than after it.)
           fns[id] = u => { const p = f(Math.min(1, u / 0.85)), k = mj(clamp01((u - 0.7) / 0.3)); return { x: lerp(p.x, T.x, k), y: lerp(p.y, T.y, k), a: lerpAngle(p.a == null ? T.a : p.a, T.a, k) }; };
         });
-        for (const [i, j] of waveNeighbours(t)) holds.push({ fig: 'wave', a: ids[i], ah: 'near', b: ids[j], bh: 'near', t0: t0 + 0.85 * call.beats, t1: t0 + call.beats });
+        for (const [i, j] of waveNeighbours(t)) {
+          // (The two turning in an allemande "to a wave" keep their hands joined into it.)
+          const pair = h => h.b != null && ((h.a === ids[i] && h.b === ids[j]) || (h.a === ids[j] && h.b === ids[i]));
+          const turning = call.fig === 'allemande' && holds.find(pair);
+          if (turning) { turning.t1 = t0 + call.beats; continue; }
+          // (Nor a second hold for two already holding hands as the wave forms: a promenade's right hands.)
+          if (holds.some(h => pair(h) && h.t1 >= t0 + 0.85 * call.beats - 1e-6)) continue;
+          holds.push({ fig: 'wave', a: ids[i], ah: 'near', b: ids[j], bh: 'near', t0: t0 + 0.85 * call.beats, t1: t0 + call.beats });
+        }
       }
       // "...to / (0) form a long wave in the center": likewise into the long wave over the last part of the figure.
       if (fig && call.centerEnd && call.fig !== 'centerWave' && F.kind !== 'square' && F.kind !== 'set') for (const g of groups) {
@@ -6233,8 +6319,8 @@ const Contra = (() => {
     };
 
     // Where each dancer should be after a time through, if the dance progresses as it should.
-    const expectAfter = (pass, from) => {
-      const want = {}, n = nProg;
+    const expectAfter = (pass, from, n = nProg) => {
+      const want = {};
       for (const g of pass.groups) {
         if (g.center || g.longSet) continue;   // squares and fixed sets are checked at the end of each time through (squareWant)
         g.members.forEach((c, i) => {
@@ -6336,6 +6422,20 @@ const Contra = (() => {
     };
 
     let t = 0, pass = startPass(pose, 0, false, null, false, layout0), regroupWant = null;
+    // With more than one change of neighbors in a time through (a double progression's zipper, Beneficial Tradition),
+    // each change is checked on its own: everyone one step along, and couples at the ends out or back in as that
+    // change has them (Nicole: checked over the whole time through, the couples at the ends looked lost).
+    // (Each change is compared with the same change in the next time through, as the dance stands the same way at
+    // both; the dancers should be the whole progression along.)
+    const stageWant = new Map(), stageChecks = []; let stageN = 0;
+    const stageCheck = (p, after, next, at) => {
+      if (changes < 2) return;
+      const ci = stageN++ % changes, was = stageWant.get(ci);
+      // (A couple stepping out at the end of the set right at this change is checked by where the next stage has them.)
+      const stepping = new Set(next.outs.flatMap(o => [o.couple.lark, o.couple.robin]));
+      if (was) stageChecks.push({ p: was.p, at, ...checkPass(Object.fromEntries(Object.entries(was.want).filter(([id]) => !stepping.has(id))), after) });
+      stageWant.set(ci, { p, want: expectAfter(next, after) });
+    };
     pass.k0 = 0;
     if (pass.outs.length) { leadIn(pass, 0, 0); timeWaits(pass, 0, 0); }
     // Couples waiting out at an end: the one who came back in is in its group again; the waiting ones count a wait
@@ -6390,10 +6490,12 @@ const Contra = (() => {
             }
             if (nextPass.outs.some(o => o.crossNow || o.park)) nextPass.crossFrom = t1;
             if (k === firstChange) regroupWant = expectAfter(nextPass, ends);
+            stageCheck(p, ends, nextPass, t1);
           }
           if (last) {
             if (endChange) endOfWait(pass);
             nextPass = startPass(ends, t1, false, pass, !endChange); nextPass.k0 = 0;
+            if (endChange) stageCheck(p, ends, nextPass, t1);
           }
           if (nextPass !== pass && nextPass.outs.length) { leadIn(nextPass, last ? 0 : k + 1, t1); timeWaits(nextPass, last ? 0 : k + 1, t1); }
           // A dance that doesn't loop (a single-move preview) ends without turning toward a next figure.
@@ -6431,6 +6533,15 @@ const Contra = (() => {
             if (typical && call.beats < typical && !call.shared) warnings.push({ level: 'info', text: `${part.name}: “${call.text}” gets ${call.beats} beats; ${SOURCE[call.fig] || 'the ContraLab timing chart'} gives it ${typical}. Expect it to feel quick.` });
             if ((call.beats === 8 && t0 % 8) || (call.beats === 16 && t0 % 16)) warnings.push({ level: 'info', text: `${part.name}: “${call.text}” is ${call.beats} beats but starts partway through a musical phrase.` });
           }
+          // Hands already joined keep hold (Nicole: "allemande to short wavy lines", then "balance the wave": the
+          // allemande hands stay joined into the wave rather than letting go and taking hold again a beat later).
+          const prevCall = calls.length ? calls[calls.length - 1] : null;
+          if (prevCall && prevCall.t1 === t0) for (const h of holds) {
+            if (h.b == null || !(h.t0 > t0) || h.t0 - t0 > (call.fig === 'formWave' ? call.beats : 1)) continue;   // (a hold taken at once, or forming a wave)
+            const same = (x, y) => x === y || x === 'near' || y === 'near';   // (and by the same hands)
+            const kept = prevCall.holds.find(q => q.b != null && q.t1 >= t0 - 1e-6 && ((q.a === h.a && q.b === h.b && same(q.ah, h.ah) && same(q.bh, h.bh)) || (q.a === h.b && q.b === h.a && same(q.ah, h.bh) && same(q.bh, h.ah))));
+            if (kept) h.t0 = t0;
+          }
           calls.push({ ...flat[k].call, part: part.name, pass: p, t0, t1, flagged: notes.size > 0 || !fig, holds, together, fours: foursOf(together, holds, pass, [0, 0.5, 1].map(u => Object.fromEntries(dancers.map(d => [d.id, room.fs[d.id](u)])))) });
           t = t1; k++;
           pass = nextPass;
@@ -6443,6 +6554,14 @@ const Contra = (() => {
       if (F.kind === 'square' || F.kind === 'set') passInfo[p].want = squareWant(pose);
       if (!regroupAfter.size) passInfo[p].check = { ...checkPass(passInfo[p].want, pose), at: t };
     }
+    // (Checked change by change as well: each dancer is checked at every change of the time through, and is where
+    // the progression wants them when they are at one of them: a couple near the end of the set is stepping out or
+    // back in at one change or another, Nicole's "lost" couples at the ends of Beneficial Tradition.)
+    if (changes > 1) passInfo.forEach((pi, p) => {
+      const mine = stageChecks.filter(q => q.p === p); if (!mine.length) return;
+      const off = mine.map(q => q.off).reduce((a, b) => a.filter(id => b.includes(id))), total = Object.keys(pi.want).length;
+      if (!pi.check || pi.check.off.length > off.length) pi.check = { good: total - off.length, total, off, at: mine[mine.length - 1].at };
+    });
     // The last time through of a dance that progresses partway through has no next changeover to check it at.
     for (const pi of passInfo) if (!pi.check) { const n = Object.keys(pi.want).length; pi.check = { good: n, total: n, off: [], unchecked: true }; }
     // A time through in which no hands-fours form at all (everyone waiting out) has lost the dance, whatever else says.
@@ -6888,7 +7007,7 @@ const Contra = (() => {
     circle: 'Join hands in a ring, elbows bent, hands at about shoulder height; walk (or slide) sideways in the direction called, everyone facing the middle.',
     star: 'Put the named hand into the middle (a wrist grip, or hands across with the one opposite) and walk forward around the middle.',
     facingStar: 'One hand into the middle, the other joined with the one beside you; walk the star around.',
-    starPromenade: 'The named role puts a hand into the middle; their other arm is around the partner’s waist; walk the star around as a unit.',
+    starPromenade: 'Partners close side by side, near arms round each other’s backs; the named role (larks unless said) joins hands in the middle as in an allemande (larks left, robins right); the whole star walks forward around.',
     pullBy: 'Take the named hand with the one facing you, pull past each other passing that shoulder, and let go.',
     passThrough: 'Walk forward past the person facing you, passing right shoulders. No hands.',
     boxTheGnat: 'Right hands joined (as after a balance): on beat 1 both draw in a little, on beat 2 ease back out; on beats 3–4 the lark raises the joined hands, the robin turns counterclockwise under them while the lark walks around clockwise; they change places and face each other, and the lark lets go at the end. Left hands free.',
@@ -6897,7 +7016,7 @@ const Contra = (() => {
     starThrough: 'Facing, the lark’s right hand to the robin’s left, raised: the robin turns under to the left while the lark turns right; they end side by side.',
     courtesyTurn: 'Left hands joined in front, the lark’s right hand at the small of the robin’s back: the lark backs up while the robin walks forward, and the pair turns counterclockwise as one, to face in.',
     turnAsCouple: 'Side by side with near hands (or arms round waists): the pair turns as one, the inside dancer backing up and the outside one walking forward.',
-    butterflyWhirl: 'Side by side, arms around each other’s waists: the couple turns clockwise in place, the lark backing up and the robin walking forward.',
+    butterflyWhirl: 'Close side by side, arms around each other’s waists: the couple turns as one in place, the lark backing up and the robin walking forward, until they face into the set, then open out to their places.',
     rollAway: 'The roller guides the other with joined near hands; the one rolled crosses in front of the roller, turning once around, to the other side.',
     halfSashay: 'Facing the same way, both slide sideways past each other, one passing in front of the other, so they change places.',
     chain: 'The chainers pull by with right hands across the middle. The one across turns to face the chainer coming toward them, takes their left hand, and keeps turning with them until they are side by side; then they put their right hand at the small of the chainer’s back and courtesy turn them around to face in.',
@@ -9235,7 +9354,10 @@ $('poolHelpBtn').onclick = () => { const h = $('poolHelp'); h.hidden = !h.hidden
 // Checks: a red / yellow / green count on the summary line; open it to see what failed.
 function showChecks() {
   const c = state.c, ul = $('checks'), items = [];
-  const pr = c.progression, word = pr.expected === 1 ? 'one place' : `${pr.expected} places`;
+  const pr = c.progression, MULTI = { 2: 'double', 3: 'triple', 4: 'quadruple' };
+  // (A double progression is named, and when the card says otherwise, that too: Nicole, Beneficial Tradition.)
+  const said = state.doc && state.doc.meta && state.doc.meta.progression ? Number(state.doc.progression) || 0 : 0;
+  const word = pr.expected === 1 ? 'one place' : `${pr.expected} places (a ${MULTI[pr.expected] || pr.expected + '-place'} progression${said && said !== pr.expected ? `, though the card says ${said === 1 ? 'single' : MULTI[said] || said}` : ''})`;
   const times = pr.passes === 1 ? 'after one time through' : `every time through (${pr.passes} times)`;
   if (c.kind === 'square' || c.kind === 'set') {
     // Squares, circles and fixed sets: everyone should end in a place (who is where depends on the dance).

@@ -1223,6 +1223,39 @@ Nicole asked for three things: a way to see, at any moment, who a dancer's partn
 - A made-up Sicilian circle in `tests/run.js` checks all of this (with an 8-beat arch and dive, as Nicole says the
   Attleboro Reel should have).
 
+## Nicole's feedback, December 2026 (step 4: Chorus Jig, Beneficial Tradition, The Menagerie)
+- **Chorus Jig: the ones' balance and swing** (Nicole). In a proper dance, a partner balance or swing straight after
+  the ones' contra corners is the ones' too: they finish the corners in the middle, facing each other, and the twos
+  stand. This also covers "partners balance", then "partners swing" on separate lines. It doesn't apply when the card
+  says everyone, both couples or the twos, and it applies only after contra corners: after the ones' half figure eight
+  (Pieces of Eight) everyone swings.
+- **Beneficial Tradition: the zipper written out** (Nicole). The card shares its zipper as four pull-bys ("pull by left
+  across the set", "pull by right diagonal", "pull by left diagonal", "pull by right diagonal - look for new robins").
+  Pull-bys alternating left and right, the first across the set and the rights on a diagonal, are now read as the
+  zipper: left across the set, then right on the right diagonal with a dancer of your own role. "Look for new robins"
+  is a hint, not who dances it. XYZ, whose pull-bys name who dances them, is read as written.
+- **A double progression is checked change by change.** Over a whole time through, the couples at the ends looked
+  lost: in a double progression each couple near the end is stepping out or back in at one change or another. Now
+  each change of neighbors is also compared with the same change in the next time through, and a dancer is in place
+  when they are where the progression wants them at one of the changes. (Each change is compared with the same change
+  next time, not the previous one, because the dance stands differently at different moments.) Checks names it: "2
+  places (a double progression, though the card says single)". Beneficial Tradition now progresses.
+- **Hands kept joined** (Nicole: "allemande to short wavy lines", then "balance the wave"). The allemande hands stay
+  joined into the wave and its balance instead of letting go and taking hold again a beat later. This applies only
+  to a hold taken straight away (within a beat) or forming a wave, and only by the same hands.
+- **Star promenade rebuilt** (Nicole: partners in a modified promenade hold, near arms on each other's backs, one of
+  each couple with a hand in the middle as in an allemande, the whole contraption turning forward). Partners are close
+  side by side, as in a courtesy turn, and face the way they go. The hands in the middle are the larks' left unless the
+  card says otherwise: "robins star promenade", "star promenade right", or The Caller's Box's "(WR)" (women's right).
+  Right hands turn clockwise, left hands counter-clockwise. Who walks beside whom: partners, or neighbors when the card
+  says so ("N2 neighbor star promenade", Gaye's Groove) or the move before does ("pick up neighbor").
+- **Butterfly whirl stays close** (Nicole). Partners come in close at the start, turn as one, and open out to their
+  usual places only at the very end (not in the middle of the set, where the other couple is). The whirl also sees
+  which way the couple faces after a star promenade, so it turns the right amount; before, they could end with the
+  robin standing in front of her lark.
+- Made-up dances in `tests/run.js` check all of this. Library: 345 dances work (was 344); Beneficial Tradition is the
+  one that changed. The Menagerie needs a three-part tune (its B2 is 48 beats), so it stays out of scope.
+
 ## Dance ratings (planned, Ryan, December 2026)
 Ryan's pet project: the simulator grades every dance on **Difficulty, Flow and Speed**, each **1–5 stars** (the same
 scale as the caller's own Difficulty and Flow stars on the card box cards, so the two can sit side by side). It starts
@@ -1237,6 +1270,6 @@ on **card box cards** (and as sort options), in the **library report**, and in t
   Box where it gives counts; the engine already uses the ContraLab timing chart for "expect it to feel quick"), and
   (2) the dance's average travelling speed and turning speed, measured in the simulation, compared with the average over
   the ~400 library dances.
-- **Flow**: still to be agreed with Ryan (his message was cut off). Proposal: how smoothly each move leads into the
+- **Flow** (Ryan agreed this as the starting point): how smoothly each move leads into the
   next, from what the engine already measures (see "Motion and flow"): reversals of travel or turning direction between
   moves, sudden starts and stops, hands let go and taken again, and dancers standing still waiting.
