@@ -164,6 +164,7 @@ placed in a dance; dancers stand still during them and the checks show a caution
 | Hole in the wall cross (English) | Pair, usually corners | 4 | Approach, sidle around each other face to face (right shoulders), back away | Traded | built |
 | Hand turn (English) | Pair | 4 half, 8 full | A one-hand turn at arm's length (finger clasp) | By the amount | built |
 | Bentley allemande (English) | Lark and robin | 8 | The robin steps forward and turns in place with the named hand raised; the lark walks once around her by that shoulder | Home | built |
+| Couples do-si-do ("as couples do si do") | Two couples | 8 | Partners side by side, inside hands joined, do-si-do around the other couple together: forward passing right shoulders, back to back, backing home; facing the same way throughout (Nicole, December 2026) | Home | built |
 | Half draw poussette (English) | Two couples | 8 | A half poussette in which each couple also turns half round, so they end on each other's side | Progressed, sides traded | built |
 | Hey for three | Three on each side (a hands-six or a three-couple set) | 8 (English), 12–16 (contra) | Figure eight along each side, top dancer starting toward the middle; half swaps the ends | Home (full), ends swapped (half) | built |
 | Double figure eight (English) | Both couples | 16 | Everyone on the figure-eight track around both couples, out of step: by default the twos cross up through the middle while the ones cast down around the outside (the same track backwards); "1s cross" swaps them | Home | built |

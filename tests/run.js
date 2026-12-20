@@ -192,7 +192,12 @@ check(made.every(k => { const r = Contra.parseDance('A1\n(8) ' + Contra.callText
   const f4 = run('Four Facing Four', '(8) Neighbor pass through', 2, 9);
   check(f4.progression.firstBad === -1 && f4.passes.every((p, i) => p.groups.length === (i % 2 ? 2 : 4)), `four facing four: lines pass through to new lines, ends turn around (${f4.passes.map(p => p.groups.length).join(',')})`);
   const si = run('Sicilian Circle', '(8) Neighbor pass through', 4, 9);
-  check(si.progression.firstBad === -1 && si.passes.every(p => p.groups.length === 4 && p.outs.length === 0), 'Sicilian circle: couples progress around the circle with no ends');
+  check(si.progression.firstBad === -1 && si.passes.every(p => p.groups.length === 6 && p.outs.length === 0), 'Sicilian circle: couples progress around the circle with no ends');
+  // One circle of at least 12 couples (Ryan, on Nicole's advice), whatever Lines and the hands-fours say.
+  const si2 = Contra.compile(Contra.parseDance('FormationBase: Sicilian Circle\nA1\n(8) Neighbor pass through'), { lines: 2, sets: 3, passes: 3 });
+  const si3 = Contra.compile(Contra.parseDance('FormationBase: Sicilian Circle\nA1\n(8) Neighbor pass through'), { lines: 1, sets: 8, passes: 3 });
+  check(si2.couples.length === 12 && new Set(si2.couples.map(q => q.line)).size === 1 && si3.couples.length === 16,
+    `Sicilian circle: one circle of at least 12 couples (${si2.couples.length} from 2 lines of 3 hands-fours; ${si3.couples.length} from 8)`);
   for (const f of ['Duple Minor - Progressed Improper', 'Duple Minor - Reverse Progression Improper']) {
     const c = run(f, '(4) Ones cast off', 3, 10);
     check(c.passes.every((p, i) => p.groups.length === (i % 2 ? 2 : 3)), `${f}: couples at the ends wait one time and come back in (${c.passes.map(p => p.groups.length).join(',')})`);
@@ -1421,6 +1426,27 @@ for (const k of c.calls) {
   const nd = Contra.parseDance(txt.replace('(8) 1/2 promenade', '(8) Neighbor 1/2 promenade'));
   const nw = across(Contra.compile(nd, { lines: 1, sets: 3, passes: 3 }).warnings);
   check(!across(c.warnings).length && nw.length === 1 && nw[0].level === 'warn', `a promenade starting across the set is a caution (${nw.map(x => x.text).join(' ') || 'none'})`);
+}
+
+// A made-up Sicilian circle (Nicole's Attleboro Reel notes, December 2026): "as couples do si do" is its own move
+// (partners side by side, hands joined, do-si-do round the other couple), long lines are the two rings going in toward
+// each other and back, and an arch and dive gets its proper 8 beats.
+{
+  const d = Contra.parseDance('Made Up Ring\n\nFormation: Sicilian circle\n\nA1\n(8) Neighbors do si do\n(8) As couples do si do\nA2\n(8) Star right 4 places\n(8) Star left 4 places\n' +
+    'B1\n(8) Circle left 4 places\n(8) Circle right 4 places\nB2\n(8) Long lines forward and back\n(8) Ones arch, twos dive ⁋');
+  const calls = d.parts.flatMap(p => p.calls), cd = calls[1];
+  check(cd.fig === 'coupleDosido' && cd.who === 'partners', `"as couples do si do" is the couples do-si-do, with partners (${cd.fig}, ${cd.who})`);
+  const c = Contra.compile(d, { lines: 1, sets: 6, passes: 3 }), k = c.calls.find(q => q.fig === 'coupleDosido' && q.pass === 0), ll = c.calls.find(q => q.fig === 'longLines' && q.pass === 0);
+  check(c.progression.firstBad === -1 && !c.warnings.some(w => w.level === 'bad') && !c.warnings.some(w => /doesn't say who/.test(w.text)), 'the made-up Sicilian circle progresses, with no problems');
+  const P = (id, t) => Contra.poseAt(c, id, t), gap = (t, a, b) => Math.hypot(P(a, t).x - P(b, t).x, P(a, t).y - P(b, t).y);
+  const ts = [0.25, 0.5, 0.75].map(f => k.t0 + f * (k.t1 - k.t0)), wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const close = ts.every(t => gap(t, '0.1L', '0.1R') < 0.95), same = ts.every(t => Math.abs(wrapA(P('0.1L', t).a - P('0.1R', t).a)) < 0.2);
+  const back = gap(ts[1], '0.1L', '0.2R') > 0.3 && gap(ts[1], '0.1R', '0.2L') > 0.3;
+  check(close && same && back, `in the couples do-si-do partners stay side by side facing the same way, and the couples pass clear`);
+  // Long lines: inner ring out and back in, outer ring in and back out (radius from the circle's middle).
+  const rad = (id, t) => Math.hypot(P(id, t).x, P(id, t).y), m = (ll.t0 + ll.t1) / 2;
+  const r0 = ['0.1L', '0.1R'].map(id => rad(id, ll.t0)), r1 = ['0.1L', '0.1R'].map(id => rad(id, m)), inner = r0[0] < r0[1] ? 0 : 1, outer = 1 - inner;
+  check(r1[inner] > r0[inner] + 0.1 && r1[outer] < r0[outer] - 0.1, `long lines in a Sicilian circle: the inner ring goes out and the outer ring comes in (${r0.map(x => x.toFixed(2))} → ${r1.map(x => x.toFixed(2))})`);
 }
 
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');

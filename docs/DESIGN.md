@@ -1204,6 +1204,25 @@ Nicole asked for three things: a way to see, at any moment, who a dancer's partn
 - **A promenade that starts across the set is a caution** (Ryan chose caution): Nicole couldn't think of a promenade that starts with the two dancers on opposite sides of the set; some copies of the Eggbeater say "neighbor promenade" where Olson's card says the partners promenade. Checks now says, for example, "lark 1 and their neighbor (robin 2) start this promenade on opposite sides of the set, but a promenade starts side by side. Does the card mean partners?" (Not for a single file or chainsaw promenade, or one the move before sets up.) In the 402 library dances it finds only that copy of the Eggbeater.
 - **The eggbeater allemandes** looked missing because the card didn't load; traced move by move, the larks turn 1¾ and the robins 1½ around alternating centers along the middle of the set without bumping. Nicole to recheck now that the card loads.
 
+## Nicole's feedback, December 2026 (step 3: Sicilian circles)
+- **One circle of at least 12 couples** (Ryan, on Nicole's advice): two circles of six don't happen in a real hall. The
+  Lines setting is greyed out for a Sicilian circle, and Hands-fours says "at least 6".
+- **The progression check** failed with six couples in a circle: after the first time through the simulator lost track
+  of who dances with whom, and every couple was left "out". With twelve it works: the Attleboro Reel and Circle of
+  Fun now progress (before, all four Sicilian circles in the library failed). Two still don't (Which Side is Up? and
+  Jennifer's Whirlpool, with moves along the set and "large counter-rotating circles"); they failed before too.
+- **Nobody is ever out in a Sicilian circle** (Nicole): if the simulator ever leaves a couple out there, Checks shows a
+  problem saying it lost track of who dances with whom.
+- **Long lines in a Sicilian circle** are the two rings (Nicole): the inner ring faces out, the outer ring faces in,
+  hands joined all the way round, and they go forward toward each other and back. Partners stand close in a Sicilian
+  circle, so the step is small (they meet a body's width apart). "As couples forward and back" still means each couple
+  toward the couple they face.
+- **Couples do-si-do** (Ryan chose its own move, in Hands-four rotations): "as couples do si do": partners side by side
+  with inside hands joined do-si-do around the other couple together, passing right shoulders, back to back, and back
+  to place, facing the same way throughout. It moves like a poussette.
+- A made-up Sicilian circle in `tests/run.js` checks all of this (with an 8-beat arch and dive, as Nicole says the
+  Attleboro Reel should have).
+
 ## Dance ratings (planned, Ryan, December 2026)
 Ryan's pet project: the simulator grades every dance on **Difficulty, Flow and Speed**, each **1–5 stars** (the same
 scale as the caller's own Difficulty and Flow stars on the card box cards, so the two can sit side by side). It starts

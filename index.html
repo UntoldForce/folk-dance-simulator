@@ -1776,6 +1776,17 @@ const Contra = (() => {
     longLines: { group: 'four', any: true, plan(ps, call, ctx) {
       // (Never past the middle of the set: lines that start close in, say just out of a swing, step only as far as
       // leaves the two lines a body's width apart, rather than walking through each other.)
+      // In a Sicilian circle the long lines are the two rings (Nicole): the inner ring faces out and the outer ring
+      // faces in, hands joined all the way round, and they go forward toward each other and back. (In the hands-four's
+      // own frame the rings run along x, so the two lines are apart in y.) "As couples forward and back" is
+      // different: each couple goes toward the couple they face, along the ring.
+      if (ctx.sicilian && !/\bas couples\b/i.test(call.text || '')) {
+        const cy = centroid(ps).y;
+        return ps.map(d => {
+          const dir = Math.sign(cy - d.y) || 1, face = dir * Math.PI / 2, step = Math.max(0, Math.min(ctx.p.linesStep, Math.abs(d.y - cy) - ctx.p.bodyGap / 2));
+          return u => ({ x: d.x, y: d.y + dir * step * bump(u), a: settle(d.a, face, u) });
+        });
+      }
       return ps.map(d => {
         const dir = Math.sign(ctx.cx - d.x) || 1, face = dir > 0 ? 0 : Math.PI, step = Math.max(0, Math.min(ctx.p.linesStep, Math.abs(d.x - ctx.cx) - ctx.p.bodyGap / 2));
         return u => ({ x: d.x + dir * step * bump(u), y: d.y, a: settle(d.a, face, u) });
@@ -2082,6 +2093,24 @@ const Contra = (() => {
             return { x: c.x + r * Math.cos(ang) + ox, y: c.y + r * Math.sin(ang) + oy, a: settle(d.a, face, u) + spin }; };
         }
       }
+      return out;
+    } },
+    // Couples do-si-do ("as couples do si do", Nicole): each couple, side by side with inside hands joined, dances a
+    // do-si-do around the other couple as one: forward passing right shoulders, across back to back, and backing
+    // home passing left shoulders, both couples facing the same way throughout. Like a poussette, the couples go
+    // round each other, far enough out to pass clear; partners keep side by side.
+    coupleDosido: { group: 'four', plan(ps, call, ctx) {
+      const c = centroid(ps), pairs = whoSets(call.who === 'neighbors' ? 'neighbors' : 'partners', { L1: 0, R1: 1, L2: 2, R2: 3 }), out = [];
+      const mids = pairs.map(([i, j]) => mid(ps[i], ps[j])), sweep = -(call.turns || 1) * TAU;
+      pairs.forEach(([i, j], n) => {
+        const m = mids[n], other = mids[1 - n] || c, F = angleTo(m, other), a0 = angleTo(c, m), r0 = dist(c, m);
+        const h0 = dist(ps[i], ps[j]) / 2, h1 = Math.min(h0, ctx.p.handHold / 2), r1 = Math.max(r0, h1 + ctx.p.bodyGap / 2 + 0.08);
+        for (const k of [i, j]) {
+          const off = { x: ps[k].x - m.x, y: ps[k].y - m.y };
+          out[k] = u => { const ang = a0 + sweep * trap(u, 0.15), w = Math.sin(Math.PI * clamp01(u)) ** 0.5, q = h0 ? lerp(h0, h1, w) / h0 : 1, r = lerp(r0, r1, w);
+            return { x: c.x + r * Math.cos(ang) + q * off.x, y: c.y + r * Math.sin(ang) + q * off.y, a: settle(ps[k].a, F, u, 0.2) }; };
+        }
+      });
       return out;
     } },
     // Star promenade (and weathervane): two couples, arms around each other, larks' left hands in the middle;
@@ -3306,6 +3335,8 @@ const Contra = (() => {
     halfSashay: () => [hold(0, 'near', 1, 'near', 0, 0.9)],
     poussette: (ps, call) => whoSets(call.who === 'neighbors' ? 'neighbors' : 'partners', { L1: 0, R1: 1, L2: 2, R2: 3 })
       .flatMap(([i, j]) => [hold(i, 'R', j, 'L'), hold(i, 'L', j, 'R')]),
+    coupleDosido: (ps, call) => whoSets(call.who === 'neighbors' ? 'neighbors' : 'partners', { L1: 0, R1: 1, L2: 2, R2: 3 })
+      .map(([i, j]) => hold(i, 'near', j, 'near')),
     // Long lines: hands along each side, with whoever is beside you (across hands-fours too: see linesAcross).
     // (In a circle, a circle mixer's ring or a Sicilian circle's inner and outer rings, each ring holds hands all round:
     // Nicole's step-by-step checks found a circle mixer's ring split in two between partners.)
@@ -3486,7 +3517,7 @@ const Contra = (() => {
   // Typical lengths in beats, for figures built so far: the ContraLab timing chart (contralab.org),
   // and Contrafusion for pull by (4 beats; 2 when done rapidly as a single change).
   const TYPICAL_BEATS = { outside: 6, singleFile: 8, facingStar: 8, centerWave: 4, swingThrough: 8, boxCirculate: 4, archDive: 4, crossTrails: 4, passOcean: 4, tradeWave: 6, spinTop: 8, scootBack: 6, circulate: 4, walkDodge: 4, contraCorners: 16, shortLines: k => (k.fb ? 8 : 4), promenadeAcross: 8, promenadeAround: 8, turnAlone: 2, dixieTwirl: 4, castAcross: 8, heyThreeSide: 8, crossoverMirrorHey: 16, dolphinHey: 16, chevron: 8, openChain: 8, doubleFigureEight: 16, longLines: 8, allemande: 8, balance: 4, boxTheGnat: 4, swing: 4, circle: 8, pullBy: 4,
-    shoulderRound: 8, dosido: 8, seesaw: 8, swatTheFlea: 4, californiaTwirl: 4, starThrough: 4, rollAway: 4, halfSashay: 4,
+    shoulderRound: 8, dosido: 8, coupleDosido: 8, seesaw: 8, swatTheFlea: 4, californiaTwirl: 4, starThrough: 4, rollAway: 4, halfSashay: 4,
     passThrough: 4, star: 8, petronella: 4, courtesyTurn: 4, turnAsCouple: 4, chain: 8, rightLeftThrough: 8, flutterwheel: 8,
     hey: k => 16 * (k.turns || 1), figureEight: k => 16 * (k.turns || 1), forwardBack: 8, nextSquare: 8, grandRL: k => 16 * (k.turns || 0.5),
     siding: 8, sharpSiding: 8, upDouble: 8, honour: 2, adjust: 2, holeInWall: 4, bentleyAllemande: 8, handTurn: k => (k.turns <= 0.5 ? 4 : 8) };
@@ -3786,6 +3817,8 @@ const Contra = (() => {
     if (/\btrade\b/.test(t)) return { fig: 'trade', who, side: lr() };
     if (/\bcross\b/.test(t) && !/cross trail/.test(t)) return { fig: 'cross', who, side: lr() };
     if ((m = t.match(/pull\s*-?\s*by\s*(right|left)?/))) return { fig: 'pullBy', who, hand: m[1] ? m[1][0].toUpperCase() : 'R' };
+    if (/\bas (?:a )?couples? (?:do-?s[ia]-?do|dosido|dosado|back to back)|couples? (?:do-?s[ia]-?do|dosido|dosado)/.test(t))
+      return { fig: 'coupleDosido', who: who === 'neighbors' ? 'neighbors' : 'partners', turns: amount(1) };
     if (/do-?s[ia]-?do|dosido|dosado/.test(t)) return { fig: 'dosido', who, turns: amount(1) + (/\band (?:a )?(?:little|tiny|wee)(?: bit)? (?:more|extra|further)\b/.test(t) ? 0.125 : 0) };
     if (/see-?saw/.test(t)) return { fig: 'seesaw', who, turns: amount(1) };
     // Mad robin: danced with the one of the other role beside you on your side of the set (usually your neighbor),
@@ -5121,7 +5154,12 @@ const Contra = (() => {
     // 16-beat parts, 64 beats: anything else is a problem (Nicole). Other dances (English, squares) vary: a caution.
     const CONTRA_LEN = ['longways', 'becket', 'sicilian', 'f4f'].includes(F.kind) && !(F.ones === -1 && F.twos === -1 &&
       !dance.parts.some(pt => pt.calls.some(k => k.fig === 'swing' || /\b(?:gentlespoons?|ladles?)\b/i.test(k.text || ''))));
-    const { dancers, start, couples, lines } = layoutFloor(opts.lines || 2, opts.sets || 3, P, F);
+    // A Sicilian circle is one big ring of at least 12 couples (Ryan, on Nicole's advice: two small circles of six
+    // don't happen in a real hall, and long lines need a big ring). The Lines setting doesn't apply.
+    const SICILIAN_MIN = 6;   // hands-fours: 12 couples
+    const { dancers, start, couples, lines } = F.kind === 'sicilian'
+      ? layoutFloor(1, Math.max(SICILIAN_MIN, opts.sets || 3), P, F)
+      : layoutFloor(opts.lines || 2, opts.sets || 3, P, F);
     // (A formation that starts in waves: everyone steps into them from improper first, unseen, and starts there.)
     // (So does an improper dance that begins in a wave, "balance & Rory O'More right" first, as Galena does: the wave its
     // last line forms, often written "(0) form an ocean wave - robins by left hands …", or else a wave of four with
@@ -5865,7 +5903,7 @@ const Contra = (() => {
           if (fig.group === 'pair' && dist(ps[0], ps[1]) > 2.0) notes.add(`${WHO_LABEL[who] || who} start ${dist(ps[0], ps[1]).toFixed(1)} m apart`);
           const keyOf = id => Object.keys(idmap).find(key => idmap[key] === id);
           if (frame) ps = ps.map(p => toLocal(frame, p));
-          const ctx = { p: planP || (g.center ? ringP(g.ring) : P), cx: frame ? 0 : g.cx, keys: ids.map(keyOf), slot, english: PROPER };
+          const ctx = { p: planP || (g.center ? ringP(g.ring) : P), cx: frame ? 0 : g.cx, keys: ids.map(keyOf), slot, english: PROPER, sicilian: F.kind === 'sicilian' };
           // A hands-four's middle, for pairs that should finish lined up with the other couple.
           // and where the rest of the group stand (a pair shouldn't finish on top of them).
           if (fig.group === 'pair' && !g.center && !g.longSet && size === 4) {
@@ -6471,6 +6509,11 @@ const Contra = (() => {
     }
     warnings.push(...handChecks(calls.filter(k => k.pass === 0), poseThen));
 
+    // In a Sicilian circle nobody is ever out (Nicole): it's a ring, so every couple always has a couple to dance with.
+    if (F.kind === 'sicilian') {
+      const outAt = passInfo.findIndex(pi => pi.outs.length || pi.stages.some(st => (st.outs || []).length));
+      if (outAt >= 0) warnings.push({ level: 'bad', text: `Time ${outAt + 1} through: a couple is left out, but in a Sicilian circle every couple always has a couple to dance with. The simulator lost track of who dances with whom.` });
+    }
     const xs = Object.values(start).map(p => p.x), ys = Object.values(start).map(p => p.y);
     // (The floor shows where everyone starts, and more where dancers go well beyond it along the set: couples
     // waiting a place further out at the ends, as in Gaye's Groove.)
@@ -6877,6 +6920,7 @@ const Contra = (() => {
     promenade: 'Skaters’ hold: right hands joined, left hands joined, side by side; walk together in the direction called.',
     promenadeAcross: 'Skaters’ hold (right hands joined, left hands joined), side by side: walk across the set, passing the other couple (larks pass left shoulders), and turn as a couple to face in.',
     promenadeAround: 'Skaters’ hold, side by side: walk around as a couple.',
+    coupleDosido: 'Side by side with inside hands joined, each couple does a do-si-do around the other couple as one: forward passing right shoulders, across back to back, then backing home passing left shoulders, facing the same way all the time.',
     poussette: 'Both hands joined with the other dancer: one pushes forward while the other backs up, then across, the two couples going around each other.',
     slice: 'Hands along your side: step forward on the diagonal toward the couple named, then straight back.',
     zigzag: 'Step on the diagonal one way, then the other, as called, to a new place.',
@@ -7310,8 +7354,10 @@ function build() {
   // their size, sets side by side (a fixed set has its own size), or minor sets down a tempest.
   const kind = state.c.kind, mixer = dance.formation === 'circleMixer';
   document.querySelector('label[for="lines"]').textContent = mixer ? 'Circles' : kind === 'square' ? 'Squares across' : kind === 'set' ? 'Sets' : 'Lines';
-  document.querySelector('label[for="sets"]').textContent = mixer ? 'Circle size' : kind === 'square' ? 'Rows of squares' : kind === 'tempest' ? 'Minor sets' : 'Hands-fours';
+  document.querySelector('label[for="sets"]').textContent = mixer ? 'Circle size' : kind === 'square' ? 'Rows of squares' : kind === 'tempest' ? 'Minor sets' : kind === 'sicilian' ? 'Hands-fours (at least 6)' : 'Hands-fours';
   $('sets').disabled = dance.formation === 'square' || kind === 'set';
+  // (A Sicilian circle is always one big circle: Lines doesn't apply.)
+  $('lines').disabled = kind === 'sicilian'; $('lines').title = kind === 'sicilian' ? 'A Sicilian circle is one big circle of at least 12 couples.' : '';
   state.t = Math.min(state.t, state.c.total);
   $('danceTitle').textContent = dance.title ? `${dance.title}${dance.author ? ' by ' + dance.author : ''}` : 'Untitled dance';
   showStar();
@@ -7900,6 +7946,7 @@ const POOL = [
   { cat: 4, label: 'Box circulate', fig: 'boxCirculate', who: ['robins', 'larks'], d: { who: 'robins' }, beats: 4, say: m => `Box circulate, ${(m.who === 'larks' ? 'larks' : 'robins')} cross`, re: /box circulate/ },
   { cat: 4, label: 'Petronella', fig: 'petronella', d: {}, beats: 4, say: 'Petronella turn', re: /petronella/ },
   { cat: 4, label: 'Poussette', fig: 'poussette', who: ['partners', 'neighbors'], side: 'rot', amount: 'half', d: { who: 'partners', side: 'R', amt: 0.5 }, beats: 8, say: '{who} poussette {side} {amt}', re: /poussette/ },
+  { cat: 4, label: 'Couples do-si-do', fig: 'coupleDosido', who: ['partners', 'neighbors'], d: { who: 'partners' }, beats: 8, say: m => `As couples do-si-do${m.who === 'neighbors' ? ' (with neighbors)' : ''}`, re: /couples? (?:do-?si-?do|dosido)/ },
   { cat: 4, label: 'Half draw poussette', fig: 'poussette', who: ['partners', 'neighbors'], side: 'rot', d: { who: 'partners', side: 'R', amt: 0.5 }, beats: 8, say: '{who} half draw poussette {side}', re: /draw poussette/, ecd: true },
   { cat: 4, label: 'Broken circle', fig: 'circle', side: 'ring', amount: 'places', d: { side: 'L', amt: 0.25 }, beats: 4, say: 'Broken circle {side} {amt}', re: /broken circle/ },
   { cat: 4, label: 'Star promenade', fig: 'starPromenade', amount: 'half', d: { amt: 0.5 }, beats: 4, say: 'Star promenade {amt}', re: /star promenade/ },
@@ -8900,6 +8947,7 @@ const DESCRIPTIONS = {
   'Fall back': 'Facing the middle of the set, walk backward away from it, often holding your neighbor\'s hand.',
   'Honour': 'Bow or curtsey to the named dancer. Shown as facing them with a small dip toward them.',
   'Clap': 'Clap in time to the music. Dancers stay where they are.',
+  'Couples do-si-do': 'As couples do-si-do: partners side by side with inside hands joined dance a do-si-do around the other couple together, passing right shoulders, back to back, and back to place. It moves like a poussette, but the couples face the same way throughout.',
   'Half draw poussette': 'Like a half poussette, but each couple also turns half round as they go, so whoever pushes keeps pushing and partners end on each other\'s side.',
   'Rights and lefts': 'A circular hey for four with hands: pull by your partner right, turn in, pull by your neighbor left, and so on. Four changes bring you home; two take you to your corner\'s place.',
   'Half open ladies chain': 'English: the robins meet in the middle and pull by right, going on to the far side. Each lark walks a small counter-clockwise loop along his side, away from his place and back, and halfway round takes the arriving robin by the left hand to turn her half. Larks end home; robins end diagonally across from where they started.',
