@@ -1391,5 +1391,37 @@ for (const k of c.calls) {
   check(got.join() === 'improper,Becket,improper', `progresses in: 111 improper, Butter Becket, Becket in the Kitchen improper (${got.join(', ')})`);
 }
 
+// A card laid out the way some choreographers write them (Nicole, December 2026), in a made-up dance: an all-caps title,
+// "A duple improper contra by …" on its own line, indented parts with the count after each move, a part running onto
+// a second line, "x 1.5", "~", "(with same Neighbors)" before a move, * marks and a Notes section.
+{
+  const card = 'THE WHISK AND BOWL\n     A duple improper contra by Nobody In Particular\n\n          A1:  N allem R x 1.5 (8), W 1/2 chain across (8)\n\n' +
+    '          A2: Star L (hands across) x ~3/4 (8), N do si do* (8)\n\n          B1:  Bal and Sw Partner (face across)** (16)\n\n' +
+    '          B2: 1/2 Prom (8), (with same Neighbors) Cir L 3/4 (6), pass thru (to meet new\n                 N\'s) (2)\n\n' +
+    'Notes: *A made-up note, with (brackets) and a colon: here.\n**Another made-up note.';
+  const txt = Contra.fromCard(card), d = Contra.parseDance(txt), calls = d.parts.flatMap(p => p.calls), beats = d.parts.map(p => p.calls.map(k => k.beats).join('+')).join(' | ');
+  check(d.title === 'The Whisk and Bowl' && d.author === 'Nobody In Particular' && /improper/.test(d.formation), `an all-caps title and "A duple improper contra by …" give the title, author and formation (${d.title} / ${d.author} / ${d.formation})`);
+  check(calls.every(k => k.fig) && beats === '8+8 | 8+8 | 16 | 8+6+2' && d.parts.length === 4, `counts after each move, a part on two lines and the notes are read (${beats})`);
+  check(calls[0].fig === 'allemande' && calls[0].hand === 'R' && calls[1].fig === 'chain' && calls[1].who === 'robins' && calls[3].fig === 'dosido' && calls[5].fig === 'promenade',
+    `"N allem R x 1.5", "W 1/2 chain", "N do si do*", "1/2 Prom" are read (${calls.map(k => k.fig).join(', ')})`);
+  const c = Contra.compile(d, { lines: 1, sets: 3, passes: 3 });
+  check(c.progression.firstBad === -1, 'the made-up card progresses');
+  // In the robins chain the lark who stays faces the robin coming toward him, then stands beside her for the courtesy turn.
+  const ch = c.calls.find(k => k.fig === 'chain' && k.pass === 0), len = ch.t1 - ch.t0, lark = (ch.together || []).flat().find(id => id.endsWith('L'));
+  const robinAt = t => c.dancers.filter(q => q.id.endsWith('R')).map(q => q.id).sort((a, b) => { const p = Contra.poseAt(c, lark, t);
+    const da = Contra.poseAt(c, a, t), db = Contra.poseAt(c, b, t); return Math.hypot(da.x - p.x, da.y - p.y) - Math.hypot(db.x - p.x, db.y - p.y); })[0];
+  const comer = robinAt(ch.t0 + len / 2), wrapA = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const faceOff = t => { const p = Contra.poseAt(c, lark, t), q = Contra.poseAt(c, comer, t); return Math.abs(wrapA(Math.atan2(q.y - p.y, q.x - p.x) - p.a)) * 180 / Math.PI; };
+  const sideBy = Math.abs(wrapA(Contra.poseAt(c, lark, ch.t0 + len / 2).a - Contra.poseAt(c, comer, ch.t0 + len / 2).a)) * 180 / Math.PI;
+  check(faceOff(ch.t0 + len * 0.15) < 50 && faceOff(ch.t0 + len * 0.25) < 50 && sideBy < 20,
+    `in a chain the one who stays faces the dancer coming toward them, then turns to stand beside them (off by ${faceOff(ch.t0 + len * 0.15).toFixed(0)}° and ${faceOff(ch.t0 + len * 0.25).toFixed(0)}°, then ${sideBy.toFixed(0)}° apart)`);
+  // A promenade with dancers who start on opposite sides of the set gets a caution (some copies of a dance say
+  // "neighbor promenade" where they mean partners); with partners side by side it doesn't.
+  const across = w => w.filter(x => x.kind === 'across');
+  const nd = Contra.parseDance(txt.replace('(8) 1/2 promenade', '(8) Neighbor 1/2 promenade'));
+  const nw = across(Contra.compile(nd, { lines: 1, sets: 3, passes: 3 }).warnings);
+  check(!across(c.warnings).length && nw.length === 1 && nw[0].level === 'warn', `a promenade starting across the set is a caution (${nw.map(x => x.text).join(' ') || 'none'})`);
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

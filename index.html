@@ -1581,6 +1581,7 @@ const Contra = (() => {
     // At the end the robin is on the lark's right; half a turn earlier their places are swapped.
     const fin = { R: { x: M.x + right.x * h, y: M.y + right.y * h }, L: { x: M.x - right.x * h, y: M.y - right.y * h } };
     const meet = { R: fin.L, L: fin.R }, F0 = F1 - sgn * Math.PI, split = 0.5;
+    const along = {};
     for (const role of ['L', 'R']) {
       const i = couple[role], d = ps[i], m = meet[role], crosses = mover === null || mover === i;
       const head = angleTo(d, m), nx = -Math.sin(head), ny = Math.cos(head), side = sgn > 0 ? 1 : -1;
@@ -1588,14 +1589,23 @@ const Contra = (() => {
       // passing the other traveller by the named shoulder, then out to meet her partner for the turn.
       const C = mover !== null ? centroid(ps) : null;
       const bend = C && { x: 2 * (C.x + nx * side * P.passOffset) - (d.x + m.x) / 2, y: 2 * (C.y + ny * side * P.passOffset) - (d.y + m.y) / 2 };
-      const along = s => (crosses && bend
+      const path = along[role] = s => (crosses && bend
         ? { x: (1 - s) ** 2 * d.x + 2 * (1 - s) * s * bend.x + s * s * m.x, y: (1 - s) ** 2 * d.y + 2 * (1 - s) * s * bend.y + s * s * m.y }
         : { x: lerp(d.x, m.x, s) + nx * (crosses ? side * P.passOffset * Math.sin(Math.PI * s) : 0), y: lerp(d.y, m.y, s) + ny * (crosses ? side * P.passOffset * Math.sin(Math.PI * s) : 0) });
+      const other = role === 'L' ? 'R' : 'L';
+      // The one who stays (in a chain) turns to face the dancer coming toward them and gives the left hand;
+      // as that dancer passes their left shoulder they keep turning toward them (to the left, in a robins
+      // chain), so they end side by side, ready for the courtesy turn. A larks chain is the mirror image.
+      const look = w => angleTo(along[role](mj(w)), along[other](mj(w)));
       out[i] = u => {
         if (u < split) {
-          const s = mj(u / split), p = along(s), dir = heading(along, s);
-          const a = crosses ? settle(d.a, dir, u / split, 0.3) : settle(d.a, F0, u / split, 0.9);
-          return { x: p.x, y: p.y, a: u / split > 0.7 && crosses ? a + wrap(F0 - dir) * mj((u / split - 0.7) / 0.3) : a };
+          const v = u / split, s = mj(v), p = path(s), dir = heading(path, s);
+          if (!crosses) {
+            const a = settle(d.a, look(v), v, 0.3);
+            return { x: p.x, y: p.y, a: v > 0.7 ? a + wrap(F0 - a) * mj((v - 0.7) / 0.3) : a };
+          }
+          const a = settle(d.a, dir, v, 0.3);
+          return { x: p.x, y: p.y, a: v > 0.7 ? a + wrap(F0 - dir) * mj((v - 0.7) / 0.3) : a };
         }
         const th = sgn * Math.PI * mj((u - split) / (1 - split)), a0 = angleTo(M, m), r = tuckR(dist(M, m), th, P);
         return { x: M.x + r * Math.cos(a0 + th), y: M.y + r * Math.sin(a0 + th), a: F0 + th };
@@ -3841,7 +3851,8 @@ const Contra = (() => {
     if (/dolphin hey/.test(t)) return { fig: 'dolphinHey', who: who === 'twos' ? 'twos' : 'ones', side: /\bleft\b/.test(t) ? 'L' : 'R', turns: /half|1\/2/.test(t) ? 0.5 : 1 };
     if (/chevron/.test(t)) return { fig: 'chevron', who: who === 'secondCorners' ? 'secondCorners' : 'firstCorners', side: lr() };
     if ((m = t.match(/open (robins|ladies|women|larks|gents|men)'? chain/))) return { fig: 'openChain', who: /robins|ladies|women/.test(m[1]) ? 'robins' : 'larks' };
-    if ((m = t.match(/(robins|ladies|women|larks|gents|men)'? chain/))) return { fig: 'chain', who: /robins|ladies|women/.test(m[1]) ? 'robins' : 'larks' };
+    // ("Robins half chain", "W 1/2 chain across": a half chain is the usual chain, across the set once; a full chain goes over and back.)
+    if ((m = t.match(/(robins|ladies|women|larks|gents|men)'? (?:(?:1\/2|½|half) )?chain/))) return { fig: 'chain', who: /robins|ladies|women/.test(m[1]) ? 'robins' : 'larks' };
     if (/right and left (through|thru)/.test(t)) return { fig: 'rightLeftThrough', who: 'all' };
     if (/flutterwheel/.test(t)) return { fig: 'flutterwheel', who: 'all', reverse: /reverse/.test(t) };
     if (/square (through|thru)/.test(t)) return { fig: 'squareThrough', who: 'all', turns: amount(2) };
@@ -3956,7 +3967,8 @@ const Contra = (() => {
       ? ph.replace(/\b([LR])\.?\s+(?=(?:allemande|alle|alla|allem|alem|alm|allo)\b)/g, (m, h) => `${h === 'R' ? 'right' : 'left'} `) : ph).join('');
     const R = [
       [/\b(?:B|bal)\.?\s*[&+]\s*(?:S|sw)\b\.?/gi, 'balance and swing'],
-      [/\bPS\b/g, 'partner swing'], [/\bNS\b/g, 'neighbor swing'], [/\bS\b/g, 'swing'],
+      [/\bPS\b/g, 'partner swing'], [/\bNS\b/g, 'neighbor swing'], [/\bS\b/g, 'swing'], [/\bsw\b\.?/gi, 'swing'],
+      [/\bN's\b/g, 'neighbors'], [/\b(\d+)\.5\b/g, '$1 1/2'], [/\b(\d+)\.25\b/g, '$1 1/4'], [/\b(\d+)\.75\b/g, '$1 3/4'],
       [/\bcal(?:if)?\.?\s*twirl\b/gi, 'California twirl'],
       [/\b1x\b/gi, 'once'], [/\b2x\b/gi, 'twice'],
       [/\bNs\b/g, 'neighbors'], [/\bPs\b/g, 'partners'], [/\bRs\b/g, 'robins'], [/\bLs\b/g, 'larks'],
@@ -3981,7 +3993,7 @@ const Contra = (() => {
     for (const [re, to] of R) t = t.replace(re, to);
     t = t.replace(/\s+/g, ' ').trim();
     // "Bal & S partner": who dances it, written after the move, goes first.
-    t = t.replace(/^(balance and swing|swing|do-si-do|allemande\b.*?)\s+(partners?|neighbou?rs?|shadows?)$/i, '$2 $1');
+    t = t.replace(/^(balance and swing|swing|do-si-do|allemande\b.*?)\s+(partners?|neighbou?rs?|shadows?)(\s*\(.*\))?$/i, '$2 $1$3');
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
   // Ditto marks (" " ") under a line repeat the words above them. Lined up by the words around them: leading marks
@@ -4008,24 +4020,56 @@ const Contra = (() => {
     }
     return out.join(' ');
   }
+  // One figure as a card writes it, tidied for reading: a remark in brackets at the start ("(with same Neighbors) Cir L
+  // 3/4") or left open at the end ("Eggbeater (Men allem R x ~1.75 WHILE ..." when the line was cut) is dropped, as is
+  // "x" or "~" before an amount ("x ~7/8"); "(to meet new N's)" is the progression mark.
+  function cardFigure(f) {
+    const m = String(f).trim().match(/^(.*?)\s*(\(\s*\d{1,2}\s*\))?\s*$/s);
+    let body = m[1], count = m[2] || '';
+    body = body.replace(/^\([^()]*\)\s*/, '');
+    const open = body.lastIndexOf('('); if (open >= 0 && body.indexOf(')', open) < 0) body = body.slice(0, open);
+    const prog = /\(\s*to\s+meet\s+new\b[^()]*\)/i.test(body);
+    body = body.replace(/\(\s*to\s+meet\s+new\b[^()]*\)/gi, '').replace(/\bx\s*~?\s*(?=[\d½¼¾])/gi, '').replace(/~\s*/g, '').replace(/\s+/g, ' ').trim();
+    if (!body) return '';
+    return body + (prog ? ' ⁋' : '') + (count ? ' ' + count : '');
+  }
   // A dance card as written ("Sidmouth Swirl  4x4  Bob Isaacs", "A1 Lines F&B; all circle R ½", ...) into the
   // Caller's Box layout the simulator reads. Lines already in that layout ("(8) ...") are kept. Without beats, a
   // part's 16 beats are shared among its figures by how long each usually takes.
   function fromCard(src) {
     const FORM = /\b(4\s*x\s*4|4\s*fac(?:e|ing)\s*4|four facing four|becket(?:\s+c?cw)?|(?:duple\s+)?improper|imp|(?:duple\s+)?proper|triple minor|sicilian|square|circle mixer|indecent)\b/i;
-    const lines = String(src).split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    let lines = String(src).split(/\r?\n/).map(l => l.trim()).filter(Boolean);
     if (lines.some(l => /^\(\s*\d+(?:\.\d+)?\s*\)/.test(l) || /^[A-D][1-4]?\s+\(\s*\d/.test(l))) return src;   // already the usual layout
+    // A card with its notes after the dance ("Notes: *The Eggbeater figure is a 'While' figure..."): the notes aren't
+    // figures, and footnote stars on the figures go. (Bill Olson's own Eggbeater card, from Nicole.)
+    const noteAt = lines.findIndex(l => /^notes?\s*:/i.test(l));
+    if (noteAt > 0) lines = lines.slice(0, noteAt);
+    lines = lines.map(l => l.replace(/\*+/g, '').trim()).filter(Boolean);
+    // Counts written after each figure, several to a line ("N allem L x 1.5 (8), W 1/2 chain across (8)"): a line that
+    // doesn't end with its count goes on in the next one, so wrapped lines are put back together.
+    const TRAIL = /\(\s*\d{1,2}\s*\)\s*[,;.]?\s*$/, trailing = lines.filter(l => /\(\s*\d{1,2}\s*\)\s*(?:[,;]|$)/.test(l)).length >= 2;
+    if (trailing) {
+      const joined = [], isLabel = l => /^([A-D])\s*[,.]?\s*([1-4₁₂₃₄]?)\s*[:.)-]?\s+/.test(l) && /^[A-D]\s*[1-4₁₂₃₄]?\s*[:.)-]/.test(l);
+      for (const l of lines) {
+        const prev = joined[joined.length - 1];
+        if (prev && !isLabel(l) && joined.some(isLabel) && !TRAIL.test(prev)) joined[joined.length - 1] = prev + ' ' + l;
+        else joined.push(l);
+      }
+      lines = joined;
+    }
     let title = '', author = '', formation = '';
     const parts = [];
     let prevRaw = null;
     for (const line0 of lines) {
       const label = line0.match(/^([A-D])\s*[,.]?\s*([1-4₁₂₃₄]?)\s*[:.)-]?\s+(.*)$/);
-      const isPart = label && !(parts.length === 0 && !label[2] && !title);
+      // ("A duple improper contra by Bill Olson" is a sentence about the dance, not part A.)
+      const sentence = label && !label[2] && !/^[A-D]\s*[:.)-]/.test(line0) && (FORM.test(label[3]) || /\bby\s+[A-Z]/.test(label[3]));
+      const isPart = label && !sentence && !(parts.length === 0 && !label[2] && !title);
       if (isPart || (parts.length && !FORM.test(line0) && !/^by\s/i.test(line0))) {
         let body = isPart ? label[3] : line0;
         body = fillDittos(body, prevRaw); prevRaw = body;
         if (isPart) parts.push({ name: label[1] + ('₁₂₃₄'.indexOf(label[2]) >= 0 && label[2] ? '₁₂₃₄'.indexOf(label[2]) + 1 : label[2] || ''), lines: [] });
-        parts[parts.length - 1].lines.push(body.split(/\s*;\s*/).filter(Boolean));
+        parts[parts.length - 1].lines.push(body.split(/\s*;\s*/).flatMap(q => trailing ? q.split(/(?<=\(\s*\d{1,2}\s*\))\s*[,.]?\s+/) : [q]).map(cardFigure).filter(Boolean));
         continue;
       }
       if (/^by\s+/i.test(line0)) { author = line0.replace(/^by\s+/i, ''); continue; }
@@ -4039,8 +4083,15 @@ const Contra = (() => {
         if (by) { title = by[1]; author = author || by[2]; }
         author = author || rest.replace(/^by\s+/i, '');
         if (fm) formation = fm[0];
-      } else if (fm) formation = fm[0];
+      } else {
+        if (fm) formation = fm[0];
+        // ("A duple improper contra by Bill Olson": the author can come at the end of a sentence about the dance.)
+        const by = head.match(/\bby\s+([A-Z][^,;]*?)\s*\.?$/);
+        if (by && !author) author = by[1];
+      }
     }
+    if (title && title === title.toUpperCase() && /[A-Z]{2}/.test(title)) title = title.toLowerCase().replace(/(^|[\s-])([a-z]+)/g, (m, a, w, at) =>
+      a + (at > 0 && /^(?:a|an|and|the|of|in|on|to|for|by|or|at)$/.test(w) ? w : w[0].toUpperCase() + w.slice(1)));
     const formName = /4\s*x\s*4|4\s*fac|four facing/i.test(formation) ? 'Four facing four' : /^imp$/i.test(formation) ? 'Improper' : formation;
     const out = [title || 'Untitled dance'];
     if (author) out.push('by ' + author);
@@ -6575,6 +6626,27 @@ const Contra = (() => {
       const where = `${k.part}: “${k.text}”`, len = k.t1 - k.t0, fig = k.fig;
       if (!fig) continue;
       const inFour = new Set((k.together || []).flat()), info0 = FIGURE_INFO[fig];
+      // A promenade starts side by side (Nicole: "I can't think of a case where a promenade is started with dancers on
+      // opposite sides of a set"). Some copies of a dance say "neighbor promenade" where they mean partners: caution.
+      // (Not single file or a chainsaw promenade, nor one the move before sets up: "… take your neighbor in promenade
+      // position as he comes in", or "single file … turn alone … promenade back".)
+      const lately = [c.calls[i - 1], c.calls[i - 2]].some(q => q && /promenade/i.test(q.text || ''));
+      if (/^promenade/.test(fig) && (c.kind === 'longways' || c.kind === 'becket') && !/single file|chainsaw/i.test(k.text) && !lately) {
+        for (const four of k.together || []) {
+          if (four.length !== 4) continue;
+          const cx = four.reduce((a, id) => a + poseAt(c, id, k.t0).x, 0) / 4;
+          for (const id of four.filter(x => x.endsWith('L'))) {
+            if (outAt(k.t0, id)) continue;
+            const r = relations(c, id, k.t0), mate = k.who === 'neighbors' ? r && r.neighbors[0] && r.neighbors[0].id : r && r.partner;
+            if (!mate || !four.includes(mate)) continue;
+            const p = poseAt(c, id, k.t0), q = poseAt(c, mate, k.t0);
+            if ((p.x - cx) * (q.x - cx) < 0 && Math.abs(p.x - q.x) > 0.9 && Math.abs(p.x - q.x) > 1.5 * Math.abs(p.y - q.y)) {
+              say(where, 'across', 'warn', `${nameOf(id)} and ${k.who === 'neighbors' ? 'their neighbor' : 'their partner'} (${nameOf(mate)}) start this promenade on opposite sides of the set, but a promenade starts side by side.${k.who === 'neighbors' ? ' Does the card mean partners?' : ''}`);
+              break;
+            }
+          }
+        }
+      }
       // One hand, one job: no hand holds two things at once (a quarter of a beat in from each end of the move, where
       // one hold hands over to the next).
       for (let t = k.t0 + 0.25; t <= k.t1 - 0.25 + 1e-9; t += 0.25) {
@@ -6785,7 +6857,7 @@ const Contra = (() => {
     butterflyWhirl: 'Side by side, arms around each other’s waists: the couple turns clockwise in place, the lark backing up and the robin walking forward.',
     rollAway: 'The roller guides the other with joined near hands; the one rolled crosses in front of the roller, turning once around, to the other side.',
     halfSashay: 'Facing the same way, both slide sideways past each other, one passing in front of the other, so they change places.',
-    chain: 'The chainers pull by with right hands across the middle, then give their left hand to the one across, who puts their right hand at the small of the chainer’s back and courtesy turns them around to face in.',
+    chain: 'The chainers pull by with right hands across the middle. The one across turns to face the chainer coming toward them, takes their left hand, and keeps turning with them until they are side by side; then they put their right hand at the small of the chainer’s back and courtesy turn them around to face in.',
     openChain: 'The chainers pull by with right hands, then take left hands with the one across and turn around them, without a hand at the back.',
     rightLeftThrough: 'Pass through with the couple across, then the lark takes the robin beside them in a courtesy turn (left hands, the right at the small of the back) to face in.',
     hey: 'Weave through the other three in the line, passing the named shoulders in turn (right, then left, …). No hands, except a touch in passing.',
@@ -7212,7 +7284,13 @@ function recall(key) { try { return localStorage.getItem(key); } catch (e) { ret
 
 function build() {
   state.buildId = (state.buildId || 0) + 1;   // the journey chart is worked out again for each new run
-  const dance = Contra.parseDance($('danceText').value);
+  let dance = Contra.parseDance($('danceText').value);
+  // A card pasted into the Text tab as written (counts after the figures, parts after a colon, as on a choreographer's
+  // own page: Nicole pasted Bill Olson's Eggbeater): nothing reads in the usual layout, so read it as a card.
+  if (!dance.parts.some(p => p.calls.length)) {
+    const card = Contra.fromCard($('danceText').value);
+    if (card !== $('danceText').value) { const d2 = Contra.parseDance(card); if (d2.parts.some(p => p.calls.length)) { $('danceText').value = card; dance = d2; } }
+  }
   ensureParts(dance);
   state.doc = dance;
   $('formation').value = dance.formation;
