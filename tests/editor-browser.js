@@ -234,8 +234,11 @@ let PAGE;
   // Saving as you edit (on unless turned off in Settings): a moment after a change, it's on the card.
   await askFirst(true);
   const cid = await p.evaluate(() => state.cardId), onCard = re => p.evaluate(([id, re]) => new RegExp(re).test(cardBox.cardOf(id).text), [cid, re]);
+  const cardH = await p.evaluate(() => $('edCard').getBoundingClientRect().height);
   await p.evaluate(() => { state.doc.parts[0].calls[0].beats = 7; commit(true); }); await p.waitForTimeout(150);
-  check(/saving…/.test(await p.textContent('#edCardText')) && (await p.textContent('#edSave')) === 'Save now', 'saving as you edit: just after a change, "saving…", with Save now');
+  const cardH2 = await p.evaluate(() => $('edCard').getBoundingClientRect().height);
+  check(/saved as you edit\.$/.test(await p.textContent('#edCardText')) && (await p.textContent('#edSave')) === 'Saving…' && cardH2 === cardH,
+    `saving as you edit: just after a change the button says Saving…, and the card line keeps its words and height (${cardH} → ${cardH2} px)`);
   await p.waitForTimeout(1600);
   check(await onCard('\\(7\\)') && /saved as you edit\.$/.test(await p.textContent('#edCardText')) && await p.isDisabled('#edSave'), 'a moment later the change is on its card');
   // Turned off, changes wait for Save, and leaving the dance asks first: Save changes saves them on the card.
@@ -347,10 +350,10 @@ let PAGE;
     let pt = await at(id); await p.mouse.click(pt.x, pt.y); await p.waitForTimeout(150);
     const on = await p.evaluate(id => state.focusId === id && $('dpCards').querySelectorAll('.dpcard').length > 0, id);
     pt = await at(id); await p.mouse.click(pt.x, pt.y); await p.waitForTimeout(400);
-    const off = await p.evaluate(() => ({ h: state.highlight, note: /Tap a dancer/.test($('dpCards').textContent), box: $('followBox').hidden }));
+    const off = await p.evaluate(() => ({ h: state.highlight, note: /Select a dancer/.test($('dpWhere').textContent), box: $('followBox').hidden }));
     check(on && off.h === null && off.note && off.box, `with Who's who and Step by step on, tapping the followed dancer again stops following, and it stays stopped (${JSON.stringify(off)})`);
     await p.evaluate(() => $('modeCall').click()); await p.waitForTimeout(300);
-    check(await p.evaluate(() => state.highlight === null && [...document.querySelectorAll('.isteps')].some(d => /Tap a dancer/.test(d.textContent))), 'and in Call mode the card\'s steps say to tap a dancer, without following anyone');
+    check(await p.evaluate(() => state.highlight === null && [...document.querySelectorAll('.isteps')].some(d => /Select a dancer/.test(d.textContent))), 'and in Call mode the card\'s steps say to tap a dancer, without following anyone');
     await p.evaluate(() => $('modeEdit').click()); await tog(false); await p.waitForTimeout(200);
   }
   check(await p.evaluate(() => [...document.querySelectorAll('[data-build]')].length >= 2 && [...document.querySelectorAll('[data-build]')].every(e => /^Build \d+ · \d+ [A-Z][a-z]+ \d{4}/.test(e.textContent))), 'the Menu and Help show the build number and date');

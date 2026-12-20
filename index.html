@@ -310,6 +310,7 @@ ul.checks li.passed { color: var(--muted); }
 .dphead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .dphead h2 { margin: 0; font: 600 16px var(--font-display); }
 .dphow { margin: 0; font-size: 13px; color: var(--muted); line-height: 1.45; }
+.dphow:empty, .dpcards:empty { display: none; }
 .dpcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 8px; }
 .dpcard { border: 1px solid var(--rule); border-radius: 8px; padding: 8px 10px; font-size: 13px; line-height: 1.4; background: var(--bg); min-width: 0; }
 .dpcard .dpwho { display: flex; align-items: center; gap: 6px; font-weight: 600; margin-bottom: 2px; }
@@ -499,6 +500,7 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .edcard.changed { border-style: solid; border-color: var(--accent, var(--rule)); color: var(--ink, inherit); }
 .edcardtext { flex: 1 1 180px; min-width: 0; }
 .edcardbtns { display: flex; flex-wrap: wrap; gap: 6px; }
+#edSave, #textSave { min-width: 7.5em; }
 .nowplaying { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
 .boxlocal { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 14px; line-height: 1.45; }
 .textlink, .textlink:hover { border: 0; background: none; box-shadow: none; padding: 0; min-height: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; font-weight: 600; }
@@ -550,6 +552,12 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 #leaveDialog p { margin: 8px 0 16px; line-height: 1.45; }
 #leaveDialog .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .refshead { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+/* (A window's title and ✕ stay in view as its content scrolls: Nicole.) */
+.refshead > button[aria-label="Close"] { margin-left: auto; }
+.drawer .refshead, .refs .refshead, .sheet .refshead { position: sticky; z-index: 6; background: var(--panel); }
+.drawer .refshead { top: -16px; margin: -16px -18px 6px; padding: 16px 18px 8px; }
+.refs .refshead { top: -20px; margin: -20px -24px 6px; padding: 20px 24px 8px; }
+.sheet .refshead { top: -14px; margin: -14px -16px 6px; padding: 14px 16px 8px; }
 .refs h2 { font-family: var(--font-display); font-size: 1.25rem; margin: 0; }
 #refsClose { margin-left: auto; border: 0; background: none; color: var(--muted); font-size: 16px; cursor: pointer; }
 .linkish { margin-left: auto; border: 1px solid var(--rule); background: var(--panel); color: var(--accent); border-radius: 999px; padding: 3px 12px; font: 500 13px var(--font-body); cursor: pointer; }
@@ -1014,7 +1022,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <details><summary>Watching a dance (▶ Watch)</summary>
     <ul>
       <li><b>Play</b> starts and stops the dance (or press the space bar). <b>◀ ▶</b> step one beat back or forward (or the arrow keys).</li>
-      <li><b>Speed</b> slows the dance down to learn it, or speeds it up. <b>Loop</b> repeats the whole dance, one time through, one part, or just the move you're on.</li>
+      <li><b>Speed</b> slows the dance down to learn it, or speeds it up; 1× plays at the tempo set in Settings (120 beats a minute unless you change it), and the menu shows each speed's beats a minute. <b>Loop</b> repeats the whole dance, one time through, one part, or just the move you're on.</li>
       <li>The line over the floor says where you are (<i>A1 · beat 5 of 16</i>) and what's being danced.</li>
       <li><b>Hands</b> shows who is holding hands with whom.</li>
       <li>Turn on <b>Music</b> in Settings to hear the beat; set the tempo there too.</li>
@@ -5058,6 +5066,10 @@ const Contra = (() => {
     const P = { ...DEFAULTS, ...(opts.params || {}) };
     const passes = Math.max(1, Math.round(opts.passes || 1));
     const F = FORMATIONS[dance.formation] || FORMATIONS.improper;
+    // A contra (longways, Becket, Sicilian circle, four facing four; proper only with swings or gentlespoons) has four
+    // 16-beat parts, 64 beats: anything else is a problem (Nicole). Other dances (English, squares) vary: a caution.
+    const CONTRA_LEN = ['longways', 'becket', 'sicilian', 'f4f'].includes(F.kind) && !(F.ones === -1 && F.twos === -1 &&
+      !dance.parts.some(pt => pt.calls.some(k => k.fig === 'swing' || /\b(?:gentlespoons?|ladles?)\b/i.test(k.text || ''))));
     const { dancers, start, couples, lines } = layoutFloor(opts.lines || 2, opts.sets || 3, P, F);
     // (A formation that starts in waves: everyone steps into them from improper first, unseen, and starts there.)
     // (So does an improper dance that begins in a wave, "balance & Rory O'More right" first, as Galena does: the wave its
@@ -6336,7 +6348,7 @@ const Contra = (() => {
         }
         if (p === 0) {
           parts.push({ name: part.name, t0: pt0, t1: t });
-          if (t - pt0 !== 16) warnings.push({ level: 'warn', text: `${part.name} is ${t - pt0} beats long; a part is usually 16.` });
+          if (t - pt0 !== 16) warnings.push({ level: CONTRA_LEN ? 'bad' : 'warn', text: `${part.name} is ${t - pt0} beats long; a part is ${CONTRA_LEN ? '' : 'usually '}16.` });
         }
       }
       if (F.kind === 'square' || F.kind === 'set') passInfo[p].want = squareWant(pose);
@@ -6346,7 +6358,7 @@ const Contra = (() => {
     for (const pi of passInfo) if (!pi.check) { const n = Object.keys(pi.want).length; pi.check = { good: n, total: n, off: [], unchecked: true }; }
     // A time through in which no hands-fours form at all (everyone waiting out) has lost the dance, whatever else says.
     if (F.kind !== 'square' && F.kind !== 'set' && couples.length >= 4) for (const pi of passInfo) if (!pi.groups.length) pi.check = { ...pi.check, good: 0, off: Object.keys(pi.want) };
-    if (perPass !== 64) warnings.push({ level: 'warn', text: `The dance is ${perPass} beats long; a contra is usually 64.` });
+    if (perPass !== 64) warnings.push({ level: CONTRA_LEN ? 'bad' : 'warn', text: `The dance is ${perPass} beats long; a contra is ${CONTRA_LEN ? '' : 'usually '}64 (four parts of 16).` });
     // And dancers who end a time through somewhere the progression didn't mean them to be: lost, for a few beats
     // either side of it.
     for (const pi of passInfo) if (pi.check.at != null) for (const id of pi.check.off) puzzled.push({ id, t0: pi.check.at - 4, t1: pi.check.at + 4, why: 'lost' });
@@ -7039,10 +7051,29 @@ const Contra = (() => {
     return { title: dance.title || 'Untitled dance', author: dance.author, formation: dance.formation, beats: c.perPass, unread, partial, progression,
       bump: bump && bump.text, hands: hands && hands.text, logic: logic && logic.text, ok: !unread.length && progression < 0 && !bump && !hands && !logic };
   }
+  // The formation a longways or Becket dance is in when it meets new neighbors (Nicole: many dances start Becket but
+  // progress improper): the hands-four nearest the middle, at the moment its new neighbors come together (the first
+  // regroup of the second time through, or its start). Improper: the couple above has crossed over; indecent: the
+  // couple below has; proper: neither; Becket: partners side by side, the couples across from each other.
+  function progressesIn(c) {
+    if (!(c.kind === 'longways' || c.kind === 'becket')) return null;
+    const ps = c.passes[1] || c.passes[0]; if (!ps) return null;
+    const st = ps.stages && ps.stages.length ? ps.stages[0] : ps, g = (st.groups || []).slice().sort((a, b) => Math.abs(a.cy) - Math.abs(b.cy))[0];
+    if (!g || !g.ones || !g.twos) return null;
+    const cp = id => c.couples.find(k => k.id === id), A = cp(g.ones), B = cp(g.twos); if (!A || !B) return null;
+    const at = id => poseAt(c, id, st.t0 + 1e-6), side = q => (q.x > g.cx ? 1 : -1);
+    let [u, d] = [[at(A.lark), at(A.robin)], [at(B.lark), at(B.robin)]];
+    if ((u[0].y + u[1].y) < (d[0].y + d[1].y)) [u, d] = [d, u];
+    if (side(u[0]) === side(u[1]) && side(d[0]) === side(d[1]) && side(u[0]) !== side(d[0])) return 'Becket';
+    const level = Math.abs(u[0].y - u[1].y) < 0.4 && Math.abs(d[0].y - d[1].y) < 0.4, gap = (u[0].y + u[1].y - d[0].y - d[1].y) / 2;
+    if (!level || gap < 0.6 || side(u[0]) === side(u[1]) || side(d[0]) === side(d[1])) return gap < 0.3 ? 'a line of four across the set' : null;
+    const uCrossed = side(u[0]) > 0, dCrossed = side(d[0]) > 0;
+    return uCrossed && !dCrossed ? 'improper' : !uCrossed && dCrossed ? 'indecent' : !uCrossed && !dCrossed ? 'proper' : null;
+  }
   // Several dances in one piece of text, one after another, separated by a line of ===== (or more).
   const splitDances = text => text.split(/^\s*={5,}\s*$/m).map(t => t.trim()).filter(Boolean);
 
-  return { DEFAULTS, FORMATIONS, FIGURE_INFO, TYPICAL_BEATS, SETUP, LEVEL_NAMES, progressionLevel, parseDance, fromCard, expandShorthand, serialize, callText, compile, poseAt, handsAt, callIndexAt, meetings, relations, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
+  return { DEFAULTS, FORMATIONS, FIGURE_INFO, TYPICAL_BEATS, SETUP, LEVEL_NAMES, progressionLevel, parseDance, fromCard, expandShorthand, serialize, callText, compile, poseAt, handsAt, callIndexAt, meetings, relations, progressesIn, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
 })();
 </script>
 
@@ -7288,7 +7319,7 @@ function showWho(ft) {
     : `<li class="muted"><span class="chip" style="background:${WHO_COLORS.S}">S</span><span class="wlab">Shadow: </span>${rel.namesShadow ? 'couldn’t tell who' : 'none'}<span class="wnote">${rel.namesShadow ? '' : ' (no move in this dance names one)'}</span></li>`;
   $('whoList').innerHTML = html;
 }
-const NOBODY_STEPS = 'Tap a dancer on the floor to follow them: their steps, and their partner’s and neighbor’s, show here, hand by hand.';
+const NOBODY_STEPS = 'Select a dancer on the floor to follow them and see more detailed information here.';   // (Nicole’s wording)
 // With Who's who just turned on and nobody followed, follow the couple at the top of the middle hands-four.
 function followMiddle() {
   const c = state.c, line0 = c.couples.filter(k => k.line === 0).sort((a, b) => a.num - b.num); if (!line0.length) return;
@@ -8434,9 +8465,9 @@ function renderEdCard() {
   const c = state.cardId && cardBox.cardOf(state.cardId), changed = !!c && !sameDance(c.text, $('danceText').value), auto = autoSaveOn();
   $('edCard').classList.toggle('changed', changed && !auto);
   $('edCardText').textContent = !c ? 'Not in your card box yet.'
-    : auto ? (changed ? `★ Editing your card “${c.title}”: saving…` : `★ On its card in your card box (“${c.title}”): changes are saved as you edit.`)
+    : auto ? `★ On its card in your card box (“${c.title}”): changes are saved as you edit.`   // (the same words while it saves, so the editor doesn't jump: Nicole)
     : changed ? `★ Editing your card “${c.title}”: changes not saved on it yet.` : `★ On its card in your card box (“${c.title}”), saved.`;
-  for (const id of ['edSave', 'textSave']) { $(id).textContent = !c ? 'Save to my card box' : changed ? (auto ? 'Save now' : 'Save changes to its card') : 'Saved ★'; $(id).disabled = !!c && !changed; }
+  for (const id of ['edSave', 'textSave']) { $(id).textContent = !c ? 'Save to my card box' : changed ? (auto ? 'Saving…' : 'Save changes to its card') : 'Saved ★'; $(id).disabled = !!c && !changed; }
   $('edCopy').hidden = !c; $('edInfo').hidden = !c;
   if (changed && auto && !autoSave.t) autoSave();
 }
@@ -9085,7 +9116,11 @@ function showChecks() {
     const place = c.kind === 'set' ? 'a place in the set, facing across' : 'a place in the ring, facing in';
     if (pr.firstBad < 0) items.push(['ok', `Everyone ends ${times} in ${place}.`]);
     else items.push(['bad', `In time ${pr.firstBad + 1}, ${pr.total - pr.good} of ${pr.total} dancers don't end in ${place}. Watch the end of that time through to see where they go.`]);
-  } else if (pr.firstBad < 0) items.push(['ok', `Progression works ${times}: dancing couples move ${word} along and face their new neighbors; couples out at the ends come back in with their new role.`]);
+  } else if (pr.firstBad < 0) {
+    // (And the formation they're in as they meet new neighbors, which can differ from how the dance lines up: Nicole.)
+    const pf = Contra.progressesIn(c), pfText = !pf ? '' : /^(improper|indecent|proper|Becket)$/.test(pf) ? `, in ${pf} formation` : `, in ${pf}`;
+    items.push(['ok', `Progression works ${times}${pfText}: dancing couples move ${word} along and face their new neighbors; couples out at the ends come back in with their new role.`]);
+  }
   else items.push(['bad', `Progression breaks in time ${pr.firstBad + 1}: ${pr.total - pr.good} of ${pr.total} dancers don't end ${word} along, on their own side, facing across. Watch the end of that time through to see where they go.`]);
   // How experienced the dancers must be for the progression to work (longways and Becket sets).
   if (c.kind === 'longways' || c.kind === 'becket') {
@@ -9884,7 +9919,7 @@ const detailView = (() => {
     if (!on) return;
     // (Nobody followed, as after tapping the followed dancer again: say how to choose someone, and leave it to them.)
     if (!state.highlight) {
-      if (last !== 'nobody') { last = 'nobody'; $('dpTitle').textContent = 'Step by step'; $('dpWhere').textContent = ''; $('dpHow').textContent = ''; $('dpCards').innerHTML = `<p class="small muted">${NOBODY_STEPS}</p>`; }
+      if (last !== 'nobody') { last = 'nobody'; $('dpTitle').textContent = 'Step by step:'; $('dpWhere').textContent = NOBODY_STEPS; $('dpHow').textContent = ''; $('dpCards').innerHTML = ''; }
       return;
     }
     const c = state.c, t = Math.min(state.t, c.total - 1e-6), who = crew(t), o = opts();
@@ -10146,6 +10181,13 @@ for (const id of ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience',
   el.addEventListener('change', () => store('contra.set.' + id, box ? (el.checked ? 'on' : 'off') : el.value));
 }
 $('trailLen').dispatchEvent(new Event('input'));
+// The Speed menu names the beats a minute each speed plays at, from the tempo in Settings (1× is the tempo itself:
+// Nicole asked how fast 1× is).
+function speedLabels() {
+  const bpm = +$('tempo').value || 120, name = { 0.25: '¼×', 0.5: '½×', 1: '1×', 1.5: '1½×', 2: '2×' };
+  for (const o of $('speed').options) o.textContent = `${name[o.value] || o.value + '×'} (${Math.round(bpm * +o.value)} bpm)`;
+}
+$('tempo').addEventListener('input', speedLabels); $('tempo').addEventListener('change', speedLabels); speedLabels();
 $('refsClose').onclick = () => $('refsDialog').close();
 $('refsDialog').onclick = e => { if (e.target === $('refsDialog')) $('refsDialog').close(); };   // a click on the backdrop closes it
 $('explorer').addEventListener('click', e => { if (e.target === $('explorer')) $('explorer').close(); });

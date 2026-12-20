@@ -1384,5 +1384,12 @@ for (const k of c.calls) {
   check(Contra.review(fs.readFileSync(path.join(__dirname, '..', 'dances', '111.txt'), 'utf8')).logic === undefined, 'Check many dances reports move problems (none in 111)');
 }
 
+// The formation a dance meets new neighbors in (Nicole): Becket in the Kitchen lines up Becket but progresses improper.
+{
+  const pf = f => Contra.progressesIn(Contra.compile(Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', f), 'utf8')), { lines: 1, sets: 3, passes: 3 }));
+  const got = ['111.txt', 'butter.txt', 'becket-in-the-kitchen.txt'].map(pf);
+  check(got.join() === 'improper,Becket,improper', `progresses in: 111 improper, Butter Becket, Becket in the Kitchen improper (${got.join(', ')})`);
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
