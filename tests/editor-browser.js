@@ -45,7 +45,7 @@ let PAGE;
   await p.keyboard.press('Control+z');
 
   // Builder: robins allemande left once and a half, added to A2.
-  await p.click('.chip:has-text("Allemande")');
+  await p.click('.chip[data-label="Allemande"]');
   await p.evaluate(() => { const f = drawPuzzled; window.puzzledOn = new Set(); drawPuzzled = (g, ...a) => { puzzledOn.add(g.canvas.id); return f(g, ...a); }; });
   await p.waitForTimeout(600);
   check(await p.evaluate(() => [...puzzledOn].every(id => id === 'floor')), 'confused-dancer bubbles are only drawn on the main floor, not in move previews');
@@ -105,13 +105,53 @@ let PAGE;
   const whoOpts = await p.locator('#bWho option').allTextContents();
   check(!whoOpts.some(o => /undefined/.test(o)) && whoOpts.includes('Shadows') && whoOpts[whoOpts.length - 1] === 'Custom…', `Pull by: Who › Other has no "undefined", has Shadows, and ends with Custom… (${whoOpts.join(', ')})`);
   await p.selectOption('#bWho', 'custom'); await p.waitForTimeout(100);
-  await p.fill('#bWhoText', 'Same-role N2'); await p.press('#bWhoText', 'Tab'); await p.click('.seg button[data-side="R"]');
-  check(/^\(\d+\) Same-role N2 pull by right$/.test(await p.locator('#bLine').innerText()), `Custom… writes the caller's own words for who (${await p.locator('#bLine').innerText()})`);
+  await p.fill('#bWhoText', 'Larks with N2, robins with N3'); await p.press('#bWhoText', 'Tab'); await p.click('.seg button[data-side="R"]');
+  check(/^\(\d+\) Larks with N2, robins with N3 pull by right$/.test(await p.locator('#bLine').innerText()), `Custom… writes the caller's own words for who (${await p.locator('#bLine').innerText()})`);
   await p.selectOption('#bPart', '2'); await p.click('#bAdd');
-  const pb = await p.evaluate(() => state.doc.parts[2].calls.findIndex(k => /same-role n2/i.test(k.text)));
+  const pb = await p.evaluate(() => state.doc.parts[2].calls.findIndex(k => /larks with n2/i.test(k.text)));
   await p.click(`.fblk[data-part="2"][data-index="${pb}"]`);
-  check(await p.locator('#bWho').inputValue() === 'custom' && await p.locator('#bWhoText').inputValue() === 'Same-role N2', 'a placed move with a custom who opens with Custom… and its words');
+  check(await p.locator('#bWho').inputValue() === 'custom' && await p.locator('#bWhoText').inputValue() === 'Larks with N2, robins with N3', 'a placed move with a custom who opens with Custom… and its words');
   await p.click('#bRemove'); await p.fill('#poolSearch', ''); await p.waitForTimeout(150);
+
+  // Who › Other in groups (Nicole): numbered neighbors (N2, N3), same-role neighbors (SRN, SRN2, SRN3), Lark 2 and
+  // Robin 2, "Ones" plainly the 1s, and no 3s outside a triple minor. A placed "Same-role N2" reads back as that choice.
+  await p.fill('#poolSearch', 'pull by'); await p.waitForTimeout(150); await p.click('.chip[data-label="Pull by"]');
+  const groups = await p.locator('#bWho optgroup').evaluateAll(gs => gs.map(g => g.label)), opts2 = await p.locator('#bWho option').allTextContents();
+  check(['Neighbors by number', 'Same role', 'One role', 'Couples'].every(g => groups.includes(g)) && ['Neighbor 3 (N3)', 'Same-role N3 (SRN3)', 'Ones (1s, the actives)'].every(o => opts2.includes(o))
+    && opts2.some(o => /^Lark 2 \(larks with their N2 lark\)$/.test(o)) && !opts2.some(o => /^Threes/.test(o)), `Who › Other: grouped, with N2/N3, SRN, Lark 2, and the 1s named plainly (${opts2.join(', ')})`);
+  await p.selectOption('#bWho', 'srn2'); await p.waitForTimeout(100);
+  check(/^\(\d+\) Same-role N2 pull by/.test(await p.locator('#bLine').innerText()), `Same-role N2 writes "Same-role N2" (${await p.locator('#bLine').innerText()})`);
+  await p.selectOption('#bPart', '2'); await p.click('#bAdd');
+  const sr = await p.evaluate(() => state.doc.parts[2].calls.findIndex(k => /same-role n2/i.test(k.text)));
+  await p.click(`.fblk[data-part="2"][data-index="${sr}"]`);
+  check(await p.locator('#bWho').inputValue() === 'srn2', 'a placed "Same-role N2" move opens with Same-role N2 chosen');
+  await p.click('#bRemove'); await p.fill('#poolSearch', ''); await p.waitForTimeout(150);
+
+  // Replacing a move (Nicole): a move set up beforehand is kept while you tap one in the dance, which it replaces,
+  // settings and all; removing the old one instead brings the set-up move back. And any move can be changed into another.
+  await p.click('.chip[data-label="Allemande"]');
+  await p.selectOption('#bWho', 'robins'); await p.click('.seg button[data-side="L"]'); await p.selectOption('#bAmt', '1.5');
+  const old0 = await p.evaluate(() => state.doc.parts[3].calls[0].text);
+  await p.click('.fblk[data-part="3"][data-index="0"]');
+  check(await p.isVisible('#bReplace') && /Robins allemande left 1 & 1\/2/.test(await p.textContent('.bheld')), 'tapping a move in the dance with a move set up offers to replace it with that move');
+  await p.click('#bReplace'); await p.waitForTimeout(100);
+  const rep0 = await p.evaluate(() => state.doc.parts[3].calls[0]);
+  check(rep0.text === 'Robins allemande left 1 & 1/2' && rep0.beats === 8, `Replace puts the set-up move, with its settings, in the old move's place (${rep0.text}, ${rep0.beats})`);
+  await p.keyboard.press('Escape'); await p.keyboard.press('Control+z'); await p.waitForTimeout(100);
+  check(await p.evaluate(() => state.doc.parts[3].calls[0].text) === old0, 'and Undo puts the old move back');
+  await p.click('.chip[data-label="Allemande"]'); await p.selectOption('#bWho', 'robins');
+  await p.click('.fblk[data-part="3"][data-index="0"]'); await p.click('#bRemove'); await p.waitForTimeout(100);
+  check(await p.isVisible('#bAdd') && /^\(8\) Robins allemande right/.test(await p.locator('#bLine').innerText()), `removing a move instead brings back the move being set up (${await p.locator('#bLine').innerText()})`);
+  await p.keyboard.press('Escape'); await p.keyboard.press('Control+z'); await p.waitForTimeout(100);
+  const beats0 = await p.evaluate(() => state.doc.parts[3].calls[0].beats);
+  await p.click('.fblk[data-part="3"][data-index="0"]');
+  const starIx = await p.evaluate(() => String(POOL.findIndex(d => d.label === 'Star')));
+  await p.selectOption('#bChange', starIx); await p.waitForTimeout(100);
+  const ch = await p.evaluate(() => state.doc.parts[3].calls[0]);
+  check(/^Star /.test(ch.text) && ch.beats === beats0, `Change to: a move in the dance becomes another, keeping its beats (${ch.text}, ${ch.beats})`);
+  await p.keyboard.press('Escape'); await p.keyboard.press('Control+z'); await p.waitForTimeout(100);
+  check(await p.evaluate(() => state.doc.parts[3].calls[0].text) === old0, 'and Undo changes it back');
+  await p.fill('#poolSearch', ''); await p.waitForTimeout(150);
 
   // Facing star: who walks forward, which way it turns, how many places (Ryan).
   await p.fill('#poolSearch', 'facing'); await p.waitForTimeout(150); await p.click('.chip[data-label="Facing star"]');
@@ -234,8 +274,11 @@ let PAGE;
   // Saving as you edit (on unless turned off in Settings): a moment after a change, it's on the card.
   await askFirst(true);
   const cid = await p.evaluate(() => state.cardId), onCard = re => p.evaluate(([id, re]) => new RegExp(re).test(cardBox.cardOf(id).text), [cid, re]);
+  const cardH = await p.evaluate(() => $('edCard').getBoundingClientRect().height);
   await p.evaluate(() => { state.doc.parts[0].calls[0].beats = 7; commit(true); }); await p.waitForTimeout(150);
-  check(/saving…/.test(await p.textContent('#edCardText')) && (await p.textContent('#edSave')) === 'Save now', 'saving as you edit: just after a change, "saving…", with Save now');
+  const cardH2 = await p.evaluate(() => $('edCard').getBoundingClientRect().height);
+  check(/saved as you edit\.$/.test(await p.textContent('#edCardText')) && (await p.textContent('#edSave')) === 'Saving…' && cardH2 === cardH,
+    `saving as you edit: just after a change the button says Saving…, and the card line keeps its words and height (${cardH} → ${cardH2} px)`);
   await p.waitForTimeout(1600);
   check(await onCard('\\(7\\)') && /saved as you edit\.$/.test(await p.textContent('#edCardText')) && await p.isDisabled('#edSave'), 'a moment later the change is on its card');
   // Turned off, changes wait for Save, and leaving the dance asks first: Save changes saves them on the card.
@@ -347,10 +390,10 @@ let PAGE;
     let pt = await at(id); await p.mouse.click(pt.x, pt.y); await p.waitForTimeout(150);
     const on = await p.evaluate(id => state.focusId === id && $('dpCards').querySelectorAll('.dpcard').length > 0, id);
     pt = await at(id); await p.mouse.click(pt.x, pt.y); await p.waitForTimeout(400);
-    const off = await p.evaluate(() => ({ h: state.highlight, note: /Tap a dancer/.test($('dpCards').textContent), box: $('followBox').hidden }));
+    const off = await p.evaluate(() => ({ h: state.highlight, note: /Select a dancer/.test($('dpWhere').textContent), box: $('followBox').hidden }));
     check(on && off.h === null && off.note && off.box, `with Who's who and Step by step on, tapping the followed dancer again stops following, and it stays stopped (${JSON.stringify(off)})`);
     await p.evaluate(() => $('modeCall').click()); await p.waitForTimeout(300);
-    check(await p.evaluate(() => state.highlight === null && [...document.querySelectorAll('.isteps')].some(d => /Tap a dancer/.test(d.textContent))), 'and in Call mode the card\'s steps say to tap a dancer, without following anyone');
+    check(await p.evaluate(() => state.highlight === null && [...document.querySelectorAll('.isteps')].some(d => /Select a dancer/.test(d.textContent))), 'and in Call mode the card\'s steps say to tap a dancer, without following anyone');
     await p.evaluate(() => $('modeEdit').click()); await tog(false); await p.waitForTimeout(200);
   }
   check(await p.evaluate(() => [...document.querySelectorAll('[data-build]')].length >= 2 && [...document.querySelectorAll('[data-build]')].every(e => /^Build \d+ · \d+ [A-Z][a-z]+ \d{4}/.test(e.textContent))), 'the Menu and Help show the build number and date');

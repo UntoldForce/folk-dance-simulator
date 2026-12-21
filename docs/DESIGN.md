@@ -1189,3 +1189,113 @@ Nicole asked for three things: a way to see, at any moment, who a dancer's partn
   - Box the gnat and swat the flea are described as Ryan breaks them down (draw in, ease out, then trade under the arch); the flutterwheel's description matches how it is danced here.
   Both sit in their own Settings section, **Study the dance** (Ryan suggested a debug section; "debug" is a programmer's word, and these are for learning a dance or checking it closely). Turning either feature on follows the couple at the top of the middle hands-four, if nobody is followed yet; after that, tapping the followed dancer again (or ✕) stops following as usual. With nobody followed, the step panel and the card's steps say to tap a dancer (Ryan found that Step by step used to pick a couple again at once, so you couldn't stop following).
   Library (402 dances): 9 dances still have a move problem (14 findings, below); hand problems 20 → 19; bumps (34), lost dances (46) and crashes (0) unchanged. Still flagged, for someone who knows the dance to look at: Becket dances that dance with 2nd and 3rd neighbors in turn (Four Have Sprung, Salute to Larry Jennings, One Shy of Twenty, Leave the Wine, The Emptied Crack; the simulator still dances those moves with the 1st neighbor), shadows of the same role (Which Side is Up?, The Fabulous Couple), a wave made with the partner where the shadow should be (Summer of '84), and a quick pass in A New Idea.
+
+## Nicole's feedback, December 2026 (step 1: the page)
+- **Window titles stay in view**: Settings, Checks, Help, the Menu and the other windows keep their title and ✕ at the top as their content scrolls, with the ✕ in the right-hand corner.
+- **The editor doesn't jump while saving**: the card line keeps the same words while a change is being saved ("changes are saved as you edit"); only its button says Saving…, then Saved ★.
+- **Step by step with nobody followed** is one line: "Step by step: Select a dancer on the floor to follow them and see more detailed information here." (Nicole's wording).
+- **A wrong beat count is a problem** for a contra (longways, Becket, Sicilian circle, four facing four; a proper dance only if it has swings or gentlespoons): each part must be 16 beats and the dance 64. Other dances (English, squares, sets) vary, so for them it stays a caution.
+- **The formation a dance progresses in** (`Contra.progressesIn`): the Checks line for a working progression names the formation the dancers are in when they meet new neighbors, e.g. "Progression works every time through (8 times), in improper formation". Becket in the Kitchen lines up Becket but progresses improper; Butter stays Becket; Gaye's Groove meets its new neighbors in a line of four across the set.
+- **How fast is 1×?** The tempo in Settings: 120 beats a minute unless changed (measured in a browser: 120). The Speed menu now names each speed's beats a minute ("1× (120 bpm)"). With Music on, the tune plays two notes a beat, which can sound like 240.
+
+## Nicole's feedback, December 2026 (step 2: the Eggbeater)
+- **Reading a choreographer's own card** (Bill Olson's Eggbeater, as on his website): an all-caps title ("THE EGGBEATER" becomes "The Eggbeater", small words lower case), "A duple improper contra by Bill Olson" read as the formation and author (not as part A), the count after each move ("N allem L x 1.5 (8), W 1/2 chain across (8)"), a part running onto the next line, "x 1.5", "~7/8", "(with same Neighbors)" before a move, * marks, and a Notes section (left out). Pasting such a card into the Text tab and pressing Run reads it too, and the text becomes the simulator's own layout. A made-up dance in the same layout is in `tests/run.js` (the real card's words stay out of the tests).
+- **Chains: the one who stays faces the chainer** (Nicole): in a robins chain the lark turns to face the robin coming toward him, takes her left hand as she comes out of the middle, and keeps turning with her (to his left) until they stand side by side, ready for the courtesy turn. A larks chain is the mirror image. Before, the lark turned his back to the set and waited facing out. The step-by-step text says the same.
+- **A promenade that starts across the set is a caution** (Ryan chose caution): Nicole couldn't think of a promenade that starts with the two dancers on opposite sides of the set; some copies of the Eggbeater say "neighbor promenade" where Olson's card says the partners promenade. Checks now says, for example, "lark 1 and their neighbor (robin 2) start this promenade on opposite sides of the set, but a promenade starts side by side. Does the card mean partners?" (Not for a single file or chainsaw promenade, or one the move before sets up.) In the 402 library dances it finds only that copy of the Eggbeater.
+- **The eggbeater allemandes** looked missing because the card didn't load; traced move by move, the larks turn 1¾ and the robins 1½ around alternating centers along the middle of the set without bumping. Nicole to recheck now that the card loads.
+
+## Nicole's feedback, December 2026 (step 3: Sicilian circles)
+- **One circle of at least 12 couples** (Ryan, on Nicole's advice): two circles of six don't happen in a real hall. The
+  Lines setting is greyed out for a Sicilian circle, and Hands-fours says "at least 6".
+- **The progression check** failed with six couples in a circle: after the first time through the simulator lost track
+  of who dances with whom, and every couple was left "out". With twelve it works: the Attleboro Reel and Circle of
+  Fun now progress (before, all four Sicilian circles in the library failed). Two still don't (Which Side is Up? and
+  Jennifer's Whirlpool, with moves along the set and "large counter-rotating circles"); they failed before too.
+- **Nobody is ever out in a Sicilian circle** (Nicole): if the simulator ever leaves a couple out there, Checks shows a
+  problem saying it lost track of who dances with whom.
+- **Long lines in a Sicilian circle** are the two rings (Nicole): the inner ring faces out, the outer ring faces in,
+  hands joined all the way round, and they go forward toward each other and back. Partners stand close in a Sicilian
+  circle, so the step is small (they meet a body's width apart). "As couples forward and back" still means each couple
+  toward the couple they face.
+- **Couples do-si-do** (Ryan chose its own move, in Hands-four rotations): "as couples do si do": partners side by side
+  with inside hands joined do-si-do around the other couple together, passing right shoulders, back to back, and back
+  to place, facing the same way throughout. It moves like a poussette.
+- A made-up Sicilian circle in `tests/run.js` checks all of this (with an 8-beat arch and dive, as Nicole says the
+  Attleboro Reel should have).
+
+## Nicole's feedback, December 2026 (step 4: Chorus Jig, Beneficial Tradition, The Menagerie)
+- **Chorus Jig: the ones' balance and swing** (Nicole). In a proper dance, a partner balance or swing straight after
+  the ones' contra corners is the ones' too: they finish the corners in the middle, facing each other, and the twos
+  stand. This also covers "partners balance", then "partners swing" on separate lines. It doesn't apply when the card
+  says everyone, both couples or the twos, and it applies only after contra corners: after the ones' half figure eight
+  (Pieces of Eight) everyone swings.
+- **Beneficial Tradition: the zipper written out** (Nicole). The card shares its zipper as four pull-bys ("pull by left
+  across the set", "pull by right diagonal", "pull by left diagonal", "pull by right diagonal - look for new robins").
+  Pull-bys alternating left and right, the first across the set and the rights on a diagonal, are now read as the
+  zipper: left across the set, then right on the right diagonal with a dancer of your own role. "Look for new robins"
+  is a hint, not who dances it. XYZ, whose pull-bys name who dances them, is read as written.
+- **A double progression is checked change by change.** Over a whole time through, the couples at the ends looked
+  lost: in a double progression each couple near the end is stepping out or back in at one change or another. Now
+  each change of neighbors is also compared with the same change in the next time through, and a dancer is in place
+  when they are where the progression wants them at one of the changes. (Each change is compared with the same change
+  next time, not the previous one, because the dance stands differently at different moments.) Checks names it: "2
+  places (a double progression, though the card says single)". Beneficial Tradition now progresses.
+- **Hands kept joined** (Nicole: "allemande to short wavy lines", then "balance the wave"). The allemande hands stay
+  joined into the wave and its balance instead of letting go and taking hold again a beat later. This applies only
+  to a hold taken straight away (within a beat) or forming a wave, and only by the same hands.
+- **Star promenade rebuilt** (Nicole: partners in a modified promenade hold, near arms on each other's backs, one of
+  each couple with a hand in the middle as in an allemande, the whole contraption turning forward). Partners are close
+  side by side, as in a courtesy turn, and face the way they go. The hands in the middle are the larks' left unless the
+  card says otherwise: "robins star promenade", "star promenade right", or The Caller's Box's "(WR)" (women's right).
+  Right hands turn clockwise, left hands counter-clockwise. Who walks beside whom: partners, or neighbors when the card
+  says so ("N2 neighbor star promenade", Gaye's Groove) or the move before does ("pick up neighbor").
+- **Butterfly whirl stays close** (Nicole). Partners come in close at the start, turn as one, and open out to their
+  usual places only at the very end (not in the middle of the set, where the other couple is). The whirl also sees
+  which way the couple faces after a star promenade, so it turns the right amount; before, they could end with the
+  robin standing in front of her lark.
+- Made-up dances in `tests/run.js` check all of this. Library: 345 dances work (was 344); Beneficial Tradition is the
+  one that changed. The Menagerie needs a three-part tune (its B2 is 48 beats), so it stays out of scope.
+
+## Nicole's feedback, December 2026 (step 5: the editor, Who, and Sicilian long lines)
+- **Replacing a move** (Nicole: setting up a new move, then deleting the old one, lost the new move's settings). A
+  move set up in the move card is now kept while you tap a move in the dance. The card for that move then says "Set
+  up: (8) Robins allemande left …" with a **Replace this move with it** button, which puts the new move, settings and
+  all, in the old one's place. Remove brings the set-up move back to finish placing it; closing the card does too.
+- **Change to** (for moves that don't import cleanly): every move in the dance has a "Change to" menu that turns it
+  into another move, keeping its beats, and its who and hand where the new move has them.
+- **Who › Other, in groups** (Nicole: "Threes" made no sense for an allemande, "Ones" was unclear, and there was no
+  same-role choice). The choices are grouped: Neighbors by number (N2, N3), Same role (same-role neighbors (SRN),
+  same-role N2 (SRN2) and N3 (SRN3)), One role (larks, robins, Lark 2, Lark 3, Robin 2, Robin 3: the larks with their N2 lark,
+  and so on), Couples ("Ones (1s, the actives)", "Twos (2s)"; the threes only in a triple minor), and Others
+  (shadows, corners). They write what a card would say: "N3 neighbor allemande …", "Same-role N2 …", "N2 larks …", and
+  read back the same way. Custom… still takes any words.
+- **The engine reads same-role neighbors**: "same-role neighbors", "same role", "SRN", "SRN2" pair larks with larks
+  and robins with robins (the nearest ones, or the next ones along for N2 and N3). A move's preview shows them in a
+  proper set, where same-role neighbors stand side by side (in an improper or Becket set they are on the diagonal,
+  and two allemandes there would cross in the middle).
+- **Long lines in a Sicilian circle hold hands round each ring** (Ryan): the inner ring and the outer ring each join
+  hands all the way round, two circles of hands, instead of hands only within each couple's line. "As couples forward
+  and back" keeps partners' hands joined.
+- `docs/BACKLOG.md` holds ideas agreed but not scheduled (the Chorus Jig casting hands; whether a dance wants more
+  room along the set or between sets). `docs/NOT-YET.md` lists the dances the simulator can't do yet, and why
+  (The Menagerie's three-part tune, whole-set dances like the Virginia Reel, two Sicilian circles, mistyped cards).
+- Library: unchanged (345 dances progress); the editor tests in a real browser cover Replace, Change to and the new
+  Who choices.
+
+## Dance ratings (planned, Ryan, December 2026)
+Ryan's pet project: the simulator grades every dance on **Difficulty, Flow and Speed**, each **1–5 stars** (the same
+scale as the caller's own Difficulty and Flow stars on the card box cards, so the two can sit side by side). It starts
+as its own phase **after Nicole's feedback is merged**. The ratings show in **Checks** (each with a short "why"),
+on **card box cards** (and as sort options), in the **library report**, and in the **Dances window** (Featured).
+
+- **Difficulty**: how hard the moves are. Simple moves (balance, swing, circle, long lines) are easy; harder figures
+  (contra corners, heys, mad robin, figure eights, and progressions that are hard to read) are hard. Ingredients: a
+  difficulty for each move (to be agreed with Ryan), the hardest moves in the dance, how many different ones, and the
+  progression difficulty the engine already works out (`Contra.progressionLevel`).
+- **Speed** (Ryan's definition): (1) how the beats each move gets compare with the recommended timing (The Caller's
+  Box where it gives counts; the engine already uses the ContraLab timing chart for "expect it to feel quick"), and
+  (2) the dance's average travelling speed and turning speed, measured in the simulation, compared with the average over
+  the ~400 library dances.
+- **Flow** (Ryan agreed this as the starting point): how smoothly each move leads into the
+  next, from what the engine already measures (see "Motion and flow"): reversals of travel or turning direction between
+  moves, sudden starts and stops, hands let go and taken again, and dancers standing still waiting.
