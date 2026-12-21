@@ -1610,7 +1610,37 @@ const Contra = (() => {
   }
   // The finish of a chain or a right and left through: the traveller (index `mover`, or both when null) crosses
   // to the side centred on M, then the couple courtesy turns there (sgn 1 counter-clockwise) to face F1.
-  function courtesyFinish(ps, couple, M, F1, sgn, P, mover) {
+  // A chain (Ryan, December 2026) flows; a right and left through is, for now, danced as before (courtesyTogether).
+  // (In a chain the one who walks forward in the turn (the robin in a robins chain, the lark in a larks chain)
+  // doesn't stop at beat 4: after the pull-by she curves on toward her partner and comes in
+  // beside him already turning the way the turn goes, and the turn carries her on round, slowing to a stop. The other
+  // is the pivot: he steps a little toward the couple's middle, takes her, turns nearly on the spot at first and backs
+  // round as the turn opens out. They meet close, beside each other, a little before facing straight out of the set,
+  // so the turn is a bit more than half a circle.)
+  // The smoothest way from a, at rest, through `via` (at time tv, going at velocity vv) to b, arriving with velocity
+  // vb and acceleration ab (times 0 to 1): a "minimum jerk" path, the kind that describes people's reaching and
+  // walking movements well (Flash and Hogan): in each coordinate, two quintics joined smoothly at `via`.
+  function smoothestVia(a, via, tv, vv, b, vb, ab) {
+    const T2 = 1 - tv, solve = (A, y) => { const n = y.length; A = A.map((r, i) => [...r, y[i]]);
+      for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+        [A[c], A[p]] = [A[p], A[c]]; for (let r = 0; r < n; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k <= n; k++) A[r][k] -= f * A[c][k]; } }
+      return A.map((r, i) => r[n] / r[i]); };
+    // Unknowns: a3, a4, a5 (the first piece, from rest at a) and b1..b5 (the second, from `via`).
+    const t = tv, rows = [
+      [t ** 3, t ** 4, t ** 5, 0, 0, 0, 0, 0],                                   // reaches via
+      [3 * t ** 2, 4 * t ** 3, 5 * t ** 4, 0, 0, 0, 0, 0],                        // at velocity vv
+      [0, 0, 0, 1, 0, 0, 0, 0],                                                   // (both pieces)
+      [6 * t, 12 * t ** 2, 20 * t ** 3, 0, -2, 0, 0, 0],                          // acceleration and its change match there
+      [6, 24 * t, 60 * t ** 2, 0, 0, -6, 0, 0],
+      [0, 0, 0, T2, T2 ** 2, T2 ** 3, T2 ** 4, T2 ** 5],                          // reaches b
+      [0, 0, 0, 1, 2 * T2, 3 * T2 ** 2, 4 * T2 ** 3, 5 * T2 ** 4],               // with velocity vb
+      [0, 0, 0, 0, 2, 6 * T2, 12 * T2 ** 2, 20 * T2 ** 3]];                       // and acceleration ab
+    const co = ['x', 'y'].map(k => solve(rows, [via[k] - a[k], vv[k], vv[k], 0, 0, b[k] - via[k], vb[k], ab[k]]));
+    return v => { const o = {}; ['x', 'y'].forEach((k, j) => { const c = co[j];
+      if (v <= tv) o[k] = a[k] + v ** 3 * (c[0] + v * (c[1] + v * c[2]));
+      else { const q = v - tv; o[k] = via[k] + q * (c[3] + q * (c[4] + q * (c[5] + q * (c[6] + q * c[7])))); } }); return o; };
+  }
+  function courtesyTogether(ps, couple, M, F1, sgn, P, mover = null) {
     const h = P.neighborGap / 2, right = { x: Math.sin(F1), y: -Math.cos(F1) }, out = {};
     // At the end the robin is on the lark's right; half a turn earlier their places are swapped.
     const fin = { R: { x: M.x + right.x * h, y: M.y + right.y * h }, L: { x: M.x - right.x * h, y: M.y - right.y * h } };
@@ -1643,6 +1673,87 @@ const Contra = (() => {
         }
         const th = sgn * Math.PI * mj((u - split) / (1 - split)), a0 = angleTo(M, m), r = tuckR(dist(M, m), th, P);
         return { x: M.x + r * Math.cos(a0 + th), y: M.y + r * Math.sin(a0 + th), a: F0 + th };
+      };
+    }
+    return out;
+  }
+  function courtesyFinish(ps, couple, M, F1, sgn, P, mover) {
+    if (mover === null) return courtesyTogether(ps, couple, M, F1, sgn, P);
+    const h = P.neighborGap / 2, right = { x: Math.sin(F1), y: -Math.cos(F1) }, out = {}, split = 0.5;
+    // At the end the robin is on the lark's right.
+    const fin = { R: { x: M.x + right.x * h, y: M.y + right.y * h }, L: { x: M.x - right.x * h, y: M.y - right.y * h } };
+    // W walks (crosses, then forward round the turn); V is the pivot, who stays on his side.
+    const F0 = F1 - sgn * Math.PI, W = sgn > 0 ? 'R' : 'L', V = W === 'R' ? 'L' : 'R';
+    // The turn: the couple turns by th (from th0, a little short of facing out, round to facing in) about a point
+    // that starts at the pivot and moves to the couple's middle; the walker is (2 - s) r from it, the pivot s r.
+    const beta = angleTo(fin[W], fin[V]), g0 = P.courtesyClose ?? 0.3, rOf = (s, th) => tuckR(lerp(g0, h, s), th, P);
+    const piv = { x: lerp(fin[V].x, M.x, P.courtesyPivot ?? 0.6), y: lerp(fin[V].y, M.y, P.courtesyPivot ?? 0.6) };
+    const C4 = centroid(ps), dW = ps[couple[W]], dV = ps[couple[V]];
+    const meetAt = th => { const r = 2 * rOf(0, th); return { x: piv.x + r * Math.cos(beta + th), y: piv.y + r * Math.sin(beta + th) }; };
+    const lead = P.courtesyLead ?? 0.3;
+    const th0 = -sgn * lead, span = Math.PI + lead, r0 = rOf(0, th0), meet = { [V]: piv, [W]: meetAt(th0) };
+    // The turn's pace: the walker carries on at the speed she arrived (`arrive`, per unit of the move) and slows
+    // smoothly to a stop; worked out as a table of how far they've turned, read back smoothly.
+    // (No faster than she can come from the middle without swinging wide: half again her pace from there.)
+    const head = angleTo(dW, meet[W]), Q = { x: C4.x - Math.sin(head) * sgn * P.passOffset, y: C4.y + Math.cos(head) * sgn * P.passOffset };
+    const turnLen = span * (g0 + h), arrive = Math.min((P.courtesyArrive ?? 1) * turnLen / (1 - split), 1.5 * dist(Q, meet[W]) / (split / 2)), Vw = arrive * (1 - split), NT = 96;
+    // (Her own pace, that is: the turn's middle moves and the couple opens out as they turn, so how fast they turn
+    // is worked out from where that takes her.)
+    const FADE = P.turnFade ?? 3, wAt = (w, th) => { const s = mj(w), r = rOf(s, th) * (2 - s), a = beta + th;
+      return { x: lerp(piv.x, M.x, s) + r * Math.cos(a), y: lerp(piv.y, M.y, s) + r * Math.sin(a) }; };
+    const spin = (w, th, sp) => { const t = th0 + sgn * th, e = 1e-4, p = wAt(Math.max(0, w - e), t), q = wAt(Math.min(1, w + e), t), r1 = wAt(w, t - e), r2 = wAt(w, t + e);
+      const ax = (q.x - p.x) / (Math.min(1, w + e) - Math.max(0, w - e)), ay = (q.y - p.y) / (Math.min(1, w + e) - Math.max(0, w - e)), bx = sgn * (r2.x - r1.x) / (2 * e), by = sgn * (r2.y - r1.y) / (2 * e);
+      const bb = bx * bx + by * by || 1e-9, ab = ax * bx + ay * by, disc = ab * ab - bb * (ax * ax + ay * ay - sp * sp);
+      return Math.max(0, (-ab + Math.sqrt(Math.max(0, disc))) / bb); };
+    const speedAt = (w, A) => Math.max(0, Vw * (1 - mj(w) ** FADE) + A * 16 * w * w * (1 - w) ** 2);
+    const turnTab = A => { const tab = [0], rate = []; let th = 0;
+      for (let k = 0; k <= NT; k++) { const w = k / NT, rr = spin(w, th, speedAt(w, A)); rate.push(rr);
+        if (k < NT) { const wm = (k + 0.5) / NT; th += spin(wm, th + rr / NT / 2, speedAt(wm, A)) / NT; tab.push(th); } }
+      return { tab, rate }; };
+    let lo = -Vw, hi = 8; for (let it = 0; it < 30; it++) { const A = (lo + hi) / 2; if (turnTab(A).tab[NT] > span) hi = A; else lo = A; }
+    const { tab, rate } = turnTab((lo + hi) / 2), scale = span / (tab[NT] || 1);
+    const turned = w => { if (w <= 0) return rate[0] * scale * w; const x = Math.min(1, w) * NT, k = Math.min(NT - 1, Math.floor(x)), f = x - k, f2 = f * f, f3 = f2 * f;
+      return scale * ((2 * f3 - 3 * f2 + 1) * tab[k] + (f3 - 2 * f2 + f) * rate[k] / NT + (-2 * f3 + 3 * f2) * tab[k + 1] + (f3 - f2) * rate[k + 1] / NT); };
+    const turnAt = (role, w) => {
+      const walker = role === W, s = mj(w), th = th0 + sgn * turned(w), rt = rOf(s, th);
+      const Cx = lerp(piv.x, M.x, s), Cy = lerp(piv.y, M.y, s), r = walker ? rt * (2 - s) : rt * s, ang = beta + th + (walker ? 0 : Math.PI);
+      return { x: Cx + r * Math.cos(ang), y: Cy + r * Math.sin(ang), a: F0 + th };
+    };
+    // How the turn starts for the walker (velocity and acceleration, per unit of the crossing), so her way across
+    // can run into it seamlessly.
+    const e = 1e-3, k = split / (1 - split), p0 = turnAt(W, 0), p1 = turnAt(W, e), p2 = turnAt(W, 2 * e);
+    const vIn = { x: (-3 * p0.x + 4 * p1.x - p2.x) / (2 * e) * k, y: (-3 * p0.y + 4 * p1.y - p2.y) / (2 * e) * k };
+    const aIn = { x: (p0.x - 2 * p1.x + p2.x) / (e * e) * k * k, y: (p0.y - 2 * p1.y + p2.y) / (e * e) * k * k };
+    // The walker's way across: from standing, through the middle halfway through the crossing (past the other
+    // traveller by the named shoulder), at her average pace there and heading between the way in and the way out,
+    // and on into the turn. The pivot steps a little toward the couple's middle, arriving at rest.
+    const pos = {};
+    const hIn = angleTo(dW, Q), hOut = angleTo(Q, meet[W]), hQ = hIn + wrap(hOut - hIn) / 2, vQ = (dist(dW, Q) + dist(Q, meet[W])) * (P.chainPace ?? 1);
+    pos[W] = smoothestVia(dW, Q, 0.5, { x: Math.cos(hQ) * vQ, y: Math.sin(hQ) * vQ }, meet[W], vIn, aIn);
+    pos[V] = v => { const s = mj(v); return { x: lerp(dV.x, piv.x, s), y: lerp(dV.y, piv.y, s) }; };
+    // Facing: everyone comes round to face the way the turn starts and eases into its spin over a little while either
+    // side of the meeting, so nobody's turning jumps.
+    const win = 0.08, blendIn = u => mj((u - (split - win)) / (2 * win));
+    const turnFacing = u => F0 + th0 + sgn * turned((u - split) / (1 - split));
+    for (const role of ['L', 'R']) {
+      const i = couple[role], d = ps[i], walker = role === W;
+      const before = u => {
+        const v = Math.min(1, u / split), p = pos[role](v), Fm = F0 + th0;
+        // (She sets off toward the middle, then faces the way she goes.)
+        if (walker) return { x: p.x, y: p.y, a: settle(d.a, lerpAngle(angleTo(dW, Q), heading(pos[W], Math.min(v, 0.995)), mj(v / 0.3)), v, 0.3) };
+        // The one who stays turns to face the dancer coming toward them and gives the left hand; as that dancer
+        // passes their left shoulder they keep turning toward them (to the left, in a robins chain), so they end
+        // side by side, ready for the courtesy turn. A larks chain is the mirror image.
+        const a = settle(d.a, angleTo(p, pos[W](v)), v, 0.3);
+        // (Round the way the turn goes, the way they've been turning to watch her: never back the other way.)
+        let dd = wrap(Fm - a); if (sgn * dd < -Math.PI / 2) dd += sgn * 2 * Math.PI;
+        return { x: p.x, y: p.y, a: v > 0.45 ? a + dd * mj((v - 0.45) / 0.55) : a };
+      };
+      out[i] = u => {
+        const p = u < split ? before(u) : turnAt(role, (u - split) / (1 - split));
+        if (u <= split - win || u >= split + win) return p;
+        const f = before(Math.min(u, split)).a;
+        return { ...p, a: f + wrap(turnFacing(u) - f) * blendIn(u) };
       };
     }
     return out;
@@ -5976,7 +6087,9 @@ const Contra = (() => {
           if (pick[0].right === pick[1].right) {
             const half = P.partnerGap / 2, hn = P.neighborGap / 2, cx = ctx0.cx;
             const cost = (q, r) => dist(loc(q.ids[0]), { x: cx + (r ? half : -half), y: gc.y + (r ? -hn : hn) }) + dist(loc(q.ids[1]), { x: cx + (r ? half : -half), y: gc.y + (r ? hn : -hn) });
-            const firstRight = cost(plans[0], true) + cost(plans[1], false) <= cost(plans[0], false) + cost(plans[1], true);
+            // (An even choice, as when the two couples stand mirror images of each other, goes the first way: not left to
+            // rounding in the last decimal place.)
+            const firstRight = cost(plans[0], true) + cost(plans[1], false) <= cost(plans[0], false) + cost(plans[1], true) + 1e-6;
             pick[0] = { right: firstRight }; pick[1] = { right: !firstRight };
           }
           sides = pick.map(q => q.right);

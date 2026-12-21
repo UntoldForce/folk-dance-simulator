@@ -1533,5 +1533,22 @@ for (const k of c.calls) {
   check(lv.difficulty.score === E.difficulty.score + 1 && /expert/.test(lv.difficulty.why.join(' ')), 'a progression only experts can follow adds to Difficulty');
 }
 
+// A chain flows (Ryan): the one who crosses doesn't stop at beat 4 but walks on into the courtesy turn, with no jolt
+// there (low jerk: the rate acceleration changes); the one who stays barely moves; and everyone ends in place.
+{
+  for (const [line, W, V] of [['(8) Robins chain', '0.1R', '0.1L'], ['(8) Larks chain', '0.1L', '0.1R']]) {
+    const c = Contra.compile(Contra.parseDance(`Formation: improper\nA1\n(8) Neighbors balance\n(8) Neighbors swing\n${line}`), { lines: 1, sets: 2, passes: 1, loop: false });
+    const k = c.calls[c.calls.length - 1], dt = 1 / 16, P = id => t => Contra.poseAt(c, id, t);
+    const vel = (f, t) => { const a = f(t - dt / 2), b = f(t + dt / 2); return { x: (b.x - a.x) / dt, y: (b.y - a.y) / dt }; };
+    const acc = (f, t) => { const a = vel(f, t - dt / 2), b = vel(f, t + dt / 2); return { x: (b.x - a.x) / dt, y: (b.y - a.y) / dt }; };
+    const jerk = (f, t) => { const a = acc(f, t - dt / 2), b = acc(f, t + dt / 2); return Math.hypot(b.x - a.x, b.y - a.y) / dt; };
+    const w = P(W), v = P(V), mid = k.t0 + k.beats / 2, sp = Math.hypot(vel(w, mid).x, vel(w, mid).y);
+    let jm = 0, slowest = Infinity, stander = 0;
+    for (let t = mid - 1; t <= mid + 1; t += dt) { jm = Math.max(jm, jerk(w, t)); slowest = Math.min(slowest, Math.hypot(vel(w, t).x, vel(w, t).y)); }
+    for (let t = k.t0; t <= k.t1; t += 0.25) stander = Math.max(stander, Math.hypot(v(t).x - v(k.t0).x, v(t).y - v(k.t0).y));
+    check(slowest > 0.4 && jm < 6 && stander < 0.6, `${line}: ${W} walks on through beat 4 (${sp.toFixed(2)} m/beat, never under ${slowest.toFixed(2)} around it, jerk at most ${jm.toFixed(1)}); ${V} steps no more than ${stander.toFixed(2)} m`);
+  }
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

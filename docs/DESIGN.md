@@ -1327,3 +1327,27 @@ on **card box cards** (and as sort options), in the **library report**, and in t
   Run it again after changing how the ratings measure.
 - They show at the top of **Checks** (a row each, opening to say why) and in **Stats for nerds › Engine**.
 
+
+## Smoother movement, step 1: the chain (Ryan, December 2026)
+Before working out Flow and Speed any further, figures should move more like people do: smooth, but still clear.
+The first is the chain and its courtesy turn; other figures come later, one at a time.
+- **No stop at beat 4.** The robin (the lark, in a larks chain) used to stop dead where the crossing ended and then
+  start the turn. Now she comes out of the pull-by and curves on toward her partner. She arrives close beside him,
+  already turning, a little short of facing out of the set (about 17°), at walking pace. The turn carries her on
+  round, a bit more than half a circle, slowing to a stop as the couple faces in.
+- **The lark** steps a little toward the couple's middle (instead of walking a whole place) and takes her. He turns
+  nearly on the spot at first, then backs round as the couple opens out to its places.
+- **Smooth, measured.** Her way across is a *minimum-jerk* path, the smoothest one through the pass in the middle and
+  into the turn. Jerk is how quickly acceleration changes; it is what a sudden lurch feels like. Measured paths of
+  people's reaching and walking follow this kind of path closely. She goes through the middle at her average pace,
+  heading between the way in and the way out. The turn is paced by her real speed, which falls smoothly to a stop.
+  Facing eases into the turn's spin over a moment either side of the meeting.
+- **Numbers** (robins chain after a neighbor swing): around beat 4 the robin keeps above 0.6 m a beat (she used to
+  stop), and her jerk there is at most 3 (it was 3.6, while stopping). Over the whole chain her jerk peaks at 7.5
+  (was 12.8), the lark's at 1.3 (was 11). Top speed 1.45 m/s and spin 281°/s (were 1.46 and 291).
+  `tests/run.js` checks that the crosser keeps walking through beat 4 without a jolt.
+- **Unchanged:** where everyone ends, who holds which hand, and progression. Of the 402 shared dances, 346 progress
+  (was 345; none lost). The right and left through, which shares the courtesy turn, is danced as before for now.
+  The next step could give it the same treatment.
+- (Found along the way: when both couples of a hands-four swing at once and their two ways to finish are exactly
+  even, the choice was left to rounding in the last decimal place. It now goes the first way every time.)
