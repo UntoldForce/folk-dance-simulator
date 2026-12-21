@@ -1513,5 +1513,25 @@ for (const k of c.calls) {
   }
 }
 
+// Ratings (Ryan): Difficulty, Flow and Speed, 1–5 stars each, with reasons. Every test dance gets three ratings; a
+// dance of easy moves is easier than one with contra corners or a hey; the same dance played faster (fewer beats for
+// its moves) rates faster.
+{
+  const fsx = require('fs'), px = require('path'), dir = px.join(__dirname, '..', 'dances');
+  const all = fsx.readdirSync(dir).filter(f => f.endsWith('.txt')).map(f => [f, Contra.rateDance(Contra.parseDance(fsx.readFileSync(px.join(dir, f), 'utf8')))]);
+  const ok = r => r && ['difficulty', 'flow', 'speed'].every(k => Number.isInteger(r[k].stars) && r[k].stars >= 1 && r[k].stars <= 5 && r[k].why.length);
+  check(all.every(([, r]) => ok(r)), `every test dance gets Difficulty, Flow and Speed, 1–5 stars, each with a reason (${all.filter(([, r]) => !ok(r)).map(([f]) => f).join(', ') || 'all'})`);
+  const easy = 'Formation: improper\nA1\n(8) Long lines forward and back\n(8) Neighbors do si do\nA2\n(8) Neighbors balance\n(8) Neighbors swing\nB1\n(8) Circle left 3 places\n(8) Partners swing\nB2\n(8) Circle left 3 places\n(8) Partners balance ⁋\n';
+  const hard = 'Formation: improper\nA1\n(8) Neighbors balance\n(8) Neighbors swing\nA2\n(16) Robins start a hey, pass right shoulders\nB1\n(16) Ones contra corners\nB2\n(8) Partners balance\n(8) Partners swing ⁋\n';
+  const E = Contra.rateDance(Contra.parseDance(easy)), H = Contra.rateDance(Contra.parseDance(hard));
+  check(E && H && E.difficulty.stars <= 2 && H.difficulty.stars >= 4 && /contra corners/.test(H.difficulty.why.join(' ')),
+    `a dance of easy moves rates easy (${E && E.difficulty.stars}★), one with contra corners hard (${H && H.difficulty.stars}★: ${H && H.difficulty.why[0]})`);
+  const quick = easy.replace('(8) Neighbors do si do', '(4) Neighbors do si do\n(4) Partners do si do').replace('(8) Circle left 3 places\n(8) Partners balance', '(4) Circle left 3 places\n(4) Circle right 3 places\n(8) Partners balance');
+  const Q = Contra.rateDance(Contra.parseDance(quick));
+  check(Q && Q.speed.score > E.speed.score, `moves squeezed into fewer beats rate faster (${E.speed.score.toFixed(2)} → ${Q && Q.speed.score.toFixed(2)})`);
+  const lv = Contra.rateDance(Contra.parseDance(easy), { level: { level: 1, name: 'expert' } });
+  check(lv.difficulty.score === E.difficulty.score + 1 && /expert/.test(lv.difficulty.why.join(' ')), 'a progression only experts can follow adds to Difficulty');
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

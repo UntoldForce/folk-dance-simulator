@@ -7325,10 +7325,146 @@ const Contra = (() => {
     const uCrossed = side(u[0]) > 0, dCrossed = side(d[0]) > 0;
     return uCrossed && !dCrossed ? 'improper' : !uCrossed && dCrossed ? 'indecent' : !uCrossed && !dCrossed ? 'proper' : null;
   }
+  // ---------- Ratings: Difficulty, Flow and Speed, 1–5 stars (Ryan, December 2026; see DESIGN.md) ----------
+  // How hard each move is to learn, 1 (anyone can do it on the first walk-through) to 4 (only experienced dancers).
+  const MOVE_DIFFICULTY = {
+    longLines: 1, forwardBack: 1, balance: 1, swing: 1, circle: 1, dosido: 1, promenade: 1, upHall: 1, downHall: 1, leadDown: 1,
+    balanceRing: 1, shortLines: 1, honour: 1, adjust: 1, clap: 1, set: 1, turnSingle: 1, upDouble: 1, fallBack: 1, siding: 1,
+    twoHandTurn: 1, armTurn: 1, handTurn: 1, passThrough: 1, star: 1, cue: 1,
+    allemande: 2, chain: 2, rightLeftThrough: 2, californiaTwirl: 2, rollAway: 2, halfSashay: 2, courtesyTurn: 2, turnAsCouple: 2,
+    pullBy: 2, balanceWave: 2, formWave: 2, boxTheGnat: 2, swatTheFlea: 2, petronella: 2, turnAlone: 2, seesaw: 2, shoulderRound: 2,
+    cross: 2, trade: 2, slideWave: 2, walkDiagonal: 2, shift: 2, giveAndTake: 2, gate: 2, castOff: 2, outside: 2, promenadeAround: 2,
+    promenadeAcross: 2, singleFile: 2, grandRL: 2, nextSquare: 2, retrace: 2,
+    hey: 3, madRobin: 3, starPromenade: 3, butterflyWhirl: 3, figureEight: 3, poussette: 3, coupleDosido: 3, facingStar: 3,
+    zigzag: 3, veer: 3, slice: 3, archDive: 3, squareThrough: 3, flutterwheel: 3, centerWave: 3, passOcean: 3, tradeWave: 3,
+    starThrough: 3, castAcross: 3, orbit: 3, sharpSiding: 3, heyThree: 3, heyThreeSide: 3, dixieTwirl: 3,
+    contraCorners: 4, dolphinHey: 4, doubleFigureEight: 4, chevron: 4, crossoverMirrorHey: 4, circulate: 4, boxCirculate: 4,
+    scootBack: 4, spinTop: 4, swingThrough: 4, walkDodge: 4, crossTrails: 4, openChain: 4, holeInWall: 4, bentleyAllemande: 4,
+  };
+  // Named moves, by the card's words (they compile to the moves they're made of): the eggbeater (two allemandes at
+  // once, different amounts), the revolving door and the rang tang.
+  const NAMED_DIFFICULTY = [[/\begg\s*beater\b/i, 4, 'the eggbeater'], [/\brevolving door\b/i, 3, 'the revolving door'], [/\brang[- ]?tang\b/i, 3, 'the rang tang']];
+  // Who a move is with makes it harder to find them: shadows, second or third neighbors, same-role neighbors, corners.
+  const HARD_WHO = /\bshadows?\b|\bsame[- ]role\b|\bsrn\d?\b|\bcorners?\b|\b(?:2nd|3rd|second|third|next|new|original) neighbou?rs?\b|\bN[2-9]\b/i;
+  // The library's spread, from tools/rating-norms.js over the shared test dances: each measure's mean and standard
+  // deviation, and the scores at which a rating goes up a star.
+  const RATING_NORMS = { n: 402, speed: { m: 0.35, sd: 0.0669 }, spin: { m: 0.1443, sd: 0.0307 }, timing: { m: 0.8444, sd: 0.1115 }, cut: { difficulty: [1.5, 2.5, 3.5, 4.5], flow: [0.3594, 1.0684, 2.2188, 3.7578], speed: [-0.7223, -0.2635, 0.3281, 0.7465] } };
+  const stars = (x, cut) => 1 + cut.filter(v => x >= v).length;
+  // The raw measures behind the ratings, over one time through (the second, once the dance has settled), for the
+  // dancers who are dancing (not waiting out at the ends).
+  function rateMeasures(c) {
+    const p = c.passes.length > 1 ? 1 : 0, P0 = c.passes[p].t0, P1 = P0 + c.perPass, dt = 0.25;
+    const out = new Set((c.passes[p].outs || []).map(o => o.couple));
+    const ids = c.dancers.filter(d => !out.has(d.couple)).map(d => d.id);
+    const calls = c.calls.filter(k => k.pass === p && k.t1 > k.t0 + 1e-9);
+    const ang = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+    // Speed and spin, per beat, for every dancer.
+    const track = {}; let dist = 0, spin = 0, n = 0, still = 0;
+    for (const id of ids) {
+      const ps = []; for (let t = P0; t <= P1 + 1e-9; t += dt) ps.push(poseAt(c, id, t));
+      const v = [], w = [];
+      for (let i = 1; i < ps.length; i++) { v.push({ x: (ps[i].x - ps[i - 1].x) / dt, y: (ps[i].y - ps[i - 1].y) / dt }); w.push(ang(ps[i - 1].a, ps[i].a) / dt); }
+      track[id] = { v, w };
+      for (let i = 0; i < v.length; i++) { const sp = Math.hypot(v[i].x, v[i].y); dist += sp; spin += Math.abs(w[i]); n++; if (sp < 0.05 && Math.abs(w[i]) < 0.1) still++; }
+    }
+    const speed = n ? dist / n : 0, spinRate = n ? spin / n / (2 * Math.PI) : 0, stillFrac = n ? still / n : 0;
+    // Timing: the usual beats for each move over the beats it gets, weighted by its beats (over 1 = quicker than usual).
+    let tw = 0, tb = 0; const quick = [];
+    for (const k of calls) {
+      const u = typeof TYPICAL_BEATS[k.fig] === 'function' ? TYPICAL_BEATS[k.fig](k) : TYPICAL_BEATS[k.fig];
+      if (!u) continue; const r = u / k.beats; tw += r * k.beats; tb += k.beats;
+      if (r >= 1.3) quick.push(k);
+    }
+    const timing = tb ? tw / tb : 1;
+    // Flow, at each join between one move and the next (a beat either side): turning one way then the other, travel
+    // doubling back, and sudden starts or stops.
+    let turnBack = 0, travelBack = 0, jolts = 0; const where = [];
+    const joins = [...new Set(calls.map(k => k.t0).filter(t => t > P0 + 1e-6 && t < P1 - 1e-6))];
+    for (const T of joins) {
+      // (A balance gathers the dancers for what comes next: starting off from one is the flow, not a jolt. A swing
+      // opens out into whatever comes next: the robin swinging back then setting off across is how swings end.)
+      const before = calls.filter(k => Math.abs(k.t1 - T) < 1e-6), fromBalance = before.length && before.every(k => /^balance/.test(k.fig || ''));
+      const fromSwing = before.length && before.every(k => k.fig === 'swing');
+      const i = Math.round((T - P0) / dt); let tb2 = 0, vb = 0, jo = 0;
+      for (const id of ids) {
+        const { v, w } = track[id], seg = (a, b) => { const s = { x: 0, y: 0, w: 0, n: 0 }; for (let j = Math.max(0, a); j < Math.min(v.length, b); j++) { s.x += v[j].x; s.y += v[j].y; s.w += w[j]; s.n++; } if (s.n) { s.x /= s.n; s.y /= s.n; s.w /= s.n; } return s; };
+        const A = seg(i - 4, i), B = seg(i, i + 4), sa = Math.hypot(A.x, A.y), sb = Math.hypot(B.x, B.y);
+        if (!fromSwing && Math.abs(A.w) > 0.8 && Math.abs(B.w) > 0.8 && Math.sign(A.w) !== Math.sign(B.w)) tb2++;
+        if (!fromSwing && sa > 0.25 && sb > 0.25 && (A.x * B.x + A.y * B.y) / (sa * sb) < -0.7) vb++;
+        if (Math.abs(sa - sb) > 0.45 && !(fromBalance && sb > sa)) jo++;
+      }
+      turnBack += tb2; travelBack += vb; jolts += jo;
+      if (tb2 + vb + jo > ids.length / 2) { const k = calls.find(q => Math.abs(q.t0 - T) < 1e-6); if (k) where.push({ k, turn: tb2, travel: vb, jolt: jo }); }
+    }
+    // Hands let go and taken again a moment later by the same two dancers, the same hands.
+    const holds = calls.flatMap(k => (k.holds || []).filter(h => h.b != null)).sort((a, b) => a.t0 - b.t0);
+    let retake = 0;
+    for (let i = 0; i < holds.length; i++) for (let j = i + 1; j < holds.length; j++) {
+      const a = holds[i], b = holds[j], gap = b.t0 - a.t1;
+      if (gap > 2) continue;
+      if (gap > 0.5 && ((a.a === b.a && a.b === b.b && a.ah === b.ah && a.bh === b.bh) || (a.a === b.b && a.b === b.a && a.ah === b.bh && a.bh === b.ah))) { retake++; break; }
+    }
+    const per = ids.length || 1;
+    return { pass: p, dancers: ids.length, speed, spin: spinRate, timing, quick, still: stillFrac,
+      turnBack: turnBack / per, travelBack: travelBack / per, jolts: jolts / per, retake: retake / per, where, calls };
+  }
+  // The three ratings, each { stars, score, why: [...] }. opts.level: the progression difficulty
+  // (progressionLevel's answer) if already worked out; it adds to Difficulty.
+  // Speed: the timing and the travelling and turning speeds, each against the library's average (in standard
+  // deviations), averaged. Flow's roughness: reversals, jolts, hands retaken and standing still, weighted.
+  const rateScores = {
+    speed: (m, N = RATING_NORMS) => { const z = (x, s) => (x - s.m) / (s.sd || 1); return (z(m.timing, N.timing) + z(m.speed, N.speed) + z(m.spin, N.spin)) / 3; },
+    rough: m => 2 * m.turnBack + 1.5 * m.travelBack + m.jolts + 2 * m.retake + 4 * m.still,
+  };
+  function rate(c, opts = {}) {
+    const m = rateMeasures(c), N = RATING_NORMS;
+    // Difficulty
+    // (A zipper written out as pull-bys is a zipper: as hard as contra corners.)
+    const tiers = [...new Map(m.calls.filter(k => k.fig).map(k => {
+      const hw = HARD_WHO.test(k.text || ''), nm = NAMED_DIFFICULTY.find(([re]) => re.test(k.text || ''));
+      const t = k.zipped ? 4 : nm ? nm[1] : Math.min(4, (MOVE_DIFFICULTY[k.fig] || 2) + (hw ? 0.5 : 0));
+      return [k.zipped ? 'zipper' : nm ? nm[2] : k.fig + (hw ? '*' : ''), { t, k, name: k.zipped ? 'the zipper' : nm ? nm[2] : `“${k.text}”` }]; })).values()].sort((a, b) => b.t - a.t);
+    const top = tiers[0] ? tiers[0].t : 1, hard = tiers.filter(x => x.t >= 3).length, places = c.progression && c.progression.expected || 1;
+    let d = top + 0.25 * Math.min(4, Math.max(0, hard - 1)) + 0.25 * Math.min(2, m.quick.length) + (places > 1 ? 0.5 : 0);
+    const lv = opts.level; if (lv && lv.level >= 1) d += 1; else if (lv && lv.level >= 0.75) d += 0.5;
+    const dWhy = [], name = x => x.name;
+    if (tiers[0]) dWhy.push(`hardest move${tiers.filter(x => x.t === top).length > 1 ? 's' : ''}: ${tiers.filter(x => x.t === top).slice(0, 3).map(name).join(', ')}`);
+    if (hard > 1) dWhy.push(`${hard} harder moves`);
+    if (m.quick.length) dWhy.push(`${m.quick.length} move${m.quick.length > 1 ? 's' : ''} quicker than usual`);
+    if (places > 1) dWhy.push(`a ${places === 2 ? 'double' : places + '-place'} progression`);
+    if (lv && lv.level >= 0.75) dWhy.push(`the progression needs ${lv.name} dancers`);
+    // Speed: timing against the usual beats, and travelling and turning speed against the library's average.
+    const sp = rateScores.speed(m, N), pct = x => `${Math.round(Math.abs(x - 1) * 100)}% ${x >= 1 ? 'quicker' : 'slower'}`;
+    const cmp = (x, s, f = 2) => `${x.toFixed(f)} (most dances ${(s.m - s.sd).toFixed(f)}–${(s.m + s.sd).toFixed(f)})`;
+    const sWhy = [`moves ${pct(m.timing)} than the timing chart (the average dance: ${pct(N.timing.m)})`,
+      `travelling ${cmp(m.speed, N.speed)} m a beat`, `turning ${cmp(m.spin, N.spin)} turns a beat`];
+    // Flow: fewer reversals, jolts, hands retaken and standing about is smoother.
+    const rough = rateScores.rough(m);
+    const fWhy = [];
+    if (m.turnBack >= 0.5) fWhy.push(`turning one way, then straight back the other (${m.turnBack.toFixed(1)} times a dancer)`);
+    if (m.travelBack >= 0.5) fWhy.push(`travel doubling back between moves (${m.travelBack.toFixed(1)} times a dancer)`);
+    if (m.jolts >= 1) fWhy.push(`sudden starts and stops (${m.jolts.toFixed(1)} a dancer)`);
+    if (m.retake >= 0.25) fWhy.push('hands let go and taken again a moment later');
+    if (m.still >= 0.08) fWhy.push(`standing still ${Math.round(m.still * 100)}% of the time`);
+    if (!fWhy.length) fWhy.push('each move leads into the next');
+    const where = m.where.slice().sort((a, b) => (b.turn + b.travel + b.jolt) - (a.turn + a.travel + a.jolt)).slice(0, 2);
+    for (const w of where) fWhy.push(`roughest join: into “${w.k.text}”`);
+    return {
+      difficulty: { stars: stars(d, N.cut.difficulty), score: d, why: dWhy },
+      flow: { stars: 6 - stars(rough, N.cut.flow), score: rough, why: fWhy },
+      speed: { stars: stars(sp, N.cut.speed), score: sp, why: sWhy },
+      measures: { speed: m.speed, spin: m.spin, timing: m.timing, still: m.still, turnBack: m.turnBack, travelBack: m.travelBack, jolts: m.jolts, retake: m.retake, dancers: m.dancers },
+    };
+  }
+  // A dance's ratings on the yardstick's own floor (three hands-fours, three times through), so the same dance gets
+  // the same stars in Checks, on its card and in the library report, whatever the Settings. null if it won't run.
+  function rateDance(dance, opts = {}) {
+    try { return rate(compile(dance, { lines: 1, sets: 3, passes: 3, params: opts.params }), opts); } catch (e) { return null; }
+  }
   // Several dances in one piece of text, one after another, separated by a line of ===== (or more).
   const splitDances = text => text.split(/^\s*={5,}\s*$/m).map(t => t.trim()).filter(Boolean);
 
-  return { DEFAULTS, FORMATIONS, FIGURE_INFO, TYPICAL_BEATS, SETUP, LEVEL_NAMES, progressionLevel, parseDance, fromCard, expandShorthand, serialize, callText, compile, poseAt, handsAt, callIndexAt, meetings, relations, progressesIn, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
+  return { DEFAULTS, FORMATIONS, FIGURE_INFO, TYPICAL_BEATS, SETUP, LEVEL_NAMES, progressionLevel, parseDance, fromCard, expandShorthand, serialize, callText, compile, poseAt, handsAt, callIndexAt, meetings, relations, progressesIn, rate, rateDance, rateMeasures, rateScores, RATING_NORMS, MOVE_DIFFICULTY, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
 })();
 </script>
 
