@@ -880,6 +880,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <label for="experience" class="span2">Dancers' experience: <b id="expVal">Expert 100%</b>
       <span class="info" tabindex="0" role="note" aria-label="About dancers' experience">ⓘ<span class="tip">How well the dancers read the progression. Clueless dancers take hands with whoever is nearest and stand still when out at the end; beginners look for new neighbors and switch sides at the end; intermediate dancers watch the set to see where to stand, wait out of the way and step in just before they're needed; experienced dancers also know a triple minor's double wait; experts also know double and triple progressions.</span></span></label>
     <span class="span2 xprow"><span class="small">Clueless</span><input id="experience" type="range" min="0" max="100" step="25" value="100" aria-describedby="expVal"><span class="small">Expert</span></span>
+    <label class="check span2"><input id="flow" type="checkbox" checked> Smooth flow: dancers carry on from one move into the next, as people do, instead of stopping dead between moves (a balance keeps its snap)</label>
     <label for="swingRate">Swings turn once every</label><select id="swingRate"><option value="2">2 beats</option><option value="3">3 beats</option><option value="4" selected>4 beats</option><option value="5">5 beats</option><option value="6">6 beats</option></select>
   </fieldset>
   <fieldset><legend>Study the dance</legend>
@@ -1130,6 +1131,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li>How many lines and hands-fours are on the floor, and how many times through to dance.</li>
       <li>Music and tempo; role names (Larks and Robins, Gents and Ladies, or Men and Women); how fast swings turn; trails; and confused dancers. Settings are remembered on this device.</li>
       <li><b>Dancers' experience</b>: how well the dancers read the progression. <i>Clueless</i> dancers take hands with whoever is nearest and stand still when out at the end; <i>beginners</i> look for new neighbors and switch sides at the end; <i>intermediate</i> dancers watch the set to see where to stand, wait out of the way and step in just before they're needed; <i>experienced</i> dancers also know a triple minor's double wait at the top; <i>experts</i> also know double and triple progressions. Turn it down to see how a dance falls apart on a less experienced floor.</li>
+      <li><b>Smooth flow</b> (on unless you turn it off): dancers carry on from one move into the next, starting the next move as they finish the last, without stopping dead in between, the way people dance. A balance keeps its snap, box the gnat and twirls keep their own beats, and nobody is brought closer to anyone or has their hands pulled apart by it. Turn it off to see each move danced on its own, starting and ending standing still.</li>
       <li><b>Advanced › Check many dances</b> is for testing the simulator on lots of dances at once (see above).</li>
     </ul>
   </details>
@@ -1219,6 +1221,8 @@ const Contra = (() => {
     swingRadius: 0.25,      // m from the swing's center to each dancer
     swingBeatsPerTurn: 4,
     experience: 1,          // dancers' experience reading the progression, 0 (clueless) to 1 (knows every rule); see formGroups and startPass
+    flow: 1,                // how much dancers flow from one move into the next, 0 (each move on its own) to 1; see flowOf
+    flowCarry: 0.8,         // the pace carried through a join, as a share of the move's average pace; see flowOf
     shoulderGap: 0.8,       // m apart in a shoulder round
     dosidoGap: 0.5,         // m apart when back to back in a do-si-do
     starRadius: 0.55,       // m from a star's center to each dancer
@@ -1241,6 +1245,10 @@ const Contra = (() => {
   const wrap = a => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI;
   const lerp = (a, b, s) => a + (b - a) * s;
   const lerpAngle = (a, b, s) => a + wrap(b - a) * s;
+  // Turning from a facing that is still changing (a, which ends up at aEnd) into a fixed one, as s goes 0 to 1. The
+  // turn still to make is reckoned from where that facing ends up, so it can't flip side halfway, as the short way
+  // round to a moving facing does (a sudden half turn) when the facing passes the far side of the target.
+  const blendInto = (a, aEnd, target, s) => a + wrap(target - aEnd) * s;
   const dist = (p, q) => Math.hypot(q.x - p.x, q.y - p.y);
   const angleTo = (p, q) => Math.atan2(q.y - p.y, q.x - p.x);
   const mid = (p, q) => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 });
@@ -1849,10 +1857,11 @@ const Contra = (() => {
           const done = chosen.filter(q => u >= q.b).length, ev = chosen.find(q => u > q.a && u < q.b);
           if (!ev) return route(mine, other, done)(u);
           const before = route(mine, other, done), after = route(mine, other, done + 1), p = bounce(ev, before, after, u);
-          // Facing: toward the other at the touch, turning (over the first half of the bounce) the way they now go.
-          const fA = before(ev.a), fB = route(other, mine, done)(ev.a), toward = Math.atan2(fB.y - fA.y, fB.x - fA.x);
-          const q = bounce(ev, before, after, Math.min(ev.b - 1e-4, u + 0.01)), go = dist(q, p) > 1e-4 ? Math.atan2(q.y - p.y, q.x - p.x) : toward;
-          return { x: p.x, y: p.y, a: lerpAngle(toward, go, mj(clamp01((u - ev.a) / (0.5 * (ev.b - ev.a))))) };
+          // Facing: the bounce itself is sudden (that's the fun of it), but nobody's facing jumps: from the way they
+          // came in to the way they go on, turning through the bounce. (The way they go on is taken from the path they
+          // join, at the end of the bounce, so it can't flicker where they stop and reverse.)
+          const aIn = before(ev.a).a, aOut = after(ev.b).a, w = mj((u - ev.a) / (ev.b - ev.a));
+          return { x: p.x, y: p.y, a: aIn + wrap(aOut - aIn) * w };
         };
       };
       out[i] = make(fi, fj); out[j] = make(fj, fi);
@@ -2043,7 +2052,9 @@ const Contra = (() => {
         // Face each other as they come together, then the hold: partner at the right front, right hip to right hip.
         const hold = u < 0.15 ? lerpAngle(ang + Math.PI, ang + Math.PI * 1.25, mj(u / 0.15)) : ang + Math.PI * 1.25;
         let a = settle(d.a, hold, u, 0.15);
-        if (u > 0.85) a = lerpAngle(a, faceEnd[off ? 1 : 0], mj((u - 0.85) / 0.15));
+        // Opening out of the hold: the turn still to make is reckoned from where the swing ends, not taken the short
+        // way from wherever the spin has got to (which flips side as the couple turns, a sudden half turn).
+        if (u > 0.85) a += wrap(faceEnd[off ? 1 : 0] - (a0 + off + sweep + Math.PI * 1.25)) * mj((u - 0.85) / 0.15);
         return { x: m.x + r * Math.cos(ang), y: m.y + r * Math.sin(ang), a };
       });
     } },
@@ -3125,9 +3136,11 @@ const Contra = (() => {
       // Everyone squares up to the new wave at the end: facing straight across it, alternately, so it balances true.
       const axis = angleTo(cur[ends[0]], cur[ends[1]]), square = cur.map(q => { const a1 = axis + Math.PI / 2, a2 = axis - Math.PI / 2;
         return Math.abs(wrap((q.a || 0) - a1)) < Math.abs(wrap((q.a || 0) - a2)) ? a1 : a2; });
-      return ps.map((d, i) => u => { let st = d;
+      const stAt = (d, i, u) => { let st = d;
         for (const sg of segs) { if (!sg.fns[i]) continue; if (u < sg.u0) return st; if (u <= sg.u1) { st = sg.fns[i]((u - sg.u0) / (sg.u1 - sg.u0)); break; } st = sg.fns[i](1); }
-        return u > 0.85 ? { ...st, a: lerpAngle(st.a, square[i], mj((u - 0.85) / 0.15)) } : st; });
+        return st; };
+      return ps.map((d, i) => { const aEnd = stAt(d, i, 1).a || 0;
+        return u => { const st = stAt(d, i, u); return u > 0.85 ? { ...st, a: blendInto(st.a || 0, aEnd, square[i], mj((u - 0.85) / 0.15)) } : st; }; });
     } },
 
     // Swing through (CALLERLAB): from a wave, the ends and the centers beside them turn half by the right (by the
@@ -5331,11 +5344,12 @@ const Contra = (() => {
     r.warnings.unshift({ level: 'warn', rescue: true, text: `Progression: as written, the dancers don't move on to new neighbors, so here they change neighbors ${where}, where the dance works. Check the card's progression mark (⁋), or a figure that should take them along the set.` });
     r.rescuedAt = k;
   }
-  // The fastest any dancer moves in the second time through (m per beat), sampled every quarter beat.
+  // The fastest any dancer moves in the second time through (m per beat), sampled every quarter beat, as planned
+  // (each move on its own: the flow between moves doesn't change which progression works).
   function topSpeed(c) {
     let m = 0;
     const ids = c.dancers.map(d => d.id), t0 = c.perPass, t1 = Math.min(c.total, 2 * c.perPass);
-    for (const id of ids) { let a = poseAt(c, id, t0); for (let t = t0 + 0.25; t <= t1 + 1e-9; t += 0.25) { const b = poseAt(c, id, t); m = Math.max(m, Math.hypot(b.x - a.x, b.y - a.y) / 0.25); a = b; } }
+    for (const id of ids) { let a = planAt(c, id, t0); for (let t = t0 + 0.25; t <= t1 + 1e-9; t += 0.25) { const b = planAt(c, id, t); m = Math.max(m, Math.hypot(b.x - a.x, b.y - a.y) / 0.25); a = b; } }
     return m;
   }
   function compileOnce(dance, opts = {}) {
@@ -6157,7 +6171,8 @@ const Contra = (() => {
           if (!t[i]) return;
           const f = fn(id), T = fr ? toWorld(fr, t[i]) : t[i];
           // (Into the wave over the last quarter, blending out of the figure as it finishes rather than after it.)
-          fns[id] = u => { const p = f(Math.min(1, u / 0.85)), k = mj(clamp01((u - 0.7) / 0.3)); return { x: lerp(p.x, T.x, k), y: lerp(p.y, T.y, k), a: lerpAngle(p.a == null ? T.a : p.a, T.a, k) }; };
+          const aEnd = f(1).a;
+          fns[id] = u => { const p = f(Math.min(1, u / 0.85)), k = mj(clamp01((u - 0.7) / 0.3)); return { x: lerp(p.x, T.x, k), y: lerp(p.y, T.y, k), a: p.a == null || aEnd == null ? T.a : blendInto(p.a, aEnd, T.a, k) }; };
         });
         for (const [i, j] of waveNeighbours(t)) {
           // (The two turning in an allemande "to a wave" keep their hands joined into it.)
@@ -6178,7 +6193,8 @@ const Contra = (() => {
         ids.forEach((id, i) => {
           if (dist(t[i], end[i]) < 0.02 && (t[i].a == null || end[i].a == null || Math.abs(wrap(t[i].a - end[i].a)) < 0.05)) return;
           const f = fn(id), T = fr ? toWorld(fr, t[i]) : t[i];
-          fns[id] = u => { const p = f(Math.min(1, u / 0.85)), k = mj(clamp01((u - 0.7) / 0.3)); return { x: lerp(p.x, T.x, k), y: lerp(p.y, T.y, k), a: lerpAngle(p.a == null ? T.a : p.a, T.a, k) }; };
+          const aEnd = f(1).a;
+          fns[id] = u => { const p = f(Math.min(1, u / 0.85)), k = mj(clamp01((u - 0.7) / 0.3)); return { x: lerp(p.x, T.x, k), y: lerp(p.y, T.y, k), a: p.a == null || aEnd == null ? T.a : blendInto(p.a, aEnd, T.a, k) }; };
         });
         for (const [i, j] of middleLine(t, fr ? 0 : g.cx, P)) holds.push({ fig: 'centerWave', a: ids[i], ah: 'near', b: ids[j], bh: 'near', t0: t0 + 0.85 * call.beats, t1: t0 + call.beats });
       }
@@ -6191,7 +6207,7 @@ const Contra = (() => {
         // (A couple getting out of the way at an end, or stepping back in: see timeWaits.)
         if (o.park && (during(o.cross) || during(o.stepIn))) {
           // (Setting off from wherever they are now: walking with the lines may have taken them elsewhere.)
-          for (const w of [o.cross, o.stepIn]) if (w && t0 <= w.s0 + 1e-9 && [lark, robin].some(id => dist(w.f[id](0), from[id]) > 0.02)) {
+          for (const w of [o.cross, o.stepIn]) if (w && t0 <= w.s0 + 1e-9 && [lark, robin].some(id => dist(w.f[id](0), from[id]) > 0.02 || (from[id].a != null && Math.abs(wrap(w.f[id](0).a - from[id].a)) > 0.02))) {
             const q = {}; for (const id of [lark, robin]) q[id] = { ...from[id], a: from[id].a != null ? from[id].a : w.f[id](0).a };
             w.f = w.make(q);
           }
@@ -6921,6 +6937,9 @@ const Contra = (() => {
     }
   }
   function moveChecks(c) {
+    // (What the dance asks of whom is judged from each move as planned; whether anyone runs or spins, from the
+    // movement as danced, flowing from move to move: `livePose`.)
+    const poseAt = planAt;
     const out = [], calls = c.calls.map((k, i) => [k, i]).filter(([k]) => k.pass === 0 && k.t1 > k.t0);
     if (!calls.length) return out;
     const nameOf = id => { const d = c.dancers.find(q => q.id === id), k = d && c.couples.find(q => q.id === d.couple); return d ? `${d.role} ${k ? k.num : ''}`.trim() : id; };
@@ -7034,7 +7053,7 @@ const Contra = (() => {
       for (const d of c.dancers) {
         let fast = 0, spin = 0;
         for (let t = k.t0; t < k.t1 - 1e-9; t += 0.125) {
-          const a = poseAt(c, d.id, t), b = poseAt(c, d.id, Math.min(k.t1, t + 0.125)), dt = Math.min(0.125, k.t1 - t);
+          const a = livePose(c, d.id, t), b = livePose(c, d.id, Math.min(k.t1, t + 0.125)), dt = Math.min(0.125, k.t1 - t);
           const v = dist(a, b) / dt, w = a.a == null || b.a == null ? 0 : Math.abs(wrap(b.a - a.a)) / dt / TAU;
           fast = v > 1.8 ? fast + dt : 0; spin = w > 1.5 ? spin + dt : 0;
           if (fast >= 0.25) { say(where, 'fast', inMiddle(c, d.id, t) ? 'warn' : 'info', `${nameOf(d.id)} would have to run (${v.toFixed(1)} m a beat) to get there in time, at beat ${beatIn(c, k, t)}.`); break; }
@@ -7057,7 +7076,7 @@ const Contra = (() => {
     const mine = m.groups.filter(g => g.line === d.line && g.ones != null).sort((x, y) => y.cy - x.cy), i = mine.findIndex(g => g.ones === d.couple || g.twos === d.couple);
     if (i >= 0) return i > 0 && i < mine.length - 1;
     // (Not in a hands-four of ones and twos: by where they stand.)
-    const p = poseAt(c, id, t), same = c.dancers.filter(q => q.line === d.line).map(q => poseAt(c, q.id, t).y);
+    const p = planAt(c, id, t), same = c.dancers.filter(q => q.line === d.line).map(q => planAt(c, q.id, t).y);
     return p.y < Math.max(...same) - 1.5 * c.P.neighborGap && p.y > Math.min(...same) + 1.5 * c.P.neighborGap;
   }
 
@@ -7122,8 +7141,8 @@ const Contra = (() => {
     // neighbor": as the simulator pairs shadows, the nearest dancer of the other role who is neither partner nor neighbor.)
     else if (named.length) {
       const pass = c.perPass ? Math.floor(Math.max(0, t) / c.perPass) : 0, q = named.find(q => q.pass === pass) || named[0];
-      const me = poseAt(c, id, q.t0), nb = relationsNeighbor(c, k, lark, q.t0);
-      const cand = c.dancers.filter(o => o.role !== d.role && o.id !== out.partner && o.id !== nb).map(o => [o.id, dist(me, poseAt(c, o.id, q.t0))]).filter(x => x[1] < 1.7).sort((x, y) => x[1] - y[1])[0];
+      const me = planAt(c, id, q.t0), nb = relationsNeighbor(c, k, lark, q.t0);
+      const cand = c.dancers.filter(o => o.role !== d.role && o.id !== out.partner && o.id !== nb).map(o => [o.id, dist(me, planAt(c, o.id, q.t0))]).filter(x => x[1] < 1.7).sort((x, y) => x[1] - y[1])[0];
       if (cand) { out.shadow = cand[0]; out.shadowGuessed = true; }
     }
     out.namesShadow = named.length > 0;
@@ -7395,11 +7414,169 @@ const Contra = (() => {
       clash: hs.clash, facing: facingText(c, id, tt, rel, opts), moving };
   }
 
+  // Where the plan has a dancer: each move on its own, without the flow from one move into the next (see flowOf).
+  // The checks of who dances with whom, and where, read this; what's drawn is poseAt.
+  function planAt(c, id, t) {
+    if (!c.calls.length) return c.start[id];
+    t = Math.max(0, Math.min(c.total, t));
+    return segAt(c, null, id, callIndexAt(c, t), t);
+  }
+  const livePose = (c, id, t) => poseAt(c, id, t);
   function poseAt(c, id, t) {
     if (!c.calls.length) return c.start[id];
     t = Math.max(0, Math.min(c.total, t));
-    const i = callIndexAt(c, t), seg = c.segs[id][i];
-    return seg.f((t - seg.t0) / (seg.t1 - seg.t0));
+    const i = callIndexAt(c, t), fl = flowOf(c);
+    if (fl) {
+      const w0 = fl.w[i], w1 = fl.w[i + 1], seg = c.segs[id][i];
+      if (w0 && t < seg.t0 + w0 && fl.moving[id][i] + fl.moving[id][i - 1]) return flowAt(c, fl, id, i, w0, t);
+      if (w1 && t > seg.t1 - w1 && fl.moving[id][i] + fl.moving[id][i + 1]) return flowAt(c, fl, id, i + 1, w1, t);
+    }
+    return segAt(c, fl, id, i, t);
+  }
+
+  // Flow from one move into the next (Ryan, December 2026). Each move, as planned, starts and ends at rest (most
+  // ease in and out the smoothest way, "minimum jerk"), so on its own a dancer would stop dead at every join. People
+  // don't. They carry on into the next movement as they finish the last, and blend the two (movement scientists call
+  // it coarticulation: overlapping movements, Flash and Henis). Two things, the same for every figure:
+  // - Carrying through. Where a move eases to a stop and the next eases out of one, both are danced with a different
+  //   timing: they still go the same way, past the same places, in the same order, but they arrive and set off at
+  //   walking pace (`P.flowCarry`: the pace at the join, as a share of the move's average pace). Everyone in a move
+  //   keeps the same timing, so couples, rings and held hands keep their shape.
+  // - Overlapping. Around each join, over a short window, the end of one move and the start of the next are danced at
+  //   once: the last stretch of the first is drawn out to finish a little late, the first stretch of the second
+  //   starts a little early, and the dancer does both, adding up the two movements. Where they go the same way the
+  //   dancer carries straight on; where they turn a corner it is rounded off; where the second goes back the way the
+  //   first came the dancer still slows, as anyone must, but without a jolt. This also softens moves that start or end
+  //   abruptly.
+  // Respecting the dance: where everyone is at each join is unchanged but for the corner cut, and so is where they end
+  // each move; nothing in the plans changes. Moves whose snap is the point (a balance, setting, a clap, an honour: Ryan,
+  // the jolt of a balance is part of the fun) keep it: they don't carry through, and overlap a quarter of a beat at
+  // most. A window is up to a beat either side of the join, and at most a quarter of either move, so a short move
+  // keeps its shape. (`P.flow`, 0 to 1, scales it all: 0 dances each move on its own, as before.)
+  const FLOW_CRISP = new Set(['balance', 'balanceWave', 'balanceRing', 'set', 'clap', 'honour']);
+  // Moves with beats of their own inside (box the gnat: in on 1, out on 2, round by 4; a petronella turn's spin and
+  // claps; a twirl) keep their timing too: they blend at the joins but don't carry through.
+  const FLOW_TIMED = new Set(['boxTheGnat', 'swatTheFlea', 'petronella', 'californiaTwirl', 'dixieTwirl', 'starThrough']);
+  const flowLate = x => 2 * x - 2 * x ** 3 + x ** 4;   // the first move's clock across the window (x 0 to 1): finishes late
+  // The new timing: an easing from 0 to 1 setting off at pace r0 and arriving at pace r1 (smooth: no sudden change of
+  // acceleration), read through the inverse of the minimum-jerk easing the moves were planned with.
+  const mjInv = y => { if (y <= 0) return 0; if (y >= 1) return 1; let lo = 0, hi = 1; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (mj(m) < y) lo = m; else hi = m; } return (lo + hi) / 2; };
+  const carryEase = (u, r0, r1) => mj(u) + r0 * (u - 6 * u ** 3 + 8 * u ** 4 - 3 * u ** 5) + r1 * (-4 * u ** 3 + 7 * u ** 4 - 3 * u ** 5);
+  function flowOf(c) {
+    if (c.flow !== undefined) return c.flow;
+    const P = c.P || DEFAULTS, scale = P.flow != null ? P.flow : 1, carry = scale * (P.flowCarry != null ? P.flowCarry : 0.8), n = c.calls.length;
+    if (!(scale > 0) || n < 2) return (c.flow = null);
+    const ids = Object.keys(c.segs), moving = {}, r0 = new Array(n).fill(0), r1 = new Array(n).fill(0), w = new Array(n + 1).fill(0);
+    const moves = s => { const p0 = s.f(0); for (const u of [0.2, 0.4, 0.6, 0.8, 1]) { const p = s.f(u); if (Math.hypot(p.x - p0.x, p.y - p0.y) > 0.03) return 1; } return 0; };
+    for (const id of ids) moving[id] = c.segs[id].map(moves);
+    // Does every dancer's motion (where they are and which way they face) ease to rest at this end of call k, the
+    // minimum-jerk way? (Then its timing can be changed to carry through without a jolt; a move that ends some other
+    // way is left as it is.)
+    const eased = (k, end) => ids.every(id => {
+      const f = c.segs[id][k].f, at = d => f(end ? 1 - d : d), a = at(0), b = at(0.01), q = at(0.02);
+      const ok = (d1, d2) => d2 < 1e-7 || Math.log2(d2 / Math.max(d1, 1e-12)) > 2.5;
+      const turn = (x, y) => (x.a == null || y.a == null ? 0 : Math.abs(wrap(y.a - x.a)));
+      return ok(Math.hypot(b.x - a.x, b.y - a.y), Math.hypot(q.x - a.x, q.y - a.y)) && ok(turn(a, b), turn(a, q));
+    });
+    for (let k = 1; k < n; k++) {
+      const A = c.calls[k - 1], B = c.calls[k];
+      if (Math.abs(A.t1 - B.t0) > 1e-6 || !ids.some(id => moving[id][k - 1] || moving[id][k])) continue;
+      const crisp = FLOW_CRISP.has(A.fig) || FLOW_CRISP.has(B.fig);
+      w[k] = scale * Math.min(crisp ? 0.25 : 1, (A.t1 - A.t0) / 4, (B.t1 - B.t0) / 4);
+      if (w[k] < 0.05) w[k] = 0;
+      if (!crisp && carry > 0 && ids.some(id => moving[id][k - 1] && moving[id][k])) {
+        if (!FLOW_TIMED.has(A.fig) && eased(k - 1, 1)) r1[k - 1] = carry;
+        if (!FLOW_TIMED.has(B.fig) && eased(k, 0)) r0[k] = carry;
+      }
+    }
+    // Nobody may be brought closer to anyone than the plan has them, or than a body's width (`P.bodyGap`), and joined
+    // hands may not be pulled further apart than the plan has them: each dancer rounds their own corner, and two
+    // corners can meet or part. Where they would, that join slows (less carrying through) and then narrows.
+    const fl = { w, r0, r1, moving }, G = P.bodyGap, idx = Object.fromEntries(ids.map((id, i) => [id, i]));
+    const unsafe = k => {
+      const T = c.calls[k].t0, t0 = T - w[k], t1 = T + w[k];
+      // (The hands that matter are those held straight through the join, by the same two in both moves: new hands
+      // join as the dancers arrive, a moment after the move begins, and old ones let go as they leave.)
+      const pairsAt = (hs, keep) => new Set((hs || []).filter(h => h.b != null && keep(h) && idx[h.a] != null && idx[h.b] != null).map(h => [h.a, h.b].sort().join('|')));
+      const inA = pairsAt(c.calls[k - 1].holds, h => h.t1 >= T - 1e-6), inB = pairsAt(c.calls[k].holds, h => h.t0 <= T + 1e-6);
+      const held = [...inA].filter(key => inB.has(key)).map(key => key.split('|'));
+      for (let q = 0; q <= 16; q++) {
+        const t = T - w[k] + (2 * w[k] * q) / 16, now = ids.map(id => (moving[id][k - 1] || moving[id][k] ? flowAt(c, fl, id, k, w[k], t) : segAt(c, fl, id, t < T ? k - 1 : k, t)));
+        const plan = ids.map(id => segAt(c, fl, id, t < T ? k - 1 : k, t));   // (the same timing, without the overlap)
+        for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+          const df = Math.hypot(now[i].x - now[j].x, now[i].y - now[j].y);
+          if (df < G && df < Math.min(G, Math.hypot(plan[i].x - plan[j].x, plan[i].y - plan[j].y)) - 0.005) return true;
+        }
+        for (const [ha, hb] of held) { const i = idx[ha], j = idx[hb];
+          if (Math.hypot(now[i].x - now[j].x, now[i].y - now[j].y) > Math.hypot(plan[i].x - plan[j].x, plan[i].y - plan[j].y) + 0.08) return true; }
+      }
+      return false;
+    };
+    for (let k = 1; k < n; k++) {
+      if (!w[k] || !unsafe(k)) continue;
+      // (Through a tight corner the dancers slow, as people do: half the pace, then none, then a narrower window.)
+      const a = r1[k - 1], b = r0[k];
+      r1[k - 1] = a / 2; r0[k] = b / 2;
+      if (!unsafe(k)) continue;
+      r1[k - 1] = r0[k] = 0;
+      while (w[k] && unsafe(k)) { w[k] /= 2; if (w[k] < 0.15) w[k] = 0; }
+    }
+    return (c.flow = fl);
+  }
+  // One move's pose at time t (k: the call), with its timing changed to carry through where it does.
+  function segAt(c, fl, id, k, t) {
+    const seg = c.segs[id][k], u = Math.max(0, Math.min(1, (t - seg.t0) / (seg.t1 - seg.t0)));
+    const v = fl && (fl.r0[k] || fl.r1[k]) ? mjInv(carryEase(u, fl.r0[k], fl.r1[k])) : u, p = seg.f(v), g = facingGuard(seg);
+    if (!g.length || p.a == null) return p;
+    let a = p.a;
+    for (const j of g) a += j.J * (mj((v - j.w0) / (j.w1 - j.w0)) - (v >= j.hi ? 1 : 0));
+    return { ...p, a };
+  }
+  // Nobody's facing jumps (Ryan: no sudden movements the dance doesn't call for). A move's own facing can, here and
+  // there, change all at once (a turn worked out the short way round toward a moving target flips side as the target
+  // passes behind). Looked for once per move per dancer: wherever the facing changes much faster than just before and
+  // just after, the change is found exactly and spread into a quick turn (about half a beat for a half turn). The
+  // move's two ends are left exactly as planned, so moves still join up. Real fast turns (a twirl, a spin) are steady,
+  // not a single jump, and are left alone.
+  function facingGuard(seg) {
+    if (seg.fg) return seg.fg;
+    seg.fg = [];
+    const beats = seg.t1 - seg.t0;
+    if (!(beats > 0) || seg.f.still) return seg.fg;
+    const N = Math.max(8, Math.ceil(beats * 20)), A = [];
+    for (let i = 0; i <= N; i++) { const a = seg.f(i / N).a; if (a == null || Number.isNaN(a)) return seg.fg; A.push(a); }
+    const d = A.slice(1).map((a, i) => Math.abs(wrap(a - A[i])));
+    for (let i = 0; i < d.length; i++) {
+      if (d[i] < 0.3 + 1.2 * Math.max(d[i - 1] || 0, d[i + 1] || 0)) continue;
+      // Narrow down where it happens: keep the half where the facing changes more.
+      let lo = i / N, hi = (i + 1) / N, alo = A[i];
+      for (let n = 0; n < 30; n++) {
+        const m = (lo + hi) / 2, am = seg.f(m).a;
+        if (Math.abs(wrap(am - alo)) > Math.abs(wrap(seg.f(hi).a - am))) hi = m; else { lo = m; alo = am; }
+      }
+      const J = wrap(seg.f(hi).a - alo);
+      if (Math.abs(J) < 0.3) continue;
+      const h = (0.15 + 0.15 * Math.abs(J) / Math.PI) / beats;
+      seg.fg.push({ hi, J, w0: Math.max(0, hi - h), w1: Math.min(1, hi + h) });
+    }
+    return seg.fg;
+  }
+  // The pose at time t within the window (half-width w) around the join before call k.
+  function flowAt(c, fl, id, k, w, t) {
+    const T = c.calls[k].t0, x = (t - (T - w)) / (2 * w);
+    const tb = T + w * (1 - flowLate(1 - x)), pa = segAt(c, fl, id, k - 1, T - w + w * flowLate(x)), pb = segAt(c, fl, id, k, tb), b0 = c.segs[id][k].f(0);
+    // (Where the first move doesn't end quite where, or facing quite the way, the next begins, the difference is made
+    // up smoothly across the window, not all at once at its end.)
+    const a1 = segAt(c, fl, id, k - 1, T), m = mj(x);
+    const out = { ...pb, x: pa.x + pb.x - b0.x + (b0.x - a1.x) * m, y: pa.y + pb.y - b0.y + (b0.y - a1.y) * m };
+    if (pa.a != null && pb.a != null && b0.a != null) {
+      // How far B has turned so far, counted in small steps: a facing may be written a whole turn apart from one
+      // moment to the next (the same way to face), and a quick turn must still count as one turn, not none.
+      let turned = 0, prev = b0.a;
+      for (let i = 1; i <= 4; i++) { const q = i < 4 ? segAt(c, fl, id, k, T + (tb - T) * i / 4).a : pb.a; turned += wrap(q - prev); prev = q; }
+      out.a = pa.a + turned + (a1.a != null ? wrap(b0.a - a1.a) * m : 0);
+    }
+    return out;
   }
 
   // How experienced dancers must be for the dance's progression to work (Ryan): the lowest experience, of 0%
@@ -7471,7 +7648,7 @@ const Contra = (() => {
   const HARD_WHO = /\bshadows?\b|\bsame[- ]role\b|\bsrn\d?\b|\bcorners?\b|\b(?:2nd|3rd|second|third|next|new|original) neighbou?rs?\b|\bN[2-9]\b/i;
   // The library's spread, from tools/rating-norms.js over the shared test dances: each measure's mean and standard
   // deviation, and the scores at which a rating goes up a star.
-  const RATING_NORMS = { n: 402, speed: { m: 0.35, sd: 0.0669 }, spin: { m: 0.1443, sd: 0.0307 }, timing: { m: 0.8444, sd: 0.1115 }, cut: { difficulty: [1.5, 2.5, 3.5, 4.5], flow: [0.3594, 1.0684, 2.2188, 3.7578], speed: [-0.7223, -0.2635, 0.3281, 0.7465] } };
+  const RATING_NORMS = { n: 402, speed: { m: 0.3306, sd: 0.0643 }, spin: { m: 0.1398, sd: 0.0297 }, timing: { m: 0.8444, sd: 0.1115 }, cut: { difficulty: [1.5, 2.5, 3.5, 4.5], flow: [0.3516, 1.1719, 2.4785, 4.2422], speed: [-0.7121, -0.2345, 0.3196, 0.7101] } };
   const stars = (x, cut) => 1 + cut.filter(v => x >= v).length;
   // The raw measures behind the ratings, over one time through (the second, once the dance has settled), for the
   // dancers who are dancing (not waiting out at the ends).
@@ -7587,7 +7764,7 @@ const Contra = (() => {
   // Several dances in one piece of text, one after another, separated by a line of ===== (or more).
   const splitDances = text => text.split(/^\s*={5,}\s*$/m).map(t => t.trim()).filter(Boolean);
 
-  return { DEFAULTS, FORMATIONS, FIGURE_INFO, TYPICAL_BEATS, SETUP, LEVEL_NAMES, progressionLevel, parseDance, fromCard, expandShorthand, serialize, callText, compile, poseAt, handsAt, callIndexAt, meetings, relations, progressesIn, rate, rateDance, rateMeasures, rateScores, RATING_NORMS, MOVE_DIFFICULTY, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
+  return { DEFAULTS, FORMATIONS, FIGURE_INFO, TYPICAL_BEATS, SETUP, LEVEL_NAMES, progressionLevel, parseDance, fromCard, expandShorthand, serialize, callText, compile, poseAt, planAt, handsAt, callIndexAt, meetings, relations, progressesIn, rate, rateDance, rateMeasures, rateScores, RATING_NORMS, MOVE_DIFFICULTY, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
 })();
 </script>
 
@@ -7742,7 +7919,7 @@ function build() {
   const passes = Math.max(1, Math.min(30, Math.round(+$('passes').value) || 8));
   if (document.body.classList.contains('mode-call')) setTimeout(() => callerView.build(), 0);
   const compileStart = performance.now();
-  state.c = Contra.compile(dance, { lines: +$('lines').value, sets: +$('sets').value, passes, params: { swingBeatsPerTurn: +$('swingRate').value, experience: +$('experience').value / 100 } });
+  state.c = Contra.compile(dance, { lines: +$('lines').value, sets: +$('sets').value, passes, params: { swingBeatsPerTurn: +$('swingRate').value, experience: +$('experience').value / 100, flow: $('flow').checked ? 1 : 0 } });
   state.compileMs = performance.now() - compileStart;
   $('formation').value = dance.formation;   // (a Becket that doesn't say which way can be found to go counter-clockwise)
   // How experienced dancers must be for the progression to work (shown in Checks): worked out after the floor is drawn.
@@ -10775,7 +10952,7 @@ $('ruler').addEventListener('pointerdown', e => scrubFrom(e, null));
 // On a phone, start with one line so the dancers aren't tiny (until a choice is remembered).
 if (window.innerWidth < 640 && recall('contra.set.lines') == null) $('lines').value = '1';
 // Remember the settings on this device.
-for (const id of ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience', 'trailLen', 'speed', 'loop', 'music', 'melody', 'puzzled', 'fours', 'whoTags', 'detail', 'autoSave']) {
+for (const id of ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience', 'flow', 'trailLen', 'speed', 'loop', 'music', 'melody', 'puzzled', 'fours', 'whoTags', 'detail', 'autoSave']) {
   const el = $(id), v = recall('contra.set.' + id), box = el.type === 'checkbox';
   if (v != null) { if (box) el.checked = v === 'on'; else el.value = v; }
   el.addEventListener('change', () => store('contra.set.' + id, box ? (el.checked ? 'on' : 'off') : el.value));
@@ -10844,7 +11021,7 @@ $('newDance').onclick = afterAsking(() => { state.cardId = null; state.doc = { t
 $('undo').onclick = () => undoTo(history.at - 1);
 $('redo').onclick = () => undoTo(history.at + 1);
 
-for (const id of ['lines', 'sets', 'swingRate', 'passes']) $(id).onchange = build;
+for (const id of ['lines', 'sets', 'swingRate', 'passes', 'flow']) $(id).onchange = build;
 $('puzzled').addEventListener('change', () => draw());
 $('fours').addEventListener('change', () => draw());
 $('whoTags').addEventListener('change', () => { if ($('whoTags').checked && !state.highlight) followMiddle(); showJourney(); draw(); });

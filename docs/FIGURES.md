@@ -61,6 +61,9 @@ figure that doesn't start on a phrase boundary (8-beat calls start an 8-beat phr
   says hands), mad robin, cross trails or figure eight. The swing hold: the lark's right hand on the robin's back, the
   lark's left hand holding the robin's right, the robin's left hand on the lark's right shoulder. `moveChecks` checks
   all this, and that moves are danced with the people they name, without running or spinning (DESIGN.md).
+- **Flow between moves** (Ryan, December 2026): each figure here is planned on its own, from rest to rest. What's
+  drawn flows from one into the next (carrying the pace through, starting the next as the last finishes), except that
+  balances keep their snap and box the gnat, petronellas and twirls their beats (DESIGN.md, "Smoother movement, step 2").
 - **Neighbor numbers:** your 1st neighbor is the one you dance with now; your 2nd is the next one along the way you
   progress. A card that numbers its neighbors counts from the top of the time through.
 

@@ -1351,3 +1351,36 @@ The first is the chain and its courtesy turn; other figures come later, one at a
   The next step could give it the same treatment.
 - (Found along the way: when both couples of a hands-four swing at once and their two ways to finish are exactly
   even, the choice was left to rounding in the last decimal place. It now goes the first way every time.)
+
+## Smoother movement, step 2: flow between all moves (Ryan, December 2026)
+Ryan: people prefer smooth motion when they can and avoid jolts unless the dance calls for one; some jolts are a
+pleasure (a balance) or fun (a ricochet). One general rule for every join between moves, rather than a fix per figure.
+Each move is still planned on its own, starting and ending at rest (the *plan*: where everyone is, who holds which hand,
+who progresses). What's drawn is the plan with three things added (`flowOf`, `flowAt`, `segAt`; Settings › Smooth flow,
+on by default; `P.flow` 0 turns it all off, `P.flowCarry` sets how much pace carries through):
+- **Carrying through.** A move that eases to rest at a join is retimed to arrive at walking pace instead (80% of its
+  average pace), and the next one leaves at that pace. The path is the same; only the timing changes, with no jolt.
+  Only for moves that do ease to rest there (measured, not listed by name).
+- **Overlapping.** For up to a beat either side of the join (a quarter of the shorter move at most), dancers start
+  the next move as they finish the last, the way people coarticulate, rounding the corner instead of stopping at it.
+  Where the first move doesn't end quite where, or facing quite the way, the next begins, that is made up across the
+  same window.
+- **Keeping what the dance calls for.** A balance, set, clap or honour keeps its snap (a quarter-beat blend at most, no
+  carrying through). Moves with beats of their own inside (box the gnat: in on 1, out on 2, round by 4; swat the flea,
+  petronella, the twirls, star through) blend at their edges but keep their timing. A ricochet's bounce stays a bounce.
+- **Safety.** At each join the blend is checked: nobody may come closer to anyone than a body's width (or than the plan
+  has them), and two people holding hands straight through the join may not be pulled further apart. Where they would,
+  that join slows down (less carrying through), then narrows, as people do through a tight spot.
+- **Nobody's facing jumps.** Some moves' facing could change all at once: a turn worked out "the short way round" to
+  a facing that is itself still moving flips side as it passes behind (the swing's opening out, a move ending in a
+  wave, settling into a promenade, a ricochet's bounce, a waiting couple stepping in). Those are fixed where they
+  start (`blendInto`), and a guard (`facingGuard`) finds any left and spreads each into a quick turn (about half a beat
+  for a half turn), leaving each move's two ends as planned.
+- **What reads the plan, what reads the motion.** Progression, the rescue search, who's who and the Checks of who
+  dances with whom read the plan (`planAt`); the drawing, ratings, Stats for nerds and the running/spinning checks read
+  the motion (`poseAt`). So turning flow on or off never changes whether a dance works.
+- **Numbers** (the 15 test dances): dancers moving on both sides of a join stopped dead at 89% of joins; now 31% (most
+  of the rest beside balances, on purpose). Average speed through a join 0.03 → 0.32 m a beat. Average peak jerk (the
+  lurch) 11.7 → 6.1, the worst 167 → 58. Nobody closer (closest 0.40 m both ways), the same warnings. Sudden facing jumps in
+  the 402 shared dances: over 250 (after the swing and ricochet fixes; more before) → none. 346 progress, as before; no warning changed.
+  `tests/run.js` ("flow:") checks all of this; its other checks look at the plan, at the very beat moves hand over.
