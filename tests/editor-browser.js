@@ -377,6 +377,11 @@ let PAGE;
   await p.evaluate(() => { const h = NERD.strip[1], r = $('nerdStrip').getBoundingClientRect(); $('nerdStrip').dispatchEvent(new MouseEvent('click', { clientX: r.left + (h.x0 + h.x1) / 2, clientY: r.top + 20, bubbles: true })); });
   check(await p.evaluate(() => state.highlight === NERD.strip[1].couple && /couple/.test($('nerdWho').textContent)), 'clicking a couple in the speed strip follows them');
   await p.evaluate(() => { state.highlight = null; draw(); nerdsTick(true); });
+  // Nicole: the formation a dance progresses in, in the Engine section (Becket in the Kitchen lines up Becket but
+  // meets its new neighbors improper).
+  const bk = await p.evaluate(txt => { const c = Contra.compile(Contra.parseDance(txt), { lines: 1, sets: 4, passes: 3 }); return progressesInText(c); }, fs.readFileSync(path.join(__dirname, '../dances/becket-in-the-kitchen.txt'), 'utf8'));
+  check(/^improper formation$/.test(bk) && await p.evaluate(() => /formation|not clear|–/.test(NERD.snap.engine['progresses in'] || '')),
+    `Stats for nerds › Engine says which formation the dance progresses in (Becket in the Kitchen: ${bk})`);
   await p.evaluate(() => $('nerdClose').click());
   check(await p.evaluate(() => $('nerds').hidden && !document.querySelector('.floorwrap').classList.contains('nerding')), 'Stats for nerds closes');
 

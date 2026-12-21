@@ -7681,6 +7681,15 @@ function nerdsTick(force) {
   NERD.last = now;
   try { renderNerds(); } catch (e) { $('nerdNow').textContent = 'Stats for nerds hit a snag: ' + e.message; }
 }
+// The formation the dance is in when it meets new neighbors (Nicole: some line up Becket but progress improper).
+function progressesInText(c) {
+  if (!('pfText' in c)) {
+    const pf = Contra.progressesIn(c), lines = c.kind === 'longways' || c.kind === 'becket';
+    c.pfText = pf ? (/^(improper|indecent|proper|Becket)$/.test(pf) ? `${pf} formation` : pf) + (c.progression && c.progression.firstBad >= 0 ? ' (the progression goes wrong, so this may be off)' : '')
+      : lines ? 'not clear (the couples aren’t in a hands-four when new neighbors meet)' : `– (worked out for longways and Becket dances; this is a ${c.kind})`;
+  }
+  return c.pfText;
+}
 function renderNerds() {
   const c = state.c, t = state.t, b = bpsNow(), [Lw, Rw, l1, r1] = roleSet();
   const p = passAt(t), k = c.calls.length ? c.calls[Contra.callIndexAt ? Contra.callIndexAt(c, Math.min(t, c.total - 1e-6)) : 0] : null;
@@ -7823,6 +7832,7 @@ function renderNerds() {
   const segs = couple ? c.segs[couple.lark].length : c.segs[c.dancers[0].id].length;
   const eng = [
     ['formation', `${nerdEsc(state.doc.formation)} (${nerdEsc(c.kind)})`],
+    ['progresses in', nerdEsc(progressesInText(c))],
     ['set', `${new Set(c.dancers.map(d => d.line)).size} line(s) · ${c.couples.length} couples · ${c.dancers.length} dancers`],
     ['times through', `${c.passes.length} × ${c.perPass} beats = ${c.total} beats (${nf(c.total / b / 60, 1)} min at ${nf(b * 60, 0)} bpm)`],
     ['progression', `${state.doc.progression || 1}× · neighbors change ${nerdEsc(changeAt.join(', ') || '–')}`],
