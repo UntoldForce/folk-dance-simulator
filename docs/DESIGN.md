@@ -1299,3 +1299,31 @@ on **card box cards** (and as sort options), in the **library report**, and in t
 - **Flow** (Ryan agreed this as the starting point): how smoothly each move leads into the
   next, from what the engine already measures (see "Motion and flow"): reversals of travel or turning direction between
   moves, sudden starts and stops, hands let go and taken again, and dancers standing still waiting.
+
+### Ratings, step 1 (built; numbers to be tuned with Ryan and Nicole)
+- **Stats for nerds › Engine** says which formation the dance progresses in (Nicole): "improper formation" for
+  Becket in the Kitchen, which lines up Becket.
+- `Contra.rateDance(dance, {level})` rates a dance on its own standard floor (three hands-fours, three times
+  through), so a dance gets the same stars wherever it's shown. It measures the second time through, for the dancers
+  who are dancing (not those waiting out).
+- **Difficulty**: each move is 1 (anyone can do it on the walk-through: long lines, balance, swing, circle, do-si-do,
+  star, promenade) to 4 (experienced dancers: contra corners, dolphin hey, box circulate, scoot back, the zipper, the
+  eggbeater); `MOVE_DIFFICULTY` in the engine has the whole table. Allemandes, chains, rollaways, pull-bys and
+  petronella are 2; heys, mad robin, star promenade, butterfly whirl, figure eights, poussette and slices are 3. A move
+  with shadows, second or third neighbors, same-role neighbors or corners counts half a step harder. The dance's
+  score is its hardest move, plus a quarter for each further hard move (up to one), a quarter for each move quicker
+  than the timing chart (up to a half), a half for a double progression, and a half (experienced) or one (experts)
+  for a progression that's hard to follow. Stars: under 1.5 is 1, 1.5 to 2.5 is 2, and so on.
+- **Speed** (Ryan's two measures): how the beats each move gets compare with the timing chart, and how fast the
+  dancers travel (metres a beat) and turn (turns a beat), each against the 402 shared dances' average, in standard
+  deviations, averaged. The slowest tenth of the shared dances get 1 star, the next fifth 2, the middle two fifths 3,
+  the next fifth 4, the fastest tenth 5.
+- **Flow**: at each join between moves, a beat either side, for each dancer: turning at least 45° one way then 45°
+  the other; travel doubling back; a sudden start or stop (speed changing by half a metre a beat). Plus hands let go
+  and taken again by the same two dancers within two beats, and the share of the time spent standing still. Starting
+  off from a balance isn't a jolt, and coming out of a swing isn't a reversal (a swing opens out into whatever comes
+  next). Weighted and spread over the shared dances like Speed (the smoothest tenth get 5 stars).
+- `tools/rating-norms.js` works out the yardstick from `library/` and writes it into the engine (`RATING_NORMS`).
+  Run it again after changing how the ratings measure.
+- They show at the top of **Checks** (a row each, opening to say why) and in **Stats for nerds › Engine**.
+

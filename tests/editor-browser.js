@@ -418,6 +418,11 @@ let PAGE;
   check(!(await p.locator('#settings').isVisible()), 'and Escape closes it');
   await p.click('#checksOpen'); await p.waitForTimeout(100);
   check(await p.locator('#checks li').count() > 0, 'Checks opens the list of checks');
+  // The simulator's ratings at the top of Checks (Ryan): Difficulty, Flow and Speed in stars, each opening to say why.
+  await p.waitForFunction(() => state.ratings !== undefined, null, { timeout: 15000 });
+  const rt = await p.evaluate(() => ({ rows: [...document.querySelectorAll('#ratings summary')].map(e => e.textContent), why: document.querySelectorAll('#ratings li').length }));
+  check(rt.rows.length === 3 && rt.rows.every(r => /^(Difficulty|Flow|Speed)[★☆]{5}\S/.test(r) && (r.match(/★/g) || []).length >= 1) && rt.why >= 3,
+    `Checks shows the ratings: ${rt.rows.join(' · ')}`);
   await p.click('#checksClose');
   const nPass = await p.locator('#passStrip .pbox').count();
   await p.locator('#passStrip .pbox').nth(3).click(); await p.waitForTimeout(100);
