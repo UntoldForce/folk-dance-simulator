@@ -66,6 +66,11 @@ let PAGE;
   check((await lines('^\\(6\\) circle right 3/4')).length === 1, 'switching the side rewrites it as circle right 3/4');
 
   // A move not animated yet keeps its modifiers.
+  // A move being set up takes the beats its distance needs, unless they were changed by hand.
+  { const beats = () => p.locator('#bBeats').inputValue(), got = [];
+    await p.click('.chip:has-text("Allemande")'); for (const a of ['0.5', '1', '1.5', '0.75']) { await p.selectOption('#bAmt', a); got.push(await beats()); }
+    await p.click('#bMore'); await p.selectOption('#bAmt', '1.5'); got.push(await beats());
+    check(got.join() === '4,6,8,4,5', `the beats follow how far a new move goes, until they're changed by hand (${got.join(', ')})`); }
   await p.click('.chip:has-text("Do-si-do")'); await p.selectOption('#bAmt', '1.5'); await p.click('#bMore'); await p.click('#bMore');
   await p.selectOption('#bPart', '2'); await p.click('#bAdd');
   check((await lines('do-si-do'))[0] === '(10) Neighbor do-si-do 1 & 1/2', 'a do-si-do 1½ for 10 beats is added');
@@ -146,7 +151,7 @@ let PAGE;
   check(await p.evaluate(() => state.doc.parts[3].calls[0].text) === old0, 'and Undo puts the old move back');
   await p.click('.chip[data-label="Allemande"]'); await p.selectOption('#bWho', 'robins');
   await p.click('.fblk[data-part="3"][data-index="0"]'); await p.click('#bRemove'); await p.waitForTimeout(100);
-  check(await p.isVisible('#bAdd') && /^\(8\) Robins allemande right/.test(await p.locator('#bLine').innerText()), `removing a move instead brings back the move being set up (${await p.locator('#bLine').innerText()})`);
+  check(await p.isVisible('#bAdd') && /^\(6\) Robins allemande right/.test(await p.locator('#bLine').innerText()), `removing a move instead brings back the move being set up (${await p.locator('#bLine').innerText()})`);
   await p.keyboard.press('Escape'); await p.keyboard.press('Control+z'); await p.waitForTimeout(100);
   const beats0 = await p.evaluate(() => state.doc.parts[3].calls[0].beats);
   await p.click('.fblk[data-part="3"][data-index="0"]');
@@ -162,7 +167,7 @@ let PAGE;
   await p.fill('#poolSearch', 'facing'); await p.waitForTimeout(150); await p.click('.chip[data-label="Facing star"]');
   check(/Walks forward/.test(await p.textContent('.bgrid')), 'Facing star: the card asks who walks forward');
   await p.click('.seg button[data-who="robins"]'); await p.click('.seg button[data-side="L"]'); await p.selectOption('#bPart', '2'); await p.click('#bAdd');
-  check((await lines('facing star'))[0] === '(8) Facing star counterclockwise 3 places, robins walk forward', `Facing star: robins forward, counter-clockwise, is added (${(await lines('facing star'))[0]})`);
+  check((await lines('facing star'))[0] === '(6) Facing star counterclockwise 3 places, robins walk forward', `Facing star: robins forward, counter-clockwise, is added (${(await lines('facing star'))[0]})`);
   const fst = await p.evaluate(() => state.doc.parts[2].calls.findIndex(k => k.fig === 'facingStar'));
   await p.click(`.fblk[data-part="2"][data-index="${fst}"]`);
   check(await p.locator('.seg button[data-who="robins"]').getAttribute('aria-pressed') === 'true' && await p.locator('.seg button[data-side="L"]').getAttribute('aria-pressed') === 'true', 'and reads back as robins forward, counter-clockwise');
@@ -189,7 +194,7 @@ let PAGE;
   await p.click('#play'); await p.waitForTimeout(400); await p.click('#play');
   check((await p.locator('.fblk').count()) === 0 && (await p.locator('#danceTitle').innerText()) === 'New dance', 'New dance starts four empty parts');
   await p.click('.chip:has-text("Circle")'); await p.selectOption('#bAmt', '0.75'); await p.selectOption('#bPart', '0'); await p.click('#bAdd');
-  check(/A1\n\(8\) Circle left 3\/4/.test(await p.evaluate(() => $('danceText').value)), 'a first move can be added to the new dance');
+  check(/A1\n\(6\) Circle left 3\/4/.test(await p.evaluate(() => $('danceText').value)), 'a first move can be added to the new dance');
 
   // Move explorer: opens from the builder, closes with Escape, and works for every move.
   await p.click('.chip:has-text("Robins chain")'); await p.waitForTimeout(200);

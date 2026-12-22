@@ -1228,7 +1228,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <dt>Gaye’s Groove, by Rick Mohr</dt>
     <dd>One of the featured dances, from The Caller’s Box (full permission): waves of four on the diagonal, and moves broken into their parts.</dd>
     <dt><a href="https://contralab.org/" target="_blank" rel="noopener">ContraLab</a></dt>
-    <dd>The Contra Timing Chart: how many beats each figure usually takes, used for the timing checks.</dd>
+    <dd>The Contra Timing Chart: how many beats each figure usually takes, used (scaled by how far the move goes) for the timing checks.</dd>
     <dt><a href="https://contrafusion.co.uk/" target="_blank" rel="noopener">Contrafusion</a></dt>
     <dd>How long a pull by takes, and its list of country and contra dance formations.</dd>
     <dt><a href="https://upadouble.info/ecdTutorial.php" target="_blank" rel="noopener">English Country Dance Basics, a Tutorial</a>, by George W. Williams V</dt>
@@ -3761,14 +3761,41 @@ const Contra = (() => {
     boxCirculate: '(8) Neighbor swing',
   };
 
-  // Typical lengths in beats, for figures built so far: the ContraLab timing chart (contralab.org),
+  // Typical lengths in beats, for moves that always go the same distance: the ContraLab timing chart (contralab.org),
   // and Contrafusion for pull by (4 beats; 2 when done rapidly as a single change).
-  const TYPICAL_BEATS = { outside: 6, singleFile: 8, facingStar: 8, centerWave: 4, swingThrough: 8, boxCirculate: 4, archDive: 4, crossTrails: 4, passOcean: 4, tradeWave: 6, spinTop: 8, scootBack: 6, circulate: 4, walkDodge: 4, contraCorners: 16, shortLines: k => (k.fb ? 8 : 4), promenadeAcross: 8, promenadeAround: 8, turnAlone: 2, dixieTwirl: 4, castAcross: 8, heyThreeSide: 8, crossoverMirrorHey: 16, dolphinHey: 16, chevron: 8, openChain: 8, doubleFigureEight: 16, longLines: 8, allemande: 8, balance: 4, boxTheGnat: 4, swing: 4, circle: 8, pullBy: 4,
-    shoulderRound: 8, dosido: 8, coupleDosido: 8, seesaw: 8, swatTheFlea: 4, californiaTwirl: 4, starThrough: 4, rollAway: 4, halfSashay: 4,
-    passThrough: 4, star: 8, petronella: 4, courtesyTurn: 4, turnAsCouple: 4, chain: 8, rightLeftThrough: 8, flutterwheel: 8,
-    hey: k => 16 * (k.turns || 1), figureEight: k => 16 * (k.turns || 1), forwardBack: 8, nextSquare: 8, grandRL: k => 16 * (k.turns || 0.5),
-    siding: 8, sharpSiding: 8, upDouble: 8, honour: 2, adjust: 2, holeInWall: 4, bentleyAllemande: 8, handTurn: k => (k.turns <= 0.5 ? 4 : 8) };
+  const TYPICAL_BEATS = { outside: 6, centerWave: 4, swingThrough: 8, boxCirculate: 4, archDive: 4, crossTrails: 4, passOcean: 4, tradeWave: 6, spinTop: 8, scootBack: 6, circulate: 4, walkDodge: 4, contraCorners: 16, shortLines: k => (k.fb ? 8 : 4), promenadeAcross: 8, promenadeAround: 8, turnAlone: 2, dixieTwirl: 4, castAcross: 8, heyThreeSide: 8, crossoverMirrorHey: 16, chevron: 8, openChain: 8, doubleFigureEight: 16, longLines: k => (oneWay(k) ? 4 : 8), balance: 4, boxTheGnat: 4, swing: 4, pullBy: 4,
+    swatTheFlea: 4, californiaTwirl: 4, starThrough: 4, rollAway: 4, halfSashay: 4,
+    passThrough: 4, petronella: 4, courtesyTurn: 4, turnAsCouple: 4, chain: 8, rightLeftThrough: 8, flutterwheel: 8,
+    forwardBack: 8, nextSquare: 8,
+    siding: 8, sharpSiding: 8, upDouble: 8, honour: 2, adjust: 2, holeInWall: 4, bentleyAllemande: 8 };
   const SOURCE = { pullBy: 'Contrafusion' };
+  const oneWay = k => /\bforward\b/i.test(k.text || '') !== /\bback\b|&\s*b\b/i.test(k.text || '') || /\bon the way back\b/i.test(k.text || '');   // long lines forward only, or back only
+  // Moves that can go different distances (Ryan: "if the standard movement takes 8 beats to go one full revolution, then
+  // a half revolution should take 4"): the beats for once round, or for the whole of it (a full hey), at a comfortable
+  // walk. From the ContraLab chart, read with how far choreographers go in the time it gives: its 8 beats for an
+  // allemande are for 1½ (170 of 173 in the library), for a circle or a star once. Going round one person without
+  // joined hands is a little slower: about 6 beats a turn, so once fits its 8 easily and 1½ is brisk (Cary Ravitz).
+  // Square through is by the hand. docs/FIGURES.md, "How long moves take", has the table.
+  const PACE = { allemande: 16 / 3, circle: 8, star: 8, facingStar: 8, singleFile: 8, starPromenade: 8, coupleDosido: 8,
+    dosido: 6, seesaw: 6, shoulderRound: 6, madRobin: 6, armTurn: 6, twoHandTurn: 6, handTurn: 6, gate: 8, poussette: 12, promenadeAround: 32,
+    hey: 16, heyThree: 8, figureEight: 16, dolphinHey: 16, grandRL: 16, orbit: 12, squareThrough: 2 };
+  // The beats a move needs for how far it goes (not rounded), or null if that isn't known.
+  const beatsFor = k => {
+    if (PACE[k.fig]) return k.turns > 0 ? PACE[k.fig] * k.turns : null;
+    const u = TYPICAL_BEATS[k.fig]; return (typeof u === 'function' ? u(k) : u) || null;
+  };
+  // The beats it's usually given: what it needs, rounded up to even beats, or down to the end of an 8-beat phrase when
+  // it's only a beat or so over (an allemande ¾ 4, once 6, 1½ 8; a do-si-do 1½ 8). Going once round one person has the
+  // chart's 8, a beat or two to spare.
+  const usualBeats = k => {
+    const n = beatsFor(k); if (n == null || !PACE[k.fig]) return n;
+    if (n === 6 && (PACE[k.fig] === 6 || PACE[k.fig] === 12)) return 8;   // (half a poussette or orbit too)
+    return n > 8 && n % 8 <= 1.5 ? n - n % 8 : Math.max(2, Math.ceil(n / 2 - 1e-9) * 2);
+  };
+
+  // On a card that gives no count, what choreographers most often write: a circle or a star ¾, or an allemande once,
+  // has a whole phrase (a circle ¾ has 8 in 141 of 200 library dances, 6 in 54), with time to settle into the next move.
+  const beatsOnCard = k => (((k.fig === 'circle' || k.fig === 'star') && k.turns === 0.75) || (k.fig === 'allemande' && k.turns === 1) ? 8 : usualBeats(k));
 
   // ---------- Reading a dance (The Caller's Box layout) ----------
   const COUPLE_NUM = { '1s': 1, ones: 1, first: 1, '1st': 1, '2s': 2, twos: 2, second: 2, '2nd': 2, '3s': 3, threes: 3, third: 3, '3rd': 3,
@@ -3796,12 +3823,13 @@ const Contra = (() => {
     s = s.replace(/½/g, ' 1/2').replace(/¼/g, ' 1/4').replace(/¾/g, ' 3/4')
       .replace(/\bonce\b/g, '1').replace(/\btwice\b/g, '2').replace(/\bhalf\b/g, '1/2')
       .replace(/\ball the way( around)?\b/g, '1').replace(/&|\band\b|\+/g, ' ');
-    let total = 0, found = false;
-    for (const tok of s.match(/\d+\s*\/\s*\d+|\d+(\.\d+)?/g) || []) {
-      const [n, d] = tok.split('/').map(Number);
-      total += d ? n / d : n; found = true;
-    }
-    return found ? total : fallback;
+    // The first amount said is how far: a number, with any fraction right after it ("1 1/2", "once around and a half").
+    // Later numbers are something else ("once, end in a line of 4", "½ to trade places, right-2-3-4"), and so is a
+    // count in square brackets ("[3]").
+    s = s.replace(/\[[^\]]*\]/g, ' ').replace(/\b\d+s\b/g, ' ');
+    const said = s.match(/(?:\d+\s*\/\s*\d+|\d+(?:\.\d+)?)(?:(?:[\s-]|\b(?:an?|around|round|times?)\b)+\d+\s*\/\s*\d+)*/);
+    if (!said) return fallback;
+    return said[0].match(/\d+\s*\/\s*\d+|\d+(\.\d+)?/g).reduce((sum, tok) => { const [n, d] = tok.split('/').map(Number); return sum + (d ? n / d : n); }, 0);
   }
 
   // A figure can end in a wave: "...; form wave of four (NR,WL)", "...; form long waves (NR, women face in)",
@@ -3935,7 +3963,7 @@ const Contra = (() => {
     // "... up the outsides and into the center for a line facing down" (Jefferson's Reel), "... and end in long lines,
     // ones in the center, facing down the hall" (Jefferson and Liberty): back up and in between the others, a line of four.
     if ((m = t.match(/^(?:the\s+)?(?:ones|twos|1s|2s|actives?)\s+(?:go\s+|walk\s+)?up (?:the )?outsides?,?\s+(?:and\s+)?(?:(?:come\s+)?into the (?:center|centre|middle) for an?|end in(?: an?)?)\s+(?:line(?: of four)?|long lines)(?:,?\s+(?:ones|twos|1s|2s) in the (?:center|centre|middle))?,?\s+facing (down|up)(?: the hall)?$/))) return { fig: 'outside', who: who === 'twos' ? 'twos' : 'ones', dir: 'up', intoLine: m[1] };
-    if (/long lines/.test(t)) return { fig: 'longLines', who: 'all' };
+    if (/long lines/.test(t) && !/\broll ?away\b.*\bas (?:the |your )?(?:long )?lines\b/.test(t)) return { fig: 'longLines', who: 'all' };   // ("... roll away ... as long lines go back" is the roll away)
     if (/short lines|lines? of four/.test(t) && !/wavy|down the|up the/.test(t))
       return { fig: 'shortLines', who: 'all', ...(/forward (and|&) back/.test(t) ? { fb: true } : {}), ...(/facing (up|down)/.test(t) ? { face: t.match(/facing (up|down)/)[1] } : {}) };
     // Wave figures (checked before trade, pass through and the like).
@@ -4234,7 +4262,7 @@ const Contra = (() => {
     if (unknown && pieces.length === 1 && pieces[0].fig) return [[beats, text, unknown]];
     if (pieces.length < 2 || !pieces[0].fig) return [[beats, text]];
     for (const p of pieces.slice(1)) if (whoWord && !WHO.some(([re]) => re.test(p.text.toLowerCase()))) p.text = `${whoWord} ${p.text}`;
-    const usual = p => { const f = parseFigure(p.text), u = TYPICAL_BEATS[f.fig]; return (typeof u === 'function' ? u(f) : u) || 4; };
+    const usual = p => beatsOnCard({ ...parseFigure(p.text), text: p.text }) || 4;
     let lens = pieces.slice(0, -1).map(usual), rest = beats - lens.reduce((a, b) => a + b, 0);
     if (rest < 2) { const k = beats / pieces.length; lens = pieces.slice(0, -1).map(() => Math.max(1, Math.round(k))); rest = beats - lens.reduce((a, b) => a + b, 0); }
     if (rest < 1) return [[beats, text]];
@@ -4392,8 +4420,8 @@ const Contra = (() => {
     out.push('');
     // How long a move usually takes on a card (a piece with "&" in it is its moves together).
     const usual = f => /balance and swing/i.test(f) ? 16 : f.split(/\s*&\s*/).reduce((sum, q) => {
-      const k = parseFigure(q), b = k.fig && (TYPICAL_BEATS[k.fig] || (/^balance/.test(k.fig) ? 4 : 0));
-      return sum + (k.fig === 'swing' ? 8 : typeof b === 'function' ? b(k) : b || (sum ? 0 : 8));
+      const k = { ...parseFigure(q), text: q }, b = k.fig && (beatsOnCard(k) || (/^balance/.test(k.fig) ? 4 : 0));
+      return sum + (k.fig === 'swing' ? 8 : b || (sum ? 0 : 8));
     }, 0) || 8;
     // Beats shared among moves with no count: a balance keeps its 4 if it can; the rest share what's left by how long
     // each usually takes, in whole bars of 2.
@@ -5515,6 +5543,7 @@ const Contra = (() => {
     }
     const segs = {}, lineCx = {};
     let pose = { ...start };
+    const lineStep = {};   // each dancer's step forward in long lines, while they're still to come back
     dancers.forEach(d => { segs[d.id] = []; lineCx[d.id] = lines[d.line].cx; });
     const calls = [], parts = [], warnings = dance.warnings.slice(), passInfo = [], puzzled = [];
     // Each figure as danced: a line with several figures in it becomes its steps, sharing out its beats; `src` is the
@@ -5565,8 +5594,13 @@ const Contra = (() => {
       for (let i = 0; i < out.length; i++) {
         const k = out[i], j = usable(out[i - 1]) ? i - 1 : usable(out[i + 1]) ? i + 1 : -1;
         if (k.beats > 0 || !k.fig || j < 0) continue;
-        const typical = typeof TYPICAL_BEATS[k.fig] === 'function' ? TYPICAL_BEATS[k.fig](k) : TYPICAL_BEATS[k.fig], b = Math.min(typical || 2, 2, out[j].beats / 4);
+        const typical = beatsFor(k), b = Math.min(typical || 2, 2, out[j].beats / 4);
         out[j] = { ...out[j], beats: out[j].beats - b }; out[i] = { ...k, beats: b, shared: true };
+      }
+      // "(4) long lines forward / (4) robins roll away": the lines go forward in the first and come back during the
+      // second, rather than hurrying forward and back and then rolling away on the spot.
+      for (let i = 0; i + 1 < out.length; i++) if (out[i].fig === 'longLines' && out[i].beats < 6 && oneWay(out[i]) && /^(rollAway|giveAndTake)$/.test(out[i + 1].fig || '')) {
+        out[i] = { ...out[i], linesGo: true }; out[i + 1] = { ...out[i + 1], linesCome: true };
       }
       return out;
     };
@@ -6799,13 +6833,25 @@ const Contra = (() => {
             const swingEnd = call.fig === 'swing' && fig && !(target != null && end.a != null && Math.abs(wrap(target - end.a)) < Math.PI / 4);
             turned[d.id] = swingEnd ? f0 : fig || !f0.still ? turnAtEnd(f0, target, call.beats) : f0;
           }
+          // Long lines forward, coming back in the move after (see danced, above): the step is laid over both moves, so
+          // everything is still planned from the dancers' places in the lines.
+          const lay = {};
+          for (const d of dancers) {
+            const f = turned[d.id];
+            if (call.linesGo) {
+              const a = f(0), m = f(0.5), s = (lineStep[d.id] = { x: m.x - a.x, y: m.y - a.y });
+              lay[d.id] = s; turned[d.id] = u => { const q = f(u), b = bump(u / 2) - bump(u); return { ...q, x: q.x + s.x * b, y: q.y + s.y * b }; };
+            } else if (call.linesCome && lineStep[d.id]) {
+              const s = lineStep[d.id]; turned[d.id] = u => { const q = f(u), b = bump(0.5 + u / 2); return { ...q, x: q.x + s.x * b, y: q.y + s.y * b }; };
+            }
+          }
           // (Partners in promenade hold step aside together: nobody may come between their joined hands.)
           const bound = holds.filter(h => h.b != null && /^promenade|^starPromenade/.test(h.fig)).map(h => [h.a, h.b]);
           const room = opts.room === false ? { fs: turned, bumps: [] } : makeRoom(turned, dancers.map(d => d.id), call.beats, P, bound);
           for (const d of dancers) {
             const f = room.fs[d.id];
             segs[d.id].push({ t0, t1, f });
-            newPose[d.id] = f(1);
+            newPose[d.id] = f(1); if (lay[d.id]) newPose[d.id] = { ...newPose[d.id], x: newPose[d.id].x - lay[d.id].x, y: newPose[d.id].y - lay[d.id].y };
           }
           pose = newPose;
           // Puzzled dancers (drawn with a speech bubble): everyone, through a figure the simulator can't read (they
@@ -6818,8 +6864,9 @@ const Contra = (() => {
               const b = room.bumps.reduce((x, y) => (y.d < x.d ? y : x)), who = id => { const d = dancers.find(q => q.id === id); return `${d.role} ${d.num}`; };
               warnings.push({ level: 'warn', bump: true, text: `${part.name}: “${call.text}”: ${who(b.a)} and ${who(b.b)} bump into each other${room.bumps.length > 1 ? `, and ${room.bumps.length - 1} other pair${room.bumps.length > 2 ? 's' : ''}` : ''} (${b.d.toFixed(2)} m apart, beat ${(b.u * call.beats).toFixed(1)}).` });
             }
-            const typical = typeof TYPICAL_BEATS[call.fig] === 'function' ? TYPICAL_BEATS[call.fig](call) : TYPICAL_BEATS[call.fig];
-            if (typical && call.beats < typical && !call.shared) warnings.push({ level: 'info', text: `${part.name}: “${call.text}” gets ${call.beats} beats; ${SOURCE[call.fig] || 'the ContraLab timing chart'} gives it ${typical}. Expect it to feel quick.` });
+            // Quick for how far it goes (a tenth under is close enough: 8 beats for a do-si-do 1½ isn't).
+            const need = beatsFor(call), far = PACE[call.fig];
+            if (need && call.beats < need * 0.9 && !call.shared) warnings.push({ level: 'info', text: `${part.name}: “${call.text}” gets ${call.beats} beats; ${far ? `going that far takes about ${Math.round(need * 2) / 2} at a comfortable walk` : `${SOURCE[call.fig] || 'the ContraLab timing chart'} gives it ${need}`}. Expect it to feel quick.` });
             if ((call.beats === 8 && t0 % 8) || (call.beats === 16 && t0 % 16)) warnings.push({ level: 'info', text: `${part.name}: “${call.text}” is ${call.beats} beats but starts partway through a musical phrase.` });
           }
           // Hands already joined keep hold (Nicole: "allemande to short wavy lines", then "balance the wave": the
@@ -7787,20 +7834,14 @@ const Contra = (() => {
   const FIND_WHO = /\bshadows?\b|\bsame[- ]role\b|\bsrn\d?\b|\bcorners?\b|\b(?:2nd|3rd|second|third) neighbou?rs?\b|\bN[3-9]\b/i;
   const UNEVEN = /\bmirror|\bhandy hand|\bsplit|\bassist|\bdiagonal|\bwhile\b|\bmeanwhile\b|\bothers?\b/i;
   const NEW_WHO = /\b(?:next|new|2nd|second|3rd|third) neighbou?rs?\b|\bN[2-9]\b/i;
-  // The beats a move needs, danced comfortably (a circle or a star of four walks once round in 8, an allemande in
-  // about 5, a do-si-do in 6).
+  // The fewest beats a move is comfortable in: what it needs for how far it goes (beatsFor, above), or less for a few
+  // that dances often give less than the chart does without anyone hurrying (a pull by in 2).
   const beatsNeeded = k => {
-    const n = k.turns || 1;
     if (k.fig === 'swing') return 6;
-    if (k.fig === 'circle' || k.fig === 'star') return Math.max(2, 8 * n);
-    if (k.fig === 'allemande') return Math.max(2, 5 * n);
-    if (k.fig === 'dosido' || k.fig === 'seesaw' || k.fig === 'shoulderRound') return Math.max(3, 6 * n);
-    if (k.fig === 'hey') return Math.max(3, 16 * n);
     if (/^balance/.test(k.fig || '')) return Math.min(4, k.beats);
     if (/^(pullBy|passThrough|shift|adjust|turnAlone|turnAsCouple|rollAway|formWave|walkDiagonal|slideWave|cross|trade|castOff)$/.test(k.fig)) return 2;
     if (/^(boxTheGnat|swatTheFlea|californiaTwirl|giveAndTake)$/.test(k.fig)) return 3;
-    if (/^(longLines|forwardBack|shortLines)$/.test(k.fig) && !/\bback\b|&\s*b/i.test(k.text || '')) return 4;   // (forward only)
-    const u = TYPICAL_BEATS[k.fig]; return (typeof u === 'function' ? u(k) : u) || null;
+    return beatsFor(k);
   };
   // The hand each move leaves busy, and the hand it asks for first, for a lark ('L') or a robin ('R'); null: neither.
   // (Out of a swing the couple opens side by side, robin on the right, inside hands joined: the lark's left hand and
@@ -7846,7 +7887,7 @@ const Contra = (() => {
     const n = ids.length || 1; walk /= n; turn /= n * 2 * Math.PI; rest /= n;
     // Timing: how many beats short each move is.
     let short = 0;
-    for (const m of moments) for (const k of m.calls) { const u = beatsNeeded(k); m.short = Math.max(m.short || 0, u && k.beats < u * 0.75 ? (u - k.beats) / u : 0); if (u && k.beats >= u * 1.6 && k.beats - u >= 3 && /^(circle|star|allemande|dosido|chain|shoulderRound|petronella|pullBy|passThrough)$/.test(k.fig)) m.loose = true; }
+    for (const m of moments) for (const k of m.calls) { const u = beatsNeeded(k); m.short = Math.max(m.short || 0, u && k.beats < u * 0.75 - 1e-6 ? (u - k.beats) / u : 0); if (u && k.beats >= u * 1.6 && k.beats - u >= 3 && /^(circle|star|allemande|dosido|chain|shoulderRound|petronella|pullBy|passThrough)$/.test(k.fig)) m.loose = true; }
     for (const m of moments) short += m.short * m.beats;
     // Pieces: how many different things there are to remember (Larry Jennings' "piece count").
     const pieces = new Set(calls.filter(k => k.fig !== 'balance' && k.fig !== 'cue').map(k => `${k.fig}|${k.who}|${k.dir || HAND_OF(k) || ''}`)).size;
@@ -7994,14 +8035,14 @@ const Contra = (() => {
   // Several dances in one piece of text, one after another, separated by a line of ===== (or more).
   const splitDances = text => text.split(/^\s*={5,}\s*$/m).map(t => t.trim()).filter(Boolean);
 
-  return { DEFAULTS, FORMATIONS, FIGURE_INFO, TYPICAL_BEATS, SETUP, LEVEL_NAMES, progressionLevel, parseDance, fromCard, expandShorthand, serialize, callText, packDance, unpackDance, SHARE_WORDS, compile, poseAt, planAt, handsAt, callIndexAt, meetings, relations, progressesIn, rate, rateDance, rateMeasures, handClash, MOVE_SKILL, STAR_AT, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
+  return { DEFAULTS, FORMATIONS, FIGURE_INFO, beatsFor, usualBeats, SETUP, LEVEL_NAMES, progressionLevel, parseDance, fromCard, expandShorthand, serialize, callText, packDance, unpackDance, SHARE_WORDS, compile, poseAt, planAt, handsAt, callIndexAt, meetings, relations, progressesIn, rate, rateDance, rateMeasures, handClash, MOVE_SKILL, STAR_AT, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
 })();
 </script>
 
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 67, date: '2026-12-22', commit: '' };
+const BUILD = { number: 68, date: '2026-12-22', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -8908,9 +8949,14 @@ function parseAmount(t) {
   return found ? total : null;
 }
 // A new figure for the dance from a move and its modifiers; read back through the parser so animated moves get their settings.
+// The beats a move is usually given for how far it goes: half an allemande half as long as a whole one.
+function usualFor(def, m = def.d) {
+  if (def.ecd && def.amount && def.fig === 'squareThrough') return def.beats * m.amt / def.d.amt;   // (rights and lefts: four beats a change)
+  return (def.fig && def.fig !== 'swing' && def.fig !== 'balance' && (def.amount || !def.beats) && Contra.usualBeats({ fig: def.fig, turns: m.amt })) || def.beats || 4;
+}
 function newCall(def, m = def.d, beats) {
   const text = sayMove(def, m), k = Contra.parseDance('A1\n(1) ' + text).parts[0].calls[0];
-  return { ...k, beats: beats || def.beats || Contra.TYPICAL_BEATS[def.fig] || 4, text };
+  return { ...k, beats: beats || usualFor(def, m), text };
 }
 const history = { list: [], at: -1 };
 
@@ -9083,7 +9129,7 @@ const rateText = text => {
 };
 // (Which yardstick the stars were measured with: a card's stars are worked out again when it changes.)
 const hashText = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
-const SIM_V = hashText(JSON.stringify([2, Contra.STAR_AT, Contra.MOVE_SKILL]));
+const SIM_V = hashText(JSON.stringify([3, Contra.STAR_AT, Contra.MOVE_SKILL]));
 const levelWorker = (() => {
   let w = null, failed = false, next = 0, lastTouch = 0;
   const waiting = new Map();
@@ -9602,7 +9648,7 @@ function renderPool() {
     const chip = document.createElement('button'); chip.type = 'button';
     chip.className = 'chip' + (def.fig ? '' : ' soon') + cls;
     chip.title = def.fig ? `${roleWords(def.label)}: click to set it up, or drag into a part` : `${def.label}: not animated yet. You can still place it; dancers stand still during it.`;
-    chip.innerHTML = `${roleWords(def.label)}<small>${def.beats || Contra.TYPICAL_BEATS[def.fig] || 4}</small>`;
+    chip.innerHTML = `${roleWords(def.label)}<small>${usualFor(def)}</small>`;
     chip.dataset.label = def.label;
     chip.addEventListener('pointerdown', e => startDrag(e, 'pool', { def, el: chip }));
     return chip;
@@ -9702,7 +9748,7 @@ function onDragEnd(e) {
   document.querySelectorAll('.dropmark').forEach(m => m.remove());
   if (d.kind === 'resize') { if (d.moved) { state.sel = { part: d.part, index: d.index }; commit(true); } return; }
   if (!d.moved) {
-    if (d.kind === 'pool') { if (d.el.id !== 'bDrag') { state.sel = null; state.held = null; state.build = { def: d.def, m: { ...d.def.d }, beats: d.def.beats || Contra.TYPICAL_BEATS[d.def.fig] || 4 }; renderRows(); } }
+    if (d.kind === 'pool') { if (d.el.id !== 'bDrag') { state.sel = null; state.held = null; state.build = { def: d.def, m: { ...d.def.d }, beats: usualFor(d.def) }; renderRows(); } }
     // (A move being set up is kept while you look at one in the dance, to replace it with: Nicole.)
     else { if (state.build) state.held = state.build; state.sel = { part: d.part, index: d.index }; state.build = null; seekToFigure(d.part, d.index); renderRows(); }
     return;
@@ -9899,7 +9945,7 @@ function openExplorer(def, m, beats) {
   }
   if (def.ricochet && m.rico) facts.push(['Ricochet', m.rico === 'larks' ? roleSet()[0] : roleSet()[1]]);
   if (def.amount && m.amt != null) facts.push(['How far', (AMOUNTS[def.amount].find(a => a[0] === m.amt) || [, String(m.amt)])[1]]);
-  const typical = def.fig ? (typeof Contra.TYPICAL_BEATS[def.fig] === 'function' ? Contra.TYPICAL_BEATS[def.fig]({ turns: m.amt }) : Contra.TYPICAL_BEATS[def.fig]) : def.beats;
+  const typical = usualFor(def, m);
   facts.push(['Length', `${beats} beats${typical ? ` (usually ${typical})` : ''}`]);
   $('exFacts').innerHTML = facts.map(([k]) => `<dt>${k}</dt><dd></dd>`).join('');
   $('exFacts').querySelectorAll('dd').forEach((dd, i) => (dd.textContent = roleWords(facts[i][1])));
@@ -10044,7 +10090,9 @@ function renderBuilder() {
   box.querySelectorAll('.seg button[data-side]').forEach(b => (b.onclick = () => apply({ ...m, side: b.dataset.side === 'null' ? null : b.dataset.side }, beats)));
   box.querySelectorAll('.seg button[data-go]').forEach(b => (b.onclick = () => apply({ ...m, go: b.dataset.go }, beats)));
   box.querySelectorAll('.seg button[data-rico]').forEach(b => (b.onclick = () => apply({ ...m, rico: b.dataset.rico === 'null' ? null : b.dataset.rico }, beats)));
-  if ($('bAmt')) $('bAmt').onchange = e => apply({ ...m, amt: +e.target.value }, beats);
+  // A move being set up takes the time its new distance needs (Ryan: half as far, half as long), unless its beats were
+  // changed by hand. One already in the dance keeps its beats, which the rest of its part is counted around.
+  if ($('bAmt')) $('bAmt').onchange = e => { const nm = { ...m, amt: +e.target.value }; apply(nm, !editing && beats === usualFor(def, m) ? usualFor(def, nm) : beats); };
   if ($('bText')) { $('bText').value = roleWords(k.text); $('bText').onchange = () => { k.text = $('bText').value.trim() || k.text; commit(true); }; }
   if ($('bSubs')) {
     $('bSubs').value = k.subs.map(q => `(${q.beats}) ${roleWords(q.text)}`).join('\n');
@@ -10114,7 +10162,7 @@ function flipMove(def, step) {
   const labels = [...new Set([...document.querySelectorAll('#pool .chip')].map(c => c.dataset.label))], i = labels.indexOf(def.label);
   const next = POOL.find(d => d.label === labels[(i + step + labels.length) % labels.length]);
   if (!next) return;
-  state.build = { def: next, m: { ...next.d }, beats: next.beats || Contra.TYPICAL_BEATS[next.fig] || 4 };
+  state.build = { def: next, m: { ...next.d }, beats: usualFor(next) };
   renderBuilder();
   const chip = document.querySelector(`#pool .chip.cur`);
   if (chip && !cardIsSheet()) chip.scrollIntoView({ block: 'nearest' });

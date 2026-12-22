@@ -31,8 +31,8 @@ for (const [lines, sets] of [[1, 1], [2, 3], [4, 6]]) {
   check(c.total === 64, `${label}: 64 beats`);
   const problems = c.warnings.filter(w => w.level !== 'info'), infos = c.warnings.filter(w => w.level === 'info');
   check(problems.length === 0, `${label}: no warnings ${problems.map(w => w.text).join(' | ')}`);
-  check(infos.length === 5 && infos.filter(w => /pull by/.test(w.text)).length === 4 && infos.some(w => /Circle left 3\/4/.test(w.text)),
-    `${label}: timing notes for the four 2-beat pull-bys and the 6-beat circle`);
+  check(infos.length === 4 && infos.every(w => /pull by/.test(w.text)),
+    `${label}: timing notes for the four 2-beat pull-bys only (a circle ¾ in 6 has the time it needs)`);
   check(c.progression.good === c.progression.total, `${label}: progression ${c.progression.good}/${c.progression.total}`);
 
   // Continuity: nobody jumps between figures, and nothing is NaN.
@@ -1689,6 +1689,26 @@ for (const k of c.calls) {
   check(!bad.length, `ratings: the reasons are in plain words${bad.length ? ': not ' + bad.join(', ') : ''}`);
 }
 
+
+// How long a move takes goes by how far it goes (Ryan: "if the standard movement takes 8 beats to go one full
+// revolution, then a half revolution should take 4").
+{
+  const say = (fig, list) => list.map(t => Contra.usualBeats({ fig, turns: t })).join(), close = (a, b) => Math.abs(a - b) < 1e-9;
+  let prop = true; for (const fig of ['allemande', 'circle', 'star', 'dosido', 'shoulderRound', 'hey', 'figureEight', 'grandRL', 'poussette', 'squareThrough'])
+    for (const t of [0.25, 0.5, 0.75, 1, 1.5, 2]) prop = prop && close(Contra.beatsFor({ fig, turns: t }), t * Contra.beatsFor({ fig, turns: 1 }));
+  check(prop && close(Contra.beatsFor({ fig: 'allemande', turns: 1.5 }), 8) && close(Contra.beatsFor({ fig: 'circle', turns: 0.5 }), 4), 'timing: half as far takes half as long (an allemande 1½ in 8, half a circle in 4)');
+  check(say('allemande', [0.25, 0.5, 0.75, 1, 1.5]) === '2,4,4,6,8' && say('circle', [0.25, 0.5, 0.75, 1]) === '2,4,6,8' && say('dosido', [0.5, 1, 1.5]) === '4,8,8' && say('hey', [0.5, 1]) === '8,16',
+    'timing: the usual beats for each amount are the ones dances are written in');
+  const quick = (beats, text) => Contra.compile(Contra.parseDance(`A1\n(${beats}) ${text}`), { lines: 1, sets: 2 }).warnings.some(w => /feel quick/.test(w.text));
+  check(!quick(4, 'Neighbors allemande right 1/2') && !quick(4, 'Neighbors allemande right 3/4') && !quick(6, 'Circle left 3/4') && quick(4, 'Neighbors allemande right 1 1/2') && quick(4, 'Circle left 1'), 'timing: the checks call a move quick only for how far it goes');
+  const turns = t => Contra.parseDance('A1\n(8) ' + t).parts[0].calls[0].turns;
+  const got = ['Robins do si do once - end in a line of 4', 'Neighbors gyre 1/2 to trade places right-2-3-4', 'Star left 3 places, robins drop out [4]', 'Neighbors do si do once and a half', 'Neighbors allemande right 1 & 3/4', 'Neighbors allemande left once around and a half'].map(turns);
+  check(got.join() === '1,0.5,0.75,1.5,1.75,1.5', `timing: numbers later in the line aren't added to how far a move goes (${got.join(', ')})`);
+  // Long lines forward (4), then a roll away (4): forward in the first, back during the second.
+  const c = Contra.compile(Contra.parseDance('A1\n(8) Neighbor swing\n(4) Long lines forward\n(4) Robins roll away neighbors with a half sashay\nA2\n(8) Circle left 1\n(8) Star left 1'), { lines: 1, sets: 3 });
+  const out = t => Math.abs(Contra.planAt(c, c.dancers[0].id, t).x), x = [8.01, 10, 11.99, 15.99].map(out);
+  check(x[0] > x[1] + 0.1 && x[1] > x[2] + 0.1 && Math.abs(x[3] - x[0]) < 0.05, `long lines forward, then a roll away: forward, and back while rolling (${x.map(v => v.toFixed(2)).join(', ')} m from the middle)`);
+}
 
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);

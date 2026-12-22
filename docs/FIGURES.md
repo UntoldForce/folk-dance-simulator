@@ -41,6 +41,33 @@ Typical beats come from the [ContraLab](https://contralab.org/) Contra Timing Ch
 (Ryan supplied the chart). Pull by isn't in the chart; per Contrafusion it typically takes 4 beats, or 2 when done rapidly as a single change. The simulator notes any figure given fewer beats than the chart, and any 8- or 16-beat
 figure that doesn't start on a phrase boundary (8-beat calls start an 8-beat phrase; 16-beat calls start A1, A2, B1 or B2).
 
+### How long moves take
+A move that can go different distances takes time in proportion (Ryan: "if the standard movement takes 8 beats to go
+one full revolution, then a half revolution should take 4"). `PACE` in the engine holds the beats for once round, or for
+the whole of it; `beatsFor` multiplies by how far the move goes. The checks, the ratings, the card reader and the editor
+all use it.
+
+The chart gives one number for each move and mostly doesn't say how far, so it was read with 376 shared dances. An
+allemande that gets 8 beats is nearly always 1½ (170 of the 173 that go 1½ have 8), and ¾ usually gets 4 (34 of 40). A circle with 8 is
+once round; half a circle gets 4 (19 of 21).
+
+| Move | Once round (or the whole) | ¼ | ½ | ¾ | 1 | 1½ |
+|---|---|---|---|---|---|---|
+| Allemande | 5⅓ beats (chart: 8, for 1½) | 1⅓ | 2⅔ | 4 | 5⅓ | 8 |
+| Circle, star, facing star, single file, star promenade, gate, do-si-do as couples | 8 (chart; the last three from the other moves like them) | 2 | 4 | 6 | 8 | 12 |
+| Do-si-do, seesaw, shoulder round, mad robin, arm, hand and two-hand turns | 6 (the chart's 8 leaves a little to spare; Cary Ravitz has 1½ in 8 as rushed) | 1½ | 3 | 4½ | 6 | 9 |
+| Hey for four, figure eight, grand right and left | 16 | | 8 | 12 | 16 | |
+| Poussette, orbit | 12 (half in 6–8, Cary Ravitz) | | 6 | | 12 | |
+| Hey for three | 8 (English; contra dances often give it 12–16) | | 4 | | 8 | |
+| Square through | 2 a hand | | | | | |
+
+The **usual** beats (`usualBeats`, what the editor sets) round these up to even beats, or down to the end of an 8-beat
+phrase: an allemande ½ is 4, once 6, 1½ 8; a do-si-do is 8, once or 1½. A card with no counts follows what
+choreographers most often write (`beatsOnCard`): a circle or a star ¾ and an allemande once get 8.
+
+A move with less than nine tenths of what it needs gets the "expect it to feel quick" note. Long lines forward only is
+4 beats; followed by a roll away or a give and take, the lines come back during that move.
+
 ## Conventions
 
 - **Up** is toward the band. **Ones** progress down the set, **twos** up.
