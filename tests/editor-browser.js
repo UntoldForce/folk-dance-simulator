@@ -890,7 +890,7 @@ let PAGE;
     const ctx = await b.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: 'light' }), q = await ctx.newPage();
     q.on('pageerror', e => errs.push(e.message));
     await q.goto(PAGE + '?notour'); await q.waitForTimeout(400);
-    const bg = () => q.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    const bg = () => q.evaluate(() => getComputedStyle(document.documentElement).backgroundColor);
     check(await q.evaluate(() => document.documentElement.dataset.look) === 'dark' && (await bg()) === 'rgb(17, 22, 20)', 'the dark theme is the usual one, even on a device set to light');
     // Every theme can be read: text on its background, and the dancers against the floor.
     const faint = await q.evaluate(() => {
