@@ -279,6 +279,14 @@ textarea { width: 100%; min-height: 300px; resize: vertical; font: 13px/1.5 var(
   background: var(--bg); border: 1px solid var(--rule); border-radius: 7px; padding: 8px 10px; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 ul.checks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+/* The simulator's ratings, at the top of Checks: a row per rating, opening to say why. */
+.ratings { margin: 0 0 12px; }
+.ratings details { border-bottom: 1px solid var(--line); }
+.ratings summary { display: grid; grid-template-columns: 6.5em auto minmax(0, 1fr); gap: 8px; align-items: baseline; padding: 6px 0; cursor: pointer; font-size: 14px; }
+.ratings .rstars { color: var(--accent); letter-spacing: 1px; font-size: 15px; white-space: nowrap; }
+.ratings .rword { color: var(--muted); font-size: 13px; }
+.ratings ul { margin: 0 0 8px; padding-left: 20px; font-size: 13px; }
+.ratings .rnote { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
 ul.checks li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 6px; font-size: 13.5px; }
 ul.checks li::before { content: "●"; font-size: 11px; line-height: 20px; }
 ul.checks li.ok::before { color: var(--ok); }
@@ -545,7 +553,9 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .icard footer { display: flex; gap: 10px; font: 500 12px var(--font-body); color: #5b6673; padding-top: 4px; flex-wrap: wrap; }
 .icard .itag { background: #eef2f7; border-radius: 999px; padding: 0 7px; }
 .icard .istar { color: #c99700; }
-.icard .ibits:empty, .icard .ilevel:empty { display: none; }
+.icard .ibits:empty, .icard .ilevel:empty, .icard .isim:empty { display: none; }
+.icard .isim { flex-basis: 100%; }
+.icard .isim .istar { color: #5d86b0; }
 @media (max-width: 640px) { .icard.full { font-size: 20px; --rule-h: 30px; min-height: 0; } .icard.full header { flex-wrap: wrap; } .icard.full .ititle { white-space: normal; flex-basis: 100%; } .detailbody { gap: 14px; } .detailside { flex: 1 1 100%; }
   .boxhead h2, #boxCount { order: -2; } #boxClose { order: -1; margin-left: auto; } .boxhead .grow { display: none; } .box { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; padding: 12px; } .boxgrid { grid-template-columns: 1fr; } }
 .refs { width: min(760px, 94vw); max-height: 88vh; padding: 20px 24px; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 12px; }
@@ -872,6 +882,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <label for="experience" class="span2">Dancers' experience: <b id="expVal">Expert 100%</b>
       <span class="info" tabindex="0" role="note" aria-label="About dancers' experience">ⓘ<span class="tip">How well the dancers read the progression. Clueless dancers take hands with whoever is nearest and stand still when out at the end; beginners look for new neighbors and switch sides at the end; intermediate dancers watch the set to see where to stand, wait out of the way and step in just before they're needed; experienced dancers also know a triple minor's double wait; experts also know double and triple progressions.</span></span></label>
     <span class="span2 xprow"><span class="small">Clueless</span><input id="experience" type="range" min="0" max="100" step="25" value="100" aria-describedby="expVal"><span class="small">Expert</span></span>
+    <label class="check span2"><input id="flow" type="checkbox" checked> Smooth flow: dancers carry on from one move into the next, as people do, instead of stopping dead between moves (a balance keeps its snap)</label>
     <label for="swingRate">Swings turn once every</label><select id="swingRate"><option value="2">2 beats</option><option value="3">3 beats</option><option value="4" selected>4 beats</option><option value="5">5 beats</option><option value="6">6 beats</option></select>
   </fieldset>
   <fieldset><legend>Study the dance</legend>
@@ -910,6 +921,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 
 <dialog id="checksDialog" class="drawer" aria-labelledby="checksTitle">
   <div class="refshead"><h2 id="checksTitle">Checks</h2><button type="button" id="checksClose" aria-label="Close">✕</button></div>
+  <section id="ratings" class="ratings" aria-label="The simulator's ratings"></section>
   <ul class="checks" id="checks"></ul>
 </dialog>
 
@@ -929,7 +941,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <button type="button" data-go="helpOpen">? Help <small>how everything works, and the tour again</small></button>
     <button type="button" data-go="refsOpen">References and thanks</button>
   </nav>
-  <p class="small buildstamp" data-build></p>
+  <p class="small buildstamp"><span class="credit">Folk Dance Simulator by Ryan Gingo</span><br><span data-build></span></p>
 </dialog>
 
 <dialog id="cardBox" class="box" aria-labelledby="boxTitle">
@@ -957,7 +969,8 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <label class="small">Sort <select id="boxSort">
       <option value="added">Newest first</option><option value="title">Title</option><option value="author">Choreographer</option>
       <option value="form">Type of dance</option><option value="diff">Your difficulty (easiest first)</option><option value="flow">Flow (best first)</option>
-      <option value="level">Progression (easiest first)</option></select></label>
+      <option value="level">Progression (easiest first)</option>
+      <option value="simDiff">Simulator: difficulty (easiest first)</option><option value="simFlow">Simulator: flow (smoothest first)</option><option value="simSpeed">Simulator: speed (most relaxed first)</option></select></label>
     <select id="boxForm" aria-label="Type of dance"></select><select id="boxWho" aria-label="Choreographer"></select><select id="boxTag" aria-label="Tag"></select>
   </div>
   <p class="boxlocal"><span aria-hidden="true">🔒</span> <span>Your cards are kept <b>only on this device</b>, in this browser. Clearing the browser’s data, or losing the device, loses them. To keep them safe, <button type="button" id="boxEmail" class="textlink">email a backup to yourself</button> now and then.</span></p>
@@ -974,6 +987,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
         <label for="detailTags">Tags <span class="small">(commas between)</span></label><input type="text" id="detailTags" placeholder="e.g. easy, wedding, gender-free">
         <label for="detailNotes">Notes</label><textarea id="detailNotes" rows="4" placeholder="Teaching notes, tunes, where you called it…"></textarea>
         <p class="small" id="detailLevel"></p>
+        <p class="small" id="detailSim"></p>
         <div class="row"><button type="button" id="detailEmail">Email this card</button><button type="button" id="detailExport">Save as a file</button><button type="button" id="detailDelete">Delete</button></div>
       </div>
     </div>
@@ -1094,7 +1108,8 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <ul>
       <li>Your own dances, each on its own index card, kept on this device and separate from the featured dances.</li>
       <li><b>Adding cards</b>: ☆ beside the dance's name at the top, or <i>Add the dance on the floor</i>; <i>Save to my card box</i> in ＋ Add a dance, which keeps the photo of your card too; or <i>Import…</i> a text file of dances (one or many, separated by a line of =====).</li>
-      <li><b>Finding cards</b>: search titles, choreographers, moves, tags, and notes; sort by title, choreographer, type of dance, your difficulty, flow, or how hard the progression is; or show just one type of dance, choreographer, or tag.</li>
+      <li><b>Finding cards</b>: search titles, choreographers, moves, tags, and notes; sort by title, choreographer, type of dance, your difficulty, flow, how hard the progression is, or the simulator's own difficulty, flow or speed; or show just one type of dance, choreographer, or tag.</li>
+      <li><b>The simulator's stars</b>: each card also shows the simulator's own ratings (difficulty, flow and speed, in blue), worked out in the background as cards are added. Your own difficulty and flow stars (gold) are yours to set; the two sit side by side. The featured dances show the simulator's stars too.</li>
       <li><b>On a card</b>: tap it to see it full size (and the photo, if it has one), rate its difficulty and flow, add tags and notes, <i>Dance it</i> on the floor, export it, or delete it. A dance you open from the box and change is saved back onto its card.</li>
       <li><b>Your cards are kept only on this device</b>, in this browser: nobody else can see them, and nothing is sent anywhere. But clearing the browser’s data, or losing the device, loses them, so back them up now and then.</li>
       <li><b>Backing up by email</b>: in My card box, tap <i>email a backup to yourself</i>. On a phone your share sheet opens with the backup file: choose Mail and send it to yourself. On a computer the file is saved and a new email opens: attach the file and send it. <i>Email this card</i> on a card sends just that one, to yourself or to a friend.</li>
@@ -1114,6 +1129,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li>The lights on the <b>Checks</b> button (the coloured dot on a phone) sum it up: green is fine, amber is worth a look, and red is a problem. Checks is in the ☰ Menu too.</li>
       <li>Open Checks to see each one: moves the simulator can't do yet, timing that seems short or long, dancers bumping or stretching to hold hands, and whether everyone progresses to the right place each time through.</li>
       <li><b>Progression difficulty</b> says how experienced the dancers must be for the progression to work: beginners and up, intermediate, experienced, or experts only. It's one ingredient of how hard a dance is.</li>
+      <li><b>Ratings</b>, at the top of Checks: the simulator's Difficulty, Flow and Speed, each 1 to 5 stars, compared with about 400 dances shared on ContraDB. Open one to see why. <i>Difficulty</i> is how hard the moves and the progression are; <i>Flow</i> is how smoothly each move leads into the next (5 is smoothest); <i>Speed</i> is how much the moves get crammed into their beats and how fast everyone travels and turns. The same stars show on the cards in My card box and Featured.</li>
     </ul>
   </details>
   <details><summary>Settings</summary>
@@ -1121,14 +1137,16 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li>How many lines and hands-fours are on the floor, and how many times through to dance.</li>
       <li>Music and tempo; role names (Larks and Robins, Gents and Ladies, or Men and Women); how fast swings turn; trails; and confused dancers. Settings are remembered on this device.</li>
       <li><b>Dancers' experience</b>: how well the dancers read the progression. <i>Clueless</i> dancers take hands with whoever is nearest and stand still when out at the end; <i>beginners</i> look for new neighbors and switch sides at the end; <i>intermediate</i> dancers watch the set to see where to stand, wait out of the way and step in just before they're needed; <i>experienced</i> dancers also know a triple minor's double wait at the top; <i>experts</i> also know double and triple progressions. Turn it down to see how a dance falls apart on a less experienced floor.</li>
+      <li><b>Smooth flow</b> (on unless you turn it off): dancers carry on from one move into the next, starting the next move as they finish the last, without stopping dead in between, the way people dance. A balance keeps its snap, box the gnat and twirls keep their own beats, and nobody is brought closer to anyone or has their hands pulled apart by it. Turn it off to see each move danced on its own, starting and ending standing still.</li>
       <li><b>Advanced › Check many dances</b> is for testing the simulator on lots of dances at once (see above).</li>
     </ul>
   </details>
   <p class="small">Words the simulator uses: <b>larks</b> and <b>robins</b> are the two roles; a <b>hands-four</b> is two couples dancing together; a <b>time through</b> is once through the whole dance, after which everyone has progressed to new neighbors. Shoulder round is what some older cards call a gypsy.</p>
-  <p class="small buildstamp" data-build></p>
+  <p class="small buildstamp"><span class="credit">Folk Dance Simulator by Ryan Gingo</span><br><span data-build></span></p>
 </dialog>
 <dialog id="refsDialog" class="refs" aria-labelledby="refsTitle">
   <div class="refshead"><h2 id="refsTitle">References and thanks</h2><button type="button" id="refsClose" aria-label="Close">✕</button></div>
+  <p>Folk Dance Simulator is made by Ryan Gingo.</p>
   <p>This simulator was built from the generous work of dancers, callers, and choreographers who share what they know. Thank you.
     The descriptions here are in our own words; the sites below are the real authorities.</p>
   <dl>
@@ -1209,6 +1227,8 @@ const Contra = (() => {
     swingRadius: 0.25,      // m from the swing's center to each dancer
     swingBeatsPerTurn: 4,
     experience: 1,          // dancers' experience reading the progression, 0 (clueless) to 1 (knows every rule); see formGroups and startPass
+    flow: 1,                // how much dancers flow from one move into the next, 0 (each move on its own) to 1; see flowOf
+    flowCarry: 0.8,         // the pace carried through a join, as a share of the move's average pace; see flowOf
     shoulderGap: 0.8,       // m apart in a shoulder round
     dosidoGap: 0.5,         // m apart when back to back in a do-si-do
     starRadius: 0.55,       // m from a star's center to each dancer
@@ -1231,6 +1251,10 @@ const Contra = (() => {
   const wrap = a => ((a + Math.PI) % TAU + TAU) % TAU - Math.PI;
   const lerp = (a, b, s) => a + (b - a) * s;
   const lerpAngle = (a, b, s) => a + wrap(b - a) * s;
+  // Turning from a facing that is still changing (a, which ends up at aEnd) into a fixed one, as s goes 0 to 1. The
+  // turn still to make is reckoned from where that facing ends up, so it can't flip side halfway, as the short way
+  // round to a moving facing does (a sudden half turn) when the facing passes the far side of the target.
+  const blendInto = (a, aEnd, target, s) => a + wrap(target - aEnd) * s;
   const dist = (p, q) => Math.hypot(q.x - p.x, q.y - p.y);
   const angleTo = (p, q) => Math.atan2(q.y - p.y, q.x - p.x);
   const mid = (p, q) => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 });
@@ -1600,7 +1624,37 @@ const Contra = (() => {
   }
   // The finish of a chain or a right and left through: the traveller (index `mover`, or both when null) crosses
   // to the side centred on M, then the couple courtesy turns there (sgn 1 counter-clockwise) to face F1.
-  function courtesyFinish(ps, couple, M, F1, sgn, P, mover) {
+  // A chain (Ryan, December 2026) flows; a right and left through is, for now, danced as before (courtesyTogether).
+  // (In a chain the one who walks forward in the turn (the robin in a robins chain, the lark in a larks chain)
+  // doesn't stop at beat 4: after the pull-by she curves on toward her partner and comes in
+  // beside him already turning the way the turn goes, and the turn carries her on round, slowing to a stop. The other
+  // is the pivot: he steps a little toward the couple's middle, takes her, turns nearly on the spot at first and backs
+  // round as the turn opens out. They meet close, beside each other, a little before facing straight out of the set,
+  // so the turn is a bit more than half a circle.)
+  // The smoothest way from a, at rest, through `via` (at time tv, going at velocity vv) to b, arriving with velocity
+  // vb and acceleration ab (times 0 to 1): a "minimum jerk" path, the kind that describes people's reaching and
+  // walking movements well (Flash and Hogan): in each coordinate, two quintics joined smoothly at `via`.
+  function smoothestVia(a, via, tv, vv, b, vb, ab) {
+    const T2 = 1 - tv, solve = (A, y) => { const n = y.length; A = A.map((r, i) => [...r, y[i]]);
+      for (let c = 0; c < n; c++) { let p = c; for (let r = c + 1; r < n; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+        [A[c], A[p]] = [A[p], A[c]]; for (let r = 0; r < n; r++) if (r !== c) { const f = A[r][c] / A[c][c]; for (let k = c; k <= n; k++) A[r][k] -= f * A[c][k]; } }
+      return A.map((r, i) => r[n] / r[i]); };
+    // Unknowns: a3, a4, a5 (the first piece, from rest at a) and b1..b5 (the second, from `via`).
+    const t = tv, rows = [
+      [t ** 3, t ** 4, t ** 5, 0, 0, 0, 0, 0],                                   // reaches via
+      [3 * t ** 2, 4 * t ** 3, 5 * t ** 4, 0, 0, 0, 0, 0],                        // at velocity vv
+      [0, 0, 0, 1, 0, 0, 0, 0],                                                   // (both pieces)
+      [6 * t, 12 * t ** 2, 20 * t ** 3, 0, -2, 0, 0, 0],                          // acceleration and its change match there
+      [6, 24 * t, 60 * t ** 2, 0, 0, -6, 0, 0],
+      [0, 0, 0, T2, T2 ** 2, T2 ** 3, T2 ** 4, T2 ** 5],                          // reaches b
+      [0, 0, 0, 1, 2 * T2, 3 * T2 ** 2, 4 * T2 ** 3, 5 * T2 ** 4],               // with velocity vb
+      [0, 0, 0, 0, 2, 6 * T2, 12 * T2 ** 2, 20 * T2 ** 3]];                       // and acceleration ab
+    const co = ['x', 'y'].map(k => solve(rows, [via[k] - a[k], vv[k], vv[k], 0, 0, b[k] - via[k], vb[k], ab[k]]));
+    return v => { const o = {}; ['x', 'y'].forEach((k, j) => { const c = co[j];
+      if (v <= tv) o[k] = a[k] + v ** 3 * (c[0] + v * (c[1] + v * c[2]));
+      else { const q = v - tv; o[k] = via[k] + q * (c[3] + q * (c[4] + q * (c[5] + q * (c[6] + q * c[7])))); } }); return o; };
+  }
+  function courtesyTogether(ps, couple, M, F1, sgn, P, mover = null) {
     const h = P.neighborGap / 2, right = { x: Math.sin(F1), y: -Math.cos(F1) }, out = {};
     // At the end the robin is on the lark's right; half a turn earlier their places are swapped.
     const fin = { R: { x: M.x + right.x * h, y: M.y + right.y * h }, L: { x: M.x - right.x * h, y: M.y - right.y * h } };
@@ -1633,6 +1687,87 @@ const Contra = (() => {
         }
         const th = sgn * Math.PI * mj((u - split) / (1 - split)), a0 = angleTo(M, m), r = tuckR(dist(M, m), th, P);
         return { x: M.x + r * Math.cos(a0 + th), y: M.y + r * Math.sin(a0 + th), a: F0 + th };
+      };
+    }
+    return out;
+  }
+  function courtesyFinish(ps, couple, M, F1, sgn, P, mover) {
+    if (mover === null) return courtesyTogether(ps, couple, M, F1, sgn, P);
+    const h = P.neighborGap / 2, right = { x: Math.sin(F1), y: -Math.cos(F1) }, out = {}, split = 0.5;
+    // At the end the robin is on the lark's right.
+    const fin = { R: { x: M.x + right.x * h, y: M.y + right.y * h }, L: { x: M.x - right.x * h, y: M.y - right.y * h } };
+    // W walks (crosses, then forward round the turn); V is the pivot, who stays on his side.
+    const F0 = F1 - sgn * Math.PI, W = sgn > 0 ? 'R' : 'L', V = W === 'R' ? 'L' : 'R';
+    // The turn: the couple turns by th (from th0, a little short of facing out, round to facing in) about a point
+    // that starts at the pivot and moves to the couple's middle; the walker is (2 - s) r from it, the pivot s r.
+    const beta = angleTo(fin[W], fin[V]), g0 = P.courtesyClose ?? 0.3, rOf = (s, th) => tuckR(lerp(g0, h, s), th, P);
+    const piv = { x: lerp(fin[V].x, M.x, P.courtesyPivot ?? 0.6), y: lerp(fin[V].y, M.y, P.courtesyPivot ?? 0.6) };
+    const C4 = centroid(ps), dW = ps[couple[W]], dV = ps[couple[V]];
+    const meetAt = th => { const r = 2 * rOf(0, th); return { x: piv.x + r * Math.cos(beta + th), y: piv.y + r * Math.sin(beta + th) }; };
+    const lead = P.courtesyLead ?? 0.3;
+    const th0 = -sgn * lead, span = Math.PI + lead, r0 = rOf(0, th0), meet = { [V]: piv, [W]: meetAt(th0) };
+    // The turn's pace: the walker carries on at the speed she arrived (`arrive`, per unit of the move) and slows
+    // smoothly to a stop; worked out as a table of how far they've turned, read back smoothly.
+    // (No faster than she can come from the middle without swinging wide: half again her pace from there.)
+    const head = angleTo(dW, meet[W]), Q = { x: C4.x - Math.sin(head) * sgn * P.passOffset, y: C4.y + Math.cos(head) * sgn * P.passOffset };
+    const turnLen = span * (g0 + h), arrive = Math.min((P.courtesyArrive ?? 1) * turnLen / (1 - split), 1.5 * dist(Q, meet[W]) / (split / 2)), Vw = arrive * (1 - split), NT = 96;
+    // (Her own pace, that is: the turn's middle moves and the couple opens out as they turn, so how fast they turn
+    // is worked out from where that takes her.)
+    const FADE = P.turnFade ?? 3, wAt = (w, th) => { const s = mj(w), r = rOf(s, th) * (2 - s), a = beta + th;
+      return { x: lerp(piv.x, M.x, s) + r * Math.cos(a), y: lerp(piv.y, M.y, s) + r * Math.sin(a) }; };
+    const spin = (w, th, sp) => { const t = th0 + sgn * th, e = 1e-4, p = wAt(Math.max(0, w - e), t), q = wAt(Math.min(1, w + e), t), r1 = wAt(w, t - e), r2 = wAt(w, t + e);
+      const ax = (q.x - p.x) / (Math.min(1, w + e) - Math.max(0, w - e)), ay = (q.y - p.y) / (Math.min(1, w + e) - Math.max(0, w - e)), bx = sgn * (r2.x - r1.x) / (2 * e), by = sgn * (r2.y - r1.y) / (2 * e);
+      const bb = bx * bx + by * by || 1e-9, ab = ax * bx + ay * by, disc = ab * ab - bb * (ax * ax + ay * ay - sp * sp);
+      return Math.max(0, (-ab + Math.sqrt(Math.max(0, disc))) / bb); };
+    const speedAt = (w, A) => Math.max(0, Vw * (1 - mj(w) ** FADE) + A * 16 * w * w * (1 - w) ** 2);
+    const turnTab = A => { const tab = [0], rate = []; let th = 0;
+      for (let k = 0; k <= NT; k++) { const w = k / NT, rr = spin(w, th, speedAt(w, A)); rate.push(rr);
+        if (k < NT) { const wm = (k + 0.5) / NT; th += spin(wm, th + rr / NT / 2, speedAt(wm, A)) / NT; tab.push(th); } }
+      return { tab, rate }; };
+    let lo = -Vw, hi = 8; for (let it = 0; it < 30; it++) { const A = (lo + hi) / 2; if (turnTab(A).tab[NT] > span) hi = A; else lo = A; }
+    const { tab, rate } = turnTab((lo + hi) / 2), scale = span / (tab[NT] || 1);
+    const turned = w => { if (w <= 0) return rate[0] * scale * w; const x = Math.min(1, w) * NT, k = Math.min(NT - 1, Math.floor(x)), f = x - k, f2 = f * f, f3 = f2 * f;
+      return scale * ((2 * f3 - 3 * f2 + 1) * tab[k] + (f3 - 2 * f2 + f) * rate[k] / NT + (-2 * f3 + 3 * f2) * tab[k + 1] + (f3 - f2) * rate[k + 1] / NT); };
+    const turnAt = (role, w) => {
+      const walker = role === W, s = mj(w), th = th0 + sgn * turned(w), rt = rOf(s, th);
+      const Cx = lerp(piv.x, M.x, s), Cy = lerp(piv.y, M.y, s), r = walker ? rt * (2 - s) : rt * s, ang = beta + th + (walker ? 0 : Math.PI);
+      return { x: Cx + r * Math.cos(ang), y: Cy + r * Math.sin(ang), a: F0 + th };
+    };
+    // How the turn starts for the walker (velocity and acceleration, per unit of the crossing), so her way across
+    // can run into it seamlessly.
+    const e = 1e-3, k = split / (1 - split), p0 = turnAt(W, 0), p1 = turnAt(W, e), p2 = turnAt(W, 2 * e);
+    const vIn = { x: (-3 * p0.x + 4 * p1.x - p2.x) / (2 * e) * k, y: (-3 * p0.y + 4 * p1.y - p2.y) / (2 * e) * k };
+    const aIn = { x: (p0.x - 2 * p1.x + p2.x) / (e * e) * k * k, y: (p0.y - 2 * p1.y + p2.y) / (e * e) * k * k };
+    // The walker's way across: from standing, through the middle halfway through the crossing (past the other
+    // traveller by the named shoulder), at her average pace there and heading between the way in and the way out,
+    // and on into the turn. The pivot steps a little toward the couple's middle, arriving at rest.
+    const pos = {};
+    const hIn = angleTo(dW, Q), hOut = angleTo(Q, meet[W]), hQ = hIn + wrap(hOut - hIn) / 2, vQ = (dist(dW, Q) + dist(Q, meet[W])) * (P.chainPace ?? 1);
+    pos[W] = smoothestVia(dW, Q, 0.5, { x: Math.cos(hQ) * vQ, y: Math.sin(hQ) * vQ }, meet[W], vIn, aIn);
+    pos[V] = v => { const s = mj(v); return { x: lerp(dV.x, piv.x, s), y: lerp(dV.y, piv.y, s) }; };
+    // Facing: everyone comes round to face the way the turn starts and eases into its spin over a little while either
+    // side of the meeting, so nobody's turning jumps.
+    const win = 0.08, blendIn = u => mj((u - (split - win)) / (2 * win));
+    const turnFacing = u => F0 + th0 + sgn * turned((u - split) / (1 - split));
+    for (const role of ['L', 'R']) {
+      const i = couple[role], d = ps[i], walker = role === W;
+      const before = u => {
+        const v = Math.min(1, u / split), p = pos[role](v), Fm = F0 + th0;
+        // (She sets off toward the middle, then faces the way she goes.)
+        if (walker) return { x: p.x, y: p.y, a: settle(d.a, lerpAngle(angleTo(dW, Q), heading(pos[W], Math.min(v, 0.995)), mj(v / 0.3)), v, 0.3) };
+        // The one who stays turns to face the dancer coming toward them and gives the left hand; as that dancer
+        // passes their left shoulder they keep turning toward them (to the left, in a robins chain), so they end
+        // side by side, ready for the courtesy turn. A larks chain is the mirror image.
+        const a = settle(d.a, angleTo(p, pos[W](v)), v, 0.3);
+        // (Round the way the turn goes, the way they've been turning to watch her: never back the other way.)
+        let dd = wrap(Fm - a); if (sgn * dd < -Math.PI / 2) dd += sgn * 2 * Math.PI;
+        return { x: p.x, y: p.y, a: v > 0.45 ? a + dd * mj((v - 0.45) / 0.55) : a };
+      };
+      out[i] = u => {
+        const p = u < split ? before(u) : turnAt(role, (u - split) / (1 - split));
+        if (u <= split - win || u >= split + win) return p;
+        const f = before(Math.min(u, split)).a;
+        return { ...p, a: f + wrap(turnFacing(u) - f) * blendIn(u) };
       };
     }
     return out;
@@ -1728,10 +1863,11 @@ const Contra = (() => {
           const done = chosen.filter(q => u >= q.b).length, ev = chosen.find(q => u > q.a && u < q.b);
           if (!ev) return route(mine, other, done)(u);
           const before = route(mine, other, done), after = route(mine, other, done + 1), p = bounce(ev, before, after, u);
-          // Facing: toward the other at the touch, turning (over the first half of the bounce) the way they now go.
-          const fA = before(ev.a), fB = route(other, mine, done)(ev.a), toward = Math.atan2(fB.y - fA.y, fB.x - fA.x);
-          const q = bounce(ev, before, after, Math.min(ev.b - 1e-4, u + 0.01)), go = dist(q, p) > 1e-4 ? Math.atan2(q.y - p.y, q.x - p.x) : toward;
-          return { x: p.x, y: p.y, a: lerpAngle(toward, go, mj(clamp01((u - ev.a) / (0.5 * (ev.b - ev.a))))) };
+          // Facing: the bounce itself is sudden (that's the fun of it), but nobody's facing jumps: from the way they
+          // came in to the way they go on, turning through the bounce. (The way they go on is taken from the path they
+          // join, at the end of the bounce, so it can't flicker where they stop and reverse.)
+          const aIn = before(ev.a).a, aOut = after(ev.b).a, w = mj((u - ev.a) / (ev.b - ev.a));
+          return { x: p.x, y: p.y, a: aIn + wrap(aOut - aIn) * w };
         };
       };
       out[i] = make(fi, fj); out[j] = make(fj, fi);
@@ -1922,7 +2058,9 @@ const Contra = (() => {
         // Face each other as they come together, then the hold: partner at the right front, right hip to right hip.
         const hold = u < 0.15 ? lerpAngle(ang + Math.PI, ang + Math.PI * 1.25, mj(u / 0.15)) : ang + Math.PI * 1.25;
         let a = settle(d.a, hold, u, 0.15);
-        if (u > 0.85) a = lerpAngle(a, faceEnd[off ? 1 : 0], mj((u - 0.85) / 0.15));
+        // Opening out of the hold: the turn still to make is reckoned from where the swing ends, not taken the short
+        // way from wherever the spin has got to (which flips side as the couple turns, a sudden half turn).
+        if (u > 0.85) a += wrap(faceEnd[off ? 1 : 0] - (a0 + off + sweep + Math.PI * 1.25)) * mj((u - 0.85) / 0.15);
         return { x: m.x + r * Math.cos(ang), y: m.y + r * Math.sin(ang), a };
       });
     } },
@@ -3004,9 +3142,11 @@ const Contra = (() => {
       // Everyone squares up to the new wave at the end: facing straight across it, alternately, so it balances true.
       const axis = angleTo(cur[ends[0]], cur[ends[1]]), square = cur.map(q => { const a1 = axis + Math.PI / 2, a2 = axis - Math.PI / 2;
         return Math.abs(wrap((q.a || 0) - a1)) < Math.abs(wrap((q.a || 0) - a2)) ? a1 : a2; });
-      return ps.map((d, i) => u => { let st = d;
+      const stAt = (d, i, u) => { let st = d;
         for (const sg of segs) { if (!sg.fns[i]) continue; if (u < sg.u0) return st; if (u <= sg.u1) { st = sg.fns[i]((u - sg.u0) / (sg.u1 - sg.u0)); break; } st = sg.fns[i](1); }
-        return u > 0.85 ? { ...st, a: lerpAngle(st.a, square[i], mj((u - 0.85) / 0.15)) } : st; });
+        return st; };
+      return ps.map((d, i) => { const aEnd = stAt(d, i, 1).a || 0;
+        return u => { const st = stAt(d, i, u); return u > 0.85 ? { ...st, a: blendInto(st.a || 0, aEnd, square[i], mj((u - 0.85) / 0.15)) } : st; }; });
     } },
 
     // Swing through (CALLERLAB): from a wave, the ends and the centers beside them turn half by the right (by the
@@ -5210,11 +5350,12 @@ const Contra = (() => {
     r.warnings.unshift({ level: 'warn', rescue: true, text: `Progression: as written, the dancers don't move on to new neighbors, so here they change neighbors ${where}, where the dance works. Check the card's progression mark (⁋), or a figure that should take them along the set.` });
     r.rescuedAt = k;
   }
-  // The fastest any dancer moves in the second time through (m per beat), sampled every quarter beat.
+  // The fastest any dancer moves in the second time through (m per beat), sampled every quarter beat, as planned
+  // (each move on its own: the flow between moves doesn't change which progression works).
   function topSpeed(c) {
     let m = 0;
     const ids = c.dancers.map(d => d.id), t0 = c.perPass, t1 = Math.min(c.total, 2 * c.perPass);
-    for (const id of ids) { let a = poseAt(c, id, t0); for (let t = t0 + 0.25; t <= t1 + 1e-9; t += 0.25) { const b = poseAt(c, id, t); m = Math.max(m, Math.hypot(b.x - a.x, b.y - a.y) / 0.25); a = b; } }
+    for (const id of ids) { let a = planAt(c, id, t0); for (let t = t0 + 0.25; t <= t1 + 1e-9; t += 0.25) { const b = planAt(c, id, t); m = Math.max(m, Math.hypot(b.x - a.x, b.y - a.y) / 0.25); a = b; } }
     return m;
   }
   function compileOnce(dance, opts = {}) {
@@ -5966,7 +6107,9 @@ const Contra = (() => {
           if (pick[0].right === pick[1].right) {
             const half = P.partnerGap / 2, hn = P.neighborGap / 2, cx = ctx0.cx;
             const cost = (q, r) => dist(loc(q.ids[0]), { x: cx + (r ? half : -half), y: gc.y + (r ? -hn : hn) }) + dist(loc(q.ids[1]), { x: cx + (r ? half : -half), y: gc.y + (r ? hn : -hn) });
-            const firstRight = cost(plans[0], true) + cost(plans[1], false) <= cost(plans[0], false) + cost(plans[1], true);
+            // (An even choice, as when the two couples stand mirror images of each other, goes the first way: not left to
+            // rounding in the last decimal place.)
+            const firstRight = cost(plans[0], true) + cost(plans[1], false) <= cost(plans[0], false) + cost(plans[1], true) + 1e-6;
             pick[0] = { right: firstRight }; pick[1] = { right: !firstRight };
           }
           sides = pick.map(q => q.right);
@@ -6034,7 +6177,8 @@ const Contra = (() => {
           if (!t[i]) return;
           const f = fn(id), T = fr ? toWorld(fr, t[i]) : t[i];
           // (Into the wave over the last quarter, blending out of the figure as it finishes rather than after it.)
-          fns[id] = u => { const p = f(Math.min(1, u / 0.85)), k = mj(clamp01((u - 0.7) / 0.3)); return { x: lerp(p.x, T.x, k), y: lerp(p.y, T.y, k), a: lerpAngle(p.a == null ? T.a : p.a, T.a, k) }; };
+          const aEnd = f(1).a;
+          fns[id] = u => { const p = f(Math.min(1, u / 0.85)), k = mj(clamp01((u - 0.7) / 0.3)); return { x: lerp(p.x, T.x, k), y: lerp(p.y, T.y, k), a: p.a == null || aEnd == null ? T.a : blendInto(p.a, aEnd, T.a, k) }; };
         });
         for (const [i, j] of waveNeighbours(t)) {
           // (The two turning in an allemande "to a wave" keep their hands joined into it.)
@@ -6055,7 +6199,8 @@ const Contra = (() => {
         ids.forEach((id, i) => {
           if (dist(t[i], end[i]) < 0.02 && (t[i].a == null || end[i].a == null || Math.abs(wrap(t[i].a - end[i].a)) < 0.05)) return;
           const f = fn(id), T = fr ? toWorld(fr, t[i]) : t[i];
-          fns[id] = u => { const p = f(Math.min(1, u / 0.85)), k = mj(clamp01((u - 0.7) / 0.3)); return { x: lerp(p.x, T.x, k), y: lerp(p.y, T.y, k), a: lerpAngle(p.a == null ? T.a : p.a, T.a, k) }; };
+          const aEnd = f(1).a;
+          fns[id] = u => { const p = f(Math.min(1, u / 0.85)), k = mj(clamp01((u - 0.7) / 0.3)); return { x: lerp(p.x, T.x, k), y: lerp(p.y, T.y, k), a: p.a == null || aEnd == null ? T.a : blendInto(p.a, aEnd, T.a, k) }; };
         });
         for (const [i, j] of middleLine(t, fr ? 0 : g.cx, P)) holds.push({ fig: 'centerWave', a: ids[i], ah: 'near', b: ids[j], bh: 'near', t0: t0 + 0.85 * call.beats, t1: t0 + call.beats });
       }
@@ -6068,7 +6213,7 @@ const Contra = (() => {
         // (A couple getting out of the way at an end, or stepping back in: see timeWaits.)
         if (o.park && (during(o.cross) || during(o.stepIn))) {
           // (Setting off from wherever they are now: walking with the lines may have taken them elsewhere.)
-          for (const w of [o.cross, o.stepIn]) if (w && t0 <= w.s0 + 1e-9 && [lark, robin].some(id => dist(w.f[id](0), from[id]) > 0.02)) {
+          for (const w of [o.cross, o.stepIn]) if (w && t0 <= w.s0 + 1e-9 && [lark, robin].some(id => dist(w.f[id](0), from[id]) > 0.02 || (from[id].a != null && Math.abs(wrap(w.f[id](0).a - from[id].a)) > 0.02))) {
             const q = {}; for (const id of [lark, robin]) q[id] = { ...from[id], a: from[id].a != null ? from[id].a : w.f[id](0).a };
             w.f = w.make(q);
           }
@@ -6798,6 +6943,9 @@ const Contra = (() => {
     }
   }
   function moveChecks(c) {
+    // (Judged from each move as planned, `planAt`: the flow between moves only ever lowers the peaks, and working it
+    // out in every compile, as progression searches do many times, would double their time.)
+    const poseAt = planAt;
     const out = [], calls = c.calls.map((k, i) => [k, i]).filter(([k]) => k.pass === 0 && k.t1 > k.t0);
     if (!calls.length) return out;
     const nameOf = id => { const d = c.dancers.find(q => q.id === id), k = d && c.couples.find(q => q.id === d.couple); return d ? `${d.role} ${k ? k.num : ''}`.trim() : id; };
@@ -6934,7 +7082,7 @@ const Contra = (() => {
     const mine = m.groups.filter(g => g.line === d.line && g.ones != null).sort((x, y) => y.cy - x.cy), i = mine.findIndex(g => g.ones === d.couple || g.twos === d.couple);
     if (i >= 0) return i > 0 && i < mine.length - 1;
     // (Not in a hands-four of ones and twos: by where they stand.)
-    const p = poseAt(c, id, t), same = c.dancers.filter(q => q.line === d.line).map(q => poseAt(c, q.id, t).y);
+    const p = planAt(c, id, t), same = c.dancers.filter(q => q.line === d.line).map(q => planAt(c, q.id, t).y);
     return p.y < Math.max(...same) - 1.5 * c.P.neighborGap && p.y > Math.min(...same) + 1.5 * c.P.neighborGap;
   }
 
@@ -6999,8 +7147,8 @@ const Contra = (() => {
     // neighbor": as the simulator pairs shadows, the nearest dancer of the other role who is neither partner nor neighbor.)
     else if (named.length) {
       const pass = c.perPass ? Math.floor(Math.max(0, t) / c.perPass) : 0, q = named.find(q => q.pass === pass) || named[0];
-      const me = poseAt(c, id, q.t0), nb = relationsNeighbor(c, k, lark, q.t0);
-      const cand = c.dancers.filter(o => o.role !== d.role && o.id !== out.partner && o.id !== nb).map(o => [o.id, dist(me, poseAt(c, o.id, q.t0))]).filter(x => x[1] < 1.7).sort((x, y) => x[1] - y[1])[0];
+      const me = planAt(c, id, q.t0), nb = relationsNeighbor(c, k, lark, q.t0);
+      const cand = c.dancers.filter(o => o.role !== d.role && o.id !== out.partner && o.id !== nb).map(o => [o.id, dist(me, planAt(c, o.id, q.t0))]).filter(x => x[1] < 1.7).sort((x, y) => x[1] - y[1])[0];
       if (cand) { out.shadow = cand[0]; out.shadowGuessed = true; }
     }
     out.namesShadow = named.length > 0;
@@ -7272,11 +7420,168 @@ const Contra = (() => {
       clash: hs.clash, facing: facingText(c, id, tt, rel, opts), moving };
   }
 
+  // Where the plan has a dancer: each move on its own, without the flow from one move into the next (see flowOf).
+  // The checks of who dances with whom, and where, read this; what's drawn is poseAt.
+  function planAt(c, id, t) {
+    if (!c.calls.length) return c.start[id];
+    t = Math.max(0, Math.min(c.total, t));
+    return segAt(c, null, id, callIndexAt(c, t), t);
+  }
   function poseAt(c, id, t) {
     if (!c.calls.length) return c.start[id];
     t = Math.max(0, Math.min(c.total, t));
-    const i = callIndexAt(c, t), seg = c.segs[id][i];
-    return seg.f((t - seg.t0) / (seg.t1 - seg.t0));
+    const i = callIndexAt(c, t), fl = flowOf(c);
+    if (fl) {
+      const w0 = fl.w[i], w1 = fl.w[i + 1], seg = c.segs[id][i];
+      if (w0 && t < seg.t0 + w0 && fl.moving[id][i] + fl.moving[id][i - 1]) return flowAt(c, fl, id, i, w0, t);
+      if (w1 && t > seg.t1 - w1 && fl.moving[id][i] + fl.moving[id][i + 1]) return flowAt(c, fl, id, i + 1, w1, t);
+    }
+    return segAt(c, fl, id, i, t);
+  }
+
+  // Flow from one move into the next (Ryan, December 2026). Each move, as planned, starts and ends at rest (most
+  // ease in and out the smoothest way, "minimum jerk"), so on its own a dancer would stop dead at every join. People
+  // don't. They carry on into the next movement as they finish the last, and blend the two (movement scientists call
+  // it coarticulation: overlapping movements, Flash and Henis). Two things, the same for every figure:
+  // - Carrying through. Where a move eases to a stop and the next eases out of one, both are danced with a different
+  //   timing: they still go the same way, past the same places, in the same order, but they arrive and set off at
+  //   walking pace (`P.flowCarry`: the pace at the join, as a share of the move's average pace). Everyone in a move
+  //   keeps the same timing, so couples, rings and held hands keep their shape.
+  // - Overlapping. Around each join, over a short window, the end of one move and the start of the next are danced at
+  //   once: the last stretch of the first is drawn out to finish a little late, the first stretch of the second
+  //   starts a little early, and the dancer does both, adding up the two movements. Where they go the same way the
+  //   dancer carries straight on; where they turn a corner it is rounded off; where the second goes back the way the
+  //   first came the dancer still slows, as anyone must, but without a jolt. This also softens moves that start or end
+  //   abruptly.
+  // Respecting the dance: where everyone is at each join is unchanged but for the corner cut, and so is where they end
+  // each move; nothing in the plans changes. Moves whose snap is the point (a balance, setting, a clap, an honour: Ryan,
+  // the jolt of a balance is part of the fun) keep it: they don't carry through, and overlap a quarter of a beat at
+  // most. A window is up to a beat either side of the join, and at most a quarter of either move, so a short move
+  // keeps its shape. (`P.flow`, 0 to 1, scales it all: 0 dances each move on its own, as before.)
+  const FLOW_CRISP = new Set(['balance', 'balanceWave', 'balanceRing', 'set', 'clap', 'honour']);
+  // Moves with beats of their own inside (box the gnat: in on 1, out on 2, round by 4; a petronella turn's spin and
+  // claps; a twirl) keep their timing too: they blend at the joins but don't carry through.
+  const FLOW_TIMED = new Set(['boxTheGnat', 'swatTheFlea', 'petronella', 'californiaTwirl', 'dixieTwirl', 'starThrough']);
+  const flowLate = x => 2 * x - 2 * x ** 3 + x ** 4;   // the first move's clock across the window (x 0 to 1): finishes late
+  // The new timing: an easing from 0 to 1 setting off at pace r0 and arriving at pace r1 (smooth: no sudden change of
+  // acceleration), read through the inverse of the minimum-jerk easing the moves were planned with.
+  const mjInv = y => { if (y <= 0) return 0; if (y >= 1) return 1; let lo = 0, hi = 1; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (mj(m) < y) lo = m; else hi = m; } return (lo + hi) / 2; };
+  const carryEase = (u, r0, r1) => mj(u) + r0 * (u - 6 * u ** 3 + 8 * u ** 4 - 3 * u ** 5) + r1 * (-4 * u ** 3 + 7 * u ** 4 - 3 * u ** 5);
+  function flowOf(c) {
+    if (c.flow !== undefined) return c.flow;
+    const P = c.P || DEFAULTS, scale = P.flow != null ? P.flow : 1, carry = scale * (P.flowCarry != null ? P.flowCarry : 0.8), n = c.calls.length;
+    if (!(scale > 0) || n < 2) return (c.flow = null);
+    const ids = Object.keys(c.segs), moving = {}, r0 = new Array(n).fill(0), r1 = new Array(n).fill(0), w = new Array(n + 1).fill(0);
+    const moves = s => { const p0 = s.f(0); for (const u of [0.2, 0.4, 0.6, 0.8, 1]) { const p = s.f(u); if (Math.hypot(p.x - p0.x, p.y - p0.y) > 0.03) return 1; } return 0; };
+    for (const id of ids) moving[id] = c.segs[id].map(moves);
+    // Does every dancer's motion (where they are and which way they face) ease to rest at this end of call k, the
+    // minimum-jerk way? (Then its timing can be changed to carry through without a jolt; a move that ends some other
+    // way is left as it is.)
+    const eased = (k, end) => ids.every(id => {
+      const f = c.segs[id][k].f, at = d => f(end ? 1 - d : d), a = at(0), b = at(0.01), q = at(0.02);
+      const ok = (d1, d2) => d2 < 1e-7 || Math.log2(d2 / Math.max(d1, 1e-12)) > 2.5;
+      const turn = (x, y) => (x.a == null || y.a == null ? 0 : Math.abs(wrap(y.a - x.a)));
+      return ok(Math.hypot(b.x - a.x, b.y - a.y), Math.hypot(q.x - a.x, q.y - a.y)) && ok(turn(a, b), turn(a, q));
+    });
+    for (let k = 1; k < n; k++) {
+      const A = c.calls[k - 1], B = c.calls[k];
+      if (Math.abs(A.t1 - B.t0) > 1e-6 || !ids.some(id => moving[id][k - 1] || moving[id][k])) continue;
+      const crisp = FLOW_CRISP.has(A.fig) || FLOW_CRISP.has(B.fig);
+      w[k] = scale * Math.min(crisp ? 0.25 : 1, (A.t1 - A.t0) / 4, (B.t1 - B.t0) / 4);
+      if (w[k] < 0.05) w[k] = 0;
+      if (!crisp && carry > 0 && ids.some(id => moving[id][k - 1] && moving[id][k])) {
+        if (!FLOW_TIMED.has(A.fig) && eased(k - 1, 1)) r1[k - 1] = carry;
+        if (!FLOW_TIMED.has(B.fig) && eased(k, 0)) r0[k] = carry;
+      }
+    }
+    // Nobody may be brought closer to anyone than the plan has them, or than a body's width (`P.bodyGap`), and joined
+    // hands may not be pulled further apart than the plan has them: each dancer rounds their own corner, and two
+    // corners can meet or part. Where they would, that join slows (less carrying through) and then narrows.
+    const fl = { w, r0, r1, moving }, G = P.bodyGap, idx = Object.fromEntries(ids.map((id, i) => [id, i]));
+    const unsafe = k => {
+      const T = c.calls[k].t0, t0 = T - w[k], t1 = T + w[k];
+      // (The hands that matter are those held straight through the join, by the same two in both moves: new hands
+      // join as the dancers arrive, a moment after the move begins, and old ones let go as they leave.)
+      const pairsAt = (hs, keep) => new Set((hs || []).filter(h => h.b != null && keep(h) && idx[h.a] != null && idx[h.b] != null).map(h => [h.a, h.b].sort().join('|')));
+      const inA = pairsAt(c.calls[k - 1].holds, h => h.t1 >= T - 1e-6), inB = pairsAt(c.calls[k].holds, h => h.t0 <= T + 1e-6);
+      const held = [...inA].filter(key => inB.has(key)).map(key => key.split('|'));
+      for (let q = 0; q <= 16; q++) {
+        const t = T - w[k] + (2 * w[k] * q) / 16, now = ids.map(id => (moving[id][k - 1] || moving[id][k] ? flowAt(c, fl, id, k, w[k], t) : segAt(c, fl, id, t < T ? k - 1 : k, t)));
+        const plan = ids.map(id => segAt(c, fl, id, t < T ? k - 1 : k, t));   // (the same timing, without the overlap)
+        for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
+          const df = Math.hypot(now[i].x - now[j].x, now[i].y - now[j].y);
+          if (df < G && df < Math.min(G, Math.hypot(plan[i].x - plan[j].x, plan[i].y - plan[j].y)) - 0.005) return true;
+        }
+        for (const [ha, hb] of held) { const i = idx[ha], j = idx[hb];
+          if (Math.hypot(now[i].x - now[j].x, now[i].y - now[j].y) > Math.hypot(plan[i].x - plan[j].x, plan[i].y - plan[j].y) + 0.08) return true; }
+      }
+      return false;
+    };
+    for (let k = 1; k < n; k++) {
+      if (!w[k] || !unsafe(k)) continue;
+      // (Through a tight corner the dancers slow, as people do: half the pace, then none, then a narrower window.)
+      const a = r1[k - 1], b = r0[k];
+      r1[k - 1] = a / 2; r0[k] = b / 2;
+      if (!unsafe(k)) continue;
+      r1[k - 1] = r0[k] = 0;
+      while (w[k] && unsafe(k)) { w[k] /= 2; if (w[k] < 0.15) w[k] = 0; }
+    }
+    return (c.flow = fl);
+  }
+  // One move's pose at time t (k: the call), with its timing changed to carry through where it does.
+  function segAt(c, fl, id, k, t) {
+    const seg = c.segs[id][k], u = Math.max(0, Math.min(1, (t - seg.t0) / (seg.t1 - seg.t0)));
+    const v = fl && (fl.r0[k] || fl.r1[k]) ? mjInv(carryEase(u, fl.r0[k], fl.r1[k])) : u, p = seg.f(v), g = facingGuard(seg);
+    if (!g.length || p.a == null) return p;
+    let a = p.a;
+    for (const j of g) a += j.J * (mj((v - j.w0) / (j.w1 - j.w0)) - (v >= j.hi ? 1 : 0));
+    return { ...p, a };
+  }
+  // Nobody's facing jumps (Ryan: no sudden movements the dance doesn't call for). A move's own facing can, here and
+  // there, change all at once (a turn worked out the short way round toward a moving target flips side as the target
+  // passes behind). Looked for once per move per dancer: wherever the facing changes much faster than just before and
+  // just after, the change is found exactly and spread into a quick turn (about half a beat for a half turn). The
+  // move's two ends are left exactly as planned, so moves still join up. Real fast turns (a twirl, a spin) are steady,
+  // not a single jump, and are left alone.
+  function facingGuard(seg) {
+    if (seg.fg) return seg.fg;
+    seg.fg = [];
+    const beats = seg.t1 - seg.t0;
+    if (!(beats > 0) || seg.f.still) return seg.fg;
+    const N = Math.max(8, Math.ceil(beats * 20)), A = [];
+    for (let i = 0; i <= N; i++) { const a = seg.f(i / N).a; if (a == null || Number.isNaN(a)) return seg.fg; A.push(a); }
+    const d = A.slice(1).map((a, i) => Math.abs(wrap(a - A[i])));
+    for (let i = 0; i < d.length; i++) {
+      if (d[i] < 0.3 + 1.2 * Math.max(d[i - 1] || 0, d[i + 1] || 0)) continue;
+      // Narrow down where it happens: keep the half where the facing changes more.
+      let lo = i / N, hi = (i + 1) / N, alo = A[i];
+      for (let n = 0; n < 30; n++) {
+        const m = (lo + hi) / 2, am = seg.f(m).a;
+        if (Math.abs(wrap(am - alo)) > Math.abs(wrap(seg.f(hi).a - am))) hi = m; else { lo = m; alo = am; }
+      }
+      const J = wrap(seg.f(hi).a - alo);
+      if (Math.abs(J) < 0.3) continue;
+      const h = (0.15 + 0.15 * Math.abs(J) / Math.PI) / beats;
+      seg.fg.push({ hi, J, w0: Math.max(0, hi - h), w1: Math.min(1, hi + h) });
+    }
+    return seg.fg;
+  }
+  // The pose at time t within the window (half-width w) around the join before call k.
+  function flowAt(c, fl, id, k, w, t) {
+    const T = c.calls[k].t0, x = (t - (T - w)) / (2 * w);
+    const tb = T + w * (1 - flowLate(1 - x)), pa = segAt(c, fl, id, k - 1, T - w + w * flowLate(x)), pb = segAt(c, fl, id, k, tb), b0 = c.segs[id][k].f(0);
+    // (Where the first move doesn't end quite where, or facing quite the way, the next begins, the difference is made
+    // up smoothly across the window, not all at once at its end.)
+    const a1 = segAt(c, fl, id, k - 1, T), m = mj(x);
+    const out = { ...pb, x: pa.x + pb.x - b0.x + (b0.x - a1.x) * m, y: pa.y + pb.y - b0.y + (b0.y - a1.y) * m };
+    if (pa.a != null && pb.a != null && b0.a != null) {
+      // How far B has turned so far, counted in small steps: a facing may be written a whole turn apart from one
+      // moment to the next (the same way to face), and a quick turn must still count as one turn, not none.
+      let turned = 0, prev = b0.a;
+      for (let i = 1; i <= 4; i++) { const q = i < 4 ? segAt(c, fl, id, k, T + (tb - T) * i / 4).a : pb.a; turned += wrap(q - prev); prev = q; }
+      out.a = pa.a + turned + (a1.a != null ? wrap(b0.a - a1.a) * m : 0);
+    }
+    return out;
   }
 
   // How experienced dancers must be for the dance's progression to work (Ryan): the lowest experience, of 0%
@@ -7325,17 +7630,153 @@ const Contra = (() => {
     const uCrossed = side(u[0]) > 0, dCrossed = side(d[0]) > 0;
     return uCrossed && !dCrossed ? 'improper' : !uCrossed && dCrossed ? 'indecent' : !uCrossed && !dCrossed ? 'proper' : null;
   }
+  // ---------- Ratings: Difficulty, Flow and Speed, 1–5 stars (Ryan, December 2026; see DESIGN.md) ----------
+  // How hard each move is to learn, 1 (anyone can do it on the first walk-through) to 4 (only experienced dancers).
+  const MOVE_DIFFICULTY = {
+    longLines: 1, forwardBack: 1, balance: 1, swing: 1, circle: 1, dosido: 1, promenade: 1, upHall: 1, downHall: 1, leadDown: 1,
+    balanceRing: 1, shortLines: 1, honour: 1, adjust: 1, clap: 1, set: 1, turnSingle: 1, upDouble: 1, fallBack: 1, siding: 1,
+    twoHandTurn: 1, armTurn: 1, handTurn: 1, passThrough: 1, star: 1, cue: 1,
+    allemande: 2, chain: 2, rightLeftThrough: 2, californiaTwirl: 2, rollAway: 2, halfSashay: 2, courtesyTurn: 2, turnAsCouple: 2,
+    pullBy: 2, balanceWave: 2, formWave: 2, boxTheGnat: 2, swatTheFlea: 2, petronella: 2, turnAlone: 2, seesaw: 2, shoulderRound: 2,
+    cross: 2, trade: 2, slideWave: 2, walkDiagonal: 2, shift: 2, giveAndTake: 2, gate: 2, castOff: 2, outside: 2, promenadeAround: 2,
+    promenadeAcross: 2, singleFile: 2, grandRL: 2, nextSquare: 2, retrace: 2,
+    hey: 3, madRobin: 3, starPromenade: 3, butterflyWhirl: 3, figureEight: 3, poussette: 3, coupleDosido: 3, facingStar: 3,
+    zigzag: 3, veer: 3, slice: 3, archDive: 3, squareThrough: 3, flutterwheel: 3, centerWave: 3, passOcean: 3, tradeWave: 3,
+    starThrough: 3, castAcross: 3, orbit: 3, sharpSiding: 3, heyThree: 3, heyThreeSide: 3, dixieTwirl: 3,
+    contraCorners: 4, dolphinHey: 4, doubleFigureEight: 4, chevron: 4, crossoverMirrorHey: 4, circulate: 4, boxCirculate: 4,
+    scootBack: 4, spinTop: 4, swingThrough: 4, walkDodge: 4, crossTrails: 4, openChain: 4, holeInWall: 4, bentleyAllemande: 4,
+  };
+  // Named moves, by the card's words (they compile to the moves they're made of): the eggbeater (two allemandes at
+  // once, different amounts), the revolving door and the rang tang.
+  const NAMED_DIFFICULTY = [[/\begg\s*beater\b/i, 4, 'the eggbeater'], [/\brevolving door\b/i, 3, 'the revolving door'], [/\brang[- ]?tang\b/i, 3, 'the rang tang']];
+  // Who a move is with makes it harder to find them: shadows, second or third neighbors, same-role neighbors, corners.
+  const HARD_WHO = /\bshadows?\b|\bsame[- ]role\b|\bsrn\d?\b|\bcorners?\b|\b(?:2nd|3rd|second|third|next|new|original) neighbou?rs?\b|\bN[2-9]\b/i;
+  // The library's spread, from tools/rating-norms.js over the shared test dances: each measure's mean and standard
+  // deviation, and the scores at which a rating goes up a star.
+  const RATING_NORMS = { n: 402, speed: { m: 0.3306, sd: 0.0643 }, spin: { m: 0.1398, sd: 0.0297 }, timing: { m: 0.8444, sd: 0.1115 }, cut: { difficulty: [1.5, 2.5, 3.5, 4.5], flow: [0.3516, 1.1719, 2.4785, 4.2422], speed: [-0.7121, -0.2345, 0.3196, 0.7101] } };
+  const stars = (x, cut) => 1 + cut.filter(v => x >= v).length;
+  // The raw measures behind the ratings, over one time through (the second, once the dance has settled), for the
+  // dancers who are dancing (not waiting out at the ends).
+  function rateMeasures(c) {
+    const p = c.passes.length > 1 ? 1 : 0, P0 = c.passes[p].t0, P1 = P0 + c.perPass, dt = 0.25;
+    const out = new Set((c.passes[p].outs || []).map(o => o.couple));
+    const ids = c.dancers.filter(d => !out.has(d.couple)).map(d => d.id);
+    const calls = c.calls.filter(k => k.pass === p && k.t1 > k.t0 + 1e-9);
+    const ang = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
+    // Speed and spin, per beat, for every dancer.
+    const track = {}; let dist = 0, spin = 0, n = 0, still = 0;
+    for (const id of ids) {
+      const ps = []; for (let t = P0; t <= P1 + 1e-9; t += dt) ps.push(poseAt(c, id, t));
+      const v = [], w = [];
+      for (let i = 1; i < ps.length; i++) { v.push({ x: (ps[i].x - ps[i - 1].x) / dt, y: (ps[i].y - ps[i - 1].y) / dt }); w.push(ang(ps[i - 1].a, ps[i].a) / dt); }
+      track[id] = { v, w };
+      for (let i = 0; i < v.length; i++) { const sp = Math.hypot(v[i].x, v[i].y); dist += sp; spin += Math.abs(w[i]); n++; if (sp < 0.05 && Math.abs(w[i]) < 0.1) still++; }
+    }
+    const speed = n ? dist / n : 0, spinRate = n ? spin / n / (2 * Math.PI) : 0, stillFrac = n ? still / n : 0;
+    // Timing: the usual beats for each move over the beats it gets, weighted by its beats (over 1 = quicker than usual).
+    let tw = 0, tb = 0; const quick = [];
+    for (const k of calls) {
+      const u = typeof TYPICAL_BEATS[k.fig] === 'function' ? TYPICAL_BEATS[k.fig](k) : TYPICAL_BEATS[k.fig];
+      if (!u) continue; const r = u / k.beats; tw += r * k.beats; tb += k.beats;
+      if (r >= 1.3) quick.push(k);
+    }
+    const timing = tb ? tw / tb : 1;
+    // Flow, at each join between one move and the next (a beat either side): turning one way then the other, travel
+    // doubling back, and sudden starts or stops.
+    let turnBack = 0, travelBack = 0, jolts = 0; const where = [];
+    const joins = [...new Set(calls.map(k => k.t0).filter(t => t > P0 + 1e-6 && t < P1 - 1e-6))];
+    for (const T of joins) {
+      // (A balance gathers the dancers for what comes next: starting off from one is the flow, not a jolt. A swing
+      // opens out into whatever comes next: the robin swinging back then setting off across is how swings end.)
+      const before = calls.filter(k => Math.abs(k.t1 - T) < 1e-6), fromBalance = before.length && before.every(k => /^balance/.test(k.fig || ''));
+      const fromSwing = before.length && before.every(k => k.fig === 'swing');
+      const i = Math.round((T - P0) / dt); let tb2 = 0, vb = 0, jo = 0;
+      for (const id of ids) {
+        const { v, w } = track[id], seg = (a, b) => { const s = { x: 0, y: 0, w: 0, n: 0 }; for (let j = Math.max(0, a); j < Math.min(v.length, b); j++) { s.x += v[j].x; s.y += v[j].y; s.w += w[j]; s.n++; } if (s.n) { s.x /= s.n; s.y /= s.n; s.w /= s.n; } return s; };
+        const A = seg(i - 4, i), B = seg(i, i + 4), sa = Math.hypot(A.x, A.y), sb = Math.hypot(B.x, B.y);
+        if (!fromSwing && Math.abs(A.w) > 0.8 && Math.abs(B.w) > 0.8 && Math.sign(A.w) !== Math.sign(B.w)) tb2++;
+        if (!fromSwing && sa > 0.25 && sb > 0.25 && (A.x * B.x + A.y * B.y) / (sa * sb) < -0.7) vb++;
+        if (Math.abs(sa - sb) > 0.45 && !(fromBalance && sb > sa)) jo++;
+      }
+      turnBack += tb2; travelBack += vb; jolts += jo;
+      if (tb2 + vb + jo > ids.length / 2) { const k = calls.find(q => Math.abs(q.t0 - T) < 1e-6); if (k) where.push({ k, turn: tb2, travel: vb, jolt: jo }); }
+    }
+    // Hands let go and taken again a moment later by the same two dancers, the same hands.
+    const holds = calls.flatMap(k => (k.holds || []).filter(h => h.b != null)).sort((a, b) => a.t0 - b.t0);
+    let retake = 0;
+    for (let i = 0; i < holds.length; i++) for (let j = i + 1; j < holds.length; j++) {
+      const a = holds[i], b = holds[j], gap = b.t0 - a.t1;
+      if (gap > 2) continue;
+      if (gap > 0.5 && ((a.a === b.a && a.b === b.b && a.ah === b.ah && a.bh === b.bh) || (a.a === b.b && a.b === b.a && a.ah === b.bh && a.bh === b.ah))) { retake++; break; }
+    }
+    const per = ids.length || 1;
+    return { pass: p, dancers: ids.length, speed, spin: spinRate, timing, quick, still: stillFrac,
+      turnBack: turnBack / per, travelBack: travelBack / per, jolts: jolts / per, retake: retake / per, where, calls };
+  }
+  // The three ratings, each { stars, score, why: [...] }. opts.level: the progression difficulty
+  // (progressionLevel's answer) if already worked out; it adds to Difficulty.
+  // Speed: the timing and the travelling and turning speeds, each against the library's average (in standard
+  // deviations), averaged. Flow's roughness: reversals, jolts, hands retaken and standing still, weighted.
+  const rateScores = {
+    speed: (m, N = RATING_NORMS) => { const z = (x, s) => (x - s.m) / (s.sd || 1); return (z(m.timing, N.timing) + z(m.speed, N.speed) + z(m.spin, N.spin)) / 3; },
+    rough: m => 2 * m.turnBack + 1.5 * m.travelBack + m.jolts + 2 * m.retake + 4 * m.still,
+  };
+  function rate(c, opts = {}) {
+    const m = rateMeasures(c), N = RATING_NORMS;
+    // Difficulty
+    // (A zipper written out as pull-bys is a zipper: as hard as contra corners.)
+    const tiers = [...new Map(m.calls.filter(k => k.fig).map(k => {
+      const hw = HARD_WHO.test(k.text || ''), nm = NAMED_DIFFICULTY.find(([re]) => re.test(k.text || ''));
+      const t = k.zipped ? 4 : nm ? nm[1] : Math.min(4, (MOVE_DIFFICULTY[k.fig] || 2) + (hw ? 0.5 : 0));
+      return [k.zipped ? 'zipper' : nm ? nm[2] : k.fig + (hw ? '*' : ''), { t, k, name: k.zipped ? 'the zipper' : nm ? nm[2] : `“${k.text}”` }]; })).values()].sort((a, b) => b.t - a.t);
+    const top = tiers[0] ? tiers[0].t : 1, hard = tiers.filter(x => x.t >= 3).length, places = c.progression && c.progression.expected || 1;
+    let d = top + 0.25 * Math.min(4, Math.max(0, hard - 1)) + 0.25 * Math.min(2, m.quick.length) + (places > 1 ? 0.5 : 0);
+    const lv = opts.level; if (lv && lv.level >= 1) d += 1; else if (lv && lv.level >= 0.75) d += 0.5;
+    const dWhy = [], name = x => x.name;
+    if (tiers[0]) dWhy.push(`hardest move${tiers.filter(x => x.t === top).length > 1 ? 's' : ''}: ${tiers.filter(x => x.t === top).slice(0, 3).map(name).join(', ')}`);
+    if (hard > 1) dWhy.push(`${hard} harder moves`);
+    if (m.quick.length) dWhy.push(`${m.quick.length} move${m.quick.length > 1 ? 's' : ''} quicker than usual`);
+    if (places > 1) dWhy.push(`a ${places === 2 ? 'double' : places + '-place'} progression`);
+    if (lv && lv.level >= 0.75) dWhy.push(`the progression needs ${lv.name} dancers`);
+    // Speed: timing against the usual beats, and travelling and turning speed against the library's average.
+    const sp = rateScores.speed(m, N), pct = x => `${Math.round(Math.abs(x - 1) * 100)}% ${x >= 1 ? 'quicker' : 'slower'}`;
+    const cmp = (x, s, f = 2) => `${x.toFixed(f)} (most dances ${(s.m - s.sd).toFixed(f)}–${(s.m + s.sd).toFixed(f)})`;
+    const sWhy = [`moves ${pct(m.timing)} than the timing chart (the average dance: ${pct(N.timing.m)})`,
+      `travelling ${cmp(m.speed, N.speed)} m a beat`, `turning ${cmp(m.spin, N.spin)} turns a beat`];
+    // Flow: fewer reversals, jolts, hands retaken and standing about is smoother.
+    const rough = rateScores.rough(m);
+    const fWhy = [];
+    if (m.turnBack >= 0.5) fWhy.push(`turning one way, then straight back the other (${m.turnBack.toFixed(1)} times a dancer)`);
+    if (m.travelBack >= 0.5) fWhy.push(`travel doubling back between moves (${m.travelBack.toFixed(1)} times a dancer)`);
+    if (m.jolts >= 1) fWhy.push(`sudden starts and stops (${m.jolts.toFixed(1)} a dancer)`);
+    if (m.retake >= 0.25) fWhy.push('hands let go and taken again a moment later');
+    if (m.still >= 0.08) fWhy.push(`standing still ${Math.round(m.still * 100)}% of the time`);
+    if (!fWhy.length) fWhy.push('each move leads into the next');
+    const where = m.where.slice().sort((a, b) => (b.turn + b.travel + b.jolt) - (a.turn + a.travel + a.jolt)).slice(0, 2);
+    for (const w of where) fWhy.push(`roughest join: into “${w.k.text}”`);
+    return {
+      difficulty: { stars: stars(d, N.cut.difficulty), score: d, why: dWhy },
+      flow: { stars: 6 - stars(rough, N.cut.flow), score: rough, why: fWhy },
+      speed: { stars: stars(sp, N.cut.speed), score: sp, why: sWhy },
+      measures: { speed: m.speed, spin: m.spin, timing: m.timing, still: m.still, turnBack: m.turnBack, travelBack: m.travelBack, jolts: m.jolts, retake: m.retake, dancers: m.dancers },
+    };
+  }
+  // A dance's ratings on the yardstick's own floor (three hands-fours, three times through), so the same dance gets
+  // the same stars in Checks, on its card and in the library report, whatever the Settings. null if it won't run.
+  function rateDance(dance, opts = {}) {
+    try { return rate(compile(dance, { lines: 1, sets: 3, passes: 3, params: opts.params }), opts); } catch (e) { return null; }
+  }
   // Several dances in one piece of text, one after another, separated by a line of ===== (or more).
   const splitDances = text => text.split(/^\s*={5,}\s*$/m).map(t => t.trim()).filter(Boolean);
 
-  return { DEFAULTS, FORMATIONS, FIGURE_INFO, TYPICAL_BEATS, SETUP, LEVEL_NAMES, progressionLevel, parseDance, fromCard, expandShorthand, serialize, callText, compile, poseAt, handsAt, callIndexAt, meetings, relations, progressesIn, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
+  return { DEFAULTS, FORMATIONS, FIGURE_INFO, TYPICAL_BEATS, SETUP, LEVEL_NAMES, progressionLevel, parseDance, fromCard, expandShorthand, serialize, callText, compile, poseAt, planAt, handsAt, callIndexAt, meetings, relations, progressesIn, rate, rateDance, rateMeasures, rateScores, RATING_NORMS, MOVE_DIFFICULTY, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
 })();
 </script>
 
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 63, date: '2026-12-21', commit: '' };
+const BUILD = { number: 64, date: '2026-12-22', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -7483,12 +7924,15 @@ function build() {
   const passes = Math.max(1, Math.min(30, Math.round(+$('passes').value) || 8));
   if (document.body.classList.contains('mode-call')) setTimeout(() => callerView.build(), 0);
   const compileStart = performance.now();
-  state.c = Contra.compile(dance, { lines: +$('lines').value, sets: +$('sets').value, passes, params: { swingBeatsPerTurn: +$('swingRate').value, experience: +$('experience').value / 100 } });
+  state.c = Contra.compile(dance, { lines: +$('lines').value, sets: +$('sets').value, passes, params: { swingBeatsPerTurn: +$('swingRate').value, experience: +$('experience').value / 100, flow: $('flow').checked ? 1 : 0 } });
   state.compileMs = performance.now() - compileStart;
   $('formation').value = dance.formation;   // (a Becket that doesn't say which way can be found to go counter-clockwise)
   // How experienced dancers must be for the progression to work (shown in Checks): worked out after the floor is drawn.
   state.level = undefined; const levelFor = state.buildId;
-  setTimeout(() => { if (state.buildId !== levelFor) return; state.level = Contra.progressionLevel(dance, { lines: 1, sets: 3, passes: 4, params: { swingBeatsPerTurn: +$('swingRate').value } }); showChecks(); }, 0);
+  // (Then the ratings, which use it: on their own standard floor, so a dance always gets the same stars.)
+  state.ratings = undefined;
+  setTimeout(() => { if (state.buildId !== levelFor) return; state.level = Contra.progressionLevel(dance, { lines: 1, sets: 3, passes: 4, params: { swingBeatsPerTurn: +$('swingRate').value } });
+    state.ratings = Contra.rateDance(dance, { level: state.level, params: { swingBeatsPerTurn: +$('swingRate').value } }); showChecks(); }, 0);
   // The floor settings mean different things per formation: squares across and rows of a grid, circles and
   // their size, sets side by side (a fixed set has its own size), or minor sets down a tempest.
   const kind = state.c.kind, mixer = dance.formation === 'circleMixer';
@@ -7681,6 +8125,15 @@ function nerdsTick(force) {
   NERD.last = now;
   try { renderNerds(); } catch (e) { $('nerdNow').textContent = 'Stats for nerds hit a snag: ' + e.message; }
 }
+// The formation the dance is in when it meets new neighbors (Nicole: some line up Becket but progress improper).
+function progressesInText(c) {
+  if (!('pfText' in c)) {
+    const pf = Contra.progressesIn(c), lines = c.kind === 'longways' || c.kind === 'becket';
+    c.pfText = pf ? (/^(improper|indecent|proper|Becket)$/.test(pf) ? `${pf} formation` : pf) + (c.progression && c.progression.firstBad >= 0 ? ' (the progression goes wrong, so this may be off)' : '')
+      : lines ? 'not clear (the couples aren’t in a hands-four when new neighbors meet)' : `– (worked out for longways and Becket dances; this is a ${c.kind})`;
+  }
+  return c.pfText;
+}
 function renderNerds() {
   const c = state.c, t = state.t, b = bpsNow(), [Lw, Rw, l1, r1] = roleSet();
   const p = passAt(t), k = c.calls.length ? c.calls[Contra.callIndexAt ? Contra.callIndexAt(c, Math.min(t, c.total - 1e-6)) : 0] : null;
@@ -7823,12 +8276,15 @@ function renderNerds() {
   const segs = couple ? c.segs[couple.lark].length : c.segs[c.dancers[0].id].length;
   const eng = [
     ['formation', `${nerdEsc(state.doc.formation)} (${nerdEsc(c.kind)})`],
+    ['progresses in', nerdEsc(progressesInText(c))],
     ['set', `${new Set(c.dancers.map(d => d.line)).size} line(s) · ${c.couples.length} couples · ${c.dancers.length} dancers`],
     ['times through', `${c.passes.length} × ${c.perPass} beats = ${c.total} beats (${nf(c.total / b / 60, 1)} min at ${nf(b * 60, 0)} bpm)`],
     ['progression', `${state.doc.progression || 1}× · neighbors change ${nerdEsc(changeAt.join(', ') || '–')}`],
     ['moment found by engine', c.rescuedAt != null ? `yes: ${c.rescuedAt < 0 ? 'end of the time through' : nerdEsc(`after “${roleWords(flat[c.rescuedAt].text)}”`)}` : 'no (as written)'],
     ['progression check', chk ? `time ${p + 1}: ${chk.good}/${chk.total} in place${chk.off && chk.off.length ? ` · off: ${nerdEsc(chk.off.slice(0, 6).join(' '))}${chk.off.length > 6 ? '…' : ''}` : ''}` : '–'],
     ['whole dance', pr ? `${pr.firstBad < 0 ? 'progresses every time' : `breaks in time ${pr.firstBad + 1}`} (${pr.good}/${pr.total})` : '–'],
+    ['ratings', state.ratings ? RATINGS.map(([kk, name]) => `${name} ${state.ratings[kk].stars}★ (${nf(state.ratings[kk].score, 2)})`).join(' · ') : state.ratings === null ? 'can’t rate' : 'working them out…'],
+    ['rating measures', state.ratings ? nerdEsc(Object.entries(state.ratings.measures).map(([kk, v]) => `${kk} ${+v.toFixed(3)}`).join(' · ')) : '–'],
     ['difficulty', L === undefined ? 'working it out…' : L === null ? 'doesn’t progress even for experts' : `${nerdEsc(L.name)} (${Math.round(L.level * 100)}%)`],
     ['dancer brain', `${xp}% experience`],
     ['stage', `${st.i + 1} of ${settingMarks(c).length} (${st.s ? `change ${st.s} partway through` : 'start of a time through'})`],
@@ -8347,15 +8803,29 @@ B1
 B2
 (8) Partner balance
 (8) Partner swing`];
-// The featured dances, on index cards like the card box's: tap one to dance it.
+// The ratings' names and the word for each number of stars (Checks, cards, Stats for nerds).
+const RATINGS = [['difficulty', 'Difficulty', ['very easy', 'easy', 'moderate', 'hard', 'very hard']],
+  ['flow', 'Flow', ['choppy', 'a bit choppy', 'typical', 'smooth', 'very smooth']], ['speed', 'Speed', ['relaxed', 'unhurried', 'typical', 'brisk', 'fast']]];
+// The simulator's own stars on a card (the caller's own Difficulty and Flow are the gold ones): Difficulty, Flow, Speed.
+function simLine(el, sim) {
+  el.innerHTML = sim ? 'Simulator: ' + RATINGS.map(([k, name, words]) => `${name.toLowerCase()} <span class="istar" role="img" aria-label="${sim[k]} of 5 stars, ${words[sim[k] - 1]}">${'★'.repeat(sim[k])}</span>`).join(' · ') : '';
+  el.title = sim ? 'The simulator’s own ratings (Checks says why)' : '';
+}
+// The featured dances, on index cards like the card box's: tap one to dance it. Their simulator stars are worked out
+// in the background (as the card box's are) and remembered on this device.
 function renderDances() {
   const ex = $('exampleList');
   if (ex.childElementCount) return;
   for (const text of EXAMPLES) {
     const c = cardBox.fromText(text); c.title = c.title.replace(/ \(test dance\)$/, '');
     const b = cardBox.cardEl(c, false); b.onclick = afterAsking(() => loadDance(text)); b.setAttribute('aria-label', `Dance ${c.title}${c.author ? ' by ' + c.author : ''}`); ex.appendChild(b);
+    const key = 'contra.sim.' + SIM_V + '.' + hashText(text), sm = b.querySelector('.isim'), known = recall(key);
+    if (known) { try { simLine(sm, JSON.parse(known)); continue; } catch (e) { /* worked out again */ } }
+    featuredSim.push(() => levelWorker.level(text).then(r => { simLine(sm, r.sim); if (r.sim) store(key, JSON.stringify(r.sim)); }));
   }
+  (function next() { const f = featuredSim.shift(); if (f) f().then(next); })();
 }
+const featuredSim = [];
 function loadDance(text, fromList = false, cardId = null) {
   if (!fromList) bulk.at = -1;
   state.cardId = cardId;   // a dance from the card box is saved back onto its card
@@ -8368,23 +8838,33 @@ function loadDance(text, fromList = false, cardId = null) {
 // available), separate from the featured dances. Searchable and sortable by type of dance, choreographer, tags and the
 // caller's own ratings; each card, or the whole box, exports as a text file in The Caller's Box layout, with the
 // card's ratings, tags and notes as extra lines ("Difficulty: 3"), which the importer reads back.
-// A card's progression difficulty takes the engine a moment (up to half a second for a tricky dance), so the card box
-// works it out in the background: in a worker, with its own copy of the engine, so the page never stops to wait.
-// Where a worker isn't allowed, it is worked out here instead, in the gaps while nobody is tapping.
+// A card's progression difficulty and the simulator's own ratings (Difficulty, Flow, Speed) take the engine a moment
+// (up to a second or so for a tricky dance), so the card box works them out in the background: in a worker, with its
+// own copy of the engine, so the page never stops to wait. Where a worker isn't allowed, they are worked out here
+// instead, in the gaps while nobody is tapping. `level(text)` gives { level, sim }: the progression level's name (null:
+// it doesn't progress) and the stars ({ difficulty, flow, speed }, or null).
+const rateText = text => {
+  try {
+    const d = Contra.parseDance(text), L = Contra.progressionLevel(d), R = Contra.rateDance(d, { level: L });
+    return { level: L ? L.name : null, sim: R ? { difficulty: R.difficulty.stars, flow: R.flow.stars, speed: R.speed.stars } : null };
+  } catch (e) { return { level: null, sim: null }; }
+};
+// (Which yardstick the stars were measured with: a card's stars are worked out again when it changes.)
+const hashText = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+const SIM_V = hashText(JSON.stringify([Contra.RATING_NORMS, Contra.MOVE_DIFFICULTY]));
 const levelWorker = (() => {
   let w = null, failed = false, next = 0, lastTouch = 0;
   const waiting = new Map();
-  const here = text => { try { const L = Contra.progressionLevel(Contra.parseDance(text)); return L ? L.name : null; } catch (e) { return null; } };
+  const here = rateText;
   const giveUp = () => { failed = true; if (w) w.terminate(); w = null; const all = [...waiting.values()]; waiting.clear(); for (const f of all) f(undefined); };
   function start() {
     if (w || failed) return w;
     try {
       const src = $('engine').textContent + `
-self.onmessage = e => { let level = null;
-  try { const L = Contra.progressionLevel(Contra.parseDance(e.data.text)); level = L ? L.name : null; } catch (err) { level = null; }
-  self.postMessage({ id: e.data.id, level }); };`;
+const rateText = ${rateText.toString()};
+self.onmessage = e => self.postMessage({ id: e.data.id, r: rateText(e.data.text) });`;
       w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
-      w.onmessage = e => { const f = waiting.get(e.data.id); waiting.delete(e.data.id); if (f) f(e.data.level); };
+      w.onmessage = e => { const f = waiting.get(e.data.id); waiting.delete(e.data.id); if (f) f(e.data.r); };
       w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); giveUp(); };
     } catch (e) { giveUp(); }
     return w;
@@ -8499,7 +8979,8 @@ const cardBox = (() => {
       c.photo ? '📷' : ''].filter(Boolean);
     const bs = document.createElement('span'); bs.className = 'ibits'; bs.innerHTML = bits.join(' · ');
     const lv = document.createElement('span'); lv.className = 'ilevel'; lv.textContent = c.level ? `Progression: ${c.level}` : '';
-    foot.append(bs, lv);
+    const sm = document.createElement('span'); sm.className = 'isim'; simLine(sm, c.sim);
+    foot.append(bs, lv, sm);
     for (const t of c.tags) { const sp = document.createElement('span'); sp.className = 'itag'; sp.textContent = t; foot.appendChild(sp); }
     el.append(head, body, foot);
     if (!full) { el.setAttribute('aria-label', `${c.title}${c.author ? ' by ' + c.author : ''}`); el.onclick = () => openCard(c.id); el.dataset.id = c.id; }
@@ -8517,6 +8998,11 @@ const cardBox = (() => {
     return parts;
   }
   const LEVEL_ORDER = { clueless: 0, beginner: 1, intermediate: 2, experienced: 3, expert: 4 };
+  // The simulator's own stars (Ratings: Difficulty, Flow, Speed), worked out with the progression; cards not yet
+  // rated go last.
+  const simBy = (k, dir) => (a, b) => (a.sim ? dir * a.sim[k] : 9) - (b.sim ? dir * b.sim[k] : 9) || a.title.localeCompare(b.title);
+  const simText = c => c.sim ? `The simulator rates it: ${RATINGS.map(([k, name, words]) => `${name} ${c.sim[k]} of 5 (${words[c.sim[k] - 1]})`).join(', ')}.`
+    : c.simV === SIM_V && c.levelFor === c.text ? 'The simulator can’t rate this dance yet.' : 'The simulator’s ratings: working them out…';
   function fillSelect(id, label, values, nice = v => v) {
     const sel = $(id), was = sel.value;
     sel.innerHTML = `<option value="">${label}</option>` + [...values].sort((a, b) => nice(a).localeCompare(nice(b))).map(v => `<option value="${String(v).replace(/"/g, '&quot;')}">${nice(v).replace(/</g, '&lt;')}</option>`).join('');
@@ -8533,7 +9019,8 @@ const cardBox = (() => {
       && words.every(x => [c.title, c.author, formName(c.form), c.tags.join(' '), c.notes, c.text].join(' ').toLowerCase().includes(x)));
     const by = { added: (a, b) => b.added - a.added, title: (a, b) => a.title.localeCompare(b.title), author: (a, b) => (a.author || '~').localeCompare(b.author || '~') || a.title.localeCompare(b.title),
       form: (a, b) => formName(a.form).localeCompare(formName(b.form)) || a.title.localeCompare(b.title), diff: (a, b) => (a.difficulty || 9) - (b.difficulty || 9) || a.title.localeCompare(b.title),
-      flow: (a, b) => b.flow - a.flow || a.title.localeCompare(b.title), level: (a, b) => (LEVEL_ORDER[a.level] ?? 9) - (LEVEL_ORDER[b.level] ?? 9) || a.title.localeCompare(b.title) };
+      flow: (a, b) => b.flow - a.flow || a.title.localeCompare(b.title), level: (a, b) => (LEVEL_ORDER[a.level] ?? 9) - (LEVEL_ORDER[b.level] ?? 9) || a.title.localeCompare(b.title),
+      simDiff: simBy('difficulty', 1), simFlow: simBy('flow', -1), simSpeed: simBy('speed', 1) };
     list = list.sort(by[sort] || by.added);
     const grid = $('boxGrid'); grid.innerHTML = '';
     if (!cards.length) grid.innerHTML = '<p class="hint empty">No cards yet. Add the dance on the floor (or tap ☆ by its name at the top), or use ＋ Add a dance: a photo of your card works.</p>';
@@ -8548,19 +9035,20 @@ const cardBox = (() => {
   function showLevel(c) {
     const el = [...$('boxGrid').children].find(x => x.dataset && x.dataset.id === c.id), lv = el && el.querySelector('.ilevel');
     if (lv) lv.textContent = c.level ? `Progression: ${c.level}` : '';
-    if (openId === c.id) $('detailLevel').textContent = levelText(c);
+    const sm = el && el.querySelector('.isim'); if (sm) simLine(sm, c.sim);
+    if (openId === c.id) { $('detailLevel').textContent = levelText(c); $('detailSim').textContent = simText(c); }
   }
   function queueLevels() {
     if (leveling) return;
-    const c = cards.find(x => x.levelFor !== x.text);
-    if (!c) {   // all done: if the box is sorted by progression, put the cards in their new order
-      if (levelsMoved && $('cardBox').open && !openId && $('boxSort').value === 'level') render();
+    const c = cards.find(x => x.levelFor !== x.text || x.simV !== SIM_V);
+    if (!c) {   // all done: if the box is sorted by progression or the simulator's stars, put the cards in their new order
+      if (levelsMoved && $('cardBox').open && !openId && /^(level|sim)/.test($('boxSort').value)) render();
       levelsMoved = false; return;
     }
     leveling = true;
     const text = c.text;
-    levelWorker.level(text).then(async level => {
-      if (c.text === text && cards.includes(c)) { c.level = level; c.levelFor = text; levelsMoved = true; showLevel(c); try { await store.put(c); } catch (e) { /* kept in memory */ } }
+    levelWorker.level(text).then(async r => {
+      if (c.text === text && cards.includes(c)) { c.level = r.level; c.sim = r.sim; c.levelFor = text; c.simV = SIM_V; levelsMoved = true; showLevel(c); try { await store.put(c); } catch (e) { /* kept in memory */ } }
       leveling = false; queueLevels();
     });
   }
@@ -8582,7 +9070,7 @@ const cardBox = (() => {
     $('detailTags').value = c.tags.join(', '); $('detailNotes').value = c.notes;
     $('detailTags').onchange = () => { c.tags = $('detailTags').value.split(',').map(t => t.trim()).filter(Boolean); save(); openCard(id); };
     $('detailNotes').onchange = () => { c.notes = $('detailNotes').value; save(); };
-    $('detailLevel').textContent = levelText(c);
+    $('detailLevel').textContent = levelText(c); $('detailSim').textContent = simText(c);
     $('detailDance').onclick = afterAsking(() => { $('cardBox').close(); loadDance(c.text, false, c.id); });
     $('detailExport').onclick = async () => { const r = await saveFile(`${slug(c.title)}.txt`, toText(c)); $('boxNote').textContent = r === 'saved' ? `Exported “${c.title}”.` : r === 'declined' ? '' : 'Couldn’t export here.'; };
     $('detailEmail').onclick = async () => { const name = `${slug(c.title)}.txt`; $('boxNote').textContent = emailNote(await emailFile(name, toText(c), `“${c.title}”`), name); };
@@ -9415,8 +9903,20 @@ $('cardScrim').onpointerdown = () => { scrimDown = true; };
 $('cardScrim').onclick = () => { if (scrimDown) closeCard(); scrimDown = false; };
 $('poolHelpBtn').onclick = () => { const h = $('poolHelp'); h.hidden = !h.hidden; $('poolHelpBtn').setAttribute('aria-expanded', String(!h.hidden)); };
 
+// The ratings in words: Difficulty 1 (very easy) to 5 (very hard), Flow 1 (choppy) to 5 (very smooth), Speed 1
+// (relaxed) to 5 (fast). Three stars is a typical dance.
+const starText = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+function showRatings() {
+  const r = state.ratings, el = $('ratings');
+  if (r === undefined) { el.innerHTML = '<p class="rnote">Ratings: working them out…</p>'; return; }
+  if (!r) { el.innerHTML = '<p class="rnote">Ratings: this dance doesn’t run, so it can’t be rated.</p>'; return; }
+  el.innerHTML = RATINGS.map(([k, name, words]) => `<details><summary><b>${name}</b><span class="rstars" role="img" aria-label="${r[k].stars} of 5 stars">${starText(r[k].stars)}</span><span class="rword">${words[r[k].stars - 1]}</span></summary>
+    <ul>${r[k].why.map(w => `<li>${nerdEsc(roleWords(w))}</li>`).join('')}</ul></details>`).join('')
+    + `<p class="rnote">The simulator’s own ratings, from watching the dance. Speed and Flow are compared with ${Contra.RATING_NORMS.n} shared dances: three stars is typical.</p>`;
+}
 // Checks: a red / yellow / green count on the summary line; open it to see what failed.
 function showChecks() {
+  showRatings();
   const c = state.c, ul = $('checks'), items = [];
   const pr = c.progression, MULTI = { 2: 'double', 3: 'triple', 4: 'quadruple' };
   // (A double progression is named, and when the card says otherwise, that too: Nicole, Beneficial Tradition.)
@@ -10487,7 +10987,7 @@ $('ruler').addEventListener('pointerdown', e => scrubFrom(e, null));
 // On a phone, start with one line so the dancers aren't tiny (until a choice is remembered).
 if (window.innerWidth < 640 && recall('contra.set.lines') == null) $('lines').value = '1';
 // Remember the settings on this device.
-for (const id of ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience', 'trailLen', 'speed', 'loop', 'music', 'melody', 'puzzled', 'fours', 'whoTags', 'detail', 'autoSave']) {
+for (const id of ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience', 'flow', 'trailLen', 'speed', 'loop', 'music', 'melody', 'puzzled', 'fours', 'whoTags', 'detail', 'autoSave']) {
   const el = $(id), v = recall('contra.set.' + id), box = el.type === 'checkbox';
   if (v != null) { if (box) el.checked = v === 'on'; else el.value = v; }
   el.addEventListener('change', () => store('contra.set.' + id, box ? (el.checked ? 'on' : 'off') : el.value));
@@ -10556,7 +11056,7 @@ $('newDance').onclick = afterAsking(() => { state.cardId = null; state.doc = { t
 $('undo').onclick = () => undoTo(history.at - 1);
 $('redo').onclick = () => undoTo(history.at + 1);
 
-for (const id of ['lines', 'sets', 'swingRate', 'passes']) $(id).onchange = build;
+for (const id of ['lines', 'sets', 'swingRate', 'passes', 'flow']) $(id).onchange = build;
 $('puzzled').addEventListener('change', () => draw());
 $('fours').addEventListener('change', () => draw());
 $('whoTags').addEventListener('change', () => { if ($('whoTags').checked && !state.highlight) followMiddle(); showJourney(); draw(); });

@@ -377,6 +377,11 @@ let PAGE;
   await p.evaluate(() => { const h = NERD.strip[1], r = $('nerdStrip').getBoundingClientRect(); $('nerdStrip').dispatchEvent(new MouseEvent('click', { clientX: r.left + (h.x0 + h.x1) / 2, clientY: r.top + 20, bubbles: true })); });
   check(await p.evaluate(() => state.highlight === NERD.strip[1].couple && /couple/.test($('nerdWho').textContent)), 'clicking a couple in the speed strip follows them');
   await p.evaluate(() => { state.highlight = null; draw(); nerdsTick(true); });
+  // Nicole: the formation a dance progresses in, in the Engine section (Becket in the Kitchen lines up Becket but
+  // meets its new neighbors improper).
+  const bk = await p.evaluate(txt => { const c = Contra.compile(Contra.parseDance(txt), { lines: 1, sets: 4, passes: 3 }); return progressesInText(c); }, fs.readFileSync(path.join(__dirname, '../dances/becket-in-the-kitchen.txt'), 'utf8'));
+  check(/^improper formation$/.test(bk) && await p.evaluate(() => /formation|not clear|–/.test(NERD.snap.engine['progresses in'] || '')),
+    `Stats for nerds › Engine says which formation the dance progresses in (Becket in the Kitchen: ${bk})`);
   await p.evaluate(() => $('nerdClose').click());
   check(await p.evaluate(() => $('nerds').hidden && !document.querySelector('.floorwrap').classList.contains('nerding')), 'Stats for nerds closes');
 
@@ -413,6 +418,11 @@ let PAGE;
   check(!(await p.locator('#settings').isVisible()), 'and Escape closes it');
   await p.click('#checksOpen'); await p.waitForTimeout(100);
   check(await p.locator('#checks li').count() > 0, 'Checks opens the list of checks');
+  // The simulator's ratings at the top of Checks (Ryan): Difficulty, Flow and Speed in stars, each opening to say why.
+  await p.waitForFunction(() => state.ratings !== undefined, null, { timeout: 15000 });
+  const rt = await p.evaluate(() => ({ rows: [...document.querySelectorAll('#ratings summary')].map(e => e.textContent), why: document.querySelectorAll('#ratings li').length }));
+  check(rt.rows.length === 3 && rt.rows.every(r => /^(Difficulty|Flow|Speed)[★☆]{5}\S/.test(r) && (r.match(/★/g) || []).length >= 1) && rt.why >= 3,
+    `Checks shows the ratings: ${rt.rows.join(' · ')}`);
   await p.click('#checksClose');
   const nPass = await p.locator('#passStrip .pbox').count();
   await p.locator('#passStrip .pbox').nth(3).click(); await p.waitForTimeout(100);
@@ -824,6 +834,18 @@ let PAGE;
     check(slowest < 1000 && rated < 200, `card box: while ${200 - rated} cards wait for their progression, a tapped card opens at once (slowest ${slowest} ms)`);
     await q.waitForFunction(() => [...document.querySelectorAll('#boxGrid .ilevel')].some(x => x.textContent), null, { timeout: 30000 }).catch(() => {});
     check(await q.evaluate(() => [...document.querySelectorAll('#boxGrid .ilevel')].some(x => /^Progression: /.test(x.textContent))), 'card box: progression shows on the cards as it is worked out');
+    // The simulator's own stars (Difficulty, Flow, Speed) arrive with the progression, and the box sorts by them.
+    await q.waitForFunction(() => [...document.querySelectorAll('#boxGrid .isim')].filter(x => x.textContent).length >= 3, null, { timeout: 60000 }).catch(() => {});
+    check(await q.evaluate(() => [...document.querySelectorAll('#boxGrid .isim')].some(x => /^Simulator: difficulty ★+ · flow ★+ · speed ★+$/.test(x.textContent))), 'card box: the simulator\'s difficulty, flow and speed stars show on the cards');
+    await q.selectOption('#boxSort', 'simDiff');
+    const diffs = await q.evaluate(() => [...document.querySelectorAll('#boxGrid .icard')].map(c => (c.querySelector('.isim').textContent.match(/difficulty (★+)/) || [, ''])[1].length).filter(Boolean));
+    check(diffs.length >= 3 && diffs.every((d, i) => !i || d >= diffs[i - 1]), `card box: sorts by the simulator's difficulty, easiest first (${diffs.slice(0, 8).join(' ')}…)`);
+    await q.selectOption('#boxSort', 'added');
+    // The featured dances get the simulator's stars too.
+    await q.evaluate(() => { if ($('cardBox').open) $('cardBox').close(); $('dancesOpen').click(); });
+    await q.click('#dtFeatured');
+    const feat = await q.waitForFunction(() => [...document.querySelectorAll('#exampleList .isim')].some(x => x.textContent), null, { timeout: 60000 }).then(() => true, () => false);
+    check(feat, 'featured dances show the simulator\'s stars');
     await ctx.close();
   }
 

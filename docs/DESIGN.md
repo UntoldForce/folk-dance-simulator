@@ -1282,7 +1282,7 @@ Nicole asked for three things: a way to see, at any moment, who a dancer's partn
 - Library: unchanged (345 dances progress); the editor tests in a real browser cover Replace, Change to and the new
   Who choices.
 
-## Dance ratings (planned, Ryan, December 2026)
+## Dance ratings (Ryan, December 2026)
 Ryan's pet project: the simulator grades every dance on **Difficulty, Flow and Speed**, each **1–5 stars** (the same
 scale as the caller's own Difficulty and Flow stars on the card box cards, so the two can sit side by side). It starts
 as its own phase **after Nicole's feedback is merged**. The ratings show in **Checks** (each with a short "why"),
@@ -1299,3 +1299,103 @@ on **card box cards** (and as sort options), in the **library report**, and in t
 - **Flow** (Ryan agreed this as the starting point): how smoothly each move leads into the
   next, from what the engine already measures (see "Motion and flow"): reversals of travel or turning direction between
   moves, sudden starts and stops, hands let go and taken again, and dancers standing still waiting.
+
+### Ratings, step 1 (built; numbers to be tuned with Ryan and Nicole)
+- **Stats for nerds › Engine** says which formation the dance progresses in (Nicole): "improper formation" for
+  Becket in the Kitchen, which lines up Becket.
+- `Contra.rateDance(dance, {level})` rates a dance on its own standard floor (three hands-fours, three times
+  through), so a dance gets the same stars wherever it's shown. It measures the second time through, for the dancers
+  who are dancing (not those waiting out).
+- **Difficulty**: each move is 1 (anyone can do it on the walk-through: long lines, balance, swing, circle, do-si-do,
+  star, promenade) to 4 (experienced dancers: contra corners, dolphin hey, box circulate, scoot back, the zipper, the
+  eggbeater); `MOVE_DIFFICULTY` in the engine has the whole table. Allemandes, chains, rollaways, pull-bys and
+  petronella are 2; heys, mad robin, star promenade, butterfly whirl, figure eights, poussette and slices are 3. A move
+  with shadows, second or third neighbors, same-role neighbors or corners counts half a step harder. The dance's
+  score is its hardest move, plus a quarter for each further hard move (up to one), a quarter for each move quicker
+  than the timing chart (up to a half), a half for a double progression, and a half (experienced) or one (experts)
+  for a progression that's hard to follow. Stars: under 1.5 is 1, 1.5 to 2.5 is 2, and so on.
+- **Speed** (Ryan's two measures): how the beats each move gets compare with the timing chart, and how fast the
+  dancers travel (metres a beat) and turn (turns a beat), each against the 402 shared dances' average, in standard
+  deviations, averaged. The slowest tenth of the shared dances get 1 star, the next fifth 2, the middle two fifths 3,
+  the next fifth 4, the fastest tenth 5.
+- **Flow**: at each join between moves, a beat either side, for each dancer: turning at least 45° one way then 45°
+  the other; travel doubling back; a sudden start or stop (speed changing by half a metre a beat). Plus hands let go
+  and taken again by the same two dancers within two beats, and the share of the time spent standing still. Starting
+  off from a balance isn't a jolt, and coming out of a swing isn't a reversal (a swing opens out into whatever comes
+  next). Weighted and spread over the shared dances like Speed (the smoothest tenth get 5 stars).
+- `tools/rating-norms.js` works out the yardstick from `library/` and writes it into the engine (`RATING_NORMS`).
+  Run it again after changing how the ratings measure.
+- They show at the top of **Checks** (a row each, opening to say why) and in **Stats for nerds › Engine**.
+
+### Ratings, step 2: cards, sorting, Featured, library report
+- **Card box cards** show the simulator's stars on a line of their own ("Simulator: difficulty ★★★ · flow ★★ · speed
+  ★★★★", in blue), beside the caller's own Difficulty and Flow (gold). They are worked out in the background worker
+  along with the card's progression (`rateText`: `progressionLevel`, then `rateDance` with that level), stored on the
+  card (`sim`), and worked out again when the card's text or the yardstick changes (`SIM_V`, a short fingerprint of
+  `RATING_NORMS` and `MOVE_DIFFICULTY`). An opened card says them in words ("Difficulty 3 of 5 (moderate), ...").
+- **Sorting** adds Simulator: difficulty (easiest first), flow (smoothest first) and speed (most relaxed first); cards
+  not yet rated go last, and the box re-sorts once they all are.
+- **Featured** cards show the same line, worked out in the background the first time and remembered on the device.
+- **Library report** (`tests/library.js`): how many dances get each number of stars for each rating, and the dances at
+  each end (easiest and hardest, choppiest and smoothest, most relaxed and fastest) with the simulator's reasons.
+- The stars measure the motion as drawn, with Smooth flow on (see "Smoother movement, step 2"), whatever the Settings
+  switch says, so a dance's stars are the same everywhere.
+
+
+## Smoother movement, step 1: the chain (Ryan, December 2026)
+Before working out Flow and Speed any further, figures should move more like people do: smooth, but still clear.
+The first is the chain and its courtesy turn; other figures come later, one at a time.
+- **No stop at beat 4.** The robin (the lark, in a larks chain) used to stop dead where the crossing ended and then
+  start the turn. Now she comes out of the pull-by and curves on toward her partner. She arrives close beside him,
+  already turning, a little short of facing out of the set (about 17°), at walking pace. The turn carries her on
+  round, a bit more than half a circle, slowing to a stop as the couple faces in.
+- **The lark** steps a little toward the couple's middle (instead of walking a whole place) and takes her. He turns
+  nearly on the spot at first, then backs round as the couple opens out to its places.
+- **Smooth, measured.** Her way across is a *minimum-jerk* path, the smoothest one through the pass in the middle and
+  into the turn. Jerk is how quickly acceleration changes; it is what a sudden lurch feels like. Measured paths of
+  people's reaching and walking follow this kind of path closely. She goes through the middle at her average pace,
+  heading between the way in and the way out. The turn is paced by her real speed, which falls smoothly to a stop.
+  Facing eases into the turn's spin over a moment either side of the meeting.
+- **Numbers** (robins chain after a neighbor swing): around beat 4 the robin keeps above 0.6 m a beat (she used to
+  stop), and her jerk there is at most 3 (it was 3.6, while stopping). Over the whole chain her jerk peaks at 7.5
+  (was 12.8), the lark's at 1.3 (was 11). Top speed 1.45 m/s and spin 281°/s (were 1.46 and 291).
+  `tests/run.js` checks that the crosser keeps walking through beat 4 without a jolt.
+- **Unchanged:** where everyone ends, who holds which hand, and progression. Of the 402 shared dances, 346 progress
+  (was 345; none lost). The right and left through, which shares the courtesy turn, is danced as before for now.
+  The next step could give it the same treatment.
+- (Found along the way: when both couples of a hands-four swing at once and their two ways to finish are exactly
+  even, the choice was left to rounding in the last decimal place. It now goes the first way every time.)
+
+## Smoother movement, step 2: flow between all moves (Ryan, December 2026)
+Ryan: people prefer smooth motion when they can and avoid jolts unless the dance calls for one; some jolts are a
+pleasure (a balance) or fun (a ricochet). One general rule for every join between moves, rather than a fix per figure.
+Each move is still planned on its own, starting and ending at rest (the *plan*: where everyone is, who holds which hand,
+who progresses). What's drawn is the plan with three things added (`flowOf`, `flowAt`, `segAt`; Settings › Smooth flow,
+on by default; `P.flow` 0 turns it all off, `P.flowCarry` sets how much pace carries through):
+- **Carrying through.** A move that eases to rest at a join is retimed to arrive at walking pace instead (80% of its
+  average pace), and the next one leaves at that pace. The path is the same; only the timing changes, with no jolt.
+  Only for moves that do ease to rest there (measured, not listed by name).
+- **Overlapping.** For up to a beat either side of the join (a quarter of the shorter move at most), dancers start
+  the next move as they finish the last, the way people coarticulate, rounding the corner instead of stopping at it.
+  Where the first move doesn't end quite where, or facing quite the way, the next begins, that is made up across the
+  same window.
+- **Keeping what the dance calls for.** A balance, set, clap or honour keeps its snap (a quarter-beat blend at most, no
+  carrying through). Moves with beats of their own inside (box the gnat: in on 1, out on 2, round by 4; swat the flea,
+  petronella, the twirls, star through) blend at their edges but keep their timing. A ricochet's bounce stays a bounce.
+- **Safety.** At each join the blend is checked: nobody may come closer to anyone than a body's width (or than the plan
+  has them), and two people holding hands straight through the join may not be pulled further apart. Where they would,
+  that join slows down (less carrying through), then narrows, as people do through a tight spot.
+- **Nobody's facing jumps.** Some moves' facing could change all at once: a turn worked out "the short way round" to
+  a facing that is itself still moving flips side as it passes behind (the swing's opening out, a move ending in a
+  wave, settling into a promenade, a ricochet's bounce, a waiting couple stepping in). Those are fixed where they
+  start (`blendInto`), and a guard (`facingGuard`) finds any left and spreads each into a quick turn (about half a beat
+  for a half turn), leaving each move's two ends as planned.
+- **What reads the plan, what reads the motion.** Progression, the rescue search, who's who and the Checks read the
+  plan (`planAt`); the drawing, ratings and Stats for nerds read the motion (`poseAt`), worked out once per dance when
+  first asked. So turning flow on or off never changes whether a dance works or what Checks says, and compiling a
+  dance (which progression searches do many times) costs no more than before.
+- **Numbers** (the 15 test dances): dancers moving on both sides of a join stopped dead at 89% of joins; now 31% (most
+  of the rest beside balances, on purpose). Average speed through a join 0.03 → 0.32 m a beat. Average peak jerk (the
+  lurch) 11.7 → 6.1, the worst 167 → 58. Nobody closer (closest 0.40 m both ways), the same warnings. Sudden facing jumps in
+  the 402 shared dances: over 250 (after the swing and ricochet fixes; more before) → none. 346 progress, as before; no warning changed.
+  `tests/run.js` ("flow:") checks all of this; its other checks look at the plan, at the very beat moves hand over.

@@ -5,6 +5,11 @@ const src = html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
 const sandbox = {}; vm.createContext(sandbox);
 vm.runInContext(src + '\nthis.Contra = Contra;', sandbox);
 const { Contra } = sandbox;
+// Most checks here are of the dance as planned: where each move takes everyone, each move on its own, so they can
+// look at the very beat one move hands over to the next. What's drawn flows from move to move (flowOf in the engine);
+// "Flow between moves", at the end, checks that, with the real `livePoseAt`.
+const livePoseAt = Contra.poseAt;
+Contra.poseAt = Contra.planAt;
 
 let failures = 0;
 const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if (!ok) failures++; };
@@ -1511,6 +1516,108 @@ for (const k of c.calls) {
     check(r.who === who && r.pairs[0] === first && same && (who === 'larks' ? r.pairs.every(p => /L\+.*L$/.test(p)) : r.pairs.includes(first.replace(/L/g, 'R'))),
       `"${line}" pairs ${who === 'larks' ? 'larks with larks' : 'larks with larks and robins with robins'} (${r.who}: ${r.pairs.slice(0, 4).join(' ')})`);
   }
+}
+
+// Ratings (Ryan): Difficulty, Flow and Speed, 1–5 stars each, with reasons. Every test dance gets three ratings; a
+// dance of easy moves is easier than one with contra corners or a hey; the same dance played faster (fewer beats for
+// its moves) rates faster.
+{
+  const fsx = require('fs'), px = require('path'), dir = px.join(__dirname, '..', 'dances');
+  const all = fsx.readdirSync(dir).filter(f => f.endsWith('.txt')).map(f => [f, Contra.rateDance(Contra.parseDance(fsx.readFileSync(px.join(dir, f), 'utf8')))]);
+  const ok = r => r && ['difficulty', 'flow', 'speed'].every(k => Number.isInteger(r[k].stars) && r[k].stars >= 1 && r[k].stars <= 5 && r[k].why.length);
+  check(all.every(([, r]) => ok(r)), `every test dance gets Difficulty, Flow and Speed, 1–5 stars, each with a reason (${all.filter(([, r]) => !ok(r)).map(([f]) => f).join(', ') || 'all'})`);
+  const easy = 'Formation: improper\nA1\n(8) Long lines forward and back\n(8) Neighbors do si do\nA2\n(8) Neighbors balance\n(8) Neighbors swing\nB1\n(8) Circle left 3 places\n(8) Partners swing\nB2\n(8) Circle left 3 places\n(8) Partners balance ⁋\n';
+  const hard = 'Formation: improper\nA1\n(8) Neighbors balance\n(8) Neighbors swing\nA2\n(16) Robins start a hey, pass right shoulders\nB1\n(16) Ones contra corners\nB2\n(8) Partners balance\n(8) Partners swing ⁋\n';
+  const E = Contra.rateDance(Contra.parseDance(easy)), H = Contra.rateDance(Contra.parseDance(hard));
+  check(E && H && E.difficulty.stars <= 2 && H.difficulty.stars >= 4 && /contra corners/.test(H.difficulty.why.join(' ')),
+    `a dance of easy moves rates easy (${E && E.difficulty.stars}★), one with contra corners hard (${H && H.difficulty.stars}★: ${H && H.difficulty.why[0]})`);
+  const quick = easy.replace('(8) Neighbors do si do', '(4) Neighbors do si do\n(4) Partners do si do').replace('(8) Circle left 3 places\n(8) Partners balance', '(4) Circle left 3 places\n(4) Circle right 3 places\n(8) Partners balance');
+  const Q = Contra.rateDance(Contra.parseDance(quick));
+  check(Q && Q.speed.score > E.speed.score, `moves squeezed into fewer beats rate faster (${E.speed.score.toFixed(2)} → ${Q && Q.speed.score.toFixed(2)})`);
+  const lv = Contra.rateDance(Contra.parseDance(easy), { level: { level: 1, name: 'expert' } });
+  check(lv.difficulty.score === E.difficulty.score + 1 && /expert/.test(lv.difficulty.why.join(' ')), 'a progression only experts can follow adds to Difficulty');
+}
+
+// A chain flows (Ryan): the one who crosses doesn't stop at beat 4 but walks on into the courtesy turn, with no jolt
+// there (low jerk: the rate acceleration changes); the one who stays barely moves; and everyone ends in place.
+{
+  for (const [line, W, V] of [['(8) Robins chain', '0.1R', '0.1L'], ['(8) Larks chain', '0.1L', '0.1R']]) {
+    const c = Contra.compile(Contra.parseDance(`Formation: improper\nA1\n(8) Neighbors balance\n(8) Neighbors swing\n${line}`), { lines: 1, sets: 2, passes: 1, loop: false });
+    const k = c.calls[c.calls.length - 1], dt = 1 / 16, P = id => t => Contra.poseAt(c, id, t);
+    const vel = (f, t) => { const a = f(t - dt / 2), b = f(t + dt / 2); return { x: (b.x - a.x) / dt, y: (b.y - a.y) / dt }; };
+    const acc = (f, t) => { const a = vel(f, t - dt / 2), b = vel(f, t + dt / 2); return { x: (b.x - a.x) / dt, y: (b.y - a.y) / dt }; };
+    const jerk = (f, t) => { const a = acc(f, t - dt / 2), b = acc(f, t + dt / 2); return Math.hypot(b.x - a.x, b.y - a.y) / dt; };
+    const w = P(W), v = P(V), mid = k.t0 + k.beats / 2, sp = Math.hypot(vel(w, mid).x, vel(w, mid).y);
+    let jm = 0, slowest = Infinity, stander = 0;
+    for (let t = mid - 1; t <= mid + 1; t += dt) { jm = Math.max(jm, jerk(w, t)); slowest = Math.min(slowest, Math.hypot(vel(w, t).x, vel(w, t).y)); }
+    for (let t = k.t0; t <= k.t1; t += 0.25) stander = Math.max(stander, Math.hypot(v(t).x - v(k.t0).x, v(t).y - v(k.t0).y));
+    check(slowest > 0.4 && jm < 6 && stander < 0.6, `${line}: ${W} walks on through beat 4 (${sp.toFixed(2)} m/beat, never under ${slowest.toFixed(2)} around it, jerk at most ${jm.toFixed(1)}); ${V} steps no more than ${stander.toFixed(2)} m`);
+  }
+}
+
+// Flow between moves (Ryan): people move smoothly from one move into the next when they can, without stopping dead at
+// every join; a balance (and a move with beats of its own, box the gnat) keeps its snap; nobody is brought closer to
+// anyone, hands aren't pulled apart, and nobody's facing jumps.
+{
+  const files = fs.readdirSync(path.join(__dirname, '..', 'dances')).filter(f => f.endsWith('.txt'));
+  const opts = { lines: 1, sets: 3, passes: 1 };
+  let joins = 0, stopsPlan = 0, stopsLive = 0, sameProg = true, ends = true, off0 = 0, closer = 0, stretched = 0, snaps = 0, wins = 0;
+  const speed = (f, t) => { const a = f(t - 0.05), b = f(t + 0.05); return Math.hypot(b.x - a.x, b.y - a.y) / 0.1; };
+  for (const f of files) {
+    const dance = Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', f), 'utf8'));
+    const c = Contra.compile(dance, opts), c0 = Contra.compile(dance, { ...opts, params: { flow: 0 } }), ids = c.dancers.map(d => d.id);
+    if (c.progression.firstBad !== c0.progression.firstBad) sameProg = false;
+    for (const id of ids) for (const t of [0, c.total]) { const p = livePoseAt(c, id, t), q = Contra.planAt(c, id, t); if (Math.hypot(p.x - q.x, p.y - q.y) > 1e-6) ends = false; }
+    for (const id of ids) for (let t = 0; t <= c.total; t += 0.5) { const p = livePoseAt(c0, id, t), q = Contra.planAt(c0, id, t); off0 = Math.max(off0, Math.hypot(p.x - q.x, p.y - q.y), Math.abs(wrap(p.a - q.a))); }
+    livePoseAt(c, ids[0], 1);
+    const fl = c.flow;
+    for (let k = 1; k < c.calls.length; k++) {
+      const T = c.calls[k].t0, A = c.calls[k - 1];
+      if (A.t1 !== T) continue;
+      for (const id of ids) {
+        if (!(fl.moving[id][k - 1] && fl.moving[id][k])) continue;
+        joins++;
+        if (speed(t => Contra.planAt(c, id, t), T) < 0.1) stopsPlan++;
+        if (speed(t => livePoseAt(c, id, t), T) < 0.1) stopsLive++;
+      }
+      const w = fl.w[k];
+      if (!w) continue;
+      wins++;
+      // (Hands held straight through the join, by the same two in both moves.)
+      const pairs = (hs, keep) => new Set((hs || []).filter(h => h.b != null && keep(h)).map(h => [h.a, h.b].sort().join('|')));
+      const inB = pairs(c.calls[k].holds, h => h.t0 <= T + 1e-6), held = [...pairs(A.holds, h => h.t1 >= T - 1e-6)].filter(p => inB.has(p)).map(p => p.split('|'));
+      for (let t = T - w; t <= T + w + 1e-9; t += w / 8) {
+        const live = Object.fromEntries(ids.map(id => [id, livePoseAt(c, id, t)])), plan = Object.fromEntries(ids.map(id => [id, Contra.planAt(c, id, t)]));
+        const d = (P, a, b) => Math.hypot(P[a].x - P[b].x, P[a].y - P[b].y);
+        for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (d(live, ids[i], ids[j]) < Math.min(c.P.bodyGap, d(plan, ids[i], ids[j])) - 0.02) closer++;
+        for (const [a, b] of held) if (live[a] && live[b] && d(live, a, b) > d(plan, a, b) + 0.12) stretched++;
+      }
+    }
+    for (const id of ids) {
+      let prev = livePoseAt(c, id, 0), dp = 0;
+      for (let t = 0.02; t <= c.total; t += 0.02) { const p = livePoseAt(c, id, t), da = Math.abs(wrap(p.a - prev.a)); if (da > 0.3 && da > 4 * dp) snaps++; dp = da; prev = p; }
+    }
+  }
+  check(stopsLive <= 0.5 * stopsPlan, `flow: dancers moving on both sides of a join stop dead there less than half as often as each move on its own (${stopsLive} of ${joins} joins, from ${stopsPlan})`);
+  check(sameProg, 'flow: every test dance progresses exactly as before (progression is worked out from the moves as planned)');
+  check(ends, 'flow: the dance starts and ends exactly where it is planned to');
+  check(off0 < 1e-9, `flow: with Settings flow at 0, every move is danced on its own, exactly as planned (${off0.toExponential(1)})`);
+  check(!closer, `flow: in ${wins} blended joins, nobody comes closer to anyone than a body's width, or than the plan has them (${closer})`);
+  check(!stretched, `flow: joined hands are never pulled further apart than the plan has them (${stretched})`);
+  check(!snaps, `flow: nobody's facing jumps anywhere in the test dances (${snaps})`);
+  // A balance keeps its snap: in the middle of it, everyone is exactly where the balance has them.
+  const bc = Contra.compile(Contra.parseDance('Formation: improper\nA1\n(8) Neighbors swing\n(4) Partners balance\n(12) Partners swing'), { lines: 1, sets: 2, passes: 1, loop: false });
+  const bk = bc.calls[1];
+  let bdiff = 0; for (let t = bk.t0 + 0.25; t <= bk.t1 - 0.25; t += 0.125) for (const d of bc.dancers) { const p = livePoseAt(bc, d.id, t), q = Contra.planAt(bc, d.id, t); bdiff = Math.max(bdiff, Math.hypot(p.x - q.x, p.y - q.y)); }
+  check(bdiff < 1e-6, `flow: a balance keeps its snap, danced exactly on its beats (${bdiff.toFixed(3)} m off)`);
+  // Box the gnat keeps its own beats (in on 1, out on 2, round by 4): flowing in and out only at its edges.
+  const gc = Contra.compile(Contra.parseDance('Formation: improper\nA1\n(8) Neighbors swing\n(4) Neighbors box the gnat\n(4) Neighbors pull by right'), { lines: 1, sets: 2, passes: 1, loop: false });
+  const gk = gc.calls[1];
+  let gdiff = 0; for (let t = gk.t0 + 1; t <= gk.t1 - 1; t += 0.125) for (const d of gc.dancers) { const p = livePoseAt(gc, d.id, t), q = Contra.planAt(gc, d.id, t); gdiff = Math.max(gdiff, Math.hypot(p.x - q.x, p.y - q.y)); }
+  check(gdiff < 1e-6, `flow: box the gnat keeps its own beats (${gdiff.toFixed(3)} m off in its middle)`);
+  // A swing flows into a walk: the swing's last beats and a long lines forward meet at a walking pace, not a stop.
+  const sc = Contra.compile(Contra.parseDance('Formation: improper\nA1\n(8) Neighbors swing\n(8) Long lines forward and back'), { lines: 1, sets: 2, passes: 1, loop: false });
+  check(speed(t => livePoseAt(sc, '0.1L', t), 8) > 0.1, `flow: a swing flows on into long lines without stopping dead (${speed(t => livePoseAt(sc, '0.1L', t), 8).toFixed(2)} m/beat at the join, as planned ${speed(t => Contra.planAt(sc, '0.1L', t), 8).toFixed(2)})`);
 }
 
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
