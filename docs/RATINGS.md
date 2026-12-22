@@ -51,6 +51,8 @@ Flow adds up the interruptions each dancer meets in one time through; five stars
 Ryan's definition: how far you travel and turn, and how tight the timing is. It is measured in meters of footwork a
 beat (a turn on the spot counts too), with moves short of time adding to it. The reasons say how far each dancer walks and
 how often they turn round.
+How much time a move needs goes by how far it goes (docs/FIGURES.md, "How long moves take"): 4 beats is plenty for half an
+allemande and too few for 1½.
 
 ### Also shown
 **The dance at a glance**: getting lost, interruptions and footwork, moment by moment from A1 to B2. **For the caller**:
