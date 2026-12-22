@@ -39,6 +39,6 @@ Read `docs/DESIGN.md` first; it holds the agreed decisions. The original brief i
 - `moveChecks` (end of `compile`; findings have `logic: true` and a `kind`) checks one hand one job, hands as each move is danced, the right people, nobody alone, running, spinning or jumping. It feeds the page Checks, `Contra.review`, `tests/run.js`, `tests/figures.js` and `tests/library.js`. Keep `dances/` free of its warnings.
 - **Share links** (`packDance`/`unpackDance`/`SHARE_WORDS` in the engine; "Sharing a dance by link" in the page script; DESIGN.md "Welcome and sharing"): the whole dance is in the address after `#dance=`. Never edit `SHARE_WORDS`: links people have sent depend on it. Text from a link is a stranger's: only ever show it with `textContent` or escaped.
 - **Feedback** (`#feedbackDialog`) opens a filled-in GitHub issue, or a Google Form once `FEEDBACK_FORM` is set. `CLAUDE_COPY` (the link to the simulator inside Claude) stays empty unless that page is shared with everyone.
-- **Music**: `TUNES` (ABC strings; `tests/run.js` checks they add up), `playBeat`, `#tune` in Settings, `#musicBtn`.
+- **Music**: `TUNES` (ABC strings; `tests/run.js` checks they add up; a third strain `C` makes a 48-bar tune), `tuneFor` (always a tune as long as the dance), `playBeat`, `#tune` in Settings, `#musicBtn`.
 - All tests run on GitHub for every pull request (`.github/workflows/tests.yml`). `tests/editor-browser.js` has two halves to run side by side (`1` and `2`).
 - `README.md` is the project's welcome page; its pictures are in `docs/pictures/`.

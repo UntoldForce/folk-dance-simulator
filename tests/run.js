@@ -1687,13 +1687,16 @@ for (const k of c.calls) {
   const a = html.indexOf('const TUNES = ['), z = html.indexOf('// Which tune plays in a time through');
   const { TUNES, abcNotes, tuneBeats, CHORDS } = new Function(html.slice(a, z) + '; return { TUNES, abcNotes, tuneBeats, CHORDS };')(), bad = [];
   for (const t of TUNES) {
-    for (const k of ['A', 'B']) {
+    const strains = t.C ? ['A', 'B', 'C'] : ['A', 'B'];
+    for (const k of strains) {
       const bars = t[k].abc.split('|').map(b => abcNotes(b, t.key, t.n).beats), last = bars.pop();
-      if (bars.length !== 7 || bars.some(b => Math.abs(b - 2) > 1e-6) || ['A', 'B'].some(o => Math.abs(last + abcNotes(t[o].pick, t.key, t.n).beats - 2) > 1e-6)) bad.push(`${t.name} ${k}: ${bars.join(' ')} ${last}`);
+      if (bars.length !== 7 || bars.some(b => Math.abs(b - 2) > 1e-6) || strains.some(o => Math.abs(last + abcNotes(t[o].pick, t.key, t.n).beats - 2) > 1e-6)) bad.push(`${t.name} ${k}: ${bars.join(' ')} ${last}`);
     }
-    const B = tuneBeats(t); if (B.length !== 64 || B.some(b => !b.notes.length || !CHORDS[b.ch])) bad.push(`${t.name}: a beat with no note or chord`);
+    const B = tuneBeats(t); if (B.length !== (t.C ? 96 : 64) || B.some(b => !b.notes.length || !CHORDS[b.ch])) bad.push(`${t.name}: a beat with no note or chord`);
   }
-  check(TUNES.length >= 6 && !bad.length, `music: all ${TUNES.length} old tunes fill 64 beats exactly${bad.length ? ': ' + bad.join('; ') : ''}`);
+  // Sharps and naturals written into a strain (Chorus Jig: C sharp in its second strain, in G; C natural in its third, in D).
+  check(abcNotes('^c=cc', 'D', 4).notes.map(n => n.m).join() === '73,72,73' && abcNotes('c^c', 'G', 4).notes.map(n => n.m).join() === '72,73', 'music: a sharp or natural written before a note is played');
+  check(TUNES.length >= 8 && TUNES.filter(t => t.C).length >= 2 && !bad.length, `music: all ${TUNES.length} old tunes fill 64 beats exactly, or 96 with three strains${bad.length ? ': ' + bad.join('; ') : ''}`);
 }
 
 // "Shadow #2" and "2nd neighbors" say who, not how far (found by the ratings: a star called "rushed").
