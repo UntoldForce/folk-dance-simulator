@@ -1459,6 +1459,8 @@ Ryan asked for quadruple and quintuple progressions, with 40 Years of Penguin Pa
   Dance Caller's card for it also says two couples.
 - `dances/four-places-test.txt` is a quadruple made up for testing.
 - A dance is only danced this way if everyone ends up together without bumps; otherwise as before. Of the 402 shared dances
-  this fixed Penguin Pam, and Weave Me the Sunshine now dances its diagonal hey as written (a double progression).
+  this fixed Penguin Pam and An Arm and a Leg (counted as two places; its page gives no number to check against), and Weave
+  Me the Sunshine now dances its diagonal hey as written (two places). Twirling At The Altar, whose card adds up to 66 beats,
+  still doesn't work.
 - **A hey on a diagonal** runs along the line between the two couples (`heyPlan`, `slant`).
 - **48-bar tunes**: ContraDB has only A1 to B2, so a B2 of 48 beats is read as B2, C1 and C2.
