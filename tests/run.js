@@ -1710,5 +1710,37 @@ for (const k of c.calls) {
   check(x[0] > x[1] + 0.1 && x[1] > x[2] + 0.1 && Math.abs(x[3] - x[0]) < 0.05, `long lines forward, then a roll away: forward, and back while rolling (${x.map(v => v.toFixed(2)).join(', ')} m from the middle)`);
 }
 
+// Dance Well and Prosper (Seth Tepfer, Will Mentor, Cis Hinkle), as Ryan pasted it from The Caller's Box: written out for two
+// times through the tune, a slice while the ones roll away, and the men, then the women, turning contra corners.
+{
+  const raw = Contra.parseDance(fs.readFileSync(path.join(__dirname, 'dance-well-and-prosper-callersbox.txt'), 'utf8'));
+  const file = Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', 'dance-well-and-prosper.txt'), 'utf8')), calls = d => JSON.stringify(d.parts.map(p => [p.name, p.calls.map(k => [k.beats, k.text])]));
+  check(raw.title === 'Dance Well and Prosper' && /^Seth Tepfer/.test(raw.author) && calls(raw) === calls(file) && raw.parts.map(p => p.name).join() === 'A1,A2,B1,B2,2A1,2A2,2B1,2B2',
+    'Dance Well and Prosper: pasted from The Caller\'s Box it has its title and eight parts');
+  check(Contra.compile(Contra.parseDance(Contra.unpackDance(Contra.packDance(Contra.serialize(file)))), { lines: 1, sets: 3, passes: 1 }).perPass === 128, 'and a share link keeps all eight');
+  for (const [lines, sets, passes] of [[1, 3, 4], [2, 4, 3], [1, 7, 3]]) {
+    const c = Contra.compile(file, { lines, sets, passes }), bad = c.warnings.filter(w => w.level !== 'info');
+    check(c.progression.firstBad < 0 && c.progression.expected === 2 && !bad.length && !c.puzzled.length, `Dance Well and Prosper: ${lines} × ${sets} hands-fours, ${passes} times: everyone progresses twice, nobody bumps ${bad.map(w => w.text).join(' | ')}`);
+  }
+  const c = Contra.compile(file, { lines: 1, sets: 4, passes: 2 }), at = (id, t) => Contra.planAt(c, id, t), couple = id => id.slice(0, -1);
+  const slices = c.calls.filter(k => k.fig === 'slice');
+  // In the slice the ones trade places as they slide: afterward the men are across from each other, and the women.
+  const across = slices.map(k => { const ds = c.dancers.map(d => ({ id: d.id, r: d.id.slice(-1), ...at(d.id, k.t1 - 1e-6) })), cx = 0;   // (one line, down the middle)
+    return ds.every(d => ds.filter(e => Math.sign(e.x - cx) !== Math.sign(d.x - cx) && Math.abs(e.y - d.y) < 0.1).every(e => e.r === d.r)); });
+  check(across.length === 4 && across.every(Boolean), 'slice left while the ones roll away: everyone ends across from someone of their own role');
+  const moved = slices.map(k => c.dancers.filter(d => { const mate = c.dancers.find(e => e.id !== d.id && couple(e.id) === couple(d.id)); return (at(d.id, k.t0).y - at(mate.id, k.t0).y) * (at(d.id, k.t1 - 1e-6).y - at(mate.id, k.t1 - 1e-6).y) < 0; }).length);
+  check(moved[0] === 8, `and in the first, only the ones trade places (${moved[0]} of 16 dancers)`);
+  // Contra corners: each active turns the one across, a corner, the one across, the other corner; corners are the other role.
+  for (const [k, R] of c.calls.filter(k => k.fig === 'contraCorners' && k.pass === 0).map((k, i) => [k, 'LR'[i]])) {
+    const pairs = k.holds.map(h => [h.a, h.b, h.ah]), act = new Set(pairs.filter(q => q[2] === 'R').flatMap(q => q.slice(0, 2)));
+    const own = [...act].map(id => pairs.filter(q => q[2] === 'L' && q.includes(id)).map(q => q.find(x => x !== id)));
+    check([...act].every(id => id.endsWith(R)) && own.flat().every(id => !id.endsWith(R)) && own.filter(q => q.length === 2 && q[0] !== q[1]).length >= act.size - 2 && own.every(q => q.length >= 1) && pairs.filter(q => q[2] === 'L').every(q => act.has(q[0]) || act.has(q[1])),
+      `${k.text}: ${act.size} actives, all ${R === 'L' ? 'larks' : 'robins'}, each turning two different corners of the other role (one, at the very end of the line)`);
+  }
+  check(c.warnings.some(w => /2A2: “Ladies chain to neighbor N2”.*goes to your partner/.test(w.text)) && !c.warnings.some(w => /A2: “Ladies chain to partner”.*the card says/.test(w.text)), 'a chain that can\'t go to who the card says is pointed out');
+  const r = Contra.rateDance(file);
+  check(r.sure && r.facts.partnerSwing === 8 && r.facts.neighborSwing === 8, 'ratings: a dance for two times through is measured for each time through the tune');
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
