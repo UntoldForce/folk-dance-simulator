@@ -834,6 +834,18 @@ let PAGE;
     check(slowest < 1000 && rated < 200, `card box: while ${200 - rated} cards wait for their progression, a tapped card opens at once (slowest ${slowest} ms)`);
     await q.waitForFunction(() => [...document.querySelectorAll('#boxGrid .ilevel')].some(x => x.textContent), null, { timeout: 30000 }).catch(() => {});
     check(await q.evaluate(() => [...document.querySelectorAll('#boxGrid .ilevel')].some(x => /^Progression: /.test(x.textContent))), 'card box: progression shows on the cards as it is worked out');
+    // The simulator's own stars (Difficulty, Flow, Speed) arrive with the progression, and the box sorts by them.
+    await q.waitForFunction(() => [...document.querySelectorAll('#boxGrid .isim')].filter(x => x.textContent).length >= 3, null, { timeout: 60000 }).catch(() => {});
+    check(await q.evaluate(() => [...document.querySelectorAll('#boxGrid .isim')].some(x => /^Simulator: difficulty ★+ · flow ★+ · speed ★+$/.test(x.textContent))), 'card box: the simulator\'s difficulty, flow and speed stars show on the cards');
+    await q.selectOption('#boxSort', 'simDiff');
+    const diffs = await q.evaluate(() => [...document.querySelectorAll('#boxGrid .icard')].map(c => (c.querySelector('.isim').textContent.match(/difficulty (★+)/) || [, ''])[1].length).filter(Boolean));
+    check(diffs.length >= 3 && diffs.every((d, i) => !i || d >= diffs[i - 1]), `card box: sorts by the simulator's difficulty, easiest first (${diffs.slice(0, 8).join(' ')}…)`);
+    await q.selectOption('#boxSort', 'added');
+    // The featured dances get the simulator's stars too.
+    await q.evaluate(() => { if ($('cardBox').open) $('cardBox').close(); $('dancesOpen').click(); });
+    await q.click('#dtFeatured');
+    const feat = await q.waitForFunction(() => [...document.querySelectorAll('#exampleList .isim')].some(x => x.textContent), null, { timeout: 60000 }).then(() => true, () => false);
+    check(feat, 'featured dances show the simulator\'s stars');
     await ctx.close();
   }
 

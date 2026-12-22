@@ -553,7 +553,9 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .icard footer { display: flex; gap: 10px; font: 500 12px var(--font-body); color: #5b6673; padding-top: 4px; flex-wrap: wrap; }
 .icard .itag { background: #eef2f7; border-radius: 999px; padding: 0 7px; }
 .icard .istar { color: #c99700; }
-.icard .ibits:empty, .icard .ilevel:empty { display: none; }
+.icard .ibits:empty, .icard .ilevel:empty, .icard .isim:empty { display: none; }
+.icard .isim { flex-basis: 100%; }
+.icard .isim .istar { color: #5d86b0; }
 @media (max-width: 640px) { .icard.full { font-size: 20px; --rule-h: 30px; min-height: 0; } .icard.full header { flex-wrap: wrap; } .icard.full .ititle { white-space: normal; flex-basis: 100%; } .detailbody { gap: 14px; } .detailside { flex: 1 1 100%; }
   .boxhead h2, #boxCount { order: -2; } #boxClose { order: -1; margin-left: auto; } .boxhead .grow { display: none; } .box { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; padding: 12px; } .boxgrid { grid-template-columns: 1fr; } }
 .refs { width: min(760px, 94vw); max-height: 88vh; padding: 20px 24px; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 12px; }
@@ -967,7 +969,8 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <label class="small">Sort <select id="boxSort">
       <option value="added">Newest first</option><option value="title">Title</option><option value="author">Choreographer</option>
       <option value="form">Type of dance</option><option value="diff">Your difficulty (easiest first)</option><option value="flow">Flow (best first)</option>
-      <option value="level">Progression (easiest first)</option></select></label>
+      <option value="level">Progression (easiest first)</option>
+      <option value="simDiff">Simulator: difficulty (easiest first)</option><option value="simFlow">Simulator: flow (smoothest first)</option><option value="simSpeed">Simulator: speed (most relaxed first)</option></select></label>
     <select id="boxForm" aria-label="Type of dance"></select><select id="boxWho" aria-label="Choreographer"></select><select id="boxTag" aria-label="Tag"></select>
   </div>
   <p class="boxlocal"><span aria-hidden="true">🔒</span> <span>Your cards are kept <b>only on this device</b>, in this browser. Clearing the browser’s data, or losing the device, loses them. To keep them safe, <button type="button" id="boxEmail" class="textlink">email a backup to yourself</button> now and then.</span></p>
@@ -984,6 +987,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
         <label for="detailTags">Tags <span class="small">(commas between)</span></label><input type="text" id="detailTags" placeholder="e.g. easy, wedding, gender-free">
         <label for="detailNotes">Notes</label><textarea id="detailNotes" rows="4" placeholder="Teaching notes, tunes, where you called it…"></textarea>
         <p class="small" id="detailLevel"></p>
+        <p class="small" id="detailSim"></p>
         <div class="row"><button type="button" id="detailEmail">Email this card</button><button type="button" id="detailExport">Save as a file</button><button type="button" id="detailDelete">Delete</button></div>
       </div>
     </div>
@@ -1104,7 +1108,8 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <ul>
       <li>Your own dances, each on its own index card, kept on this device and separate from the featured dances.</li>
       <li><b>Adding cards</b>: ☆ beside the dance's name at the top, or <i>Add the dance on the floor</i>; <i>Save to my card box</i> in ＋ Add a dance, which keeps the photo of your card too; or <i>Import…</i> a text file of dances (one or many, separated by a line of =====).</li>
-      <li><b>Finding cards</b>: search titles, choreographers, moves, tags, and notes; sort by title, choreographer, type of dance, your difficulty, flow, or how hard the progression is; or show just one type of dance, choreographer, or tag.</li>
+      <li><b>Finding cards</b>: search titles, choreographers, moves, tags, and notes; sort by title, choreographer, type of dance, your difficulty, flow, how hard the progression is, or the simulator's own difficulty, flow or speed; or show just one type of dance, choreographer, or tag.</li>
+      <li><b>The simulator's stars</b>: each card also shows the simulator's own ratings (difficulty, flow and speed, in blue), worked out in the background as cards are added. Your own difficulty and flow stars (gold) are yours to set; the two sit side by side. The featured dances show the simulator's stars too.</li>
       <li><b>On a card</b>: tap it to see it full size (and the photo, if it has one), rate its difficulty and flow, add tags and notes, <i>Dance it</i> on the floor, export it, or delete it. A dance you open from the box and change is saved back onto its card.</li>
       <li><b>Your cards are kept only on this device</b>, in this browser: nobody else can see them, and nothing is sent anywhere. But clearing the browser’s data, or losing the device, loses them, so back them up now and then.</li>
       <li><b>Backing up by email</b>: in My card box, tap <i>email a backup to yourself</i>. On a phone your share sheet opens with the backup file: choose Mail and send it to yourself. On a computer the file is saved and a new email opens: attach the file and send it. <i>Email this card</i> on a card sends just that one, to yourself or to a friend.</li>
@@ -1124,6 +1129,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li>The lights on the <b>Checks</b> button (the coloured dot on a phone) sum it up: green is fine, amber is worth a look, and red is a problem. Checks is in the ☰ Menu too.</li>
       <li>Open Checks to see each one: moves the simulator can't do yet, timing that seems short or long, dancers bumping or stretching to hold hands, and whether everyone progresses to the right place each time through.</li>
       <li><b>Progression difficulty</b> says how experienced the dancers must be for the progression to work: beginners and up, intermediate, experienced, or experts only. It's one ingredient of how hard a dance is.</li>
+      <li><b>Ratings</b>, at the top of Checks: the simulator's Difficulty, Flow and Speed, each 1 to 5 stars, compared with about 400 dances shared on ContraDB. Open one to see why. <i>Difficulty</i> is how hard the moves and the progression are; <i>Flow</i> is how smoothly each move leads into the next (5 is smoothest); <i>Speed</i> is how much the moves get crammed into their beats and how fast everyone travels and turns. The same stars show on the cards in My card box and Featured.</li>
     </ul>
   </details>
   <details><summary>Settings</summary>
@@ -6937,8 +6943,8 @@ const Contra = (() => {
     }
   }
   function moveChecks(c) {
-    // (What the dance asks of whom is judged from each move as planned; whether anyone runs or spins, from the
-    // movement as danced, flowing from move to move: `livePose`.)
+    // (Judged from each move as planned, `planAt`: the flow between moves only ever lowers the peaks, and working it
+    // out in every compile, as progression searches do many times, would double their time.)
     const poseAt = planAt;
     const out = [], calls = c.calls.map((k, i) => [k, i]).filter(([k]) => k.pass === 0 && k.t1 > k.t0);
     if (!calls.length) return out;
@@ -7053,7 +7059,7 @@ const Contra = (() => {
       for (const d of c.dancers) {
         let fast = 0, spin = 0;
         for (let t = k.t0; t < k.t1 - 1e-9; t += 0.125) {
-          const a = livePose(c, d.id, t), b = livePose(c, d.id, Math.min(k.t1, t + 0.125)), dt = Math.min(0.125, k.t1 - t);
+          const a = poseAt(c, d.id, t), b = poseAt(c, d.id, Math.min(k.t1, t + 0.125)), dt = Math.min(0.125, k.t1 - t);
           const v = dist(a, b) / dt, w = a.a == null || b.a == null ? 0 : Math.abs(wrap(b.a - a.a)) / dt / TAU;
           fast = v > 1.8 ? fast + dt : 0; spin = w > 1.5 ? spin + dt : 0;
           if (fast >= 0.25) { say(where, 'fast', inMiddle(c, d.id, t) ? 'warn' : 'info', `${nameOf(d.id)} would have to run (${v.toFixed(1)} m a beat) to get there in time, at beat ${beatIn(c, k, t)}.`); break; }
@@ -7421,7 +7427,6 @@ const Contra = (() => {
     t = Math.max(0, Math.min(c.total, t));
     return segAt(c, null, id, callIndexAt(c, t), t);
   }
-  const livePose = (c, id, t) => poseAt(c, id, t);
   function poseAt(c, id, t) {
     if (!c.calls.length) return c.start[id];
     t = Math.max(0, Math.min(c.total, t));
@@ -7771,7 +7776,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 63, date: '2026-12-21', commit: '' };
+const BUILD = { number: 64, date: '2026-12-22', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -8798,15 +8803,29 @@ B1
 B2
 (8) Partner balance
 (8) Partner swing`];
-// The featured dances, on index cards like the card box's: tap one to dance it.
+// The ratings' names and the word for each number of stars (Checks, cards, Stats for nerds).
+const RATINGS = [['difficulty', 'Difficulty', ['very easy', 'easy', 'moderate', 'hard', 'very hard']],
+  ['flow', 'Flow', ['choppy', 'a bit choppy', 'typical', 'smooth', 'very smooth']], ['speed', 'Speed', ['relaxed', 'unhurried', 'typical', 'brisk', 'fast']]];
+// The simulator's own stars on a card (the caller's own Difficulty and Flow are the gold ones): Difficulty, Flow, Speed.
+function simLine(el, sim) {
+  el.innerHTML = sim ? 'Simulator: ' + RATINGS.map(([k, name, words]) => `${name.toLowerCase()} <span class="istar" role="img" aria-label="${sim[k]} of 5 stars, ${words[sim[k] - 1]}">${'★'.repeat(sim[k])}</span>`).join(' · ') : '';
+  el.title = sim ? 'The simulator’s own ratings (Checks says why)' : '';
+}
+// The featured dances, on index cards like the card box's: tap one to dance it. Their simulator stars are worked out
+// in the background (as the card box's are) and remembered on this device.
 function renderDances() {
   const ex = $('exampleList');
   if (ex.childElementCount) return;
   for (const text of EXAMPLES) {
     const c = cardBox.fromText(text); c.title = c.title.replace(/ \(test dance\)$/, '');
     const b = cardBox.cardEl(c, false); b.onclick = afterAsking(() => loadDance(text)); b.setAttribute('aria-label', `Dance ${c.title}${c.author ? ' by ' + c.author : ''}`); ex.appendChild(b);
+    const key = 'contra.sim.' + SIM_V + '.' + hashText(text), sm = b.querySelector('.isim'), known = recall(key);
+    if (known) { try { simLine(sm, JSON.parse(known)); continue; } catch (e) { /* worked out again */ } }
+    featuredSim.push(() => levelWorker.level(text).then(r => { simLine(sm, r.sim); if (r.sim) store(key, JSON.stringify(r.sim)); }));
   }
+  (function next() { const f = featuredSim.shift(); if (f) f().then(next); })();
 }
+const featuredSim = [];
 function loadDance(text, fromList = false, cardId = null) {
   if (!fromList) bulk.at = -1;
   state.cardId = cardId;   // a dance from the card box is saved back onto its card
@@ -8819,23 +8838,33 @@ function loadDance(text, fromList = false, cardId = null) {
 // available), separate from the featured dances. Searchable and sortable by type of dance, choreographer, tags and the
 // caller's own ratings; each card, or the whole box, exports as a text file in The Caller's Box layout, with the
 // card's ratings, tags and notes as extra lines ("Difficulty: 3"), which the importer reads back.
-// A card's progression difficulty takes the engine a moment (up to half a second for a tricky dance), so the card box
-// works it out in the background: in a worker, with its own copy of the engine, so the page never stops to wait.
-// Where a worker isn't allowed, it is worked out here instead, in the gaps while nobody is tapping.
+// A card's progression difficulty and the simulator's own ratings (Difficulty, Flow, Speed) take the engine a moment
+// (up to a second or so for a tricky dance), so the card box works them out in the background: in a worker, with its
+// own copy of the engine, so the page never stops to wait. Where a worker isn't allowed, they are worked out here
+// instead, in the gaps while nobody is tapping. `level(text)` gives { level, sim }: the progression level's name (null:
+// it doesn't progress) and the stars ({ difficulty, flow, speed }, or null).
+const rateText = text => {
+  try {
+    const d = Contra.parseDance(text), L = Contra.progressionLevel(d), R = Contra.rateDance(d, { level: L });
+    return { level: L ? L.name : null, sim: R ? { difficulty: R.difficulty.stars, flow: R.flow.stars, speed: R.speed.stars } : null };
+  } catch (e) { return { level: null, sim: null }; }
+};
+// (Which yardstick the stars were measured with: a card's stars are worked out again when it changes.)
+const hashText = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+const SIM_V = hashText(JSON.stringify([Contra.RATING_NORMS, Contra.MOVE_DIFFICULTY]));
 const levelWorker = (() => {
   let w = null, failed = false, next = 0, lastTouch = 0;
   const waiting = new Map();
-  const here = text => { try { const L = Contra.progressionLevel(Contra.parseDance(text)); return L ? L.name : null; } catch (e) { return null; } };
+  const here = rateText;
   const giveUp = () => { failed = true; if (w) w.terminate(); w = null; const all = [...waiting.values()]; waiting.clear(); for (const f of all) f(undefined); };
   function start() {
     if (w || failed) return w;
     try {
       const src = $('engine').textContent + `
-self.onmessage = e => { let level = null;
-  try { const L = Contra.progressionLevel(Contra.parseDance(e.data.text)); level = L ? L.name : null; } catch (err) { level = null; }
-  self.postMessage({ id: e.data.id, level }); };`;
+const rateText = ${rateText.toString()};
+self.onmessage = e => self.postMessage({ id: e.data.id, r: rateText(e.data.text) });`;
       w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
-      w.onmessage = e => { const f = waiting.get(e.data.id); waiting.delete(e.data.id); if (f) f(e.data.level); };
+      w.onmessage = e => { const f = waiting.get(e.data.id); waiting.delete(e.data.id); if (f) f(e.data.r); };
       w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); giveUp(); };
     } catch (e) { giveUp(); }
     return w;
@@ -8950,7 +8979,8 @@ const cardBox = (() => {
       c.photo ? '📷' : ''].filter(Boolean);
     const bs = document.createElement('span'); bs.className = 'ibits'; bs.innerHTML = bits.join(' · ');
     const lv = document.createElement('span'); lv.className = 'ilevel'; lv.textContent = c.level ? `Progression: ${c.level}` : '';
-    foot.append(bs, lv);
+    const sm = document.createElement('span'); sm.className = 'isim'; simLine(sm, c.sim);
+    foot.append(bs, lv, sm);
     for (const t of c.tags) { const sp = document.createElement('span'); sp.className = 'itag'; sp.textContent = t; foot.appendChild(sp); }
     el.append(head, body, foot);
     if (!full) { el.setAttribute('aria-label', `${c.title}${c.author ? ' by ' + c.author : ''}`); el.onclick = () => openCard(c.id); el.dataset.id = c.id; }
@@ -8968,6 +8998,11 @@ const cardBox = (() => {
     return parts;
   }
   const LEVEL_ORDER = { clueless: 0, beginner: 1, intermediate: 2, experienced: 3, expert: 4 };
+  // The simulator's own stars (Ratings: Difficulty, Flow, Speed), worked out with the progression; cards not yet
+  // rated go last.
+  const simBy = (k, dir) => (a, b) => (a.sim ? dir * a.sim[k] : 9) - (b.sim ? dir * b.sim[k] : 9) || a.title.localeCompare(b.title);
+  const simText = c => c.sim ? `The simulator rates it: ${RATINGS.map(([k, name, words]) => `${name} ${c.sim[k]} of 5 (${words[c.sim[k] - 1]})`).join(', ')}.`
+    : c.simV === SIM_V && c.levelFor === c.text ? 'The simulator can’t rate this dance yet.' : 'The simulator’s ratings: working them out…';
   function fillSelect(id, label, values, nice = v => v) {
     const sel = $(id), was = sel.value;
     sel.innerHTML = `<option value="">${label}</option>` + [...values].sort((a, b) => nice(a).localeCompare(nice(b))).map(v => `<option value="${String(v).replace(/"/g, '&quot;')}">${nice(v).replace(/</g, '&lt;')}</option>`).join('');
@@ -8984,7 +9019,8 @@ const cardBox = (() => {
       && words.every(x => [c.title, c.author, formName(c.form), c.tags.join(' '), c.notes, c.text].join(' ').toLowerCase().includes(x)));
     const by = { added: (a, b) => b.added - a.added, title: (a, b) => a.title.localeCompare(b.title), author: (a, b) => (a.author || '~').localeCompare(b.author || '~') || a.title.localeCompare(b.title),
       form: (a, b) => formName(a.form).localeCompare(formName(b.form)) || a.title.localeCompare(b.title), diff: (a, b) => (a.difficulty || 9) - (b.difficulty || 9) || a.title.localeCompare(b.title),
-      flow: (a, b) => b.flow - a.flow || a.title.localeCompare(b.title), level: (a, b) => (LEVEL_ORDER[a.level] ?? 9) - (LEVEL_ORDER[b.level] ?? 9) || a.title.localeCompare(b.title) };
+      flow: (a, b) => b.flow - a.flow || a.title.localeCompare(b.title), level: (a, b) => (LEVEL_ORDER[a.level] ?? 9) - (LEVEL_ORDER[b.level] ?? 9) || a.title.localeCompare(b.title),
+      simDiff: simBy('difficulty', 1), simFlow: simBy('flow', -1), simSpeed: simBy('speed', 1) };
     list = list.sort(by[sort] || by.added);
     const grid = $('boxGrid'); grid.innerHTML = '';
     if (!cards.length) grid.innerHTML = '<p class="hint empty">No cards yet. Add the dance on the floor (or tap ☆ by its name at the top), or use ＋ Add a dance: a photo of your card works.</p>';
@@ -8999,19 +9035,20 @@ const cardBox = (() => {
   function showLevel(c) {
     const el = [...$('boxGrid').children].find(x => x.dataset && x.dataset.id === c.id), lv = el && el.querySelector('.ilevel');
     if (lv) lv.textContent = c.level ? `Progression: ${c.level}` : '';
-    if (openId === c.id) $('detailLevel').textContent = levelText(c);
+    const sm = el && el.querySelector('.isim'); if (sm) simLine(sm, c.sim);
+    if (openId === c.id) { $('detailLevel').textContent = levelText(c); $('detailSim').textContent = simText(c); }
   }
   function queueLevels() {
     if (leveling) return;
-    const c = cards.find(x => x.levelFor !== x.text);
-    if (!c) {   // all done: if the box is sorted by progression, put the cards in their new order
-      if (levelsMoved && $('cardBox').open && !openId && $('boxSort').value === 'level') render();
+    const c = cards.find(x => x.levelFor !== x.text || x.simV !== SIM_V);
+    if (!c) {   // all done: if the box is sorted by progression or the simulator's stars, put the cards in their new order
+      if (levelsMoved && $('cardBox').open && !openId && /^(level|sim)/.test($('boxSort').value)) render();
       levelsMoved = false; return;
     }
     leveling = true;
     const text = c.text;
-    levelWorker.level(text).then(async level => {
-      if (c.text === text && cards.includes(c)) { c.level = level; c.levelFor = text; levelsMoved = true; showLevel(c); try { await store.put(c); } catch (e) { /* kept in memory */ } }
+    levelWorker.level(text).then(async r => {
+      if (c.text === text && cards.includes(c)) { c.level = r.level; c.sim = r.sim; c.levelFor = text; c.simV = SIM_V; levelsMoved = true; showLevel(c); try { await store.put(c); } catch (e) { /* kept in memory */ } }
       leveling = false; queueLevels();
     });
   }
@@ -9033,7 +9070,7 @@ const cardBox = (() => {
     $('detailTags').value = c.tags.join(', '); $('detailNotes').value = c.notes;
     $('detailTags').onchange = () => { c.tags = $('detailTags').value.split(',').map(t => t.trim()).filter(Boolean); save(); openCard(id); };
     $('detailNotes').onchange = () => { c.notes = $('detailNotes').value; save(); };
-    $('detailLevel').textContent = levelText(c);
+    $('detailLevel').textContent = levelText(c); $('detailSim').textContent = simText(c);
     $('detailDance').onclick = afterAsking(() => { $('cardBox').close(); loadDance(c.text, false, c.id); });
     $('detailExport').onclick = async () => { const r = await saveFile(`${slug(c.title)}.txt`, toText(c)); $('boxNote').textContent = r === 'saved' ? `Exported “${c.title}”.` : r === 'declined' ? '' : 'Couldn’t export here.'; };
     $('detailEmail').onclick = async () => { const name = `${slug(c.title)}.txt`; $('boxNote').textContent = emailNote(await emailFile(name, toText(c), `“${c.title}”`), name); };
@@ -9868,8 +9905,6 @@ $('poolHelpBtn').onclick = () => { const h = $('poolHelp'); h.hidden = !h.hidden
 
 // The ratings in words: Difficulty 1 (very easy) to 5 (very hard), Flow 1 (choppy) to 5 (very smooth), Speed 1
 // (relaxed) to 5 (fast). Three stars is a typical dance.
-const RATINGS = [['difficulty', 'Difficulty', ['very easy', 'easy', 'moderate', 'hard', 'very hard']],
-  ['flow', 'Flow', ['choppy', 'a bit choppy', 'typical', 'smooth', 'very smooth']], ['speed', 'Speed', ['relaxed', 'unhurried', 'typical', 'brisk', 'fast']]];
 const starText = n => '★'.repeat(n) + '☆'.repeat(5 - n);
 function showRatings() {
   const r = state.ratings, el = $('ratings');

@@ -1282,7 +1282,7 @@ Nicole asked for three things: a way to see, at any moment, who a dancer's partn
 - Library: unchanged (345 dances progress); the editor tests in a real browser cover Replace, Change to and the new
   Who choices.
 
-## Dance ratings (planned, Ryan, December 2026)
+## Dance ratings (Ryan, December 2026)
 Ryan's pet project: the simulator grades every dance on **Difficulty, Flow and Speed**, each **1–5 stars** (the same
 scale as the caller's own Difficulty and Flow stars on the card box cards, so the two can sit side by side). It starts
 as its own phase **after Nicole's feedback is merged**. The ratings show in **Checks** (each with a short "why"),
@@ -1326,6 +1326,20 @@ on **card box cards** (and as sort options), in the **library report**, and in t
 - `tools/rating-norms.js` works out the yardstick from `library/` and writes it into the engine (`RATING_NORMS`).
   Run it again after changing how the ratings measure.
 - They show at the top of **Checks** (a row each, opening to say why) and in **Stats for nerds › Engine**.
+
+### Ratings, step 2: cards, sorting, Featured, library report
+- **Card box cards** show the simulator's stars on a line of their own ("Simulator: difficulty ★★★ · flow ★★ · speed
+  ★★★★", in blue), beside the caller's own Difficulty and Flow (gold). They are worked out in the background worker
+  along with the card's progression (`rateText`: `progressionLevel`, then `rateDance` with that level), stored on the
+  card (`sim`), and worked out again when the card's text or the yardstick changes (`SIM_V`, a short fingerprint of
+  `RATING_NORMS` and `MOVE_DIFFICULTY`). An opened card says them in words ("Difficulty 3 of 5 (moderate), ...").
+- **Sorting** adds Simulator: difficulty (easiest first), flow (smoothest first) and speed (most relaxed first); cards
+  not yet rated go last, and the box re-sorts once they all are.
+- **Featured** cards show the same line, worked out in the background the first time and remembered on the device.
+- **Library report** (`tests/library.js`): how many dances get each number of stars for each rating, and the dances at
+  each end (easiest and hardest, choppiest and smoothest, most relaxed and fastest) with the simulator's reasons.
+- The stars measure the motion as drawn, with Smooth flow on (see "Smoother movement, step 2"), whatever the Settings
+  switch says, so a dance's stars are the same everywhere.
 
 
 ## Smoother movement, step 1: the chain (Ryan, December 2026)
@@ -1376,9 +1390,10 @@ on by default; `P.flow` 0 turns it all off, `P.flowCarry` sets how much pace car
   wave, settling into a promenade, a ricochet's bounce, a waiting couple stepping in). Those are fixed where they
   start (`blendInto`), and a guard (`facingGuard`) finds any left and spreads each into a quick turn (about half a beat
   for a half turn), leaving each move's two ends as planned.
-- **What reads the plan, what reads the motion.** Progression, the rescue search, who's who and the Checks of who
-  dances with whom read the plan (`planAt`); the drawing, ratings, Stats for nerds and the running/spinning checks read
-  the motion (`poseAt`). So turning flow on or off never changes whether a dance works.
+- **What reads the plan, what reads the motion.** Progression, the rescue search, who's who and the Checks read the
+  plan (`planAt`); the drawing, ratings and Stats for nerds read the motion (`poseAt`), worked out once per dance when
+  first asked. So turning flow on or off never changes whether a dance works or what Checks says, and compiling a
+  dance (which progression searches do many times) costs no more than before.
 - **Numbers** (the 15 test dances): dancers moving on both sides of a join stopped dead at 89% of joins; now 31% (most
   of the rest beside balances, on purpose). Average speed through a join 0.03 → 0.32 m a beat. Average peak jerk (the
   lurch) 11.7 → 6.1, the worst 167 → 58. Nobody closer (closest 0.40 m both ways), the same warnings. Sudden facing jumps in
