@@ -65,8 +65,8 @@ const lines = [`${files.length} dances. Every figure read: ${allRead} (${pct(all
   ...[...unread].sort((a, b) => b[1][0] - a[1][0]).slice(0, verbose ? 400 : 60).map(([s, [n, ex]]) => `  ${String(n).padStart(4)}  ${ex}`), '',
   `Partly read (the figure is read, but a detail in the line isn't used yet): ${[...partly.values()].reduce((s, [n]) => s + n, 0)} lines in ${partlyDances} dances (detail, lines, an example):`,
   ...[...partly].sort((a, b) => b[1][0] - a[1][0]).map(([d, [n, ex]]) => `  ${d.padEnd(18)} ${String(n).padStart(4)}  ${ex}`), ''];
-// Ratings: how the stars spread over the library (Speed and Flow are spread by design: a tenth get 1 star, a fifth 2,
-// two fifths 3, a fifth 4, a tenth 5), and the dances at each end with the reasons the simulator gives.
+// Ratings: how the stars spread over the library (nothing is graded on a curve: docs/RATINGS.md), and the dances at
+// each end with the reasons the simulator gives.
 const RATE = [['difficulty', 'Difficulty', 'easiest', 'hardest'], ['flow', 'Flow', 'choppiest', 'smoothest'], ['speed', 'Speed', 'most relaxed', 'fastest']];
 lines.push(`Ratings (${rated.length} dances with every figure read; stars, how many dances):`);
 for (const [k, label, lo, hi] of RATE) {
@@ -74,7 +74,7 @@ for (const [k, label, lo, hi] of RATE) {
   lines.push(`  ${label.padEnd(10)} ${count.map((n, i) => `${'★'.repeat(i + 1)} ${n}`).join('   ')}`);
   // (Flow's score is roughness: higher is choppier.)
   const v = r => (k === 'flow' ? -r[k].score : r[k].score), sorted = rated.slice().sort((a, b) => v(a[1]) - v(b[1])), show = verbose ? 10 : 3;
-  const why = r => r[k].why && r[k].why.length ? ` (${r[k].why[0]})` : '';
+  const why = r => r[k].why && r[k].why.length ? ` (${r[k].why[0].text})` : '';
   for (const [end, list] of [[lo, sorted.slice(0, show)], [hi, sorted.slice(-show).reverse()]])
     lines.push(`    ${end}: ` + list.map(([n, r]) => `${n} ${r[k].stars}★${why(r)}`).join(' | '));
 }

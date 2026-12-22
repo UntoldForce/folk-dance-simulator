@@ -1529,13 +1529,34 @@ for (const k of c.calls) {
   const easy = 'Formation: improper\nA1\n(8) Long lines forward and back\n(8) Neighbors do si do\nA2\n(8) Neighbors balance\n(8) Neighbors swing\nB1\n(8) Circle left 3 places\n(8) Partners swing\nB2\n(8) Circle left 3 places\n(8) Partners balance ⁋\n';
   const hard = 'Formation: improper\nA1\n(8) Neighbors balance\n(8) Neighbors swing\nA2\n(16) Robins start a hey, pass right shoulders\nB1\n(16) Ones contra corners\nB2\n(8) Partners balance\n(8) Partners swing ⁋\n';
   const E = Contra.rateDance(Contra.parseDance(easy)), H = Contra.rateDance(Contra.parseDance(hard));
-  check(E && H && E.difficulty.stars <= 2 && H.difficulty.stars >= 4 && /contra corners/.test(H.difficulty.why.join(' ')),
-    `a dance of easy moves rates easy (${E && E.difficulty.stars}★), one with contra corners hard (${H && H.difficulty.stars}★: ${H && H.difficulty.why[0]})`);
+  check(E && H && E.difficulty.stars <= 2 && H.difficulty.stars >= 4 && H.difficulty.why.some(w => /contra corners/.test(w.text) && w.t === 32),
+    `a dance of easy moves rates easy (${E && E.difficulty.stars}★), one with contra corners hard (${H && H.difficulty.stars}★: ${H && H.difficulty.why[0].text})`);
   const quick = easy.replace('(8) Neighbors do si do', '(4) Neighbors do si do\n(4) Partners do si do').replace('(8) Circle left 3 places\n(8) Partners balance', '(4) Circle left 3 places\n(4) Circle right 3 places\n(8) Partners balance');
   const Q = Contra.rateDance(Contra.parseDance(quick));
   check(Q && Q.speed.score > E.speed.score, `moves squeezed into fewer beats rate faster (${E.speed.score.toFixed(2)} → ${Q && Q.speed.score.toFixed(2)})`);
   const lv = Contra.rateDance(Contra.parseDance(easy), { level: { level: 1, name: 'expert' } });
-  check(lv.difficulty.score === E.difficulty.score + 1 && /expert/.test(lv.difficulty.why.join(' ')), 'a progression only experts can follow adds to Difficulty');
+  check(lv.difficulty.score > E.difficulty.score && lv.difficulty.why.some(w => /expert/.test(w.text)), 'a progression only experts can follow adds to Difficulty');
+  // Flow is about free hands (docs/RATINGS.md): out of a swing the lark's left hand is free, and the robin's right.
+  const D = (...m) => 'Formation: improper\nA1\n(8) Neighbors balance\n(8) Neighbors swing\nA2\n' + m.join('\n') + '\nB1\n(8) Circle left 3 places\n(8) Partners swing\nB2\n(8) Circle left 3 places\n(8) Partners balance ⁋\n';
+  const F = t => Contra.rateDance(Contra.parseDance(t)).flow, good = F(D('(8) Larks allemande left 1 1/2', '(8) Partners swing')), bad = F(D('(8) Larks allemande right 1 1/2', '(8) Partners swing'));
+  check(good.score < bad.score && bad.why.some(w => /larks need the right hand, which is still busy from “Neighbors swing”/.test(w.text) && w.t === 16) && !good.why.some(w => /still busy/.test(w.text)),
+    `Flow: out of a swing, larks allemande left (${good.stars}★) flows; right (${bad.stars}★) needs a busy hand`);
+  const S1 = F(D('(8) Robins chain', '(8) Star left')), S2 = F(D('(8) Robins chain', '(8) Star right'));
+  check(!S1.why.some(w => /still busy/.test(w.text)) && S2.why.some(w => /larks need the right hand/.test(w.text)), 'Flow: a chain leads into a left-hand star; a right-hand star needs a busy hand');
+  const rush = F(D('(4) Robins chain', '(4) Long lines go forward', '(8) Partners swing'));
+  check(rush.why.some(w => /“Robins chain” is rushed: 4 beats/.test(w.text)), 'Flow: a move squeezed into half its beats is called rushed');
+  // Turning the other way with the other hand is fine (choreographers do it all the time).
+  const S3 = F(D('(8) Neighbors allemande right 1 1/2', '(8) Larks allemande left 1 1/2'));
+  check(!S3.why.some(w => /still busy|turning/.test(w.text)), 'Flow: allemande right, then left, is no interruption');
+  check(all.every(([, r]) => ['difficulty', 'flow', 'speed'].every(k => r[k].why.every(w => w.text && (w.t == null || (w.t >= 0 && w.t < 200))))) && all.every(([, r]) => r.map.length && Math.abs(r.map.reduce((s, q) => s + q.beats, 0) - (r.map[r.map.length - 1].t + r.map[r.map.length - 1].beats)) < 0.01),
+    'every reason is text, some with a moment to go to; the dance at a glance covers every beat once');
+  const again = F(D('(4) Next neighbors box the gnat', '(4) Next neighbors pull by right', '(8) Partners swing')), other = F(D('(4) Neighbors box the gnat', '(4) Next neighbors pull by right', '(8) Partners swing'));
+  check(!again.why.some(w => /into “Next neighbors pull by right”: everyone needs/.test(w.text)) && other.why.some(w => /into “Next neighbors pull by right”: everyone needs/.test(w.text)), 'Flow: the same hand with the same person goes on; with somebody else it is busy');
+  check(Contra.rateDance(Contra.parseDance(easy.replace('Neighbors do si do', 'Robins chain'))).difficulty.stars >= 2, 'one star for Difficulty means nothing to learn: a chain makes it two at least');
+  // Honest when unsure: a line it can't read makes the stars a rough guess.
+  const un = Contra.rateDance(Contra.parseDance(easy.replace('Neighbors do si do', 'Wibble the wobble')));
+  check(E.sure && un && !un.sure && /couldn’t be read/.test(un.doubt.join()), 'a dance with a line it can’t read gets a rough guess, and says so');
+  check(E.facts.partnerSwing === 8 && E.facts.neighborSwing === 8, 'for the caller: how long you swing your partner and your neighbor');
 }
 
 // A chain flows (Ryan): the one who crosses doesn't stop at beat 4 but walks on into the courtesy turn, with no jolt
@@ -1654,10 +1675,17 @@ for (const k of c.calls) {
   check(TUNES.length >= 6 && !bad.length, `music: all ${TUNES.length} old tunes fill 64 beats exactly${bad.length ? ': ' + bad.join('; ') : ''}`);
 }
 
+// "Shadow #2" and "2nd neighbors" say who, not how far (found by the ratings: a star called "rushed").
+{
+  const one = t => Contra.parseDance('A1\n(8) ' + t).parts[0].calls[0].turns;
+  const got = ['star left 4 places with shadow #2', 'circle right 3 places to face 2nd neighbors', 'star left 1', '2nd neighbors allemande right 1 1/2'].map(one);
+  check(got.join() === '1,0.75,1,1.5', `"#2" and "2nd neighbors" aren't added to how far a move goes (${got.join(', ')})`);
+}
+
 // The reasons given for ratings are in everyday words (Ryan: "0.5 times a dancer" isn't).
 {
   const bad = [];
-  for (const f of ['111', 'butter', 'gayes-groove']) { const r = Contra.rateDance(Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', f + '.txt'), 'utf8'))); if (/\d\.\d|m a beat|turns a beat|a dancer\)/.test(JSON.stringify(Object.values(r).map(x => x && x.why)))) bad.push(f); }
+  for (const f of ['111', 'butter', 'gayes-groove']) { const r = Contra.rateDance(Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', f + '.txt'), 'utf8'))); if (/\d\.\d|m a beat|turns a beat|a dancer\)/.test(JSON.stringify(['difficulty', 'flow', 'speed'].map(k => r[k].why)))) bad.push(f); }
   check(!bad.length, `ratings: the reasons are in plain words${bad.length ? ': not ' + bad.join(', ') : ''}`);
 }
 

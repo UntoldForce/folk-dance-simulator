@@ -428,6 +428,9 @@ let PAGE;
   const rt = await p.evaluate(() => ({ rows: [...document.querySelectorAll('#ratings summary')].map(e => e.textContent), why: document.querySelectorAll('#ratings li').length }));
   check(rt.rows.length === 3 && rt.rows.every(r => /^(Difficulty|Flow|Speed)[★☆]{5}\S/.test(r) && (r.match(/★/g) || []).length >= 1) && rt.why >= 3,
     `Checks shows the ratings: ${rt.rows.join(' · ')}`);
+  // The dance at a glance: one tall button per moment, which goes there (two beats early) and plays.
+  const gl = await p.evaluate(() => { const b = [...document.querySelectorAll('#ratings .rcol')], q = b[3], at = +q.dataset.t; q.click(); const out = { n: b.length, moves: state.ratings.map.length, ok: Math.abs(state.t - Math.max(0, at - 2)) < 0.5 && state.playing, label: q.getAttribute('aria-label') }; setPlaying(false); return out; });
+  check(gl.n === gl.moves && gl.n > 4 && gl.ok && /Getting lost: .*Interruptions: .*Footwork: /.test(gl.label), `the dance at a glance: ${gl.n} moments, and tapping one goes there (${gl.label})`);
   await p.click('#checksClose');
   const nPass = await p.locator('#passStrip .pbox').count();
   await p.locator('#passStrip .pbox').nth(3).click(); await p.waitForTimeout(100);

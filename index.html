@@ -293,6 +293,25 @@ ul.checks { list-style: none; margin: 0; padding: 0; display: flex; flex-directi
 .ratings .rword { color: var(--muted); font-size: 13px; }
 .ratings ul { margin: 0 0 8px; padding-left: 20px; font-size: 13px; }
 .ratings .rnote { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
+.ratings.waiting { opacity: 0.55; }
+.ratings .rguess { font-size: 13px; margin: 0 0 6px; padding: 6px 10px; border-left: 3px solid var(--warn); background: var(--bg); }
+.ratings .rask { margin: 0 0 4px; font-size: 13px; color: var(--muted); font-style: italic; }
+.ratings .rfacts { font-size: 13px; margin: 8px 0 0; }
+.ratings .rgo { all: unset; cursor: pointer; text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; vertical-align: top; }
+.ratings .rgo:hover { text-decoration-color: var(--accent); }
+.ratings .rgo:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* The dance at a glance: three rows on one line of time, each moment one button through all three. */
+.rmaprows { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; }
+.rlabels { display: grid; grid-template-rows: repeat(3, 26px); font-size: 12px; color: var(--muted); }
+.rlabels span { align-self: end; line-height: 1.1; padding-bottom: 1px; }
+.rstrip { position: relative; height: 78px; }
+.rcol { position: absolute; top: 0; height: 78px; padding: 0; margin: 0; border: 0; border-radius: 0; background: none; display: grid; grid-template-rows: repeat(3, 26px); min-width: 0; min-height: 0; cursor: pointer; }
+.rcol i { display: flex; align-items: flex-end; margin: 4px 1px 0; border-bottom: 1px solid var(--rule); }
+.rcol i b { display: block; width: 100%; background: var(--accent); border-radius: 3px 3px 0 0; }
+.rcol:hover, .rcol:focus-visible { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.rparts { position: relative; height: 16px; font-size: 12px; color: var(--muted); }
+.rparts span { position: absolute; }
+.ratings .rsay { font-size: 12px; color: var(--muted); margin: 2px 0 0; min-height: 1.4em; }
 ul.checks li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 6px; font-size: 13.5px; }
 ul.checks li::before { content: "●"; font-size: 11px; line-height: 20px; }
 ul.checks li.ok::before { color: var(--ok); }
@@ -1176,7 +1195,8 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li>The lights on the <b>Checks</b> button (the coloured dot on a phone) sum it up: green is fine, amber is worth a look, and red is a problem. Checks is in the ☰ Menu too.</li>
       <li>Open Checks to see each one: moves the simulator can't do yet, timing that seems short or long, dancers bumping or stretching to hold hands, and whether everyone progresses to the right place each time through.</li>
       <li><b>Progression difficulty</b> says how experienced the dancers must be for the progression to work: beginners and up, intermediate, experienced, or experts only. It's one ingredient of how hard a dance is.</li>
-      <li><b>Ratings</b>, at the top of Checks: the simulator's Difficulty, Flow and Speed, each 1 to 5 stars, compared with about 400 dances shared on ContraDB. Open one to see why. <i>Difficulty</i> is how hard the moves and the progression are; <i>Flow</i> is how smoothly each move leads into the next (5 is smoothest); <i>Speed</i> is how much the moves get crammed into their beats and how fast everyone travels and turns. The same stars show on the cards in My card box and Featured.</li>
+      <li><b>Ratings</b>, at the top of Checks: the simulator's Difficulty, Flow and Speed, each 1 to 5 stars. Each answers a question. <i>Difficulty</i>: how experienced does the crowd need to be? (One star: anyone can join in. Three: a usual mixed evening. Five: experts.) <i>Flow</i>: does each move leave you ready for the next, with the right hand free and enough time? <i>Speed</i>: how hard will you work? Open one to see why, and tap a reason to go to that moment. The stars mean the same for every dance, and they describe a dance rather than judge it: plenty of favorites are hard, or stop and go, on purpose. If the simulator can't follow the whole dance, it says its stars are a rough guess. The same stars show on the cards in My card box and Featured.</li>
+      <li><b>The dance at a glance</b>, under the ratings: where a usual crowd might get lost, where the dance is interrupted, and where the footwork is, from A1 to B2. Tap a moment to go there.</li>
     </ul>
   </details>
   <details><summary>Settings</summary>
@@ -3768,6 +3788,8 @@ const Contra = (() => {
     // "Once or once and a half": the first is what's danced. "3 places" (round a circle or star of four) is three
     // quarters of the way.
     s = s.replace(/\s+or\s+.*$/, '');
+    // ("Star left 4 places with shadow #2", "... to face 2nd neighbors": which person, not how far.)
+    s = s.replace(/#\s*\d+\b/g, ' ').replace(/\b\d+(?:st|nd|rd|th)\s+(?=(?:\d+(?:st|nd|rd|th)\s+)*(?:neighbou?rs?|shadows?|partners?|corners?|couples?)\b)/gi, ' ');
     // ("3 places 7/8ths", as ContraDB can show a star's places with the fraction of the way round after: the fraction.)
     s = s.replace(/\b\d+\s*places?\s+(\d+\s*\/\s*\d+)(?:ths?|s)?\b/g, ' $1 ');
     s = s.replace(/\b(\d+)\s*places?\b/g, (m, n) => ` ${n}/4`);
@@ -4313,6 +4335,8 @@ const Contra = (() => {
     const noteAt = lines.findIndex(l => /^notes?\s*:/i.test(l));
     if (noteAt > 0) lines = lines.slice(0, noteAt);
     lines = lines.map(l => l.replace(/\*+/g, '').trim()).filter(Boolean);
+    // A part's name on a line of its own, its moves under it (as David Smukler's pages are laid out): read as one line.
+    for (let i = 0; i + 1 < lines.length; i++) if (/^[A-D]\s*[1-4]?\s*[:.)-]?$/.test(lines[i]) && !/^[A-D]\s*[1-4]?\s*[:.)-]?(?:\s|$)/.test(lines[i + 1])) lines.splice(i, 2, lines[i] + ' ' + lines[i + 1]);
     // Counts written after each figure, several to a line ("N allem L x 1.5 (8), W 1/2 chain across (8)"): a line that
     // doesn't end with its count goes on in the next one, so wrapped lines are put back together.
     const TRAIL = /\(\s*\d{1,2}\s*\)\s*[,;.]?\s*$/, trailing = lines.filter(l => /\(\s*\d{1,2}\s*\)\s*(?:[,;]|$)/.test(l)).length >= 2;
@@ -7730,142 +7754,239 @@ const Contra = (() => {
     const uCrossed = side(u[0]) > 0, dCrossed = side(d[0]) > 0;
     return uCrossed && !dCrossed ? 'improper' : !uCrossed && dCrossed ? 'indecent' : !uCrossed && !dCrossed ? 'proper' : null;
   }
-  // ---------- Ratings: Difficulty, Flow and Speed, 1–5 stars (Ryan, December 2026; see DESIGN.md) ----------
-  // How hard each move is to learn, 1 (anyone can do it on the first walk-through) to 4 (only experienced dancers).
-  const MOVE_DIFFICULTY = {
-    longLines: 1, forwardBack: 1, balance: 1, swing: 1, circle: 1, dosido: 1, promenade: 1, upHall: 1, downHall: 1, leadDown: 1,
-    balanceRing: 1, shortLines: 1, honour: 1, adjust: 1, clap: 1, set: 1, turnSingle: 1, upDouble: 1, fallBack: 1, siding: 1,
-    twoHandTurn: 1, armTurn: 1, handTurn: 1, passThrough: 1, star: 1, cue: 1,
-    allemande: 2, chain: 2, rightLeftThrough: 2, californiaTwirl: 2, rollAway: 2, halfSashay: 2, courtesyTurn: 2, turnAsCouple: 2,
-    pullBy: 2, balanceWave: 2, formWave: 2, boxTheGnat: 2, swatTheFlea: 2, petronella: 2, turnAlone: 2, seesaw: 2, shoulderRound: 2,
-    cross: 2, trade: 2, slideWave: 2, walkDiagonal: 2, shift: 2, giveAndTake: 2, gate: 2, castOff: 2, outside: 2, promenadeAround: 2,
-    promenadeAcross: 2, singleFile: 2, grandRL: 2, nextSquare: 2, retrace: 2,
-    hey: 3, madRobin: 3, starPromenade: 3, butterflyWhirl: 3, figureEight: 3, poussette: 3, coupleDosido: 3, facingStar: 3,
-    zigzag: 3, veer: 3, slice: 3, archDive: 3, squareThrough: 3, flutterwheel: 3, centerWave: 3, passOcean: 3, tradeWave: 3,
-    starThrough: 3, castAcross: 3, orbit: 3, sharpSiding: 3, heyThree: 3, heyThreeSide: 3, dixieTwirl: 3,
-    contraCorners: 4, dolphinHey: 4, doubleFigureEight: 4, chevron: 4, crossoverMirrorHey: 4, circulate: 4, boxCirculate: 4,
-    scootBack: 4, spinTop: 4, swingThrough: 4, walkDodge: 4, crossTrails: 4, openChain: 4, holeInWall: 4, bentleyAllemande: 4,
+  // ---------- Ratings: Difficulty, Flow and Speed, 1–5 stars (Ryan, December 2026; DESIGN.md "Dance ratings") ----------
+  // Each rating answers a question a caller or a dancer asks, and its stars mean the same whatever other dances there
+  // are (nothing is graded on a curve):
+  //   Difficulty: how experienced must the crowd be, for hardly anyone to get lost?
+  //   Flow:       does each move leave me ready for the next: a free hand, facing the right way, on time?
+  //   Speed:      how much ground do my feet cover, and how tight is the timing?
+  // Every star is explained by moments in the dance ({ text, t }: t is the beat, so the page can go there).
+  //
+  // How hard each move is for a crowd, on the dancers' experience scale (0: nobody needs telling; 0.5: a usual evening's
+  // dancers manage; 1: experts). Checked against which moves beginners' programmes leave out (docs/RATINGS.md).
+  const MOVE_SKILL = {
+    circle: 0, longLines: 0, forwardBack: 0, clap: 0, honour: 0, upDouble: 0, balance: 0.05, balanceRing: 0.05, set: 0.05, adjust: 0.05,
+    upHall: 0.05, fallBack: 0.05, star: 0.05, dosido: 0.05, twoHandTurn: 0.05, swing: 0.1, downHall: 0.1, promenade: 0.1, passThrough: 0.1,
+    turnSingle: 0.1, turnAlone: 0.1, armTurn: 0.1, handTurn: 0.1, shortLines: 0.1, leadDown: 0.1, cue: 0.1,
+    allemande: 0.15, shoulderRound: 0.15, seesaw: 0.2, turnAsCouple: 0.2, siding: 0.2, shift: 0.2, outside: 0.2, singleFile: 0.2, promenadeAround: 0.2,
+    petronella: 0.25, halfSashay: 0.25, promenadeAcross: 0.25, rollAway: 0.3, californiaTwirl: 0.3, chain: 0.3, courtesyTurn: 0.3, castOff: 0.3,
+    gate: 0.3, cross: 0.3, trade: 0.3, giveAndTake: 0.3, rightLeftThrough: 0.35, pullBy: 0.35, boxTheGnat: 0.35, balanceWave: 0.35, formWave: 0.35,
+    slice: 0.35, archDive: 0.35, slideWave: 0.4, walkDiagonal: 0.4, grandRL: 0.4, nextSquare: 0.4, retrace: 0.4, veer: 0.4, sharpSiding: 0.4,
+    swatTheFlea: 0.45, starPromenade: 0.45, butterflyWhirl: 0.45, figureEight: 0.45, facingStar: 0.45, zigzag: 0.45, flutterwheel: 0.45, starThrough: 0.45,
+    hey: 0.5, madRobin: 0.5, poussette: 0.5, coupleDosido: 0.5, centerWave: 0.5, castAcross: 0.5, orbit: 0.5, squareThrough: 0.55, heyThree: 0.55,
+    heyThreeSide: 0.6, passOcean: 0.6, tradeWave: 0.6, dixieTwirl: 0.6, openChain: 0.6, holeInWall: 0.6, swingThrough: 0.7, bentleyAllemande: 0.7,
+    contraCorners: 0.75, doubleFigureEight: 0.75, chevron: 0.75, circulate: 0.75, boxCirculate: 0.75, walkDodge: 0.75, crossTrails: 0.75,
+    scootBack: 0.8, spinTop: 0.8, crossoverMirrorHey: 0.85, dolphinHey: 0.9,
   };
-  // Named moves, by the card's words (they compile to the moves they're made of): the eggbeater (two allemandes at
-  // once, different amounts), the revolving door and the rang tang.
-  const NAMED_DIFFICULTY = [[/\begg\s*beater\b/i, 4, 'the eggbeater'], [/\brevolving door\b/i, 3, 'the revolving door'], [/\brang[- ]?tang\b/i, 3, 'the rang tang']];
-  // Who a move is with makes it harder to find them: shadows, second or third neighbors, same-role neighbors, corners.
-  const HARD_WHO = /\bshadows?\b|\bsame[- ]role\b|\bsrn\d?\b|\bcorners?\b|\b(?:2nd|3rd|second|third|next|new|original) neighbou?rs?\b|\bN[2-9]\b/i;
-  // The library's spread, from tools/rating-norms.js over the shared test dances: each measure's mean and standard
-  // deviation, and the scores at which a rating goes up a star.
-  const RATING_NORMS = { n: 402, speed: { m: 0.3306, sd: 0.0643 }, spin: { m: 0.1398, sd: 0.0297 }, timing: { m: 0.8444, sd: 0.1115 }, cut: { difficulty: [1.5, 2.5, 3.5, 4.5], flow: [0.3516, 1.1719, 2.4785, 4.2422], speed: [-0.7121, -0.2345, 0.3196, 0.7101] } };
-  const stars = (x, cut) => 1 + cut.filter(v => x >= v).length;
-  // The raw measures behind the ratings, over one time through (the second, once the dance has settled), for the
-  // dancers who are dancing (not waiting out at the ends).
+  // Named moves, by the card's words (they compile to the moves they're made of).
+  const NAMED_SKILL = [[/\begg\s*beater\b/i, 0.8, 'the eggbeater'], [/\brevolving door\b/i, 0.55, 'the revolving door'], [/\brang[- ]?tang\b/i, 0.55, 'the rang tang']];
+  // Moves that gather people in again: hands joined, somebody to steer you. How much of the crowd's muddle each clears
+  // up in 8 beats (0–1).
+  const GATHERS = { swing: 0.8, circle: 0.8, longLines: 0.8, forwardBack: 0.65, balanceRing: 0.65, promenade: 0.55, downHall: 0.5, upHall: 0.5, star: 0.5,
+    dosido: 0.4, courtesyTurn: 0.4, balance: 0.3, shoulderRound: 0.3, chain: 0.3, rightLeftThrough: 0.3 };
+  const FIND_WHO = /\bshadows?\b|\bsame[- ]role\b|\bsrn\d?\b|\bcorners?\b|\b(?:2nd|3rd|second|third) neighbou?rs?\b|\bN[3-9]\b/i;
+  const UNEVEN = /\bmirror|\bhandy hand|\bsplit|\bassist|\bdiagonal|\bwhile\b|\bmeanwhile\b|\bothers?\b/i;
+  const NEW_WHO = /\b(?:next|new|2nd|second|3rd|third) neighbou?rs?\b|\bN[2-9]\b/i;
+  // The beats a move needs, danced comfortably (a circle or a star of four walks once round in 8, an allemande in
+  // about 5, a do-si-do in 6).
+  const beatsNeeded = k => {
+    const n = k.turns || 1;
+    if (k.fig === 'swing') return 6;
+    if (k.fig === 'circle' || k.fig === 'star') return Math.max(2, 8 * n);
+    if (k.fig === 'allemande') return Math.max(2, 5 * n);
+    if (k.fig === 'dosido' || k.fig === 'seesaw' || k.fig === 'shoulderRound') return Math.max(3, 6 * n);
+    if (k.fig === 'hey') return Math.max(3, 16 * n);
+    if (/^balance/.test(k.fig || '')) return Math.min(4, k.beats);
+    if (/^(pullBy|passThrough|shift|adjust|turnAlone|turnAsCouple|rollAway|formWave|walkDiagonal|slideWave|cross|trade|castOff)$/.test(k.fig)) return 2;
+    if (/^(boxTheGnat|swatTheFlea|californiaTwirl|giveAndTake)$/.test(k.fig)) return 3;
+    if (/^(longLines|forwardBack|shortLines)$/.test(k.fig) && !/\bback\b|&\s*b/i.test(k.text || '')) return 4;   // (forward only)
+    const u = TYPICAL_BEATS[k.fig]; return (typeof u === 'function' ? u(k) : u) || null;
+  };
+  // The hand each move leaves busy, and the hand it asks for first, for a lark ('L') or a robin ('R'); null: neither.
+  // (Out of a swing the couple opens side by side, robin on the right, inside hands joined: the lark's left hand and
+  // the robin's right are free. That is why larks allemande left and robins chain by the right.)
+  const HAND_OF = k => k.hand || (/^(star|shoulderRound)$/.test(k.fig) ? k.side || 'R' : k.fig === 'boxTheGnat' ? 'R' : k.fig === 'swatTheFlea' ? 'L' : null);
+  const handBusy = (k, role) => /^(swing|californiaTwirl|giveAndTake|downHall|upHall|turnAsCouple|promenade)$/.test(k.fig) ? (role === 'L' ? 'R' : 'L')
+    : /^(allemande|star|pullBy|boxTheGnat|swatTheFlea)$/.test(k.fig) ? HAND_OF(k)
+      : /^(chain|courtesyTurn|rightLeftThrough)$/.test(k.fig) && role === 'L' ? 'R' : null;
+  const handAsked = (k, role) => k.fig === 'chain' ? (k.who === 'larks' ? (role === 'L' ? 'L' : null) : role === 'R' ? 'R' : null)
+    : /^(allemande|star|pullBy|boxTheGnat|swatTheFlea|balance)$/.test(k.fig) ? HAND_OF(k) : null;
+  const dances = (k, role) => k.fig === 'chain' || !(k.who === 'larks' && role === 'R') && !(k.who === 'robins' && role === 'L');
+  const CLOCKWISE = k => k.fig === 'swing' || k.fig === 'dosido' || k.fig === 'petronella' || (k.fig === 'circle' && k.dir !== 'R') || (/^(allemande|star|shoulderRound)$/.test(k.fig) && HAND_OF(k) === 'R');
+
+  // Where each star begins. Difficulty: the experience the crowd needs. Flow: how many interruptions a dancer meets each
+  // time through. Speed: metres of footwork a beat, with tight timing added on.
+  const STAR_AT = { difficulty: [0.36, 0.52, 0.72, 0.95], flow: [0.2, 0.6, 1.2, 2], speed: [0.5, 0.58, 0.68, 0.78] };
+  const starsAt = (x, cut) => 1 + cut.filter(v => x >= v).length;
+
+  // What the ratings are worked out from, over one time through (the second, once the dance has settled), for the
+  // dancers who aren't waiting out at an end.
   function rateMeasures(c) {
-    const p = c.passes.length > 1 ? 1 : 0, P0 = c.passes[p].t0, P1 = P0 + c.perPass, dt = 0.25;
-    const out = new Set((c.passes[p].outs || []).map(o => o.couple));
-    const ids = c.dancers.filter(d => !out.has(d.couple)).map(d => d.id);
+    const p = c.passes.length > 1 ? 1 : 0, P0 = c.passes[p].t0, per = c.perPass, dt = 0.25;
+    const out = new Set((c.passes[p].outs || []).map(o => o.couple)), ids = c.dancers.filter(d => !out.has(d.couple)).map(d => d.id);
     const calls = c.calls.filter(k => k.pass === p && k.t1 > k.t0 + 1e-9);
+    // Moves danced at the same time are one moment.
+    const moments = [];
+    for (const k of calls) { const m = moments[moments.length - 1]; if (m && Math.abs(m.t0 - k.t0) < 1e-6) { m.calls.push(k); m.t1 = Math.max(m.t1, k.t1); } else moments.push({ t0: k.t0, t1: k.t1, calls: [k] }); }
+    for (const m of moments) { m.t = m.t0 - P0; m.beats = m.t1 - m.t0; m.name = shortName(m.calls[0].text); }
+    // Footwork and rest, from each move as planned (not the drawn smoothing).
     const ang = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a));
-    // Speed and spin, per beat, for every dancer.
-    const track = {}; let dist = 0, spin = 0, n = 0, still = 0;
+    let walk = 0, turn = 0, rest = 0; for (const m of moments) { m.work = 0; m.rest = 0; }
+    const at = t => moments.find(m => t < m.t1 - 1e-6) || moments[moments.length - 1];
     for (const id of ids) {
-      const ps = []; for (let t = P0; t <= P1 + 1e-9; t += dt) ps.push(poseAt(c, id, t));
-      const v = [], w = [];
-      for (let i = 1; i < ps.length; i++) { v.push({ x: (ps[i].x - ps[i - 1].x) / dt, y: (ps[i].y - ps[i - 1].y) / dt }); w.push(ang(ps[i - 1].a, ps[i].a) / dt); }
-      track[id] = { v, w };
-      for (let i = 0; i < v.length; i++) { const sp = Math.hypot(v[i].x, v[i].y); dist += sp; spin += Math.abs(w[i]); n++; if (sp < 0.05 && Math.abs(w[i]) < 0.1) still++; }
-    }
-    const speed = n ? dist / n : 0, spinRate = n ? spin / n / (2 * Math.PI) : 0, stillFrac = n ? still / n : 0;
-    // Timing: the usual beats for each move over the beats it gets, weighted by its beats (over 1 = quicker than usual).
-    let tw = 0, tb = 0; const quick = [];
-    for (const k of calls) {
-      const u = typeof TYPICAL_BEATS[k.fig] === 'function' ? TYPICAL_BEATS[k.fig](k) : TYPICAL_BEATS[k.fig];
-      if (!u) continue; const r = u / k.beats; tw += r * k.beats; tb += k.beats;
-      if (r >= 1.3) quick.push(k);
-    }
-    const timing = tb ? tw / tb : 1;
-    // Flow, at each join between one move and the next (a beat either side): turning one way then the other, travel
-    // doubling back, and sudden starts or stops.
-    let turnBack = 0, travelBack = 0, jolts = 0; const where = [];
-    const joins = [...new Set(calls.map(k => k.t0).filter(t => t > P0 + 1e-6 && t < P1 - 1e-6))];
-    for (const T of joins) {
-      // (A balance gathers the dancers for what comes next: starting off from one is the flow, not a jolt. A swing
-      // opens out into whatever comes next: the robin swinging back then setting off across is how swings end.)
-      const before = calls.filter(k => Math.abs(k.t1 - T) < 1e-6), fromBalance = before.length && before.every(k => /^balance/.test(k.fig || ''));
-      const fromSwing = before.length && before.every(k => k.fig === 'swing');
-      const i = Math.round((T - P0) / dt); let tb2 = 0, vb = 0, jo = 0;
-      for (const id of ids) {
-        const { v, w } = track[id], seg = (a, b) => { const s = { x: 0, y: 0, w: 0, n: 0 }; for (let j = Math.max(0, a); j < Math.min(v.length, b); j++) { s.x += v[j].x; s.y += v[j].y; s.w += w[j]; s.n++; } if (s.n) { s.x /= s.n; s.y /= s.n; s.w /= s.n; } return s; };
-        const A = seg(i - 4, i), B = seg(i, i + 4), sa = Math.hypot(A.x, A.y), sb = Math.hypot(B.x, B.y);
-        if (!fromSwing && Math.abs(A.w) > 0.8 && Math.abs(B.w) > 0.8 && Math.sign(A.w) !== Math.sign(B.w)) tb2++;
-        if (!fromSwing && sa > 0.25 && sb > 0.25 && (A.x * B.x + A.y * B.y) / (sa * sb) < -0.7) vb++;
-        if (Math.abs(sa - sb) > 0.45 && !(fromBalance && sb > sa)) jo++;
+      let prev = planAt(c, id, P0 + 1e-6), since = null; const ends = t => { if (since != null && t - since >= 4 - 1e-6) for (let q = since; q < t - 1e-6; q += dt) { const m = at(q); if (m.calls.some(k => /^balance|^honour|^clap/.test(k.fig || ''))) continue; rest += dt; m.rest += dt / ids.length; } since = null; };
+      for (let t = P0; t < P0 + per - 1e-6; t += dt) {
+        const q = planAt(c, id, Math.min(t + dt, P0 + per) - 1e-6), d = Math.hypot(q.x - prev.x, q.y - prev.y), a = Math.abs(ang(prev.a, q.a));
+        walk += d; turn += a; const m = at(t); m.work += (d + FOOT * a) / ids.length;
+        if (d < 0.02 && a < 0.04) { if (since == null) since = t; } else ends(t);
+        prev = q;
       }
-      turnBack += tb2; travelBack += vb; jolts += jo;
-      if (tb2 + vb + jo > ids.length / 2) { const k = calls.find(q => Math.abs(q.t0 - T) < 1e-6); if (k) where.push({ k, turn: tb2, travel: vb, jolt: jo }); }
+      ends(P0 + per);
     }
-    // Hands let go and taken again a moment later by the same two dancers, the same hands.
-    const holds = calls.flatMap(k => (k.holds || []).filter(h => h.b != null)).sort((a, b) => a.t0 - b.t0);
-    let retake = 0;
-    for (let i = 0; i < holds.length; i++) for (let j = i + 1; j < holds.length; j++) {
-      const a = holds[i], b = holds[j], gap = b.t0 - a.t1;
-      if (gap > 2) continue;
-      if (gap > 0.5 && ((a.a === b.a && a.b === b.b && a.ah === b.ah && a.bh === b.bh) || (a.a === b.b && a.b === b.a && a.ah === b.bh && a.bh === b.ah))) { retake++; break; }
-    }
-    const per = ids.length || 1;
-    return { pass: p, dancers: ids.length, speed, spin: spinRate, timing, quick, still: stillFrac,
-      turnBack: turnBack / per, travelBack: travelBack / per, jolts: jolts / per, retake: retake / per, where, calls };
+    const n = ids.length || 1; walk /= n; turn /= n * 2 * Math.PI; rest /= n;
+    // Timing: how many beats short each move is.
+    let short = 0;
+    for (const m of moments) for (const k of m.calls) { const u = beatsNeeded(k); m.short = Math.max(m.short || 0, u && k.beats < u * 0.75 ? (u - k.beats) / u : 0); if (u && k.beats >= u * 1.6 && k.beats - u >= 3 && /^(circle|star|allemande|dosido|chain|shoulderRound|petronella|pullBy|passThrough)$/.test(k.fig)) m.loose = true; }
+    for (const m of moments) short += m.short * m.beats;
+    // Pieces: how many different things there are to remember (Larry Jennings' "piece count").
+    const pieces = new Set(calls.filter(k => k.fig !== 'balance' && k.fig !== 'cue').map(k => `${k.fig}|${k.who}|${k.dir || HAND_OF(k) || ''}`)).size;
+    const swing = who => calls.filter(k => k.fig === 'swing' && k.who === who).reduce((s, k) => s + k.beats, 0);
+    return { pass: p, per, dancers: ids.length, moments, walk, turn, rest, tight: per ? short / per : 0, pieces, unread: calls.filter(k => !k.fig),
+      partnerSwing: swing('partners'), neighborSwing: swing('neighbors'), places: c.progression && c.progression.expected || 1, lost: !!c.progression && c.progression.firstBad >= 0,
+      fixed: !(c.kind === 'longways' || c.kind === 'becket') };
   }
-  // The three ratings, each { stars, score, why: [...] }. opts.level: the progression difficulty
-  // (progressionLevel's answer) if already worked out; it adds to Difficulty.
-  // Speed: the timing and the travelling and turning speeds, each against the library's average (in standard
-  // deviations), averaged. Flow's roughness: reversals, jolts, hands retaken and standing still, weighted.
-  const rateScores = {
-    speed: (m, N = RATING_NORMS) => { const z = (x, s) => (x - s.m) / (s.sd || 1); return (z(m.timing, N.timing) + z(m.speed, N.speed) + z(m.spin, N.spin)) / 3; },
-    rough: m => 2 * m.turnBack + 1.5 * m.travelBack + m.jolts + 2 * m.retake + 4 * m.still,
-  };
+  const FOOT = 0.3;   // metres of footwork for each radian turned on the spot
+
+  // A move's name for a reason: the card's words, without the asides, and not too long.
+  const shortName = t => { const u = String(t).replace(/\s*\([^)]*\)/g, '').replace(/\s*⁋/g, '').split(/[;:]\s/)[0].trim() || String(t); return u.length > 44 ? u.slice(0, 42).replace(/\s+\S*$/, '') + '…' : u; };
+  const nameList = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
+  // Difficulty: a crowd of one experience dances it. At each moment some slip (more, the further the move is beyond
+  // them), and some of those already lost are gathered in again by whoever has their hand. The rating is the least
+  // experience for which a fifth or less of the dance is spent lost.
+  function crowd(m) {
+    const seen = new Set();
+    for (const q of m.moments) {
+      let top = -1; const why = [];
+      for (const k of q.calls) {
+        const nm = NAMED_SKILL.find(([re]) => re.test(k.text || '')), base = k.zipped ? 0.75 : nm ? nm[1] : k.fig ? MOVE_SKILL[k.fig] != null ? MOVE_SKILL[k.fig] : 0.45 : 0.3, w = [];
+        const held = new Set(); for (const h of k.holds || []) { held.add(h.a); if (h.b != null) held.add(h.b); }
+        let d = base + 0.25 * (1 - Math.min(1, held.size / (m.dancers || 1)));   // (no hands: nobody to steer you)
+        if (base >= 0.3) q.learn = true;
+        if (base >= 0.45) w.push('a harder move'); else if (base >= 0.3) w.push('a move newer dancers have to learn');
+        if (FIND_WHO.test(k.text || '')) { d += 0.2; w.push('you have to find someone who isn’t your partner or neighbor'); }
+        if (UNEVEN.test(k.text || '')) { d += 0.2; w.push('not everyone does the same thing'); }
+        if (q.short > 0) { d += 0.3 * q.short; w.push('less time than it needs'); }
+        if (seen.has(k.fig) && !k.zipped) d -= 0.1;
+        seen.add(k.fig);
+        if (d > top) { top = d; q.crux = k; q.cruxWhy = w; q.crux.label = k.zipped ? 'the zipper' : nm ? nm[2] : null; }
+      }
+      q.demand = top;
+      q.gather = Math.max(...q.calls.map(k => GATHERS[k.fig] || 0.15));
+    }
+    const lostAt = (e, mark) => {
+      let p = 0, tot = 0, b = 0;
+      for (let round = 0; round < 2; round++) { tot = b = 0; for (const q of m.moments) {
+        const slip = 1 / (1 + Math.exp(-(q.demand - e - 0.1) / 0.2)), back = 1 - Math.pow(1 - q.gather, q.beats / 8);
+        p = p * (1 - back) + (1 - p) * slip; tot += p * q.beats; b += q.beats; if (mark) { q.slip = slip; q.lost = p; }
+      } }
+      return b ? tot / b : 0;
+    };
+    let lo = -1.5, hi = 2.5; for (let i = 0; i < 24; i++) { const x = (lo + hi) / 2; if (lostAt(x) > 0.2) lo = x; else hi = x; }
+    lostAt(0.4, true);   // (the map in Checks shows where a usual evening's crowd would struggle)
+    return hi;
+  }
+  // The same person again: "3rd neighbors box the gnat", then "3rd neighbors pull by right" (or just "neighbors swing").
+  const whichOne = k => { const m = String(k.text || '').match(/\b(next|new|2nd|second|3rd|third|4th|fourth|N[2-9])\b(?= neighbou?rs?\b|\b)/i); return m ? ({ next: 'n2', new: 'n2', '2nd': 'n2', second: 'n2', '3rd': 'n3', third: 'n3', '4th': 'n4', fourth: 'n4' })[m[1].toLowerCase()] || m[1].toLowerCase() : null; };
+  const samePerson = (p, k) => p.who === k.who && (!NEW_WHO.test(k.text || '') || whichOne(p) === whichOne(k));
+  // Going from the moves `before` to the moves `after`: does anyone need a hand that somebody else still has? cost:
+  // 0 (no) to 1 (everyone does).
+  function handClash(before, after) {
+    let cost = 0, who = null;
+    for (const role of ['L', 'R']) for (const k of after) {
+      const want = dances(k, role) && handAsked(k, role); if (!want) continue;
+      const p = before.find(b => dances(b, role)); if (!p || handBusy(p, role) !== want) continue;
+      // (Not when it's the same person again, or the hands already joined in the middle of a star go on.)
+      const same = samePerson(p, k), middle = p.fig === 'star' && (/^(larks|robins)$/.test(k.who) || k.fig === 'chain');
+      if (same || middle || (p.fig === 'boxTheGnat' && k.fig === 'star')) continue;
+      cost += p.fig === 'star' ? 0.25 : 0.5;   // (a star's hands are easily let go)
+      who = { k, want, p, role: k.who === 'larks' || k.who === 'robins' ? k.who : who ? 'everyone' : role === 'L' ? 'larks' : 'robins' };
+    }
+    return { cost, who };
+  }
+  // Flow: the interruptions a dancer meets at each join and in each move, each worth up to about 1.
+  function interruptions(m) {
+    const M = m.moments, found = [];
+    const add = (q, cost, text, kind) => {
+      if (!(cost > 0)) return; q.rough = (q.rough || 0) + cost;
+      const old = kind && found.find(f => f.kind === kind); if (old) { old.cost += cost; old.more++; } else found.push({ cost, text, t: q.t, kind, more: 0 });
+    };
+    M.forEach((q, i) => {
+      const before = M[(i + M.length - 1) % M.length], next = M[(i + 1) % M.length];
+      const hc = handClash(before.calls, q.calls), who = hc.who;
+      if (who) add(q, hc.cost, `into “${shortName(who.k.text)}”: ${who.role === 'everyone' ? 'everyone needs' : who.role + ' need'} the ${who.want === 'L' ? 'left' : 'right'} hand, which is still busy from “${shortName(who.p.text)}”`);
+      // Out of a couple facing across, straight to somebody behind or beside them.
+      const b0 = before.calls[0], k0 = q.calls.find(k => /^(allemande|balance|swing|dosido|seesaw|shoulderRound|boxTheGnat|pullBy)$/.test(k.fig) && NEW_WHO.test(k.text || ''));
+      if (k0 && /^(chain|rightLeftThrough|courtesyTurn|swing)$/.test(b0.fig) && !samePerson(b0, k0)) add(q, 0.75, `into “${shortName(k0.text)}”: you end “${shortName(b0.text)}” facing across, and have to turn away to find the next person`);
+      // Out of time, worst when a balance (which can't be late) comes next.
+      if (q.short > 0) { const bal = next.calls.some(k => /^balance/.test(k.fig || '')); add(q, Math.min(1, 1.5 * q.short) * (bal ? 1.3 : 1), `“${q.name}” is rushed: ${q.beats} beats is less than it needs${bal ? ', and the balance after it can’t wait' : ''}`); }
+      if (q.loose) add(q, 0.3, `“${q.name}” has more time than it needs, so dancers wait or dawdle`, 'loose');
+      // A swing that stops in the middle of the music's phrase.
+      const s = q.calls.find(k => k.fig === 'swing'), end = q.t + q.beats;
+      if (s && Math.abs(end / 8 - Math.round(end / 8)) > 1e-6) add(q, 0.6, `“${shortName(s.text)}” ends in the middle of a phrase, so the music doesn’t say when to stop`);
+      if (q.rest >= 1) add(q, q.rest / 16, `during “${q.name}”, ${q.rest / q.beats > 0.75 ? 'everyone stands and waits' : q.rest / q.beats > 0.4 ? 'about half the dancers stand and wait' : 'some dancers stand and wait'}`, 'wait');
+      // A short move between two balances never gets going.
+      if (q.beats <= 4 && before.calls.some(k => /^balance/.test(k.fig || '')) && next.calls.some(k => /^balance/.test(k.fig || '')) && before.beats <= 4) add(q, 0.15, `“${q.name}” is a short move between two balances: fun, but stop and go`, 'short');
+    });
+    // Round and round clockwise for too long. (A balance in between lets heads settle.)
+    let run = 0, best = 0, from = 0, start = 0;
+    for (const q of M.concat(M)) { if (q.calls.every(k => CLOCKWISE(k))) { if (!run) start = q.t; run += q.beats; if (run > best) { best = run; from = start; } } else run = 0; }
+    best = Math.min(best, m.per); m.clockwise = best;
+    if (best > 40) found.push({ cost: Math.min(1, (best - 32) / 24), text: `${best} beats in a row turning clockwise, which can make dancers dizzy`, t: from });
+    return found.sort((a, b) => b.cost - a.cost);
+  }
+  // The ratings: { difficulty, flow, speed } each { stars, score, why: [{ text, t }] }; sure (false: a rough guess, and
+  // doubt says why); facts (for the caller) and map (a moment-by-moment picture of the dance). opts.level: the
+  // progression difficulty (progressionLevel's answer), if already worked out; it adds to Difficulty.
   function rate(c, opts = {}) {
-    const m = rateMeasures(c), N = RATING_NORMS;
+    const m = rateMeasures(c), lv = opts.level, say = (text, t) => (t == null ? { text } : { text, t });
     // Difficulty
-    // (A zipper written out as pull-bys is a zipper: as hard as contra corners.)
-    const tiers = [...new Map(m.calls.filter(k => k.fig).map(k => {
-      const hw = HARD_WHO.test(k.text || ''), nm = NAMED_DIFFICULTY.find(([re]) => re.test(k.text || ''));
-      const t = k.zipped ? 4 : nm ? nm[1] : Math.min(4, (MOVE_DIFFICULTY[k.fig] || 2) + (hw ? 0.5 : 0));
-      return [k.zipped ? 'zipper' : nm ? nm[2] : k.fig + (hw ? '*' : ''), { t, k, name: k.zipped ? 'the zipper' : nm ? nm[2] : `“${k.text}”` }]; })).values()].sort((a, b) => b.t - a.t);
-    const top = tiers[0] ? tiers[0].t : 1, hard = tiers.filter(x => x.t >= 3).length, places = c.progression && c.progression.expected || 1;
-    let d = top + 0.25 * Math.min(4, Math.max(0, hard - 1)) + 0.25 * Math.min(2, m.quick.length) + (places > 1 ? 0.5 : 0);
-    const lv = opts.level; if (lv && lv.level >= 1) d += 1; else if (lv && lv.level >= 0.75) d += 0.5;
-    const dWhy = [], name = x => x.name;
-    if (tiers[0]) dWhy.push(`hardest move${tiers.filter(x => x.t === top).length > 1 ? 's' : ''}: ${tiers.filter(x => x.t === top).slice(0, 3).map(name).join(', ')}`);
-    if (hard > 1) dWhy.push(`${hard} harder moves`);
-    if (m.quick.length) dWhy.push(`${m.quick.length} move${m.quick.length > 1 ? 's' : ''} quicker than usual`);
-    if (places > 1) dWhy.push(`a ${places === 2 ? 'double' : places + '-place'} progression`);
-    if (lv && lv.level >= 0.75) dWhy.push(`the progression needs ${lv.name} dancers`);
-    // Speed: timing against the usual beats, and travelling and turning speed against the library's average.
-    const sp = rateScores.speed(m, N);
-    // (In words, against most dances: Ryan. The numbers themselves are in Stats for nerds.)
-    const than = (x, s) => { const z = (x - s.m) / (s.sd || 1); return z < -1.25 ? 'much less than' : z < -0.4 ? 'a little less than' : z <= 0.4 ? 'about as much as' : z <= 1.25 ? 'a little more than' : 'much more than'; };
-    const time = Math.round((m.timing / N.timing.m - 1) * 100);
-    const sWhy = [Math.abs(time) < 5 ? 'the moves get about as much time as in most dances' : `the moves get about ${Math.abs(time)}% ${time > 0 ? 'less' : 'more'} time than in most dances`,
-      `dancers travel ${than(m.speed, N.speed)} in most dances`, `dancers turn ${than(m.spin, N.spin)} in most dances`];
-    // Flow: fewer reversals, jolts, hands retaken and standing about is smoother.
-    const rough = rateScores.rough(m);
-    const fWhy = [];
-    // (How often, for a dancer, each time through the dance.)
-    const often = x => (x < 0.75 ? 'about half the dancers, once each time through' : x < 1.25 ? 'about once for each dancer, each time through' : x < 1.75 ? 'once or twice for each dancer, each time through' : `about ${Math.round(x)} times for each dancer, each time through`);
-    if (m.turnBack >= 0.5) fWhy.push(`turning one way, then straight back the other (${often(m.turnBack)})`);
-    if (m.travelBack >= 0.5) fWhy.push(`travel doubling back between moves (${often(m.travelBack)})`);
-    if (m.jolts >= 1) fWhy.push(`sudden starts and stops (${often(m.jolts)})`);
-    if (m.retake >= 0.25) fWhy.push('hands let go and taken again a moment later');
-    if (m.still >= 0.08) fWhy.push(`standing still ${Math.round(m.still * 100)}% of the time`);
-    if (!fWhy.length) fWhy.push('each move leads into the next');
-    const where = m.where.slice().sort((a, b) => (b.turn + b.travel + b.jolt) - (a.turn + a.travel + a.jolt)).slice(0, 2);
-    for (const w of where) fWhy.push(`roughest join: into “${w.k.text}”`);
+    let need = crowd(m) + 0.03 * (m.pieces - 8) + (m.fixed || /proper/i.test(c.P && c.P.formation || '') && !/improper/i.test(c.P.formation) ? 0.1 : 0) + (m.places > 1 ? 0.1 : 0);
+    if (lv && lv.level >= 1) need += 0.25; else if (lv && lv.level >= 0.75) need += 0.12;
+    // (One star is for dances with nothing to learn: a chain or a wave somewhere makes it two at least.)
+    if (m.moments.some(q => q.learn)) need = Math.max(need, STAR_AT.difficulty[0]);
+    const dStars = starsAt(need, STAR_AT.difficulty), dWhy = [], hard = m.moments.filter(q => q.demand >= 0.3 && (q.cruxWhy.length || dStars >= 3)).sort((a, b) => b.demand - a.demand), told = new Set();
+    const groups = new Map();
+    for (const q of hard) { const k = q.crux, id = k.fig + k.who; if (told.has(id) || told.size >= 4) continue; told.add(id); const w = (q.cruxWhy.length ? q.cruxWhy : ['no hands to help']).join('; '); if (!groups.has(w)) groups.set(w, []); groups.get(w).push(q); }
+    for (const [w, qs] of groups) dWhy.push(say(`${nameList([...new Set(qs.map(q => `“${shortName(q.crux.text)}”`))])}: ${qs.length > 1 ? w.replace('a harder move', 'harder moves').replace('a move newer', 'moves newer').replace('it needs', 'they need') : w}`, qs[0].t));
+    if (!dWhy.length) dWhy.push(say('no hard moves: they can be picked up in one walk-through'));
+    dWhy.push(say(m.pieces <= 6 ? `only ${m.pieces} different pieces to remember` : m.pieces <= 9 ? `${m.pieces} different pieces to remember: about usual` : `${m.pieces} different pieces to remember: a lot`));
+    const kind = m.moments.filter(q => q.gather >= 0.5).reduce((s, q) => s + q.beats, 0) / (m.per || 1);
+    if (kind >= 0.6) dWhy.push(say('forgiving: plenty of joined hands and swings where anyone lost is gathered in again')); else if (kind < 0.35) dWhy.push(say('few places to recover: once lost, it’s hard to get back in'));
+    if (m.places > 1) dWhy.push(say(`a ${m.places === 2 ? 'double' : m.places + '-place'} progression`));
+    if (lv && lv.level >= 0.75) dWhy.push(say(`the progression needs ${lv.name} dancers`));
+    // Flow
+    const rough = interruptions(m), total = rough.reduce((s, r) => s + r.cost, 0);
+    const fWhy = rough.filter(r => r.cost >= 0.1).slice(0, 4).map(r => say(r.text + (r.more ? ` (and ${r.more} more like it)` : ''), r.t));
+    if (total < STAR_AT.flow[0]) fWhy.unshift(say('each move leaves a hand free and the time to use it: one leads into the next'));
+    // Speed
+    const work = m.walk + FOOT * 2 * Math.PI * m.turn, pace = m.per ? work / m.per : 0, sp = pace + 0.5 * m.tight;
+    const sWhy = [say(`each dancer walks about ${Math.round(m.walk)} meters and turns round about ${Math.round(m.turn)} times, each time through`)];
+    const busy = m.moments.filter(q => q.beats >= 4).slice().sort((a, b) => b.work / b.beats - a.work / a.beats)[0], tight = m.moments.filter(q => q.short > 0);
+    if (busy) sWhy.push(say(`busiest: “${busy.name}”`, busy.t));
+    sWhy.push(tight.length ? say(`${tight.length === 1 ? 'one move has' : tight.length + ' moves have'} less time than ${tight.length === 1 ? 'it needs' : 'they need'}: “${tight.slice().sort((a, b) => b.short - a.short)[0].name}”${tight.length > 1 ? ' most of all' : ''}`, tight.slice().sort((a, b) => b.short - a.short)[0].t) : say('no move is badly rushed'));
+    sWhy.push(say(m.rest < 1 ? 'nobody stands and waits' : `each dancer stands and waits for about ${Math.round(m.rest)} beats, each time through`));
+    const doubt = [];
+    if (m.unread.length) doubt.push(m.unread.length === 1 ? 'one move couldn’t be read' : `${m.unread.length} moves couldn’t be read`);
+    if (m.lost) doubt.push('the progression doesn’t work out');
     return {
-      difficulty: { stars: stars(d, N.cut.difficulty), score: d, why: dWhy },
-      flow: { stars: 6 - stars(rough, N.cut.flow), score: rough, why: fWhy },
-      speed: { stars: stars(sp, N.cut.speed), score: sp, why: sWhy },
-      measures: { speed: m.speed, spin: m.spin, timing: m.timing, still: m.still, turnBack: m.turnBack, travelBack: m.travelBack, jolts: m.jolts, retake: m.retake, dancers: m.dancers },
+      difficulty: { stars: dStars, score: need, why: dWhy }, flow: { stars: 6 - starsAt(total, STAR_AT.flow), score: total, why: fWhy }, speed: { stars: starsAt(sp, STAR_AT.speed), score: sp, why: sWhy },
+      sure: !doubt.length, doubt,
+      facts: { pieces: m.pieces, partnerSwing: m.partnerSwing, neighborSwing: m.neighborSwing, rest: m.rest, clockwise: m.clockwise, walk: m.walk, turn: m.turn },
+      map: m.moments.map(q => ({ t: q.t, beats: q.beats, name: q.name, part: q.calls[0].part, lost: q.lost, rough: q.rough || 0, work: q.beats ? q.work / q.beats : 0 })),
+      measures: { walk: m.walk, turn: m.turn, rest: m.rest, tight: m.tight, pieces: m.pieces, clockwise: m.clockwise, dancers: m.dancers },
     };
   }
-  // A dance's ratings on the yardstick's own floor (three hands-fours, three times through), so the same dance gets
+  // A dance's ratings on their own standard floor (three hands-fours, three times through), so the same dance gets
   // the same stars in Checks, on its card and in the library report, whatever the Settings. null if it won't run.
   function rateDance(dance, opts = {}) {
     try { return rate(compile(dance, { lines: 1, sets: 3, passes: 3, params: opts.params }), opts); } catch (e) { return null; }
@@ -7873,14 +7994,14 @@ const Contra = (() => {
   // Several dances in one piece of text, one after another, separated by a line of ===== (or more).
   const splitDances = text => text.split(/^\s*={5,}\s*$/m).map(t => t.trim()).filter(Boolean);
 
-  return { DEFAULTS, FORMATIONS, FIGURE_INFO, TYPICAL_BEATS, SETUP, LEVEL_NAMES, progressionLevel, parseDance, fromCard, expandShorthand, serialize, callText, packDance, unpackDance, SHARE_WORDS, compile, poseAt, planAt, handsAt, callIndexAt, meetings, relations, progressesIn, rate, rateDance, rateMeasures, rateScores, RATING_NORMS, MOVE_DIFFICULTY, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
+  return { DEFAULTS, FORMATIONS, FIGURE_INFO, TYPICAL_BEATS, SETUP, LEVEL_NAMES, progressionLevel, parseDance, fromCard, expandShorthand, serialize, callText, packDance, unpackDance, SHARE_WORDS, compile, poseAt, planAt, handsAt, callIndexAt, meetings, relations, progressesIn, rate, rateDance, rateMeasures, handClash, MOVE_SKILL, STAR_AT, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
 })();
 </script>
 
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 66, date: '2026-12-22', commit: '' };
+const BUILD = { number: 67, date: '2026-12-22', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -8389,7 +8510,7 @@ function renderNerds() {
     ['moment found by engine', c.rescuedAt != null ? `yes: ${c.rescuedAt < 0 ? 'end of the time through' : nerdEsc(`after “${roleWords(flat[c.rescuedAt].text)}”`)}` : 'no (as written)'],
     ['progression check', chk ? `time ${p + 1}: ${chk.good}/${chk.total} in place${chk.off && chk.off.length ? ` · off: ${nerdEsc(chk.off.slice(0, 6).join(' '))}${chk.off.length > 6 ? '…' : ''}` : ''}` : '–'],
     ['whole dance', pr ? `${pr.firstBad < 0 ? 'progresses every time' : `breaks in time ${pr.firstBad + 1}`} (${pr.good}/${pr.total})` : '–'],
-    ['ratings', state.ratings ? RATINGS.map(([kk, name]) => `${name} ${state.ratings[kk].stars}★ (${nf(state.ratings[kk].score, 2)})`).join(' · ') : state.ratings === null ? 'can’t rate' : 'working them out…'],
+    ['ratings', state.ratings ? (state.ratings.sure ? '' : 'rough guess: ') + RATINGS.map(([kk, name]) => `${name} ${state.ratings[kk].stars}★ (${nf(state.ratings[kk].score, 2)})`).join(' · ') : state.ratings === null ? 'can’t rate' : 'working them out…'],
     ['rating measures', state.ratings ? nerdEsc(Object.entries(state.ratings.measures).map(([kk, v]) => `${kk} ${+v.toFixed(3)}`).join(' · ')) : '–'],
     ['difficulty', L === undefined ? 'working it out…' : L === null ? 'doesn’t progress even for experts' : `${nerdEsc(L.name)} (${Math.round(L.level * 100)}%)`],
     ['dancer brain', `${xp}% experience`],
@@ -8910,11 +9031,16 @@ B2
 (8) Partner balance
 (8) Partner swing`];
 // The ratings' names and the word for each number of stars (Checks, cards, Stats for nerds).
-const RATINGS = [['difficulty', 'Difficulty', ['very easy', 'easy', 'moderate', 'hard', 'very hard']],
-  ['flow', 'Flow', ['choppy', 'a bit choppy', 'typical', 'smooth', 'very smooth']], ['speed', 'Speed', ['relaxed', 'unhurried', 'typical', 'brisk', 'fast']]];
+// (Then what the stars mean in the hall, and the question the rating answers: for Checks.)
+const RATINGS = [['difficulty', 'Difficulty', ['very easy', 'easy', 'moderate', 'hard', 'very hard'],
+    ['anyone can join in', 'fine with lots of new dancers', 'fine for a usual mixed evening', 'needs mostly experienced dancers', 'one for experts'], 'How experienced does the crowd need to be?'],
+  ['flow', 'Flow', ['choppy', 'a bit choppy', 'fair', 'smooth', 'very smooth'],
+    ['many interruptions', 'quite a few interruptions', 'some interruptions', 'hardly interrupted', 'nothing gets in the way'], 'Does each move leave you ready for the next?'],
+  ['speed', 'Speed', ['relaxed', 'unhurried', 'usual', 'brisk', 'fast'],
+    ['restful', 'unhurried', 'a usual amount of dancing', 'lively', 'a workout'], 'How hard will you work?']];
 // The simulator's own stars on a card (the caller's own Difficulty and Flow are the gold ones): Difficulty, Flow, Speed.
 function simLine(el, sim) {
-  el.innerHTML = sim ? 'Simulator: ' + RATINGS.map(([k, name, words]) => `${name.toLowerCase()} <span class="istar" role="img" aria-label="${sim[k]} of 5 stars, ${words[sim[k] - 1]}">${'★'.repeat(sim[k])}</span>`).join(' · ') : '';
+  el.innerHTML = sim ? (sim.guess ? 'Simulator, a rough guess: ' : 'Simulator: ') + RATINGS.map(([k, name, words]) => `${name.toLowerCase()} <span class="istar" role="img" aria-label="${sim[k]} of 5 stars, ${words[sim[k] - 1]}">${'★'.repeat(sim[k])}</span>`).join(' · ') : '';
   el.title = sim ? 'The simulator’s own ratings (Checks says why)' : '';
 }
 // The featured dances, on index cards like the card box's: tap one to dance it. Their simulator stars are worked out
@@ -8952,12 +9078,12 @@ function loadDance(text, fromList = false, cardId = null) {
 const rateText = text => {
   try {
     const d = Contra.parseDance(text), L = Contra.progressionLevel(d), R = Contra.rateDance(d, { level: L });
-    return { level: L ? L.name : null, sim: R ? { difficulty: R.difficulty.stars, flow: R.flow.stars, speed: R.speed.stars } : null };
+    return { level: L ? L.name : null, sim: R ? { difficulty: R.difficulty.stars, flow: R.flow.stars, speed: R.speed.stars, ...(R.sure ? {} : { guess: true }) } : null };
   } catch (e) { return { level: null, sim: null }; }
 };
 // (Which yardstick the stars were measured with: a card's stars are worked out again when it changes.)
 const hashText = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
-const SIM_V = hashText(JSON.stringify([Contra.RATING_NORMS, Contra.MOVE_DIFFICULTY]));
+const SIM_V = hashText(JSON.stringify([2, Contra.STAR_AT, Contra.MOVE_SKILL]));
 const levelWorker = (() => {
   let w = null, failed = false, next = 0, lastTouch = 0;
   const waiting = new Map();
@@ -9107,7 +9233,7 @@ const cardBox = (() => {
   // The simulator's own stars (Ratings: Difficulty, Flow, Speed), worked out with the progression; cards not yet
   // rated go last.
   const simBy = (k, dir) => (a, b) => (a.sim ? dir * a.sim[k] : 9) - (b.sim ? dir * b.sim[k] : 9) || a.title.localeCompare(b.title);
-  const simText = c => c.sim ? `The simulator rates it: ${RATINGS.map(([k, name, words]) => `${name} ${c.sim[k]} of 5 (${words[c.sim[k] - 1]})`).join(', ')}.`
+  const simText = c => c.sim ? `${c.sim.guess ? 'The simulator can’t follow all of this dance. Its rough guess' : 'The simulator rates it'}: ${RATINGS.map(([k, name, words]) => `${name} ${c.sim[k]} of 5 (${words[c.sim[k] - 1]})`).join(', ')}.`
     : c.simV === SIM_V && c.levelFor === c.text ? 'The simulator can’t rate this dance yet.' : 'The simulator’s ratings: working them out…';
   function fillSelect(id, label, values, nice = v => v) {
     const sel = $(id), was = sel.value;
@@ -10010,16 +10136,37 @@ $('cardScrim').onpointerdown = () => { scrimDown = true; };
 $('cardScrim').onclick = () => { if (scrimDown) closeCard(); scrimDown = false; };
 $('poolHelpBtn').onclick = () => { const h = $('poolHelp'); h.hidden = !h.hidden; $('poolHelpBtn').setAttribute('aria-expanded', String(!h.hidden)); };
 
-// The ratings in words: Difficulty 1 (very easy) to 5 (very hard), Flow 1 (choppy) to 5 (very smooth), Speed 1
-// (relaxed) to 5 (fast). Three stars is a typical dance.
+// The ratings at the top of Checks: each with the question it answers, its stars, what they mean in the hall, and why.
+// A reason about a moment in the dance is a button that goes there. Then the dance at a glance, moment by moment.
 const starText = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+const MAP_ROWS = [['lost', 'Getting lost', q => q.lost / 0.6], ['rough', 'Interruptions', q => q.rough / 1], ['work', 'Footwork', q => (q.work - 0.2) / 0.9]];
+const mapHeight = v => Math.round(100 * Math.max(0, Math.min(1, v)));
+const inWords = v => (v < 12 ? 'very little' : v < 35 ? 'a little' : v < 65 ? 'some' : 'a lot');
 function showRatings() {
   const r = state.ratings, el = $('ratings');
-  if (r === undefined) { el.innerHTML = '<p class="rnote">Ratings: working them out…</p>'; return; }
+  if (r === undefined) { if (!el.childElementCount) el.innerHTML = '<p class="rnote">Ratings: working them out…</p>'; el.classList.add('waiting'); return; }
+  el.classList.remove('waiting');
   if (!r) { el.innerHTML = '<p class="rnote">Ratings: this dance doesn’t run, so it can’t be rated.</p>'; return; }
-  el.innerHTML = RATINGS.map(([k, name, words]) => `<details><summary><b>${name}</b><span class="rstars" role="img" aria-label="${r[k].stars} of 5 stars">${starText(r[k].stars)}</span><span class="rword">${words[r[k].stars - 1]}</span></summary>
-    <ul>${r[k].why.map(w => `<li>${nerdEsc(roleWords(w))}</li>`).join('')}</ul></details>`).join('')
-    + `<p class="rnote">The simulator’s own ratings, from watching the dance. Speed and Flow are compared with ${Contra.RATING_NORMS.n} shared dances: three stars is typical.</p>`;
+  const open = new Set([...el.querySelectorAll('details[open]')].map(d => d.dataset.k)), words = t => nerdEsc(roleWords(t));
+  const f = r.facts, beats = n => (n ? `${n} beats` : 'none'), end = r.map.length ? r.map[r.map.length - 1].t + r.map[r.map.length - 1].beats : 64;
+  const why = w => (w.t == null ? `<li>${words(w.text)}</li>` : `<li><button type="button" class="rgo" data-t="${w.t}" title="Go to this moment">${words(w.text)}</button></li>`);
+  const parts = r.map.filter((q, i) => !i || r.map[i - 1].part !== q.part);
+  el.innerHTML = (r.sure ? '' : `<p class="rguess"><b>A rough guess:</b> ${words(r.doubt.join(' and '))}.</p>`)
+    + RATINGS.map(([k, name, , hall, asks]) => `<details data-k="${k}"${open.has(k) ? ' open' : ''}><summary><b>${name}</b><span class="rstars" role="img" aria-label="${r[k].stars} of 5 stars">${starText(r[k].stars)}</span><span class="rword">${hall[r[k].stars - 1]}</span></summary>
+    <p class="rask">${asks}</p><ul>${r[k].why.map(why).join('')}</ul></details>`).join('')
+    + `<div class="rmap"><h3>The dance at a glance</h3>
+      <div class="rmaprows"><div class="rlabels" aria-hidden="true">${MAP_ROWS.map(m => `<span>${m[1]}</span>`).join('')}</div>
+      <div class="rstrip">${r.map.map(q => { const h = MAP_ROWS.map(m => mapHeight(m[2](q))); return `<button type="button" class="rcol" data-t="${q.t}" style="left:${100 * q.t / end}%;width:${100 * q.beats / end}%" data-say="${words(`${q.part}: ${q.name}`)}" aria-label="${words(`${q.part}, ${q.name}. Getting lost: ${inWords(h[0])}. Interruptions: ${inWords(h[1])}. Footwork: ${inWords(h[2])}.`)}">${h.map(v => `<i><b style="height:${v}%"></b></i>`).join('')}</button>`; }).join('')}</div>
+      <span></span><div class="rparts" aria-hidden="true">${parts.map(q => `<span style="left:${100 * q.t / end}%">${nerdEsc(q.part || '')}</span>`).join('')}</div></div>
+      <p class="rsay" id="ratingSay">Taller means more. Tap a moment to go there.</p></div>
+    <p class="rfacts"><b>For the caller:</b> partner swing ${beats(f.partnerSwing)}, neighbor swing ${beats(f.neighborSwing)}; ${f.pieces} different pieces to teach; each dancer ${f.rest < 1 ? 'is never left standing' : `stands and waits about ${Math.round(f.rest)} beats`}.</p>
+    <p class="rnote">The stars describe a dance; they don’t say how good it is. Many favorites are hard, or stop and go, on purpose.</p>`;
+  const say = el.querySelector('#ratingSay'), usual = say.textContent;
+  for (const b of el.querySelectorAll('.rcol')) { b.onpointerenter = b.onfocus = () => { say.textContent = b.dataset.say; }; b.onpointerleave = b.onblur = () => { say.textContent = usual; }; }
+  // (Two beats early, to see it coming; on a phone, where Checks covers the floor, it closes.)
+  for (const b of el.querySelectorAll('[data-t]')) b.onclick = () => {
+    const c = state.c; seek(passAt(state.t) * c.perPass + Math.max(0, +b.dataset.t - 2)); if (matchMedia('(max-width: 760px)').matches) $('checksDialog').close(); setPlaying(true);
+  };
 }
 // Checks: a red / yellow / green count on the summary line; open it to see what failed.
 function showChecks() {
