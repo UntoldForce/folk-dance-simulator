@@ -484,9 +484,9 @@ let PAGE;
     await q.waitForTimeout(500);
     const segBox = await q.locator('#modeSeg').boundingBox();
     check(await q.evaluate(() => scrollY) > 200 && segBox.y >= 0 && segBox.y < 30 && segBox.y >= 2, `phone: ✎ Edit scrolls down to the editor, and the Watch · Edit · Call switch stays pinned at the top (at ${Math.round(segBox.y)}px)`);
-    const chip = q.locator('.chip:has-text("Petronella")').first(); await chip.scrollIntoViewIfNeeded();
-    // (Wait for the page to stop gliding, and then for the card to finish sliding: on a slower computer, such as
-    // GitHub's, a fixed wait can catch either one on its way.)
+    const chip = q.locator('.chip:has-text("Petronella")').first(); await chip.evaluate(e => e.scrollIntoView({ block: 'center' }));
+    // (In the middle of the screen, clear of the Play bar: if the bar covers the move, which depends on the fonts the
+    // computer has, Playwright scrolls the page itself before it taps. Then wait until nothing is moving.)
     const settled = () => q.evaluate(async () => { let y = scrollY, still = 0; for (let i = 0; i < 200 && still < 20; i++) { await new Promise(ok => setTimeout(ok, 25)); still = scrollY === y ? still + 1 : 0; y = scrollY; } return y; });
     const y0 = await settled();
     await chip.tap(); await q.waitForSelector('#builder', { state: 'visible' });
