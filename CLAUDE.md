@@ -18,7 +18,7 @@ Read `docs/DESIGN.md` first; it holds the agreed decisions. The original brief i
 
 ## Layout
 - `index.html` is the whole app. The `<script id="engine">` block is the engine; `tests/run.js` loads it in Node.
-- Lines marked `<!--wrap-->` are the document wrapper; `tools/preview.sh` strips them to publish a preview.
+- `tools/preview.sh` writes the copy to publish as a preview: the whole page, with the commit named in its build line.
 - The page script's editor section (part rows, pool, dragging, settings) edits a parsed dance and writes it back with `Contra.serialize`.
 - `tests/figures.js` runs every figure on its own and checks speeds, turning and continuity; `tests/collisions.js` checks nobody walks into anyone (both share the move list in `tests/cases.js`).
 - `tests/editor-browser.js` drives the editor in a real browser (Playwright); run it after editor changes. It serves the page from a small local web server, not as a file: Chromium sometimes loses a file page's saved settings (localStorage) when it reloads.
@@ -35,3 +35,8 @@ Read `docs/DESIGN.md` first; it holds the agreed decisions. The original brief i
 - **Who's who** (Settings › Study the dance, `#whoTags`; `Contra.relations`, `followTags`/`showWho` in the page script) tags partner, neighbors and shadow; **Step by step** (Settings › Study the dance, `#detail`; `Contra.describe`/`moveSteps`/`handState` and the `HOW` table; `detailView` and the Call mode `.isteps`) describes each move hand by hand. Both default off.
 - **Flow between moves** (`flowOf`, `flowAt`, `segAt`, `facingGuard` next to `poseAt`; DESIGN.md "Smoother movement, step 2"): `poseAt` is the drawn motion, flowing between moves; `planAt` is each move on its own. Progression, rescue, `relations` and `moveChecks` read `planAt` (so a compile never works out the flow, which is costly); drawing, ratings and Stats for nerds read `poseAt`, which works out the flow once per compiled dance, when first asked. Settings › Smooth flow sets `P.flow` (0 = off). `tests/run.js` checks the plan (it swaps `Contra.poseAt` for `planAt`) and the flow itself (`livePoseAt`, "flow:" checks).
 - `moveChecks` (end of `compile`; findings have `logic: true` and a `kind`) checks one hand one job, hands as each move is danced, the right people, nobody alone, running, spinning or jumping. It feeds the page Checks, `Contra.review`, `tests/run.js`, `tests/figures.js` and `tests/library.js`. Keep `dances/` free of its warnings.
+- **Share links** (`packDance`/`unpackDance`/`SHARE_WORDS` in the engine; "Sharing a dance by link" in the page script; DESIGN.md "Welcome and sharing"): the whole dance is in the address after `#dance=`. Never edit `SHARE_WORDS`: links people have sent depend on it. Text from a link is a stranger's: only ever show it with `textContent` or escaped.
+- **Feedback** (`#feedbackDialog`) opens a filled-in GitHub issue, or a Google Form once `FEEDBACK_FORM` is set. `CLAUDE_COPY` (the link to the simulator inside Claude) stays empty unless that page is shared with everyone.
+- **Music**: `TUNES` (ABC strings; `tests/run.js` checks they add up), `playBeat`, `#tune` in Settings, `#musicBtn`.
+- All tests run on GitHub for every pull request (`.github/workflows/tests.yml`). `tests/editor-browser.js` has two halves to run side by side (`1` and `2`).
+- `README.md` is the project's welcome page; its pictures are in `docs/pictures/`.

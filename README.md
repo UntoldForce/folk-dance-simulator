@@ -1,2 +1,63 @@
-# folk-dance-simulator
-A folk dance simulation tool by Ryan Gingo.
+# Folk Dance Simulator
+
+**Welcome! See a dance before you dance it.**
+
+### [▶ Open the simulator](https://untoldforce.github.io/folk-dance-simulator/)
+
+It's free, it runs in your web browser on a computer or a phone, and there's nothing to install and no account to make.
+
+![A contra dance seen from above, with the moves laid out below the dance floor](docs/pictures/watch.png)
+
+The Folk Dance Simulator shows folk dances from above: contra dances first of all, and English country dances, squares, circle mixers and Sicilian circles too. Type in a dance, or choose one, and a hall full of dancers dances it, beat by beat.
+
+## Who it's for
+
+- **Dancers**: see how a dance goes, slow it down, and follow one couple all the way along the line.
+- **Callers**: read a dance off a caller's card that says what to call next, keep your own card box, and see how hard, how smooth and how quick a dance is.
+- **Choreographers**: build a dance move by move and find out whether it works before you try it on real people.
+- **Anyone curious** about what goes on in that hall with the fiddle music coming out of it.
+
+## What you can do
+
+- **Watch** any dance, with old dance tunes from the 1700s to go with it.
+- **Edit**: drag moves into place, change their beats, or type the dance in as you'd write it on a card.
+- **Call**: the dance as an index card, with each call lit up in time to give it.
+- **Check** it: do the beats add up, does everyone meet new neighbors, does anyone bump, get lost, or need three hands?
+- **Share** a dance with a link. The whole dance is packed into the link itself; nothing is stored on a website.
+
+<img src="docs/pictures/phone.png" alt="The caller's card on a phone" width="260">
+
+## Whose dances are these?
+
+Dances belong to the people who wrote them. The simulator comes with only a few, and it isn't a collection. To find dances, visit the people who look after them so well: [The Caller's Box](https://www.ibiblio.org/contradance/thecallersbox/) and [ContraDB](https://contradb.com/). When you share a dance, keep the choreographer's name on it.
+
+## Tell us what looks wrong
+
+Dancers know best. If a move doesn't go the way you'd dance it, or you have an idea, choose **☰ Menu › Send feedback** in the simulator, or [write to us here](https://github.com/UntoldForce/folk-dance-simulator/issues/new/choose). It isn't perfect: [here is what it can't do yet](docs/NOT-YET.md).
+
+## Thanks
+
+Made by Ryan Gingo, with Nicole Brittany testing it, and built on the generosity of callers, choreographers and dancers who share what they know. They're thanked by name under **☰ Menu › References and thanks**.
+
+New to contra dancing? Find a dance near you and go. Everyone was a beginner once, and you don't need a partner.
+
+---
+
+<details>
+<summary>For programmers</summary>
+
+The whole simulator is one file, [`index.html`](index.html): plain JavaScript and a canvas, with no build step. Open the file and it runs.
+
+- [`docs/DESIGN.md`](docs/DESIGN.md) says how it works and why; [`docs/FIGURES.md`](docs/FIGURES.md) says how each move is danced.
+- Tests, which also run by themselves on every pull request:
+
+  ```
+  node tests/run.js               # the dances work
+  node tests/figures.js           # every move on its own
+  node tests/collisions.js        # nobody walks into anyone
+  node tests/editor-browser.js    # the page, in a real browser (needs Playwright)
+  ```
+
+[MIT license](LICENSE).
+
+</details>

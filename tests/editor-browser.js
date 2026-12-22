@@ -1,4 +1,7 @@
 // Drives the editor in a real browser (needs Playwright). Run: node tests/editor-browser.js
+// It has two halves that don't depend on each other, to run side by side: node tests/editor-browser.js 1 (the editor)
+// and node tests/editor-browser.js 2 (first visit, card box, sharing, phone and small windows).
+const PART = process.argv[2] || '';
 const path = require('path');
 const { chromium } = require('playwright');
 // The page is served the way a website is, from a small local web server, rather than opened as a file: Chromium
@@ -16,14 +19,16 @@ let PAGE;
 (async () => {
   await new Promise(ok => server.listen(0, '127.0.0.1', ok));
   PAGE = `http://127.0.0.1:${server.address().port}/index.html`;
-  let failures = 0;
+  let failures = 0; const errs = [];
   // Settings, Help, Dances and the rest are in the ☰ menu, on every screen.
   const viaMenu = async (pg, go) => { await pg.click('#menuOpen'); await pg.click(`#phoneMenu [data-go="${go}"]`); };
   const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if (!ok) failures++; };
-  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1440, height: 1100 } });
+  const b = await chromium.launch();
+  if (PART !== '2') {
+  const p = await b.newPage({ viewport: { width: 1440, height: 1100 } });
   // (The first-visit tour is tested on its own below; here it has been seen already.)
-  await p.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} });
-  const errs = []; p.on('pageerror', e => errs.push(e.message));
+  await p.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); if (localStorage.getItem('contra.mode') == null) localStorage.setItem('contra.mode', 'edit'); } catch (e) {} });
+  p.on('pageerror', e => errs.push(e.message));
   await p.goto(PAGE);
   await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(300);
   check(await p.evaluate(() => state.doc.title === '111' && /111 by Chris Page/.test($('danceTitle').textContent)), 'the dance on the floor at first is 111 by Chris Page');
@@ -442,7 +447,7 @@ let PAGE;
   await p.evaluate(() => { $('loop').value = 'all'; });
 
   // Settings: music starts off; hands toggle; references open in a pop-up.
-  check(await p.evaluate(() => !$('music').checked && !$('melody').checked), 'music and melody start off');
+  check(await p.evaluate(() => !$('music').checked && $('melody').checked), 'music starts off, with the fiddle ready to join in');
   await p.click('#hands'); await p.waitForTimeout(100); await p.click('#hands'); await p.waitForTimeout(100);
   check(await p.evaluate(() => $('hands').checked), 'the hands switch turns off and back on');
   check(await p.evaluate(() => $('puzzled').checked && typeof drawPuzzled === 'function'), 'confused dancers say so, unless turned off in Settings');
@@ -497,7 +502,7 @@ let PAGE;
   // written (shorthand, ditto marks, no beats) loads as a dance.
   {
     await p.click('#nowBtn'); await p.click('#dtAdd');
-    check(await p.isHidden('#photoRow') && await p.isVisible('#photoElsewhere') && /claude\.ai/.test(await p.getAttribute('#openInClaude', 'href')), 'Dances › Add a dance: away from Claude, no photo button, and a link to open the simulator in Claude');
+    check(await p.isHidden('#photoRow') && await p.isVisible('#photoAsk') && await p.evaluate(() => $('claudeLink').hidden === !CLAUDE_COPY), 'Dances › Add a dance: away from Claude, no photo button, but instructions to copy for an AI assistant (and no link to a page only its owner can open)');
     await p.fill('#cardText', 'Sidmouth Swirl    4x4  Bob Isaacs\nA1 Lines F&B; all circle R ½\nA2 corner alle L; grand R&L (starting w/ P)\nB1 all 8 "spin the top": P alle R½, robins star, L orbit to meet P\n" " " " P alle R½, larks star, R " " "\nB2 P B&S');
     await p.click('#cardLoad'); await p.waitForTimeout(150);
     // (If the dance on the floor has unsaved edits from the checks above, the page asks first: leave them.)
@@ -511,7 +516,7 @@ let PAGE;
   {
     const ctx = await b.newContext({ viewport: { width: 1280, height: 650 } }), q = await ctx.newPage();
     q.on('pageerror', e => errs.push(e.message));
-    await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} window.__nums = new Set();
+    await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); if (localStorage.getItem('contra.mode') == null) localStorage.setItem('contra.mode', 'edit'); } catch (e) {} window.__nums = new Set();
       const f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { if (/^\d+$/.test(String(t))) window.__nums.add(String(t)); return f.call(this, t, ...a); }; });
     await q.goto(PAGE + '?notour'); await q.waitForTimeout(800);
     const n = await q.evaluate(() => ({ seen: window.__nums.size, couples: Math.max(...state.c.dancers.map(d => d.num)), rad: 0.19 * view().s }));
@@ -558,6 +563,8 @@ let PAGE;
     await p.evaluate(() => setMode('watch'));
   }
 
+  }
+  if (PART !== '1') {
   // First visit: the tour opens by itself, steps through the basics lighting up each part, and once finished
   // doesn't come back; Help explains more and can show it again.
   for (const [label, opts] of [['computer', { viewport: { width: 1440, height: 1000 } }], ['phone', { ...require('playwright').devices['iPhone 13'] }]]) {
@@ -572,7 +579,7 @@ let PAGE;
       const box = await q.locator('#tourCard').boundingBox(), vp = q.viewportSize();
       if (!(box.x >= 0 && box.y >= 0 && box.x + box.width <= vp.width + 1 && box.y + box.height <= vp.height + 1)) onScreen = false;
     }
-    check(n === (label === 'phone' ? 5 : 9) && onScreen, `${label}: the tour has ${label === 'phone' ? 5 : 9} steps, its card always fully on screen (${n})`);
+    check(n === (label === 'phone' ? 5 : 8) && onScreen, `${label}: the tour has ${label === 'phone' ? 5 : 8} steps, its card always fully on screen (${n})`);
     await q.click('#tourNext'); await q.waitForTimeout(100);
     check(await q.isHidden('#tour'), `${label}: Done closes the tour`);
     await q.reload(); await q.waitForTimeout(1200);
@@ -592,7 +599,7 @@ let PAGE;
   {
     const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true }), q = await ctx.newPage();
     q.on('pageerror', e => errs.push(e.message));
-    await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); if (!sessionStorage.getItem('seeded')) { localStorage.setItem('contra.saved', JSON.stringify({ 'Old Favourite': 'Old Favourite\nby Someone\n\nFormation: Becket\n\nA1\n(8) Long lines forward and back\n(8) Robins chain\nA2\n(8) Circle left 3 places\n(8) Slide left along set\nB1\n(16) Neighbors balance & swing\nB2\n(16) Partners balance & swing\n' })); sessionStorage.setItem('seeded', '1'); } } catch (e) {} });
+    await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); if (localStorage.getItem('contra.mode') == null) localStorage.setItem('contra.mode', 'edit'); if (!sessionStorage.getItem('seeded')) { localStorage.setItem('contra.saved', JSON.stringify({ 'Old Favourite': 'Old Favourite\nby Someone\n\nFormation: Becket\n\nA1\n(8) Long lines forward and back\n(8) Robins chain\nA2\n(8) Circle left 3 places\n(8) Slide left along set\nB1\n(16) Neighbors balance & swing\nB2\n(16) Partners balance & swing\n' })); sessionStorage.setItem('seeded', '1'); } } catch (e) {} });
     await q.goto(PAGE); await q.waitForTimeout(800);
     await q.click('#nowBtn'); await q.click('#dtBox'); await q.waitForTimeout(300);
     check(await q.isVisible('#cardBox') && (await q.locator('#boxGrid .icard').count()) === 1 && /Old Favourite/.test(await q.textContent('#boxGrid')), 'card box: a dance saved the old way has moved in as a card');
@@ -626,7 +633,7 @@ let PAGE;
     // Import into a fresh box: the cards come back with their ratings, tags and notes.
     const ctx2 = await b.newContext({ viewport: { width: 1280, height: 900 } }), r = await ctx2.newPage();
     r.on('pageerror', e => errs.push(e.message));
-    await r.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} });
+    await r.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); if (localStorage.getItem('contra.mode') == null) localStorage.setItem('contra.mode', 'edit'); } catch (e) {} });
     await r.goto(PAGE); await r.waitForTimeout(800);
     await r.click('#nowBtn'); await r.click('#dtAdd'); await r.setInputFiles('#boxImport', { name: 'box.txt', mimeType: 'text/plain', buffer: Buffer.from(allText) }); await r.waitForTimeout(500);
     check(/Imported 2 cards/.test(await r.textContent('#boxNote')) && (await r.locator('#boxGrid .icard').count()) === 2 && await r.isVisible('#dpBox'), 'import the exported file into another card box (from Add a dance): both cards, shown in My card box');
@@ -704,7 +711,9 @@ let PAGE;
     await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} });
     await q.goto(PAGE); await q.waitForTimeout(800);
     check(await q.isHidden('#playbar') && await q.isVisible('#menuOpen') && await q.isVisible('#checksOpen') && await q.isHidden('#settingsOpen'), 'computer: no play bar; Checks and ☰ Menu at the top, Settings in the menu');
-    check((await q.getAttribute('#modeEdit', 'aria-pressed')) === 'true' && await q.isVisible('.side'), 'computer: the page opens on Edit, the editor beside the floor');
+    check((await q.getAttribute('#modeWatch', 'aria-pressed')) === 'true' && await q.isHidden('.side'), 'computer: the page opens on Watch, as on a phone');
+    await q.click('#modeEdit'); await q.waitForTimeout(200);
+    check(await q.isVisible('.side'), 'computer: ✎ Edit puts the editor beside the floor');
     const w0 = (await q.locator('#floor').boundingBox()).width;
     await q.click('#modeWatch'); await q.waitForTimeout(200);
     check(await q.isHidden('.side') && (await q.locator('#floor').boundingBox()).width > w0 + 200, 'computer: ▶ Watch hides the editor and gives the floor the width');
@@ -736,7 +745,7 @@ let PAGE;
   {
     const ctx = await b.newContext({ viewport: { width: 1280, height: 860 } }), q = await ctx.newPage();
     q.on('pageerror', e => errs.push(e.message));
-    await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); localStorage.setItem('contra.set.lines', '1'); localStorage.setItem('contra.set.sets', '4'); } catch (e) {} });
+    await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); if (localStorage.getItem('contra.mode') == null) localStorage.setItem('contra.mode', 'edit'); localStorage.setItem('contra.set.lines', '1'); localStorage.setItem('contra.set.sets', '4'); } catch (e) {} });
     await q.goto(PAGE); await q.waitForTimeout(800);
     await q.evaluate(() => { $('danceText').value = EXAMPLES[1]; state.sel = null; build(); commit(true); }); await q.waitForTimeout(200);
     await q.evaluate(() => { state.highlight = state.c.couples.find(k => k.num === 3).id; showJourney(); seek(2); }); await q.waitForTimeout(200);
@@ -793,7 +802,7 @@ let PAGE;
   {
     const ctx = await b.newContext({ viewport: { width: 850, height: 760 } }), q = await ctx.newPage();
     q.on('pageerror', e => errs.push(e.message));
-    await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} });
+    await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); if (localStorage.getItem('contra.mode') == null) localStorage.setItem('contra.mode', 'edit'); } catch (e) {} });
     await q.goto(PAGE); await q.waitForTimeout(800);
     await q.click('#modeCall'); await q.waitForTimeout(300);
     const cv = await q.locator('#callerView').boundingBox();
@@ -814,7 +823,7 @@ let PAGE;
     const many = Array.from({ length: 200 }, (_, i) => texts[i % texts.length].replace(/^.*/, l => `${l} (copy ${i + 1})`)).join('\n=====\n');
     const ctx = await b.newContext({ viewport: { width: 1200, height: 900 } }), q = await ctx.newPage();
     q.on('pageerror', e => errs.push(e.message));
-    await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} });
+    await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); if (localStorage.getItem('contra.mode') == null) localStorage.setItem('contra.mode', 'edit'); } catch (e) {} });
     await q.goto(PAGE); await q.waitForTimeout(500);
     await q.evaluate(() => cardBox.open('box'));
     const t0 = Date.now();
@@ -849,6 +858,56 @@ let PAGE;
     await ctx.close();
   }
 
+
+  // Sharing by link, opening one, the music button and feedback (December 2026).
+  {
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 860 } }), q = await ctx.newPage();
+    q.on('pageerror', e => errs.push(e.message));
+    await q.goto(PAGE + '?notour'); await q.waitForTimeout(400);
+    await q.click('#shareBtn'); await q.waitForTimeout(100);
+    const link = await q.inputValue('#shareLink');
+    check(/#dance=1[A-Za-z0-9_-]+$/.test(link) && link.length < 400, 'Share this dance: a link with the whole dance in it');
+    await q.click('#shareClose');
+    await q.click('#musicBtn');
+    check(await q.evaluate(() => $('music').checked && $('musicBtn').getAttribute('aria-pressed') === 'true' && recall('contra.set.music') === 'on'), '♪ Music turns the music on, and it is remembered');
+    const made = await q.evaluate(() => { const out = []; const was = tone, wasF = fiddle; tone = (m, w, l) => { out.push(m); }; fiddle = (m, w, l) => { out.push(m); };
+      for (const o of $('tune').options) { $('tune').value = o.value; const n = out.length; for (let b = 0; b < 128; b++) playBeat(b, 0, 2); if (out.length - n < 200) return o.value; }
+      tone = was; fiddle = wasF; return out.every(m => Number.isFinite(m) && m >= 36 && m <= 90) ? 'ok' : 'a note out of range'; });
+    check(made === 'ok', `every tune in the menu plays, bar by bar (${made})`);
+    await q.click('#menuOpen'); await q.click('#phoneMenu [data-go="feedbackOpen"]');
+    await q.click('#fbSend'); check(/few words/.test(await q.textContent('#fbNote')), 'feedback: an empty message isn\'t sent');
+    await q.fill('#fbText', 'The chain & the hey'); await q.waitForTimeout(50);
+    const href = await q.getAttribute('#fbSend', 'href');
+    check(/^https:\/\//.test(href) && decodeURIComponent(href.replace(/\+/g, ' ')).includes('The chain & the hey') && href.includes('%23dance%3D1'), 'feedback: the message and a link to the dance are filled in, ready to send');
+
+    // A first visit, by link: the dance, in Watch, with a message instead of the tour.
+    const ctx2 = await b.newContext({ viewport: { width: 1280, height: 860 } }), r = await ctx2.newPage(); r.setDefaultTimeout(8000);
+    r.on('pageerror', e => errs.push(e.message));
+    const mk = (pg, t) => pg.evaluate(t => location.origin + location.pathname + '#dance=' + Contra.packDance(t), t);
+    const L1 = await mk(q, 'Made-up Reel\nby A Tester\n\nA1\n(16) Neighbors balance & swing\nA2\n(8) Circle left 3 places\n(8) Partners swing');
+    await r.goto(L1); await r.waitForTimeout(1200);
+    check(await r.evaluate(() => state.doc.title === 'Made-up Reel' && document.body.classList.contains('mode-watch') && $('tour').hidden && !$('sharedBar').hidden && !location.hash && $('sharedBack').hidden), 'opening a shared link shows that dance to watch, says who it\'s by, and doesn\'t start the tour over it');
+    await r.click('#sharedSave'); await r.waitForTimeout(300);
+    check(await r.evaluate(() => state.cardId && cardBox.has(state.cardId)), 'a shared dance can be saved to the card box');
+    // Someone with a dance of their own that isn't saved: asked first, and can come back to it.
+    await r.evaluate(() => { state.cardId = null; $('danceText').value = 'Mine\nA1\n(16) Partners balance & swing'; state.base = ''; store('contra.base', ''); store('contra.card', ''); state.sel = null; build(); commit(true); });
+    await r.goto(L1); await r.waitForTimeout(500);
+    check(await r.isVisible('#leaveDialog') && await r.evaluate(() => state.doc.title === 'Mine'), 'a shared link asks before replacing changes that aren\'t saved');
+    if (await r.isVisible('#leaveDialog')) await r.click('#leaveDrop');
+    await r.waitForTimeout(300); await r.click('#sharedBack'); await r.waitForTimeout(300);
+    check(await r.evaluate(() => state.doc.title === 'Mine' && $('sharedBar').hidden), '"Back to my dance" brings it back');
+    await r.goto(L1.slice(0, -4)); await r.waitForTimeout(300);
+    check(/incomplete/.test(await r.textContent('#sharedText')) && await r.evaluate(() => state.doc.title === 'Mine'), 'a link cut short says so and changes nothing');
+    // Shared text comes from strangers: nothing in it may run.
+    const X = '<img src=x onerror=window.pwned=1>';
+    await r.evaluate(() => { state.base = $('danceText').value; store('contra.base', state.base); });
+    await r.goto(await mk(q, `${X}\nby ${X}\n\nPermission: ${X}\nFormationDetail: ${X}\nA1\n(8) neighbors swing ${X}\n(8) ${X}\nA2\n(8) partners swing || ${X}\n(8) hey ${X}`)); await r.waitForTimeout(500);
+    if (await r.isVisible('#leaveDialog')) await r.click('#leaveDrop');
+    await r.evaluate(async () => { const w = ms => new Promise(ok => setTimeout(ok, ms)); state.highlight = state.c.couples[0].id; showJourney(); $('nerdsBtn').click(); for (const m of ['call', 'edit', 'watch']) { setMode(m); await w(100); } $('checksOpen').click(); await w(400); for (const d of document.querySelectorAll('details')) d.open = true; await saveDance(); cardBox.open('box'); await w(400); });
+    check(await r.evaluate(() => state.doc.title.includes('<img') && !window.pwned && !document.querySelector('img[src="x"]')), 'web code hidden in a shared dance is shown as plain words, never run');
+    await ctx.close(); await ctx2.close();
+  }
+  }
   check(errs.length === 0, `no page errors ${errs.join(' | ')}`);
   await b.close(); server.close();
   console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
