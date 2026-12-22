@@ -69,9 +69,9 @@ None of these dances' words are in the project, only the counts.
   leave out rollaways, mad robins, box the gnat, waves, right and left through and heys, and favor promenades, down the hall,
   do-si-do, long lines and circles: close to the order of `MOVE_SKILL`, which was written first.
 - **Difficulty against callers' own labels.** David Smukler marks his dances from one star to five. On the 81 the
-  simulator reads (nearly) whole, the new stars are within one of his for 71 (the old: 70) and exact for 34 (old: 28);
+  simulator reads (nearly) whole, the new stars are within one of his for 72 (the old: 70) and exact for 33 (old: 28);
   the order agrees better (0.38, where 1 is perfect and 0 is chance; old: 0.26). On the 23 read perfectly there is
-  no real difference (0.49 and 0.52). Given one dance from a beginners' programme and one from a challenging one, it
+  no real difference (0.50 and 0.52). Given one dance from a beginners' programme and one from a challenging one, it
   picks the challenging one 69% of the time (old: 66%). So Difficulty is **a modest improvement**, not a solved problem.
   (Not a perfectly blind test: how much "no hands" counts was raised after seeing these results, because Cary Ravitz
   lists it first and they agreed; and where the stars begin was set in round numbers after seeing the spread.)
