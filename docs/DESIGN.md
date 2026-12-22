@@ -1476,3 +1476,24 @@ Ryan asked for quadruple and quintuple progressions, with 40 Years of Penguin Pa
   still doesn't work.
 - **A hey on a diagonal** runs along the line between the two couples (`heyPlan`, `slant`).
 - **48-bar tunes**: ContraDB has only A1 to B2, so a B2 of 48 beats is read as B2, C1 and C2.
+
+## Holiday fun, themes and high fives (December 2026, Ryan)
+- **High fives.** When lines go forward and back, the dancers at the ends high five the person they meet, "as real dancers
+  do". `highFives` finds them from where the plan has everyone as the lines come closest: two dancers face to face, with
+  the outside hand free and nobody beside them on that side. `handsAt` draws them (`{ fives: false }` leaves them out). They
+  are for the drawing only: a touch, not a hold, so the checks and ratings don't count them. None in a Sicilian circle,
+  whose lines have no ends, or where a short line faces nobody.
+- **Four facing four**: "short lines forward and back" now goes toward the line they face (it used to shuffle everyone into
+  a line facing up or down the hall), with hands joined all along each line, and those lines meet and high five.
+- **Music** is one choice, beside Speed and in Settings: no music, beat only, melody and beat. The old pair of switches
+  (Music, Fiddle) was confusing; they're still what's stored (`music`, `melody`), so earlier choices carry over.
+- **Themes** (`LOOKS`, `setLook`; the colours are in the CSS as `[data-look="…"]`). Dark is the usual one for everyone; before,
+  the page followed the device, which is now a choice ("Match my device"). The browser test measures the contrast of every theme. Some have
+  something moving behind the page (`SKIES`), which shows faintly through the floor, under the dancers; it holds still
+  for anyone whose device asks for less motion, or who turns it off.
+- **☰ Menu › Fun stuff**: hats (Santa, elf, both, party) and the pet are on from December 1 through January 3 (`holidays`), and
+  off the rest of the year, unless someone has chosen for themselves. A hat sits on the back of the head and flops out
+  behind, so it never hides the dancer's number or which way they face.
+- **The pet** hatches from an egg in the corner of the floor. Its kind, colours and name are random, and kept on the
+  device (`contra.pet`). Its eyes follow the cursor, or a dancer when the cursor is still. `PET_SAYS` has its lines for each
+  move: keep them short, kind and in contra words, and never at a dancer's expense.

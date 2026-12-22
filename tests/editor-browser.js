@@ -885,7 +885,68 @@ let PAGE;
   }
 
 
-  // Sharing by link, opening one, the music button and feedback (December 2026).
+  // Themes, hats and the dance-floor pet (Ryan, December 2026).
+  {
+    const ctx = await b.newContext({ viewport: { width: 1280, height: 860 }, colorScheme: 'light' }), q = await ctx.newPage();
+    q.on('pageerror', e => errs.push(e.message));
+    await q.goto(PAGE + '?notour'); await q.waitForTimeout(400);
+    const bg = () => q.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    check(await q.evaluate(() => document.documentElement.dataset.look) === 'dark' && (await bg()) === 'rgb(17, 22, 20)', 'the dark theme is the usual one, even on a device set to light');
+    // Every theme can be read: text on its background, and the dancers against the floor.
+    const faint = await q.evaluate(() => {
+      const lum = h => { const f = rgb(h).map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * f[0] + 0.7152 * f[1] + 0.0722 * f[2]; };
+      const ratio = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }, out = [];
+      for (const [id] of LOOKS) { setLook(id); const cs = getComputedStyle(document.documentElement), v = k => cs.getPropertyValue('--' + k).trim();
+        for (const k of ['bg', 'panel', 'floor', 'ink', 'muted', 'rule', 'accent', 'accent-ink', 'lark', 'robin', 'ok', 'warn', 'bad']) if (!/^#[0-9a-f]{6}$/i.test(v(k))) out.push(`${id} ${k} isn't a plain colour`);
+        for (const [f, g, need] of [['ink', 'bg', 7], ['ink', 'panel', 7], ['ink', 'floor', 7], ['muted', 'bg', 4.5], ['muted', 'panel', 4.5], ['muted', 'floor', 4.5], ['accent-ink', 'accent', 4.5], ['accent', 'panel', 4], ['lark', 'floor', 4], ['robin', 'floor', 4], ['panel', 'lark', 4], ['panel', 'robin', 4], ['warn', 'panel', 4], ['bad', 'panel', 4], ['ok', 'panel', 4]])
+          if (ratio(v(f), v(g)) < need) out.push(`${id}: ${f} on ${g} ${ratio(v(f), v(g)).toFixed(1)}`); }
+      setLook('dark'); return out; });
+    check(!faint.length, `every theme is easy to read (${faint.join('; ') || 'all of them'})`);
+    await q.click('#menuOpen'); await q.click('#phoneMenu [data-go="settingsOpen"]'); await q.click('#looks [data-id="snow"]'); await q.waitForTimeout(250);
+    const snowy = () => q.evaluate(() => { const cv = $('sky'), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > 0; return !cv.hidden && n > 200 ? cv.toDataURL().length + ':' + n : ''; });
+    const s1 = await snowy(); await q.waitForTimeout(400); const s2 = await snowy();
+    check(s1 && s2 && s1 !== s2, 'the snowy theme snows, behind the page');
+    await q.uncheck('#skyMove'); await q.waitForTimeout(150); const s3 = await snowy(); await q.waitForTimeout(300);
+    check(s3 && s3 === await snowy(), 'and holds still when the moving background is turned off');
+    await q.reload(); await q.waitForTimeout(400);
+    check(await q.evaluate(() => document.documentElement.dataset.look === 'snow' && tokens.floor === '#12233a' && !$('skyMove').checked), 'the theme is remembered, and the floor is drawn in its colours');
+    await q.evaluate(() => setLook('auto', true));
+    check(await q.evaluate(() => document.documentElement.dataset.look) === 'light' && await q.evaluate(() => $('sky').hidden), '“Match my device” is light on a light device, with nothing moving behind it');
+    // Hats and the pet: on by themselves from December 1 through January 3.
+    const days = await q.evaluate(() => [[2026, 10, 30], [2026, 11, 1], [2026, 11, 25], [2027, 0, 3], [2027, 0, 4], [2027, 6, 1]].map(d => holidays(new Date(...d))).join());
+    check(days === 'false,true,true,true,false,false', `hats and the pet come out from December 1 through January 3 (${days})`);
+    const at = async (when, keep) => { const cx = await b.newContext({ viewport: { width: 1280, height: 860 } }), pg = await cx.newPage(); pg.on('pageerror', e => errs.push(e.message));
+      await pg.clock.setSystemTime(new Date(when)); await pg.goto(PAGE + '?notour'); await pg.waitForTimeout(300); if (keep) await keep(pg); const v = await pg.evaluate(() => [$('hats').value, $('pet').checked, !$('petBox').hidden].join()); return [v, pg, cx]; };
+    const [xmas, pg, cx] = await at('2026-12-24T12:00:00'), [jan, , cx2] = await at('2027-01-04T12:00:00'); await cx2.close();
+    check(xmas === 'mixed,true,true' && jan === 'none,false,false', `at Christmas they're on (${xmas}), on January 4 they're off (${jan})`);
+    await pg.click('#menuOpen'); await pg.click('#phoneMenu [data-go="funOpen"]'); await pg.selectOption('#hats', 'none'); await pg.uncheck('#pet');
+    check(await pg.isHidden('#petBox'), 'Fun stuff turns the pet off');
+    await pg.reload(); await pg.waitForTimeout(300);
+    check(await pg.evaluate(() => $('hats').value === 'none' && !$('pet').checked && $('petBox').hidden), 'and both stay off, holidays or not');
+    await pg.click('#menuOpen'); await pg.click('#phoneMenu [data-go="funOpen"]'); await pg.check('#pet'); await pg.click('#funClose');
+    check(/egg/i.test(await pg.getAttribute('#petBtn', 'aria-label')), 'turned back on, there is an egg');
+    await pg.click('#petBtn'); await pg.waitForFunction(() => pet.me.out, null, { timeout: 5000 });
+    const name = await pg.evaluate(() => pet.me.name);
+    check((await pg.textContent('#petSay')).includes(name), `clicking it hatches a pet, who says hello (${name})`);
+    const eyes = async (x, y) => { await pg.mouse.move(x, y); await pg.waitForTimeout(900); return pg.evaluate(() => pet.look.slice()); };
+    const [e1, e2] = [await eyes(1200, 100), await eyes(5, 855)];
+    check(e1[0] > 1 && e1[1] < -0.5 && e2[0] < 0 && e2[1] > 1, `its eyes follow the cursor (${e1.map(v => v.toFixed(1))} then ${e2.map(v => v.toFixed(1))})`);
+    const said = await pg.evaluate(() => { const out = new Set(); let twice = 0, was = ''; seek(3); for (let i = 0; i < 40; i++) { $('petBtn').click(); const s = $('petSay').textContent; if (s === was) twice++; was = s; out.add(s); } return [out.size, twice, [...out].some(s => PET_SAYS.longLines.includes(s))]; });
+    check(said[0] > 8 && !said[1] && said[2], `it has plenty to say, never the same thing twice running, and about the move being danced (${said[0]} things in 40 clicks)`);
+    const odd = await pg.evaluate(() => { const figs = Object.keys(Contra.HOW), miss = Object.keys(PET_SAYS).concat(Object.values(PET_SAME)).filter(f => !PET_SAYS[f] || (f !== 'wave' && !figs.includes(f))), all = [...Object.values(PET_SAYS).flat(), ...PET_ANY, ...PET_WAIT]; return miss.concat(all.filter(s => s.length > 110)); });
+    check(!odd.length, `every line it has is short, and for a move the simulator knows (${odd.join('; ') || 'all'})`);
+    const safe = await pg.evaluate(() => { petSay('“<img src=x onerror=boom()>” is my favorite'); return $('petSay').children.length === 0; });
+    check(safe, 'a dance\'s title, which may be a stranger\'s, is only ever shown as text');
+    await pg.reload(); await pg.waitForTimeout(300);
+    check(await pg.evaluate(n => pet.me.out && pet.me.name === n && $('petBox').classList.contains('out'), name), 'the same pet is there next time');
+    await pg.evaluate(() => store('contra.pet', '{"hue":"red\\"><script>","out":true}')); await pg.reload(); await pg.waitForTimeout(300);
+    check(await pg.evaluate(() => !pet.me.out && Number.isFinite(pet.me.hue)), 'a pet that doesn\'t make sense is a new egg');
+    // Every kind of hat, on every dancer, in every theme's colours.
+    check(await pg.evaluate(() => { for (const o of $('hats').options) { $('hats').value = o.value; $('hats').dispatchEvent(new Event('change')); seek(20); draw(); } return true; }), 'every kind of hat can be drawn');
+    await cx.close(); await ctx.close();
+  }
+
+  // Sharing by link, opening one, the music menu and feedback (December 2026).
   {
     const ctx = await b.newContext({ viewport: { width: 1280, height: 860 } }), q = await ctx.newPage();
     q.on('pageerror', e => errs.push(e.message));
@@ -894,8 +955,10 @@ let PAGE;
     const link = await q.inputValue('#shareLink');
     check(/#dance=1[A-Za-z0-9_-]+$/.test(link) && link.length < 400, 'Share this dance: a link with the whole dance in it');
     await q.click('#shareClose');
-    await q.click('#musicBtn');
-    check(await q.evaluate(() => $('music').checked && $('musicBtn').getAttribute('aria-pressed') === 'true' && recall('contra.set.music') === 'on'), '♪ Music turns the music on, and it is remembered');
+    await q.selectOption('#musicMode', 'full');
+    check(await q.evaluate(() => $('music').checked && $('melody').checked && $('musicSet').value === 'full' && recall('contra.set.music') === 'on'), 'the music menu: melody and beat turns the music on, in Settings too, and it is remembered');
+    const heard = async v => { await q.selectOption('#musicMode', v); return q.evaluate(() => { const n = { tone: 0, fiddle: 0 }, was = tone, wasF = fiddle; tone = () => { n.tone++; }; fiddle = () => { n.fiddle++; }; if ($('music').checked) for (let b = 0; b < 16; b++) playBeat(b, 0, 2); tone = was; fiddle = wasF; return [n.tone > 0, n.fiddle > 0, $('musicSet').value].join(); }); };
+    check((await heard('beat')) === 'true,false,beat' && (await heard('off')) === 'false,false,off' && (await heard('full')) === 'true,true,full', 'beat only has no melody, no music has neither, and melody and beat has both');
     const made = await q.evaluate(() => { const out = []; const was = tone, wasF = fiddle; tone = (m, w, l) => { out.push(m); }; fiddle = (m, w, l) => { out.push(m); };
       for (const o of $('tune').options) { $('tune').value = o.value; const n = out.length; for (let b = 0; b < 192; b++) playBeat(b, 0, 2); if (out.length - n < 200) return o.value; }
       tone = was; fiddle = wasF; return out.every(m => Number.isFinite(m) && m >= 36 && m <= 90) ? 'ok' : 'a note out of range'; });
