@@ -484,10 +484,16 @@ let PAGE;
     await q.waitForTimeout(500);
     const segBox = await q.locator('#modeSeg').boundingBox();
     check(await q.evaluate(() => scrollY) > 200 && segBox.y >= 0 && segBox.y < 30 && segBox.y >= 2, `phone: ✎ Edit scrolls down to the editor, and the Watch · Edit · Call switch stays pinned at the top (at ${Math.round(segBox.y)}px)`);
-    const chip = q.locator('.chip:has-text("Petronella")').first(); await chip.scrollIntoViewIfNeeded(); const y0 = await q.evaluate(() => scrollY);
-    await chip.tap(); await q.waitForTimeout(300);
+    const chip = q.locator('.chip:has-text("Petronella")').first(); await chip.scrollIntoViewIfNeeded();
+    // (Wait for the page to stop gliding, and then for the card to finish sliding: on a slower computer, such as
+    // GitHub's, a fixed wait can catch either one on its way.)
+    const settled = () => q.evaluate(async () => { let y = scrollY, still = 0; for (let i = 0; i < 200 && still < 20; i++) { await new Promise(ok => setTimeout(ok, 25)); still = scrollY === y ? still + 1 : 0; y = scrollY; } return y; });
+    const y0 = await settled();
+    await chip.tap(); await q.waitForSelector('#builder', { state: 'visible' });
+    await q.evaluate(() => Promise.all($('builder').getAnimations().map(a => a.finished.catch(() => {}))));
+    const y1 = await settled();
     const box = await q.locator('#builder').boundingBox(), vh = await q.evaluate(() => innerHeight);
-    check(await q.isVisible('#cardScrim') && Math.abs(box.y + box.height - vh) < 2 && await q.evaluate(y => scrollY === y, y0), 'on a phone, tapping a move slides the card up from the bottom, dims the rest, and keeps your place in the list');
+    check(await q.isVisible('#cardScrim') && Math.abs(box.y + box.height - vh) < 2 && y1 === y0, `on a phone, tapping a move slides the card up from the bottom, dims the rest, and keeps your place in the list (card ends at ${Math.round(box.y + box.height)} of ${vh}, scrolled ${y0} → ${y1})`);
     const n = await q.evaluate(() => state.doc.parts.reduce((s, x) => s + x.calls.length, 0));
     await q.tap('#bAdd'); await q.waitForTimeout(200);
     check(await q.isHidden('#builder') && await q.isHidden('#cardScrim') && await q.evaluate(n => state.doc.parts.reduce((s, x) => s + x.calls.length, 0) === n + 1, n), 'Add puts the move in and closes the card');
