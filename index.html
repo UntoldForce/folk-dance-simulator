@@ -7811,7 +7811,7 @@ const Contra = (() => {
       : /^(chain|courtesyTurn|rightLeftThrough)$/.test(k.fig) && role === 'L' ? 'R' : null;
   const handAsked = (k, role) => k.fig === 'chain' ? (k.who === 'larks' ? (role === 'L' ? 'L' : null) : role === 'R' ? 'R' : null)
     : /^(allemande|star|pullBy|boxTheGnat|swatTheFlea|balance)$/.test(k.fig) ? HAND_OF(k) : null;
-  const dances = (k, role) => !(k.who === 'larks' && role === 'R') && !(k.who === 'robins' && role === 'L');
+  const dances = (k, role) => k.fig === 'chain' || !(k.who === 'larks' && role === 'R') && !(k.who === 'robins' && role === 'L');
   const CLOCKWISE = k => k.fig === 'swing' || k.fig === 'dosido' || k.fig === 'petronella' || (k.fig === 'circle' && k.dir !== 'R') || (/^(allemande|star|shoulderRound)$/.test(k.fig) && HAND_OF(k) === 'R');
 
   // Where each star begins. Difficulty: the experience the crowd needs. Flow: how many interruptions a dancer meets each
@@ -7937,9 +7937,9 @@ const Contra = (() => {
       // A short move between two balances never gets going.
       if (q.beats <= 4 && before.calls.some(k => /^balance/.test(k.fig || '')) && next.calls.some(k => /^balance/.test(k.fig || '')) && before.beats <= 4) add(q, 0.15, `“${q.name}” is a short move between two balances: fun, but stop and go`, 'short');
     });
-    // Round and round clockwise for too long.
+    // Round and round clockwise for too long. (A balance in between lets heads settle.)
     let run = 0, best = 0, from = 0, start = 0;
-    for (const q of M.concat(M)) { if (q.calls.every(k => CLOCKWISE(k) || /^balance$/.test(k.fig || ''))) { if (!run) start = q.t; run += q.beats; if (run > best) { best = run; from = start; } } else run = 0; }
+    for (const q of M.concat(M)) { if (q.calls.every(k => CLOCKWISE(k))) { if (!run) start = q.t; run += q.beats; if (run > best) { best = run; from = start; } } else run = 0; }
     best = Math.min(best, m.per); m.clockwise = best;
     if (best > 40) found.push({ cost: Math.min(1, (best - 32) / 24), text: `${best} beats in a row turning clockwise, which can make dancers dizzy`, t: from });
     return found.sort((a, b) => b.cost - a.cost);

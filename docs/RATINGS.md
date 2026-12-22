@@ -45,7 +45,7 @@ Flow adds up the interruptions each dancer meets in one time through; five stars
 - **A swing that ends in the middle of a phrase**, so the music doesn't say when to stop.
 - **Standing and waiting** for four beats or more.
 - **A short move between two balances** (a little: it's fun, but stop and go).
-- **More than 40 beats in a row turning clockwise**, which makes people dizzy.
+- **More than 40 beats in a row turning clockwise**, with no balance to settle your head, which makes people dizzy.
 
 ### Speed: how much footwork, in how much time?
 Ryan's definition: how far you travel and turn, and how tight the timing is. It is measured in meters of footwork a
@@ -60,9 +60,9 @@ partner and neighbor swing, pieces to teach, and how long dancers stand. These a
 None of these dances' words are in the project, only the counts.
 
 - **"Use the free hand" is what choreographers do.** In 376 shared dances, where one hand is free and the other busy,
-  allemandes and stars use the free one 107 times out of 117. Shuffle each dance's moves, and the real order has fewer
-  busy hands in 145 dances, more in 21. (`node tools/check-ratings.js`. The
-  exceptions in `handClash` were added after looking at the misses; the 91% was the same before them.)
+  allemandes and stars use the free one 137 times out of 148. Shuffle each dance's moves, and the real order has fewer
+  busy hands in 146 dances, more in 21. (`node tools/check-ratings.js`. The
+  exceptions in `handClash` were added after looking at the misses; before them it was already 91%.)
 - **"Keep turning the same way" is not.** The first version took marks off for turning one way, then the other.
   Choreographers do that about as often as not (185 joins against 237): with a change of hands it's a pleasure. Removed.
 - **Moves beginners' programmes avoid.** Callers' programmes on ContraDB for beginners, families and one-night stands
