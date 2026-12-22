@@ -1399,3 +1399,43 @@ on by default; `P.flow` 0 turns it all off, `P.flowCarry` sets how much pace car
   lurch) 11.7 → 6.1, the worst 167 → 58. Nobody closer (closest 0.40 m both ways), the same warnings. Sudden facing jumps in
   the 402 shared dances: over 250 (after the swing and ricochet fixes; more before) → none. 346 progress, as before; no warning changed.
   `tests/run.js` ("flow:") checks all of this; its other checks look at the plan, at the very beat moves hand over.
+
+## Welcome and sharing (Ryan, December 2026)
+
+**Everyone starts on Watch**, computers included, until they choose something else (which is remembered).
+
+**Sharing a dance by link.** Ryan doesn't want a database of dances: it could take away from The Caller's Box and
+ContraDB, and cause ill will. So the link *is* the dance. `Contra.packDance` writes the dance's text with a code book
+of the phrases dances use most (`SHARE_WORDS`, 1,071 of them; the 48 commonest are one letter, the rest two; any other
+letter is spelled out), picking the shortest way. The moves of a dance come to about 70 letters, a whole link to about
+180. Two letters at the end depend on all the rest, so a link cut short or mistyped is refused, not half opened.
+- **The code book is frozen.** Links already sent depend on every entry and its place. A better one would be version 2,
+  beside it (the first letter of a link is its version). `tests/run.js` fails if it changes. `tools/share-words.js`
+  made it, from the moves of shared dances only (no titles, names or notes).
+- The dance sits after `#`, not `?`: browsers keep that part to themselves, so it isn't even sent to the website.
+- In the link: title, choreographer, permission, source, formation, moves, beats. Not in it: notes, tags, stars.
+- Opening one shows the dance in Watch with a message saying it was shared and by whom it is; the visitor's own dance is
+  asked about if unsaved, and can be come back to. The tour is offered in the message, not opened over the dance.
+- A shared dance is a stranger's text: at most 8,000 letters and 1,024 beats, and always shown as plain words
+  (`tests/editor-browser.js` tries web code in every field).
+
+**Feedback** (☰ Menu › Send feedback). There's no server to receive it, so the form fills in a message (with the dance's
+link, the build and the window size, all shown under "What gets sent") and opens the project's GitHub issues page, or a
+form if `FEEDBACK_FORM` is set: a Google Form's address and its three questions' ids. Nothing is sent until the person
+presses the button there.
+
+**Photos of cards without a Claude link.** The simulator's page on claude.ai was private, so its link only worked for
+Ryan. Now everyone can copy the reading instructions and give them, with the photo, to an AI assistant of their own.
+`CLAUDE_COPY` turns the link back on; set it only to a page that is shared with everyone.
+
+**Music.** Six tunes from the 1700s, long out of copyright, chosen in Settings (or a medley, a new one every other time
+through), and a ♪ Music button beside Play. `TUNES` holds each in ABC, eight bars to a strain, AABB, 64 beats, with a
+chord to a beat. In print by: Flowers of Edinburgh about 1737; Haste to the Wedding 1759 (as The Small Pin Cushion);
+Soldier's Joy 1760s; Fisher's Hornpipe 1770s; The White Cockade 1770s; The Irish Washerwoman 1790. Notes checked
+against the Nottingham Music Database; the plain settings and the chords are the simulator's. Garry Owen was left out:
+the earliest printing found is 1806.
+
+**Plain words.** The reasons for the ratings, and the warnings, say "a little more than in most dances", not "0.34 (most
+dances 0.27–0.39) m a beat". The numbers are in Stats for nerds. The scoring itself didn't change.
+
+**Automatic tests.** `.github/workflows/tests.yml` runs every test on each pull request and each change to main.

@@ -1,0 +1,46 @@
+# Runs every test on each pull request and each change to main. A green tick on a pull request means they all passed.
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  engine:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: The dances work, run: node tests/run.js }
+          - { name: Every move on its own, run: node tests/figures.js }
+          - { name: Nobody bumps into anyone, run: node tests/collisions.js }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: ${{ matrix.run }}
+  browser:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: The page (editor), run: node tests/editor-browser.js 1 }
+          - { name: "The page (sharing, cards, phones)", run: node tests/editor-browser.js 2 }
+          - { name: Dancer bowling, run: node tests/bowling-browser.js }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: npm install --no-save --no-package-lock playwright@1.63.0
+      - run: npx playwright install --with-deps chromium
+      - run: ${{ matrix.run }}

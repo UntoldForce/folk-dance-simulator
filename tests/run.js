@@ -1620,5 +1620,47 @@ for (const k of c.calls) {
   check(speed(t => livePoseAt(sc, '0.1L', t), 8) > 0.1, `flow: a swing flows on into long lines without stopping dead (${speed(t => livePoseAt(sc, '0.1L', t), 8).toFixed(2)} m/beat at the join, as planned ${speed(t => Contra.planAt(sc, '0.1L', t), 8).toFixed(2)})`);
 }
 
+// Share links: a dance packed into a web address comes back the same.
+{
+  const crypto = require('crypto'), dir = path.join(__dirname, '..', 'dances');
+  const same = t => Contra.serialize(Contra.parseDance(t)).replace(/\n(?:Figures:[ \t]*)?(?=\n)/g, '').trim();
+  const bad = [];
+  for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.txt'))) { const t = fs.readFileSync(path.join(dir, f), 'utf8'), u = Contra.unpackDance(Contra.packDance(t)); if (!u || same(u) !== same(t)) bad.push(f); }
+  check(!bad.length, `share links: every dance in dances/ comes back the same${bad.length ? ': not ' + bad.join(', ') : ''}`);
+  const odd = 'Zoë’s 🎻 Reel\nby Šárka\n\nA1\n(8) Neighbors swing\n(8) ça va ½ “ok”';
+  check(same(Contra.unpackDance(Contra.packDance(odd))) === same(odd), 'share links: accents, quotes and emoji survive');
+  // Links people have already sent must open for good: the code book can't change, only gain a version 2 beside it.
+  const print = crypto.createHash('sha256').update(JSON.stringify(Contra.SHARE_WORDS)).digest('hex').slice(0, 16);
+  check(print === '33d780c6d572ec64', 'share links: the code book is unchanged (never edit it: links already sent depend on it)');
+  const old = Contra.unpackDance('10IJHBwfZSAwaBBG_4wqAwRBwBoRwqwFxHa1W7pBv');
+  check(old && /^Made-up Reel\nby A Tester/.test(old) && /circle left 3 places/i.test(old), 'share links: a link made in December 2026 still opens');
+  const k = Contra.packDance(odd); let slipped = 0;
+  for (let i = 0; i < k.length; i++) { if (Contra.unpackDance(k.slice(0, i))) slipped++; if (Contra.unpackDance(k.slice(0, i) + (k[i] === 'x' ? 'y' : 'x') + k.slice(i + 1))) slipped++; }
+  check(!slipped && [null, '', '1', '2abc', '<img>', '1' + 'A'.repeat(1e5)].every(x => Contra.unpackDance(x) === null), 'share links: a link cut short, mistyped or made up is refused');
+  check(Contra.packDance('Long\nA1\n' + '(8) Neighbors swing\n'.repeat(900)) === null, 'share links: a text far too long for a link is refused');
+}
+
+// The old dance tunes (in the page script): every strain is eight whole bars, and every beat has a note and a chord.
+{
+  const a = html.indexOf('const TUNES = ['), z = html.indexOf('// Which tune plays in a time through');
+  const { TUNES, abcNotes, tuneBeats, CHORDS } = new Function(html.slice(a, z) + '; return { TUNES, abcNotes, tuneBeats, CHORDS };')(), bad = [];
+  for (const t of TUNES) {
+    for (const k of ['A', 'B']) {
+      const bars = t[k].abc.split('|').map(b => abcNotes(b, t.key, t.n).beats), last = bars.pop();
+      if (bars.length !== 7 || bars.some(b => Math.abs(b - 2) > 1e-6) || ['A', 'B'].some(o => Math.abs(last + abcNotes(t[o].pick, t.key, t.n).beats - 2) > 1e-6)) bad.push(`${t.name} ${k}: ${bars.join(' ')} ${last}`);
+    }
+    const B = tuneBeats(t); if (B.length !== 64 || B.some(b => !b.notes.length || !CHORDS[b.ch])) bad.push(`${t.name}: a beat with no note or chord`);
+  }
+  check(TUNES.length >= 6 && !bad.length, `music: all ${TUNES.length} old tunes fill 64 beats exactly${bad.length ? ': ' + bad.join('; ') : ''}`);
+}
+
+// The reasons given for ratings are in everyday words (Ryan: "0.5 times a dancer" isn't).
+{
+  const bad = [];
+  for (const f of ['111', 'butter', 'gayes-groove']) { const r = Contra.rateDance(Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', f + '.txt'), 'utf8'))); if (/\d\.\d|m a beat|turns a beat|a dancer\)/.test(JSON.stringify(Object.values(r).map(x => x && x.why)))) bad.push(f); }
+  check(!bad.length, `ratings: the reasons are in plain words${bad.length ? ': not ' + bad.join(', ') : ''}`);
+}
+
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
