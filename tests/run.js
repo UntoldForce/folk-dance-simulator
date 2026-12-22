@@ -1661,6 +1661,27 @@ for (const k of c.calls) {
   check(Contra.packDance('Long\nA1\n' + '(8) Neighbors swing\n'.repeat(900)) === null, 'share links: a text far too long for a link is refused');
 }
 
+// Bigger progressions (Ryan, December 2026): couples crossing on a diagonal land in another hands-four each time, so the
+// dancers are followed by where they stand, and the places counted from where they end up.
+{
+  const read = f => fs.readFileSync(path.join(__dirname, '..', 'dances', f), 'utf8');
+  for (const [f, n] of [['penguin-pam.txt', 5], ['four-places-test.txt', 4], ['contra-quad.txt', 2]]) for (const sets of [3, 4, 7]) {
+    // (Counted without the card's help: its Progression line is taken off.)
+    const d = Contra.parseDance(read(f).replace(/^Progression:.*\n/m, '')), c = Contra.compile(d, { lines: 1, sets, passes: 5 }), bad = c.warnings.filter(w => w.level !== 'info');
+    check(c.progression.expected === n && c.progression.firstBad < 0 && !bad.length && !c.puzzled.length && d.progression === n, `${d.title}, ${sets} hands-fours: ${n} places every time through, no bumps ${bad.map(w => w.text).join(' | ')}`);
+    // By hand: a couple in the middle of a long line, away from the ends, is n places further up its side (or down the other).
+    if (sets === 7) { const k = c.couples.filter(q => q.line === 0)[6], y = t => (Contra.planAt(c, k.lark, t).y + Contra.planAt(c, k.robin, t).y) / 2;
+      check(Math.abs(Math.abs(y(c.perPass - 1e-6) - y(0)) - n * c.P.neighborGap) < 0.1, `… and couple ${k.num} has moved ${n} places along`); }
+  }
+  // Pasted from a ContraDB page, tabs between the part, the beats and the move; a dance to a 48-bar tune squeezed into B2.
+  const tabs = 'Made-up Reel\nby: [A Tester](https://contradb.com/choreographers/1)\n\nformation: Becket\n\nA1\t8\tcircle left 3 places\n\t8\tneighbors swing\nA2\t16\tpartners balance & swing\nB1\t8\tleft diagonal right left through ⁋\n\t8\tright left through\nB2\t8\tcircle left\n\t8\tcircle right\n\t16\tladles start a full hey\n\t16\tpartners balance & swing\n';
+  const d = Contra.parseDance(tabs);
+  check(d.author === 'A Tester' && d.parts.map(p => p.name + p.calls.map(k => k.beats).join('+')).join() === 'A18+8,A216,B18+8,B28+8,C116,C216', 'a dance copied from ContraDB with tabs reads, and a 48-bar dance has parts C1 and C2');
+  // In a half hey on the diagonal everyone comes out in the place of the dancer of their role in the other couple.
+  const h = Contra.compile(Contra.parseDance(read('contra-quad.txt')), { lines: 1, sets: 4, passes: 1 }), k = h.calls.find(q => q.fig === 'hey' && q.diag);
+  check(k.together.length === 3 && k.together.every(q => q.every(id => q.some(o => o !== id && o.slice(-1) === id.slice(-1) && Math.hypot(Contra.planAt(h, id, k.t1 - 1e-6).x - Contra.planAt(h, o, k.t0).x, Contra.planAt(h, id, k.t1 - 1e-6).y - Contra.planAt(h, o, k.t0).y) < 0.05))), 'a half hey on the diagonal trades the two couples’ places');
+}
+
 // The old dance tunes (in the page script): every strain is eight whole bars, and every beat has a note and a chord.
 {
   const a = html.indexOf('const TUNES = ['), z = html.indexOf('// Which tune plays in a time through');

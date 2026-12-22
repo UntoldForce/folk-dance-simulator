@@ -243,8 +243,11 @@ let PAGE;
 
   // Dances panel: the examples are the test dances in dances/; save and load your own; next end effect.
   const fs = require('fs'), files = ['square', 'grid-square', 'circle-mixer', 'triplet', 'tempest'].map(n => fs.readFileSync(path.join(__dirname, '..', 'dances', `${n}-test.txt`), 'utf8').trimEnd());
-  check(await p.evaluate(f => EXAMPLES.slice(4).every((t, i) => t === f[i]), files), 'the example dances match the test dances in dances/');
-  check(await p.evaluate(f => f.every((x, i) => EXAMPLES[i] === x), ['111', '3-33-33', 'butter', 'gayes-groove'].map(n => fs.readFileSync(path.join(__dirname, '..', 'dances', `${n}.txt`), 'utf8').trimEnd())), 'the featured dances start with 111 (the default), 3, 33-33, Butter and Gaye\'s Groove');
+  check(await p.evaluate(f => EXAMPLES.slice(8).every((t, i) => t === f[i]), files), 'the example dances match the test dances in dances/');
+  check(await p.evaluate(f => f.every((x, i) => EXAMPLES[i] === x), ['111', '3-33-33', 'butter', 'gayes-groove', 'dance-well-and-prosper', 'penguin-pam', 'contra-quad', 'four-places-test'].map(n => fs.readFileSync(path.join(__dirname, '..', 'dances', `${n}.txt`), 'utf8').trimEnd())), 'the featured dances start with 111 (the default), 3, 33-33, Butter and Gaye\'s Groove, then the dances that go two, four and five places');
+  // 40 Years of Penguin Pam: six rows, a quintuple progression, as pasted from ContraDB with no progression given.
+  await p.evaluate(() => { loadDance('40 Years\nby: A Tester\n\nformation: Becket\n\n' + EXAMPLES[5].split('\n').slice(8).join('\n')); setMode('edit', false); }); await p.waitForTimeout(200);
+  check(await p.evaluate(() => state.c.progression.expected === 5 && $('progression').value === '5' && /quintuple progression/.test($('setupSum').textContent) && state.doc.parts.map(q => q.name).join() === 'A1,A2,B1,B2,C1,C2'), 'a quintuple progression is counted from the dancing, named in the editor, and its six parts keep their order');
   await p.click('#dancesBtn'); await p.click('#dtFeatured'); await p.click('#exampleList .icard:has-text("Simple Square")'); await p.waitForTimeout(150);
   check(await p.evaluate(() => state.c.kind === 'square' && !$('cardBox').open), '♫ Dances opens the dances; a featured dance (an index card) loads from there');
   check((await p.textContent('#starSave')) === '☆', 'a featured dance isn\'t in the card box: ☆');

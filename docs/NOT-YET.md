@@ -1,6 +1,6 @@
 # Dances the simulator can't do yet, and why
 
-The simulator dances one hands-four's figures over and over down a set, to a 64-beat tune. Dances outside that
+The simulator dances one hands-four's figures over and over down a set, usually to a 64-beat tune. Dances outside that
 shape, or that use moves it doesn't know, don't play properly. This page lists what is known not to work, so a
 caller isn't surprised. It was written in December 2026 from the 402 shared ContraDB dances used for testing
 (`tests/library.js` writes the full, current to-do list to `library/report.txt`; the dances themselves aren't kept in
@@ -10,8 +10,8 @@ At the time of writing: 376 of the 402 dances (94%) have every figure read, and 
 correctly and have no bumps, hand problems or moves that don't make sense.
 
 ## Out of scope (a different kind of dance)
-- **Three-part tunes.** The Menagerie is danced to a tune with three parts (its B2 is 48 beats, 96 in all). The
-  simulator expects A1, A2, B1, B2 of 16 beats each. It still plays, but the timing checks complain throughout.
+- **Music for three-part tunes.** Dances of 96 beats (The Menagerie, 40 Years of Penguin Pam) are read as A1 to C2 and
+  dance properly, but the built-in tunes are all 32 bars, so the music plays one tune and a half each time through.
 - **Whole-set dances** where one couple travels the length of the set while the others wait or follow: the Virginia
   Reel ("top couple sashay to the bottom"), Galopede, Dipping and Diving, Microchasm ("peel the banana", "ones down
   the outsides, followed by twos, threes, fours"). The simulator has no "top couple" or "bottom of the set" yet.
