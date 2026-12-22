@@ -384,11 +384,12 @@ let PAGE;
     graph: $('nerdGraph').width > 0, snap: NERD.snap, fl: $('floor').getBoundingClientRect().left - $('nerds').getBoundingClientRect().right }));
   check(nerd.open && /couple/.test(nerd.who) && nerd.speed && /dancing with.*left hand.*right hand.*trouble/s.test(nerd.now) && nerd.graph && nerd.snap && nerd.snap.couple.dancers.every(d => isFinite(d.speed) && isFinite(d.acc) && isFinite(d.w)) && nerd.fl >= 0,
     'Stats for nerds shows the followed couple\'s speed, status and graphs beside the floor');
-  // As the dance plays, the panel's sections keep their height, so what you're reading stays where it is (Ryan), and nothing is cut off.
+  // As the dance plays, the panel's sections keep their height, so what you're reading stays where it is (Ryan), and nothing is cut
+  // off (but a very long move name, which ends in "…": it's in full above the floor).
   const still = await p.evaluate(() => { const was = { text: $('danceText').value, t: state.t, id: state.highlight }, out = [];
     for (const ex of [5, 3]) for (const who of [0, null]) { loadDance(EXAMPLES[ex]); state.highlight = who === null ? null : state.c.couples[who].id; const tall = {};
       for (let t = 0; t < state.c.perPass * 2; t += 3) { state.t = t; renderNerds(); for (const id of ['nerdNow', 'nerdStatus', 'nerdKin', 'nerdFun', 'nerdEngine']) (tall[id] = tall[id] || new Set()).add($(id).offsetHeight);
-        for (const e of document.querySelectorAll('.nerds .fix > span')) if (e.scrollHeight > e.clientHeight + 3 || e.scrollWidth > e.clientWidth + 1) out.push(`cut off: ${e.textContent}`); }
+        for (const e of document.querySelectorAll('.nerds .fix > span')) if (!e.matches('#nerdNow .two') && (e.scrollHeight > e.clientHeight + 3 || e.scrollWidth > e.clientWidth + 1)) out.push(`cut off: ${e.textContent}`); }
       for (const [id, h] of Object.entries(tall)) if (h.size > 1) out.push(`${id}: ${[...h].join(', ')}`); }
     $('danceText').value = was.text; build(); commit(true); state.t = was.t; state.highlight = was.id; draw(); nerdsTick(true); return out; });
   check(!still.length, `Stats for nerds stays put as the dance plays${still.length ? ': ' + [...new Set(still)].slice(0, 4).join('; ') : ''}`);
