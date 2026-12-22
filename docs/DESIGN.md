@@ -1440,3 +1440,27 @@ Ryan: "the breakdown of two things happening simultaneously isn't well understoo
   else at its move along the set, else at its end. The page shows eight rows; ratings are for each time through the tune.
 - **A chain to someone who isn't there** is pointed out in Checks. This card's second half says "to neighbor N2", but out
   of a neighbor swing the chain goes to your partner, and the partner swing after it needs it to.
+
+## Two, four and five places at a time (December 2026, Ryan)
+
+Ryan asked for quadruple and quintuple progressions, with 40 Years of Penguin Pam and Contra Quad (both Seth Tepfer).
+
+- **Whole couples crossing on a diagonal** ("left diagonal right and left through", "left diagonal half hey", in a Becket
+  dance) land in another hands-four each time. There is no single moment when neighbors change, so the dancers are followed
+  by where they stand (`stand` in `compile`/`compileOnce`): hands-fours form for a move on the diagonal with the couple a
+  couple's width along, and again after it with whoever is straight across.
+- **The places are counted, not taken from the card.** The set is a ring of places, up one side and down the other
+  (`ringAt`, `ringPlace`); couples turn the corner at the ends by standing still for one diagonal. The dance progresses if
+  everyone ends beside their partner, all the same number of places along. A place is a dancer's width, as in every other
+  dance, so "left diagonal, then straight across" is two (The Caller's Box counts the same way).
+- **Penguin Pam is five**: the couples go two (right and left through) and two (the heys), and the robins' chains take
+  them two further than the larks. Partners end a place apart, and meet and swing half-way (`standPartners`).
+- **Contra Quad is two**, by the moves on its card (one diagonal half hey, one across), whatever its name suggests; Barn
+  Dance Caller's card for it also says two couples.
+- `dances/four-places-test.txt` is a quadruple made up for testing.
+- A dance is only danced this way if everyone ends up together without bumps; otherwise as before. Of the 402 shared dances
+  this fixed Penguin Pam and An Arm and a Leg (counted as two places; its page gives no number to check against), and Weave
+  Me the Sunshine now dances its diagonal hey as written (two places). Twirling At The Altar, whose card adds up to 66 beats,
+  still doesn't work.
+- **A hey on a diagonal** runs along the line between the two couples (`heyPlan`, `slant`).
+- **48-bar tunes**: ContraDB has only A1 to B2, so a B2 of 48 beats is read as B2, C1 and C2.
