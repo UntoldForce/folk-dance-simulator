@@ -1300,46 +1300,30 @@ on **card box cards** (and as sort options), in the **library report**, and in t
   next, from what the engine already measures (see "Motion and flow"): reversals of travel or turning direction between
   moves, sudden starts and stops, hands let go and taken again, and dancers standing still waiting.
 
-### Ratings, step 1 (built; numbers to be tuned with Ryan and Nicole)
-- **Stats for nerds › Engine** says which formation the dance progresses in (Nicole): "improper formation" for
+### Ratings rethought (build 67)
+Ryan asked for a complete overhaul. **`docs/RATINGS.md`** has the principles, how each rating works, how they were
+checked, and what the first version got wrong. In the engine: `rateMeasures` (moments, footwork, standing, timing),
+`crowd` (Difficulty), `handClash` and `interruptions` (Flow), `rate` and `rateDance`. `STAR_AT` says where each star
+begins. A reason is `{ text, t }` (t: the beat to go to). `rate` also gives `sure`/`doubt`, `facts` and `map`.
+- Motion is read from the plan (`planAt`), so rating a dance no longer works out the smooth flow.
+- **Stats for nerds > Engine** also says which formation the dance progresses in (Nicole): "improper formation" for
   Becket in the Kitchen, which lines up Becket.
-- `Contra.rateDance(dance, {level})` rates a dance on its own standard floor (three hands-fours, three times
-  through), so a dance gets the same stars wherever it's shown. It measures the second time through, for the dancers
-  who are dancing (not those waiting out).
-- **Difficulty**: each move is 1 (anyone can do it on the walk-through: long lines, balance, swing, circle, do-si-do,
-  star, promenade) to 4 (experienced dancers: contra corners, dolphin hey, box circulate, scoot back, the zipper, the
-  eggbeater); `MOVE_DIFFICULTY` in the engine has the whole table. Allemandes, chains, rollaways, pull-bys and
-  petronella are 2; heys, mad robin, star promenade, butterfly whirl, figure eights, poussette and slices are 3. A move
-  with shadows, second or third neighbors, same-role neighbors or corners counts half a step harder. The dance's
-  score is its hardest move, plus a quarter for each further hard move (up to one), a quarter for each move quicker
-  than the timing chart (up to a half), a half for a double progression, and a half (experienced) or one (experts)
-  for a progression that's hard to follow. Stars: under 1.5 is 1, 1.5 to 2.5 is 2, and so on.
-- **Speed** (Ryan's two measures): how the beats each move gets compare with the timing chart, and how fast the
-  dancers travel (metres a beat) and turn (turns a beat), each against the 402 shared dances' average, in standard
-  deviations, averaged. The slowest tenth of the shared dances get 1 star, the next fifth 2, the middle two fifths 3,
-  the next fifth 4, the fastest tenth 5.
-- **Flow**: at each join between moves, a beat either side, for each dancer: turning at least 45° one way then 45°
-  the other; travel doubling back; a sudden start or stop (speed changing by half a metre a beat). Plus hands let go
-  and taken again by the same two dancers within two beats, and the share of the time spent standing still. Starting
-  off from a balance isn't a jolt, and coming out of a swing isn't a reversal (a swing opens out into whatever comes
-  next). Weighted and spread over the shared dances like Speed (the smoothest tenth get 5 stars).
-- `tools/rating-norms.js` works out the yardstick from `library/` and writes it into the engine (`RATING_NORMS`).
-  Run it again after changing how the ratings measure.
-- They show at the top of **Checks** (a row each, opening to say why) and in **Stats for nerds › Engine**.
+- `tools/check-ratings.js` puts the free-hand rule to the test on `library/`.
+- At the top of **Checks**: the question, the stars, what they mean in the hall, the reasons (tap one to go there), the
+  dance at a glance, and facts for the caller.
 
 ### Ratings, step 2: cards, sorting, Featured, library report
 - **Card box cards** show the simulator's stars on a line of their own ("Simulator: difficulty ★★★ · flow ★★ · speed
   ★★★★", in blue), beside the caller's own Difficulty and Flow (gold). They are worked out in the background worker
   along with the card's progression (`rateText`: `progressionLevel`, then `rateDance` with that level), stored on the
   card (`sim`), and worked out again when the card's text or the yardstick changes (`SIM_V`, a short fingerprint of
-  `RATING_NORMS` and `MOVE_DIFFICULTY`). An opened card says them in words ("Difficulty 3 of 5 (moderate), ...").
+  `STAR_AT` and `MOVE_SKILL`). An opened card says them in words ("Difficulty 3 of 5 (moderate), ...").
 - **Sorting** adds Simulator: difficulty (easiest first), flow (smoothest first) and speed (most relaxed first); cards
   not yet rated go last, and the box re-sorts once they all are.
 - **Featured** cards show the same line, worked out in the background the first time and remembered on the device.
 - **Library report** (`tests/library.js`): how many dances get each number of stars for each rating, and the dances at
   each end (easiest and hardest, choppiest and smoothest, most relaxed and fastest) with the simulator's reasons.
-- The stars measure the motion as drawn, with Smooth flow on (see "Smoother movement, step 2"), whatever the Settings
-  switch says, so a dance's stars are the same everywhere.
+- A card whose dance the simulator can't wholly follow says "Simulator, a rough guess".
 
 
 ## Smoother movement, step 1: the chain (Ryan, December 2026)
@@ -1391,7 +1375,7 @@ on by default; `P.flow` 0 turns it all off, `P.flowCarry` sets how much pace car
   start (`blendInto`), and a guard (`facingGuard`) finds any left and spreads each into a quick turn (about half a beat
   for a half turn), leaving each move's two ends as planned.
 - **What reads the plan, what reads the motion.** Progression, the rescue search, who's who and the Checks read the
-  plan (`planAt`); the drawing, ratings and Stats for nerds read the motion (`poseAt`), worked out once per dance when
+  plan (`planAt`); the drawing and Stats for nerds read the motion (`poseAt`), worked out once per dance when
   first asked. So turning flow on or off never changes whether a dance works or what Checks says, and compiling a
   dance (which progression searches do many times) costs no more than before.
 - **Numbers** (the 15 test dances): dancers moving on both sides of a join stopped dead at 89% of joins; now 31% (most
