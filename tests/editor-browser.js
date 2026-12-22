@@ -880,6 +880,11 @@ let PAGE;
       for (const o of $('tune').options) { $('tune').value = o.value; const n = out.length; for (let b = 0; b < 128; b++) playBeat(b, 0, 2); if (out.length - n < 200) return o.value; }
       tone = was; fiddle = wasF; return out.every(m => Number.isFinite(m) && m >= 36 && m <= 90) ? 'ok' : 'a note out of range'; });
     check(made === 'ok', `every tune in the menu plays, bar by bar (${made})`);
+    // 1x is 108 beats a minute, and the other speeds follow it; measured on the clock too.
+    const speeds = await q.evaluate(() => [...$('speed').options].map(o => o.textContent.match(/\((\d+) bpm/)[1]).join(' '));
+    check(speeds === '27 54 108 162 216', `the Speed menu runs from a usual 108 beats a minute (${speeds})`);
+    const pace = await q.evaluate(async () => { seek(0); setPlaying(true); await new Promise(ok => setTimeout(ok, 500)); const t = state.t, w = performance.now(); await new Promise(ok => setTimeout(ok, 3000)); const r = (state.t - t) / (performance.now() - w) * 60000; setPlaying(false); return r; });
+    check(Math.abs(pace - 108) < 4, `and it dances at that pace (${pace.toFixed(0)} beats a minute)`);
     await q.click('#menuOpen'); await q.click('#phoneMenu [data-go="feedbackOpen"]');
     await q.click('#fbSend'); check(/few words/.test(await q.textContent('#fbNote')), 'feedback: an empty message isn\'t sent');
     await q.fill('#fbText', 'The chain & the hey'); await q.waitForTimeout(50);
