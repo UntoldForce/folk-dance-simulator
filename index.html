@@ -10275,9 +10275,9 @@ function showChecks() {
   } else if (pr.firstBad < 0) {
     // (And the formation they're in as they meet new neighbors, which can differ from how the dance lines up: Nicole.)
     const pf = Contra.progressesIn(c), pfText = !pf ? '' : /^(improper|indecent|proper|Becket)$/.test(pf) ? `, in ${pf} formation` : `, in ${pf}`;
-    items.push(['ok', `Progression works ${times}${pfText}: dancing couples move ${word} along and face their new neighbors; couples out at the ends come back in with their new role.`]);
+    items.push(['ok', `Progression works ${times}${pfText}: dancing couples move ${word.replace(/^(one place|two places|\d+ places)/, '$1 along')} and face their new neighbors; couples out at the ends come back in with their new role.`]);
   }
-  else items.push(['bad', `Progression breaks in time ${pr.firstBad + 1}: ${pr.total - pr.good} of ${pr.total} dancers don't end ${word} along, on their own side, facing across. Watch the end of that time through to see where they go.`]);
+  else items.push(['bad', `Progression breaks in time ${pr.firstBad + 1}: ${pr.total - pr.good} of ${pr.total} dancers don't end ${word.replace(/^(one place|two places|\d+ places)/, '$1 along')}, on their own side, facing across. Watch the end of that time through to see where they go.`]);
   // How experienced the dancers must be for the progression to work (longways and Becket sets).
   if (c.kind === 'longways' || c.kind === 'becket') {
     const L = state.level, xpNow = +$('experience').value;
@@ -10297,7 +10297,7 @@ function showChecks() {
   if (!c.warnings.some(w => w.call)) items.push(['ok', 'Every figure is animated.']);
   if (!c.warnings.some(w => w.hands)) items.push(['ok', 'Hands: every hand hold can reach, and nobody holds two people with one hand.']);
   if (!c.warnings.some(w => w.logic && w.level !== 'info')) items.push(['ok', 'Moves make sense: each hand does one job at a time, hands are used as each move is danced, each move is danced with the people it names, and nobody has to run, spin or jump.']);
-  if (!c.warnings.some(w => /beats long/.test(w.text))) items.push(['ok', 'Every part is 16 beats and the dance is 64.']);
+  if (!c.warnings.some(w => /beats long/.test(w.text))) items.push(['ok', `Every part is 16 beats and the dance is ${c.twice ? '128: two times through the tune' : '64'}.`]);
   if (!c.warnings.some(w => /musical phrase/.test(w.text))) items.push(['ok', '8- and 16-beat figures start on a phrase.']);
   const count = l => items.filter(i => i[0] === l).length;
   // (On a phone, one dot for the checks: red if there's a problem, amber for cautions, else green.)
@@ -10620,10 +10620,13 @@ const rgb = hex => { const h = hex.replace('#', ''); return [0, 2, 4].map(i => p
 
 // How metres on the floor map to pixels on a canvas: fit `b` (bounds in metres) with some room around it.
 function view(cv = canvas, b = state.c.bounds, pad) {
-  const r = cv.getBoundingClientRect();
+  const r = cv.getBoundingClientRect(), titled = !pad && r.width >= 640;
   pad = pad || { l: 0.8, r: 0.8, t: r.width < 640 ? 1.3 : 1.6, b: 0.7 };   // on a phone the play bar says where you are, so the floor keeps only the key at the top
-  const W = b.maxX - b.minX + pad.l + pad.r, H = b.maxY - b.minY + pad.t + pad.b;
+  const W = b.maxX - b.minX + pad.l + pad.r; let H = b.maxY - b.minY + pad.t + pad.b;
   let s = Math.min(r.width / W, r.height / H);
+  // (In a short window, keep the strip with the move's name and the band's label clear of a couple waiting at the top.)
+  const strip = Math.min(80, r.height / 4);
+  if (titled && pad.t * s < strip) { s = Math.min(s, (r.height - strip) / (H - pad.t)); H += strip / s - pad.t; pad.t = strip / s; }
   let ox = (r.width - W * s) / 2 + pad.l * s, oy = (r.height - H * s) / 2 + pad.t * s;
   // Zoomed in (＋ on the floor): bigger dancers, up to the set filling the width, centred on the couple being followed or
   // wherever the floor was dragged to; the floor is dragged up and down to move along the set.
