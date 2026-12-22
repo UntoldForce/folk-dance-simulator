@@ -364,7 +364,7 @@ trails, rang tang); notes in the figure text ("larks take partners", "look for y
 
 1. **Multiple lines:** always modeled by the engine; figures between lines are rare, so their controls and checks live under **Advanced settings**.
 2. **Acceleration and direction of travel are first-class checks**, not extras. Many dances fail because they *feel* wrong even though they work on paper; that feeling comes from acceleration. See "Motion and flow" below.
-3. **Every number is adjustable**, starting from: 120 beats/min, speed warning above 2.0 m/s, alert above 2.5 m/s.
+3. **Every number is adjustable**, starting from: 108 beats/min (120 until December 2026), speed warning above 2.0 m/s, alert above 2.5 m/s.
 4. **Entry format:** the layout The Caller's Box uses: part labels (A1, A2, B1, B2) and one figure per line with its length in beats in brackets, e.g. `(8) Women allemande left 1 & 1/2`. Men/Women and Gents/Ladies are read as Larks/Robins. Lengths can be displayed in bars.
 5. **Test dances:** contradb's figure vocabulary (49 figure types, see below) is the reference for the figure library. The dances themselves are not in that repository.
 6. **Desktop first**; phone and tablet layout later.
@@ -1196,7 +1196,7 @@ Nicole asked for three things: a way to see, at any moment, who a dancer's partn
 - **Step by step with nobody followed** is one line: "Step by step: Select a dancer on the floor to follow them and see more detailed information here." (Nicole's wording).
 - **A wrong beat count is a problem** for a contra (longways, Becket, Sicilian circle, four facing four; a proper dance only if it has swings or gentlespoons): each part must be 16 beats and the dance 64. Other dances (English, squares, sets) vary, so for them it stays a caution.
 - **The formation a dance progresses in** (`Contra.progressesIn`): the Checks line for a working progression names the formation the dancers are in when they meet new neighbors, e.g. "Progression works every time through (8 times), in improper formation". Becket in the Kitchen lines up Becket but progresses improper; Butter stays Becket; Gaye's Groove meets its new neighbors in a line of four across the set.
-- **How fast is 1×?** The tempo in Settings: 120 beats a minute unless changed (measured in a browser: 120). The Speed menu now names each speed's beats a minute ("1× (120 bpm)"). With Music on, the tune plays two notes a beat, which can sound like 240.
+- **How fast is 1×?** The tempo in Settings: 108 beats a minute unless changed (it was 120; Ryan, December 2026: 108 is a more reasonable speed for contra). The other speeds are multiples of it: 27, 54, 162 and 216. The Speed menu now names each speed's beats a minute ("1× (108 bpm)"). With Music on, the tune plays two notes a beat, which can sound like 240.
 
 ## Nicole's feedback, December 2026 (step 2: the Eggbeater)
 - **Reading a choreographer's own card** (Bill Olson's Eggbeater, as on his website): an all-caps title ("THE EGGBEATER" becomes "The Eggbeater", small words lower case), "A duple improper contra by Bill Olson" read as the formation and author (not as part A), the count after each move ("N allem L x 1.5 (8), W 1/2 chain across (8)"), a part running onto the next line, "x 1.5", "~7/8", "(with same Neighbors)" before a move, * marks, and a Notes section (left out). Pasting such a card into the Text tab and pressing Run reads it too, and the text becomes the simulator's own layout. A made-up dance in the same layout is in `tests/run.js` (the real card's words stay out of the tests).

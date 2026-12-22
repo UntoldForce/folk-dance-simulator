@@ -891,7 +891,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <label for="passes">Times through</label><input id="passes" type="number" min="1" max="30" step="1" value="8">
   </fieldset>
   <fieldset><legend>Music</legend>
-    <label for="tempo">Tempo (beats a minute)</label><input id="tempo" type="number" min="40" max="200" step="1" value="120">
+    <label for="tempo">Tempo (beats a minute)</label><input id="tempo" type="number" min="40" max="200" step="1" value="108">
     <label for="tune">Tune</label><select id="tune"></select>
     <p class="hint span2" id="tuneAbout"></p>
     <label class="check"><input id="music" type="checkbox"> Music</label>
@@ -1085,7 +1085,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <details><summary>Watching a dance (▶ Watch)</summary>
     <ul>
       <li><b>Play</b> starts and stops the dance (or press the space bar). <b>◀ ▶</b> step one beat back or forward (or the arrow keys).</li>
-      <li><b>Speed</b> slows the dance down to learn it, or speeds it up; 1× plays at the tempo set in Settings (120 beats a minute unless you change it), and the menu shows each speed's beats a minute. <b>Loop</b> repeats the whole dance, one time through, one part, or just the move you're on.</li>
+      <li><b>Speed</b> slows the dance down to learn it, or speeds it up; 1× plays at the tempo set in Settings (108 beats a minute, a comfortable contra pace, unless you change it), and the menu shows each speed's beats a minute. <b>Loop</b> repeats the whole dance, one time through, one part, or just the move you're on.</li>
       <li>The line over the floor says where you are (<i>A1 · beat 5 of 16</i>) and what's being danced.</li>
       <li><b>Hands</b> shows who is holding hands with whom.</li>
       <li><b>♪ Music</b> plays along: old dance tunes from the 1700s, one at a time or as a medley. Choose the tune, and set the tempo, in Settings.</li>
@@ -7880,7 +7880,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 65, date: '2026-12-22', commit: '' };
+const BUILD = { number: 66, date: '2026-12-22', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -8171,7 +8171,9 @@ const NERD = { open: false, last: 0, cache: null, snap: null };
 const G_EARTH = 9.81, NERD_H = 0.05;
 const nf = (x, d = 2) => (x == null || !isFinite(x) ? '–' : (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toFixed(d));
 const nerdEsc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-const bpsNow = () => (+$('tempo').value || 120) / 60;
+// (The usual tempo, 108 beats a minute, is written once: the value of #tempo in the page.)
+function tempoNow() { return +$('tempo').value || +$('tempo').defaultValue; }
+const bpsNow = () => tempoNow() / 60;
 // Position, velocity, acceleration, jerk, facing and its rates for one dancer at time t (per second, at the tempo).
 function kinAt(c, id, t) {
   const h = NERD_H, tc = Math.max(2 * h, Math.min(c.total - 2 * h, t)), P = [-2, -1, 0, 1, 2].map(k => Contra.poseAt(c, id, tc + k * h));
@@ -10722,14 +10724,14 @@ function frame(now) {
 }
 function frameSteps(now) {
   if (state.playing && state.c.total > 0) {  // an empty dance has nothing to play
-    const dt = Math.min(0.1, (now - state.last) / 1000), bps = (+$('tempo').value || 120) / 60 * +$('speed').value;
+    const dt = Math.min(0.1, (now - state.last) / 1000), bps = tempoNow() / 60 * +$('speed').value;
     const [from, to] = loopSpan();
     state.t += dt * bps;
     // Playback loops over the chosen stretch: the whole dance, this time through, this part or this figure.
     if (state.t >= to) { state.t -= to - from; if (music.next !== null) music.next -= to - from; }
     if ($('music').checked) scheduleMusic(bps);
   }
-  const pdt = Math.min(0.1, (now - (state.plast || now)) / 1000), pbps = (+$('tempo').value || 120) / 60;
+  const pdt = Math.min(0.1, (now - (state.plast || now)) / 1000), pbps = tempoNow() / 60;
   state.plast = now;
   if (state.preview && !$('builder').hidden && $('bPrev')) { state.preview.clock += pdt * pbps * 0.75; guarded('the move preview', () => drawPreview($('bPrev'), state.preview, loopAt(state.preview))); }
   guarded('the move explorer', () => stepExplorer(pdt, pbps));
@@ -11258,7 +11260,7 @@ musicButton(); tuneAbout();
 // The Speed menu names the beats a minute each speed plays at, from the tempo in Settings (1× is the tempo itself:
 // Nicole asked how fast 1× is).
 function speedLabels() {
-  const bpm = +$('tempo').value || 120, name = { 0.25: '¼×', 0.5: '½×', 1: '1×', 1.5: '1½×', 2: '2×' };
+  const bpm = tempoNow(), name = { 0.25: '¼×', 0.5: '½×', 1: '1×', 1.5: '1½×', 2: '2×' };
   for (const o of $('speed').options) o.textContent = `${name[o.value] || o.value + '×'} (${Math.round(bpm * +o.value)} bpm)`;
 }
 $('tempo').addEventListener('input', speedLabels); $('tempo').addEventListener('change', speedLabels); speedLabels();
