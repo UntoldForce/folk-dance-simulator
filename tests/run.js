@@ -1022,7 +1022,7 @@ for (const k of c.calls) {
   const fastHands = c => {
     const runs = {}, out = [];
     for (let t = 0; t <= c.total + 1e-9; t += 0.1) {
-      const H = Contra.handsAt(c, t);
+      const H = Contra.handsAt(c, t, { fives: false });   // (a high five is a touch, not a hold)
       for (const id in H) for (const h of ['L', 'R']) {
         const s = H[id][h].held ? String(H[id][h].with) : '-', r = runs[id + h] || (runs[id + h] = []);
         if (!r.length || r[r.length - 1].s !== s) r.push({ s, t });
@@ -1764,6 +1764,25 @@ for (const k of c.calls) {
   check(c.warnings.some(w => /2A2: “Ladies chain to neighbor N2”.*goes to your partner/.test(w.text)) && !c.warnings.some(w => /A2: “Ladies chain to partner”.*the card says/.test(w.text)), 'a chain that can\'t go to who the card says is pointed out');
   const r = Contra.rateDance(file);
   check(r.sure && r.facts.partnerSwing === 8 && r.facts.neighborSwing === 8, 'ratings: a dance for two times through is measured for each time through the tune');
+}
+
+// High fives (Ryan, December 2026): the ends of long lines, and of short lines that meet, as real dancers do.
+{
+  const dance = (form, line) => Contra.compile(Contra.parseDance(`FormationBase: ${form}\nA1\n(8) ${line}\n(8) Circle left once\nA2\n(8) Neighbor swing\n(8) ${line}`), { lines: 1, sets: 2, passes: 1 });
+  const c = dance('Duple Minor - Improper', 'In long lines, go forward and back'), f = Contra.highFives(c, 0);
+  check(f.length === 2 && f.every(q => q.a.slice(0, -1) === q.b.slice(0, -1) && Math.abs(q.t - 4) <= 0.5), `high fives: long lines have two, at the top and the bottom, as the lines meet (${f.map(q => q.a + '+' + q.b + '@' + q.t).join(' ')})`);
+  const H = Contra.handsAt(c, f[0].t), a = H[f[0].a][f[0].ah], b = H[f[0].b][f[0].bh];
+  check(a.held && b.held && Math.hypot(a.x - b.x, a.y - b.y) < 0.02, 'and the two hands really touch');
+  const later = Contra.handsAt(c, 6.5)[f[0].a][f[0].ah], plain = Contra.handsAt(c, f[0].t, { fives: false })[f[0].a][f[0].ah];
+  check(!later.held && !plain.held, 'and come down again; without high fives that hand stays at the side');
+  check(!c.warnings.some(w => w.logic), 'and the checks have nothing to say about them');
+  for (const form of ['Four Facing Four', 'Six Facing Six']) for (const line of ['In short lines, go forward and back', 'In long lines, go forward and back']) {
+    const q = dance(form, line), k = q.calls[0], n = Contra.highFives(q, 0), mid = (k.t0 + k.t1) / 2, y = (id, t) => Contra.planAt(q, id, t).y;
+    check(n.length === 4 && n.every(h => Math.abs(y(h.a, mid) - y(h.b, mid)) < Math.abs(y(h.a, k.t0) - y(h.b, k.t0)) - 0.3), `high fives: ${form}, "${line}": the lines go toward each other, with one at each end of each pair of lines (${n.length})`);
+  }
+  check(!Contra.highFives(dance('Duple Minor - Improper', 'In short lines, go forward and back'), 0).length, 'high fives: none where a short line faces nobody');
+  check(!Contra.highFives(dance('Sicilian Circle', 'In long lines, go forward and back'), 0).length, 'high fives: none in a Sicilian circle, whose lines have no ends');
+  check(!Contra.highFives(c, 1).length, 'high fives: none in other moves');
 }
 
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
