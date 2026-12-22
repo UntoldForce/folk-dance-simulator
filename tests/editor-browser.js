@@ -380,10 +380,19 @@ let PAGE;
   // Stats for nerds: opens beside the floor, follows a couple, shows their numbers and graphs, and closes again.
   await p.evaluate(() => { $('nerdsBtn').click(); state.highlight = state.c.couples[1].id; state.t = state.c.perPass + 9.5; draw(); nerdsTick(true); });
   const nerd = await p.evaluate(() => ({ open: !$('nerds').hidden && $('nerdsBtn').getAttribute('aria-pressed') === 'true', who: $('nerdWho').textContent,
-    speed: [...$('nerdKin').querySelectorAll('.ngrid > span')].find(e => /speed \(m\/s\)/.test(e.textContent)), chips: $('nerdStatus').querySelectorAll('.chip').length,
+    speed: [...$('nerdKin').querySelectorAll('.ngrid > span')].find(e => /speed \(m\/s\)/.test(e.textContent)), now: $('nerdStatus').textContent,
     graph: $('nerdGraph').width > 0, snap: NERD.snap, fl: $('floor').getBoundingClientRect().left - $('nerds').getBoundingClientRect().right }));
-  check(nerd.open && /couple/.test(nerd.who) && nerd.speed && nerd.chips > 0 && nerd.graph && nerd.snap && nerd.snap.couple.dancers.every(d => isFinite(d.speed) && isFinite(d.acc) && isFinite(d.w)) && nerd.fl >= 0,
+  check(nerd.open && /couple/.test(nerd.who) && nerd.speed && /dancing with.*left hand.*right hand.*trouble/s.test(nerd.now) && nerd.graph && nerd.snap && nerd.snap.couple.dancers.every(d => isFinite(d.speed) && isFinite(d.acc) && isFinite(d.w)) && nerd.fl >= 0,
     'Stats for nerds shows the followed couple\'s speed, status and graphs beside the floor');
+  // As the dance plays, the panel's sections keep their height, so what you're reading stays where it is (Ryan), and nothing is cut
+  // off (but a very long move name, which ends in "…": it's in full above the floor).
+  const still = await p.evaluate(() => { const was = { text: $('danceText').value, t: state.t, id: state.highlight }, out = [];
+    for (const ex of [5, 3]) for (const who of [0, null]) { loadDance(EXAMPLES[ex]); state.highlight = who === null ? null : state.c.couples[who].id; const tall = {};
+      for (let t = 0; t < state.c.perPass * 2; t += 3) { state.t = t; renderNerds(); for (const id of ['nerdNow', 'nerdStatus', 'nerdKin', 'nerdFun', 'nerdEngine']) (tall[id] = tall[id] || new Set()).add($(id).offsetHeight);
+        for (const e of document.querySelectorAll('.nerds .fix > span')) if (!e.matches('#nerdNow .two') && (e.scrollHeight > e.clientHeight + 3 || e.scrollWidth > e.clientWidth + 1)) out.push(`cut off: ${e.textContent}`); }
+      for (const [id, h] of Object.entries(tall)) if (h.size > 1) out.push(`${id}: ${[...h].join(', ')}`); }
+    $('danceText').value = was.text; build(); commit(true); state.t = was.t; state.highlight = was.id; draw(); nerdsTick(true); return out; });
+  check(!still.length, `Stats for nerds stays put as the dance plays${still.length ? ': ' + [...new Set(still)].slice(0, 4).join('; ') : ''}`);
   await p.evaluate(() => { state.highlight = null; draw(); nerdsTick(true); });
   check(await p.evaluate(() => /whole floor/.test($('nerdWho').textContent) && $('nerdStatus').querySelectorAll('.ntiles > div').length === 9 && NERD.strip.length === state.c.couples.length && /holding hands/i.test(NERD.snap && 'holding hands') && NERD.snap.floor.sofar.walked > 0),
     'with nobody followed, Stats for nerds shows the whole floor: tiles, a speed bar for every couple, running totals');
@@ -888,8 +897,13 @@ let PAGE;
     await q.click('#musicBtn');
     check(await q.evaluate(() => $('music').checked && $('musicBtn').getAttribute('aria-pressed') === 'true' && recall('contra.set.music') === 'on'), '♪ Music turns the music on, and it is remembered');
     const made = await q.evaluate(() => { const out = []; const was = tone, wasF = fiddle; tone = (m, w, l) => { out.push(m); }; fiddle = (m, w, l) => { out.push(m); };
-      for (const o of $('tune').options) { $('tune').value = o.value; const n = out.length; for (let b = 0; b < 128; b++) playBeat(b, 0, 2); if (out.length - n < 200) return o.value; }
+      for (const o of $('tune').options) { $('tune').value = o.value; const n = out.length; for (let b = 0; b < 192; b++) playBeat(b, 0, 2); if (out.length - n < 200) return o.value; }
       tone = was; fiddle = wasF; return out.every(m => Number.isFinite(m) && m >= 36 && m <= 90) ? 'ok' : 'a note out of range'; });
+    // A dance of 96 beats gets a 48-bar tune whichever is chosen, a jig for a jig, and any other dance a 32-bar one.
+    const fits = await q.evaluate(() => { const was = $('danceText').value, out = [], ask = v => { $('tune').value = v; $('tune').dispatchEvent(new Event('change')); const t = tuneFor(0); return t ? t.id : 'own'; };
+      loadDance(EXAMPLES[5]); out.push(...['soldier', 'haste', 'own', 'brush', 'medley'].map(ask)); ask('soldier'); out.push(/48 bars long, so it plays Chorus Jig/.test($('tuneAbout').textContent));
+      loadDance(EXAMPLES[0]); out.push(/^A reel, played/.test($('tuneAbout').textContent), ...['soldier', 'brush', 'own', 'chorus'].map(ask)); ask('soldier'); $('danceText').value = was; build(); commit(true); return out.join(); });
+    check(fits === 'chorus,brush,chorus,brush,chorus,true,true,soldier,haste,own,soldier', `the tune is always as long as the dance (${fits})`);
     check(made === 'ok', `every tune in the menu plays, bar by bar (${made})`);
     // 1x is 108 beats a minute, and the other speeds follow it; measured on the clock too.
     const speeds = await q.evaluate(() => [...$('speed').options].map(o => o.textContent.match(/\((\d+) bpm/)[1]).join(' '));

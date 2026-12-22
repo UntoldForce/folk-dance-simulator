@@ -10,8 +10,6 @@ At the time of writing: 376 of the 402 dances (94%) have every figure read, and 
 correctly and have no bumps, hand problems or moves that don't make sense.
 
 ## Out of scope (a different kind of dance)
-- **Music for three-part tunes.** Dances of 96 beats (The Menagerie, 40 Years of Penguin Pam) are read as A1 to C2 and
-  dance properly, but the built-in tunes are all 32 bars, so the music plays one tune and a half each time through.
 - **Whole-set dances** where one couple travels the length of the set while the others wait or follow: the Virginia
   Reel ("top couple sashay to the bottom"), Galopede, Dipping and Diving, Microchasm ("peel the banana", "ones down
   the outsides, followed by twos, threes, fours"). The simulator has no "top couple" or "bottom of the set" yet.

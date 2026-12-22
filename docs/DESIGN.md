@@ -650,6 +650,11 @@ average and the top one), dancers holding hands, and the closest two dancers. **
 snapshot of all of it. The panel updates about eight times a second while playing; the graphs and running totals are
 worked out once per dance and couple.
 
+**It stays put** (Ryan, December 2026: the list of what's happening pushed everything below it up and down). Status was a
+row of labels that came and went. It's now a table, lark and robin side by side: dancing with, dancing as, each hand,
+arm stretched, moving, looking for (next neighbors), trouble. Each line is always there, "–" when there's nothing to say. Lines whose words change have a fixed
+height (`.fix`; `.two` for two lines, three on a phone), so nothing below them moves. Copy JSON still has full sentences.
+
 ## Build number (December 2026, Ryan's request)
 
 Each version that goes onto the main page has a build number and date, shown at the foot of the ☰ Menu and the Help
@@ -1418,6 +1423,13 @@ chord to a beat. In print by: Flowers of Edinburgh about 1737; Haste to the Wedd
 Soldier's Joy 1760s; Fisher's Hornpipe 1770s; The White Cockade 1770s; The Irish Washerwoman 1790. Notes checked
 against the Nottingham Music Database; the plain settings and the chords are the simulator's. Garry Owen was left out:
 the earliest printing found is 1806.
+
+**48-bar tunes** (Ryan, December 2026; for dances of 96 beats, like 40 Years of Penguin Pam). Two more, with a third strain
+(`C`), AABBCC. Chorus Jig: a reel despite its name; a skeleton of it in George Otis's American manuscript of 1793, notes
+from the Fiddler's Companion and the Nottingham Music Database; each strain played twice here (players order them in many
+ways). Jackson's Morning Brush: by the piper Walker Jackson, about 1775, printed in Dublin in 1790 (and probably about 1774); notes from
+the Fiddler's Companion's copy of the 1790 printing. The tune is always as long as the dance (`tuneFor`): if the one chosen
+isn't, one of the same kind plays instead (a jig for a jig), and the line under the menu says so.
 
 **Plain words.** The reasons for the ratings, and the warnings, say "a little more than in most dances", not "0.34 (most
 dances 0.27–0.39) m a beat". The numbers are in Stats for nerds. The scoring itself didn't change.
