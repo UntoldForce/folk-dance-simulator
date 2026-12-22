@@ -1423,3 +1423,20 @@ the earliest printing found is 1806.
 dances 0.27–0.39) m a beat". The numbers are in Stats for nerds. The scoring itself didn't change.
 
 **Automatic tests.** `.github/workflows/tests.yml` runs every test on each pull request and each change to main.
+
+## Dance Well and Prosper (December 2026, Ryan)
+
+Ryan: "the breakdown of two things happening simultaneously isn't well understood by the engine."
+
+- **Two things at once by the same dancers.** "Slice left while ones roll away": everyone slides and the ones trade places as
+  they go. The two movements are added together (`planCall`), for a slice or a shift with a roll away, half sashay, trade
+  or cross. The rolling pair step in less far, as one of them already rolls across in front. (Before, the roll away was read
+  and then dropped. Two moves by *different* dancers, "larks allemande while robins orbit", already worked.)
+- **Contra corners by role.** "Men turn contra corners": the two men of each hands-four are the actives and the women
+  are the corners. A couple waiting at an end stands in line until it's over, so one of them can be a corner, then
+  gets out of the way (`cornersByRole`). At the very end of the line an active has only one corner, and waits while the
+  others turn the other one.
+- **Two times through the tune.** Parts 2A1 to 2B2 (`dance.twice`): 128 beats, one progression in each half: at its mark,
+  else at its move along the set, else at its end. The page shows eight rows; ratings are for each time through the tune.
+- **A chain to someone who isn't there** is pointed out in Checks. This card's second half says "to neighbor N2", but out
+  of a neighbor swing the chain goes to your partner, and the partner swing after it needs it to.
