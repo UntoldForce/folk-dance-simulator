@@ -5460,7 +5460,11 @@ const Contra = (() => {
   function makeRoom(fs, ids, beats, P, bound = []) {
     const N = Math.max(24, Math.round(beats * 10)), G = P.bodyGap, us = Array.from({ length: N + 1 }, (_, k) => k / N);
     const base = ids.map(id => us.map(u => fs[id](u))), dx = ids.map(() => new Float64Array(N + 1)), dy = ids.map(() => new Float64Array(N + 1));
-    const at = (i, k) => ({ x: base[i][k].x + dx[i][k], y: base[i][k].y + dy[i][k] });
+    // (The same places as plain lists of numbers: most of this is comparing distances, a quarter of the work of loading
+    // a dance. `clear`: a pair plainly further apart than d, told without a square root.)
+    const bx = base.map(path => Float64Array.from(path, p => p.x)), by = base.map(path => Float64Array.from(path, p => p.y));
+    const at = (i, k) => ({ x: bx[i][k] + dx[i][k], y: by[i][k] + dy[i][k] });
+    const clear = (i, j, k, d) => { const x = bx[i][k] + dx[i][k] - bx[j][k] - dx[j][k], y = by[i][k] + dy[i][k] - by[j][k] - dy[j][k]; return x * x + y * y > d * d * 1.000001 + 1e-9; };
     // Pairs that are ever close, found once from the paths as planned: only dancers whose areas of the floor
     // overlap during the figure are compared step by step.
     const box = base.map(path => path.reduce((b, p) => ({ x0: Math.min(b.x0, p.x), x1: Math.max(b.x1, p.x), y0: Math.min(b.y0, p.y), y1: Math.max(b.y1, p.y) }), { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity }));
@@ -5469,7 +5473,8 @@ const Contra = (() => {
       const i = order[a], j = order[b];
       if (box[j].x0 > box[i].x1 + G) break;
       if (box[j].y0 > box[i].y1 + G || box[i].y0 > box[j].y1 + G) continue;
-      if (us.some((u, k) => Math.abs(base[i][k].x - base[j][k].x) < G + 0.3 && Math.abs(base[i][k].y - base[j][k].y) < G + 0.3)) near.push(i < j ? [i, j] : [j, i]);
+      let close = false; for (let k = 0; k <= N && !close; k++) close = Math.abs(bx[i][k] - bx[j][k]) < G + 0.3 && Math.abs(by[i][k] - by[j][k]) < G + 0.3;
+      if (close) near.push(i < j ? [i, j] : [j, i]);
     }
     if (!near.length) return { fs, bumps: [] };
     const kernel = [1, 2, 3, 4, 3, 2, 1], ksum = 16, fade = k => Math.min(1, k / 4, (N - k) / 4);
@@ -5478,7 +5483,7 @@ const Contra = (() => {
     const vel = (i, k) => { const a = base[i][Math.max(0, k - 1)], b = base[i][Math.min(N, k + 1)]; return { x: b.x - a.x, y: b.y - a.y }; };
     const sideOf = near.map(([i, j]) => {
       let kmin = 0, dmin = Infinity;
-      for (let k = 0; k <= N; k++) { const d = Math.hypot(base[i][k].x - base[j][k].x, base[i][k].y - base[j][k].y); if (d < dmin) { dmin = d; kmin = k; } }
+      for (let k = 0; k <= N; k++) { if (clear(i, j, k, dmin)) continue; const d = Math.hypot(bx[i][k] - bx[j][k], by[i][k] - by[j][k]); if (d < dmin) { dmin = d; kmin = k; } }
       const vi = vel(i, kmin), vj = vel(j, kmin), v = { x: vi.x - vj.x, y: vi.y - vj.y }, n = Math.hypot(v.x, v.y);
       if (n < 1e-6) return 1;
       const off = ((base[i][kmin].x - base[j][kmin].x) * v.y - (base[i][kmin].y - base[j][kmin].y) * v.x) / n;   // + : i is to the right
@@ -5489,6 +5494,7 @@ const Contra = (() => {
       const px = ids.map(() => new Float64Array(N + 1)), py = ids.map(() => new Float64Array(N + 1));
       let any = false;
       near.forEach(([i, j], n) => { for (let k = 1; k < N; k++) {
+        if (clear(i, j, k, G)) continue;
         const a = at(i, k), b = at(j, k), d = Math.hypot(a.x - b.x, a.y - b.y);
         if (d >= G) continue;
         any = true;
@@ -5515,7 +5521,7 @@ const Contra = (() => {
     const bumps = [];
     for (const [i, j] of near) {
       let best = Infinity, when = 0;
-      for (let k = 0; k <= N; k++) { const a = at(i, k), b = at(j, k), d = Math.hypot(a.x - b.x, a.y - b.y); if (d < best) { best = d; when = k / N; } }
+      for (let k = 0; k <= N; k++) { if (clear(i, j, k, best)) continue; const a = at(i, k), b = at(j, k), d = Math.hypot(a.x - b.x, a.y - b.y); if (d < best) { best = d; when = k / N; } }
       if (best < G - 0.08) bumps.push({ a: ids[i], b: ids[j], d: best, u: when });
     }
     if (!moved) return { fs, bumps };
@@ -8545,8 +8551,8 @@ function build() {
   state.level = undefined; const levelFor = state.buildId;
   // (Then the ratings, which use it: on their own standard floor, so a dance always gets the same stars.)
   state.ratings = undefined;
-  setTimeout(() => { if (state.buildId !== levelFor) return; state.level = Contra.progressionLevel(dance, { lines: 1, sets: 3, passes: 4, params: { swingBeatsPerTurn: +$('swingRate').value } });
-    state.ratings = Contra.rateDance(dance, { level: state.level, params: { swingBeatsPerTurn: +$('swingRate').value } }); showChecks(); }, 0);
+  // In the background, so the page never stops for them; the text as it was read, and the swing setting they use.
+  levelWorker.level($('danceText').value, +$('swingRate').value || 4).then(r => { if (state.buildId !== levelFor) return; state.level = r.level; state.ratings = r.ratings || null; showChecks(); });
   // The floor settings mean different things per formation: squares across and rows of a grid, circles and
   // their size, sets side by side (a fixed set has its own size), or minor sets down a tempest.
   const kind = state.c.kind, mixer = dance.formation === 'circleMixer';
@@ -9610,8 +9616,10 @@ function loadDance(text, fromList = false, cardId = null) {
 // own copy of the engine, so the page never stops to wait. Where a worker isn't allowed, they are worked out here
 // instead, in the gaps while nobody is tapping. `level(text)` gives { level, sim }: the progression level's name (null:
 // it doesn't progress) and the stars ({ difficulty, flow, speed }, or null).
-const rateText = text => {
+const rateText = (text, swing) => {
   try {
+    // (For the dance on the floor, with its swing setting: the whole of both answers, for Checks.)
+    if (swing) { const d = Contra.parseDance(text), params = { swingBeatsPerTurn: swing }, level = Contra.progressionLevel(d, { lines: 1, sets: 3, passes: 4, params }); return { level, ratings: Contra.rateDance(d, { level, params }) }; }
     const d = Contra.parseDance(text), L = Contra.progressionLevel(d), R = Contra.rateDance(d, { level: L });
     return { level: L ? L.name : null, sim: R ? { difficulty: R.difficulty.stars, flow: R.flow.stars, speed: R.speed.stars, ...(R.sure ? {} : { guess: true }) } : null };
   } catch (e) { return { level: null, sim: null }; }
@@ -9620,28 +9628,32 @@ const rateText = text => {
 const hashText = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 const SIM_V = hashText(JSON.stringify([3, Contra.STAR_AT, Contra.MOVE_SKILL]));
 const levelWorker = (() => {
-  let w = null, failed = false, next = 0, lastTouch = 0;
-  const waiting = new Map();
+  let w = null, failed = false, next = 0, lastTouch = 0, busy = null;
+  const waiting = new Map(), line = [];   // (one at a time, and the dance on the floor goes to the front)
+  const feed = () => { if (busy || !line.length || !w) return; busy = line.shift(); w.postMessage(busy); };
   const here = rateText;
-  const giveUp = () => { failed = true; if (w) w.terminate(); w = null; const all = [...waiting.values()]; waiting.clear(); for (const f of all) f(undefined); };
+  const giveUp = () => { failed = true; if (w) w.terminate(); w = null; busy = null; line.length = 0; const all = [...waiting.values()]; waiting.clear(); for (const f of all) f(undefined); };
   function start() {
     if (w || failed) return w;
     try {
       const src = $('engine').textContent + `
 const rateText = ${rateText.toString()};
-self.onmessage = e => self.postMessage({ id: e.data.id, r: rateText(e.data.text) });`;
+self.onmessage = e => self.postMessage({ id: e.data.id, r: rateText(e.data.text, e.data.swing) });`;
       w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
-      w.onmessage = e => { const f = waiting.get(e.data.id); waiting.delete(e.data.id); if (f) f(e.data.r); };
+      w.onmessage = e => { const f = waiting.get(e.data.id); waiting.delete(e.data.id); busy = null; feed(); if (f) f(e.data.r); };
       w.onerror = e => { if (e && e.preventDefault) e.preventDefault(); giveUp(); };
     } catch (e) { giveUp(); }
     return w;
   }
   for (const ev of ['pointerdown', 'keydown', 'wheel', 'touchstart']) addEventListener(ev, () => { lastTouch = Date.now(); }, { capture: true, passive: true });
-  const quietly = text => new Promise(res => { const go = () => Date.now() - lastTouch < 1500 ? setTimeout(go, 500) : res(here(text)); setTimeout(go, 30); });
-  const level = text => new Promise(res => {
+  const quietly = (text, swing) => new Promise(res => { const go = () => !swing && Date.now() - lastTouch < 1500 ? setTimeout(go, 500) : res(here(text, swing)); setTimeout(go, 30); });
+  const level = (text, swing) => new Promise(res => {
     const ww = start();
-    if (!ww) return quietly(text).then(res);
-    const id = ++next; waiting.set(id, lv => lv === undefined ? quietly(text).then(res) : res(lv)); ww.postMessage({ id, text });
+    if (!ww) return quietly(text, swing).then(res);
+    const id = ++next; waiting.set(id, lv => lv === undefined ? quietly(text, swing).then(res) : res(lv));
+    // (Only the newest version of the dance on the floor matters: one still waiting in line is dropped.)
+    if (swing) { const old = line.findIndex(q => q.swing); if (old >= 0) waiting.delete(line.splice(old, 1)[0].id); line.unshift({ id, text, swing }); } else line.push({ id, text });
+    feed();
   });
   return { level, inWorker: () => !!start() };
 })();
