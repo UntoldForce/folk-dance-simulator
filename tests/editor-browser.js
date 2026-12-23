@@ -234,6 +234,20 @@ let PAGE;
 
   // Move list: the most common moves first; search by name, by the other role names, or an older name.
   check(await p.locator('.pgroup.common .chip').count() >= 15, 'the most common moves are shown first');
+  // Pictures of moves: every move has one, no two everyday moves look alike, and set up differently it's drawn differently.
+  const pics = await p.evaluate(() => { const def = l => POOL.find(d => d.label === l), svg = (d, m) => (artFor(d, m) || {}).svg || '';
+    return { none: POOL.filter(d => d.fig && !svg(d)).map(d => d.label), bad: POOL.filter(d => d.fig && /NaN|Infinity|undefined/.test(svg(d))).map(d => d.label), n: POOL.filter(d => d.fig).length,
+      same: COMMON.length - new Set(COMMON.map(l => svg(def(l)))).size, sides: svg(def('Allemande'), { ...def('Allemande').d, side: 'L' }) !== svg(def('Allemande'), { ...def('Allemande').d, side: 'R' }) }; });
+  check(!pics.none.length && !pics.bad.length, `every move has a picture (${pics.n})${pics.none.concat(pics.bad).map(x => '\n      ' + x).join('')}`);
+  check(pics.same === 0 && pics.sides, 'each everyday move has its own picture, and left and right are different');
+  await p.waitForFunction(() => document.querySelectorAll('.pgroup.common .chip .mart').length >= 15, null, { timeout: 5000 }).catch(() => {});
+  check(await p.locator('.pgroup.common .chip .mart').count() >= 15, 'the pictures appear in the move list');
+  const live = await p.evaluate(async () => { const frame = () => new Promise(d => requestAnimationFrame(() => requestAnimationFrame(d))); const was = state.t, k = state.c.calls.find(q => q.fig && q.t1 - q.t0 >= 4), at = () => { const g = document.querySelector('.fblk.active .mart .dn'); return g && g.getAttribute('transform'); };
+    seek(k.t0 + 0.2); await frame(); const a = at(); seek((k.t0 + k.t1) / 2); await frame(); const b = at(), n = document.querySelectorAll('#rows .mart.alive').length; seek(was); return { a, b, n }; });
+  check(live.a && live.b && live.a !== live.b && live.n === 1, 'the move being danced comes alive in its block, and only that one');
+  // A part with beats left has a space to tap: the next move is added there.
+  const slot = await p.evaluate(() => { const was = Contra.serialize(state.doc), dance = 'Improper\nA1\n(8) Neighbors do-si-do\nB1\n(16) Partner balance and swing'; loadDance(dance); const el = document.querySelector('#rows .slot'); el && el.click(); const into = state.addTo, on = !!document.querySelector('#rows .slot.on'); loadDance(was); state.addTo = null; return { n: !!el, into, on }; }).catch(e => ({ err: e.message }));
+  check(slot.n && slot.into === 0 && slot.on, `a part with room has a space to tap for the next move${slot.err ? ' ' + slot.err : ''}`);
   const found = async q => { await p.fill('#poolSearch', q); await p.waitForTimeout(50); return p.locator('#pool .chip').allTextContents(); };
   const chain = await found('chain');
   check(chain.length >= 3 && chain.every(x => /chain/i.test(x)), `searching "chain" shows only chains (${chain.length})`);

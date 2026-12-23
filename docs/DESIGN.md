@@ -465,7 +465,7 @@ Like a video editor (Ryan's example: Adobe Premiere), nothing scrolls on a compu
 - **Settings panel:** the floor (lines, hands-fours, times through), music (tempo, music, melody), how it looks (trail,
   role names), how it's danced (swing rate). Settings are remembered on the device.
 - **The editor** (moves, builder, text) sits at the right and scrolls on its own. The move list starts with a
-  **Most common** row (19 everyday contra moves, each edged in its category's colour), then the categories. A
+  **Most common** row (19 everyday contra moves, each with its picture), then the categories. A
   **search box** filters the list by name; it understands the other role names ("ladies chain") and older names
   ("gypsy").
 - **Checks** shows labelled counts in the top bar: problems, cautions, passed.
@@ -1526,5 +1526,23 @@ proper thumb's size on a phone, as is the star; on a phone "Now playing:" gives 
 headings and the page's structure are put right.
 
 **Themes for Nicole**: Stardust (deep space: drifting clouds of violet, constellations that draw themselves, a ringed planet
-with moons on their orbits) and Goldenrod (deep green and gold, a mown meadow with fireflies). Stardust's clouds are a small picture
+with moons on their orbits) and Goldenrod (deep green and gold, a meadow with fireflies). Stardust's clouds are a small picture
 redrawn twice a second and stretched, which nearly doubled its speed on a slow phone.
+
+## Pictures of every move (December 2026, Ryan and Nicole)
+Nicole found the editor's blocks (a cropped name over a small sign shared by a whole family of moves) plain; Ryan asked for the
+editor to be "more useful and beautiful".
+
+- **A move draws itself.** `moveTrace` takes one group dancing the move from the compiled dance (`planAt`), and `moveArt`
+  draws their paths: a brush stroke in the lark's or robin's colour, thin at the start and full where they end up, with their
+  square or circle there, and joined hands. So a picture is never wrong about the move, new moves get one for nothing, and one that's set up
+  differently (left hand, once and a half, robins only) looks different. Top of the hall is up, as on the floor.
+- **Drawn specially**: a swing is a whirl (its true path is a knot of small loops); more than once round is a spiral; forward and back is a
+  hairpin; a balance is small in-and-out arrows; turning on the spot is a curl; a clap has a burst.
+- **Alive** (`poseArt`): in the rows the move being danced moves in time with the floor; in the list a move dances when
+  pointed at or reached by keyboard (not if the device asks for less motion).
+- **Rows**: the narrower a block, the more the picture does the talking: picture and name, then the picture alone. Rows
+  are a little taller while editing. A part with room left has a dashed space: tap it, then a move, to add it there.
+- **The list** is tiles, not pills, on their family's colour. The nine family colours (`--c1` to `--c9`) are brighter and further apart.
+- **Speed**: about 4 thousandths of a second each. The rows' come from the dance already compiled; the list's are drawn a few at a
+  time once the editor is open, a folded group's when it's opened, and kept (`artKept`).

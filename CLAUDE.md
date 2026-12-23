@@ -46,4 +46,5 @@ Read `docs/DESIGN.md` first; it holds the agreed decisions. The original brief i
 - All tests run on GitHub for every pull request (`.github/workflows/tests.yml`). `tests/editor-browser.js` has two halves to run side by side (`1` and `2`).
 - **Speed**: `turnMemo` (courtesy turns), `clockOf`/`unsafe` (flow) and `makeRoom` are written for speed; a change there must dance exactly as before (DESIGN.md "A tune-up"). The dance on the floor is rated in `levelWorker`.
 - **Works with no signal**: `sw.js`, `manifest.webmanifest` and `app/` (icons) are only for the website (`SITE`) or `?offline` (tests); newest version first, the kept copy only if there's no answer. `index.html` must keep working alone. **Share codes**: `Contra.qrCode`.
+- **Pictures of moves** (`moveTrace`, `moveArt`, `poseArt`, `artFor` in the page script; DESIGN.md "Pictures of every move"): drawn from the engine's own motion, never by hand, in the part rows, the move list, the move card and the drag label. After adding a move, look at its picture.
 - `README.md` is the project's welcome page; its pictures are in `docs/pictures/`.

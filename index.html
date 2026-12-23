@@ -33,7 +33,7 @@ document.documentElement.setAttribute('data-look', l !== 'auto' ? l : matchMedia
 :root, [data-look] {
   --bg: #111614; --panel: #19201d; --floor: #1e2522; --ink: #e3e9e6; --muted: #9aa7a1; --rule: #2d3733;
   --accent: #72c4a8; --accent-ink: #0d1412; --lark: #78a3ea; --robin: #f08d72; --page: none;
-  --c1: #a990e8; --c2: #5cc4c0; --c3: #e0a85a; --c4: #79c98a; --c5: #e584b5; --c6: #c9977a; --c7: #bcc75a; --c8: #9db0c4; --c9: #6fb4e6;
+  --c1: #b094ff; --c2: #38d1c6; --c3: #f4b13e; --c4: #66d980; --c5: #f77fb9; --c6: #dc9a66; --c7: #c8d83f; --c8: #a6bbd6; --c9: #58b7ff;
   --ok: #6cc28c; --warn: #e2a457; --bad: #f0796e; color-scheme: dark;
 }
 [data-look="light"], [data-look="barn"], [data-look="autumn"], [data-look="cotton"] {
@@ -47,7 +47,7 @@ document.documentElement.setAttribute('data-look', l !== 'auto' ? l : matchMedia
   --accent-ink: #ffffff;
   --lark: #2c5ea8;
   --robin: #c4533b;
-  --c1: #7454b8; --c2: #1d8282; --c3: #a8701c; --c4: #3c8a4c; --c5: #b0457a; --c6: #8a5a3c; --c7: #7a861f; --c8: #5c6e82; --c9: #2b7bb9;
+  --c1: #6c48c8; --c2: #0c7c7a; --c3: #a5620a; --c4: #23813c; --c5: #b9307a; --c6: #93512a; --c7: #69760c; --c8: #4d647e; --c9: #1a70b8;
   --ok: #2f7d4f;
   --warn: #a8641a;
   --bad: #b3322a; color-scheme: light;
@@ -79,9 +79,9 @@ document.documentElement.setAttribute('data-look', l !== 'auto' ? l : matchMedia
 #sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 :root[data-sky] .floorwrap { background: color-mix(in srgb, var(--floor) 58%, transparent); }
 :root[data-look="eighties"] .floorwrap { background: color-mix(in srgb, var(--floor) 74%, transparent); }
-/* Stardust: the floor is clear enough to see the sky through. Goldenrod: a mown meadow, in stripes with a chalk line between. */
+/* Stardust: the floor is clear enough to see the sky through. So is Goldenrod's, for the fireflies. */
 :root[data-look="stardust"] .floorwrap { background: color-mix(in srgb, var(--floor) 58%, transparent); }
-:root[data-look="goldenrod"] .floorwrap { background: repeating-linear-gradient(180deg, transparent 0 126.5px, #ffffff1c 126.5px 128px), repeating-linear-gradient(180deg, #ffffff0b 0 128px, transparent 128px 256px), color-mix(in srgb, var(--floor) 74%, transparent); }
+:root[data-look="goldenrod"] .floorwrap { background: color-mix(in srgb, var(--floor) 74%, transparent); }
 :root[data-look="barn"] .floorwrap { background: repeating-linear-gradient(90deg, transparent 0 62px, #b9935a40 62px 64px), repeating-linear-gradient(90deg, #ffffff18 0 64px, transparent 64px 128px), var(--floor); }
 .looks { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
 .looks button { display: flex; flex-direction: column; gap: 5px; align-items: stretch; padding: 5px 5px 6px; font: 500 12.5px/1.2 var(--font-body); text-align: center; }
@@ -196,44 +196,69 @@ label.small { font-size: 13px; color: var(--muted); display: inline-flex; align-
   background-image: repeating-linear-gradient(90deg, transparent 0 calc(var(--bar) - 1px), var(--rule) calc(var(--bar) - 1px) var(--bar)); }
 .ptrack.over { box-shadow: inset 0 0 0 1.5px var(--bad); }
 .ptrack .end16 { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--bad); }
-.fblk { position: absolute; top: 3px; bottom: 3px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel);
-  padding: 4px 12px 4px 7px; overflow: hidden; font-size: 12.5px; line-height: 1.2; cursor: grab; touch-action: none; user-select: none; }
-.fblk .len { display: block; font: 500 11px var(--font-mono); color: var(--muted); }
+/* A move in the rows: its picture on a panel of its family's colour, and its name. The narrower it is, the more the picture does the talking. */
+.fblk { position: absolute; top: 3px; bottom: 3px; container-type: inline-size; border: 1px solid color-mix(in srgb, var(--cat) 55%, var(--panel)); border-radius: 9px; overflow: hidden; cursor: grab; touch-action: none; user-select: none;
+  background: linear-gradient(100deg, color-mix(in srgb, var(--cat) 34%, var(--panel)), color-mix(in srgb, var(--cat) 15%, var(--panel)) 75%); }
+.fblk .in { display: flex; align-items: center; gap: 7px; height: 100%; padding: 0 12px 0 3px; }
+.fblk .pic { position: relative; flex: none; height: calc(100% - 4px); aspect-ratio: 1; border-radius: 7px; background: color-mix(in srgb, var(--bg) 42%, transparent); }
+.fblk .name { font: 600 13px/1.18 var(--font-body); min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; color: var(--ink); }
+.fblk .len { position: absolute; right: 0; bottom: 0; min-width: 15px; padding: 0 3px; border-radius: 6px 0 7px 0; text-align: center; font: 600 10.5px/14px var(--font-mono); color: var(--ink); background: color-mix(in srgb, var(--cat) 38%, var(--bg)); }
+@container (max-width: 128px) { .fblk .name { font-size: 11px; -webkit-line-clamp: 3; } .fblk .in { gap: 3px; padding: 0 5px 0 1px; } .fblk .grip::after { right: 1px; } }
+@container (max-width: 92px) { .fblk .name { display: none; } .fblk .in { justify-content: center; padding: 0 5px 0 0; } }
+@container (max-width: 48px) { .fblk .in { padding: 1px 0 0; align-items: flex-start; } .fblk .pic { height: auto; width: 100%; background: none; position: static; } .fblk .len { left: 0; right: 0; bottom: 1px; border-radius: 0; background: none; } .fblk .grip::after { top: auto; bottom: 3px; height: 9px; } }
+/* Pictures of moves (moveArt): the dancers' paths, and where they end up. */
+.mart { display: block; width: 100%; height: 100%; overflow: visible; }
+.fblk.active .mart { will-change: transform; }
+.mart .lk { fill: var(--lark); } .mart .rb { fill: var(--robin); }
+.mart .tr { opacity: 0.66; } .mart .st { opacity: 0.8; } .mart.alive .tr { opacity: 0.4; }
+.mart .hd { stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; fill: none; opacity: 0.72; } .mart .hub { fill: var(--ink); } .mart.alive .hd, .mart.alive .hub { opacity: 0; }
+.mart .go { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } .mart .lk.go { stroke: var(--lark); } .mart .rb.go { stroke: var(--robin); }
+.mart .dn { stroke: color-mix(in srgb, var(--bg) 75%, transparent); stroke-width: 1.8; paint-order: stroke; } .mart .ns { stroke: none; }
+/* The room left in a part: tap it, then a move. */
+.slot { position: absolute; top: 3px; bottom: 3px; display: flex; align-items: center; justify-content: center; border: 1.5px dashed var(--rule); border-radius: 9px; background: none; color: var(--muted); font: 500 12.5px var(--font-body); padding: 0 6px; overflow: hidden; white-space: nowrap; cursor: pointer; }
+.slot:hover, .slot.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); } body:not(.mode-edit) .slot { display: none; }
 .fblk .subtick { position: absolute; top: 15%; bottom: 15%; width: 0; border-left: 1.5px dashed var(--muted); opacity: 0.6; pointer-events: none; }
 #bSubs { min-height: 0; height: auto; resize: vertical; }
-.fblk.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
-.fblk.sel { box-shadow: 0 0 0 2px var(--accent); }
+.fblk.active { border-color: var(--cat); box-shadow: 0 0 0 1.5px var(--cat), 0 0 16px color-mix(in srgb, var(--cat) 45%, transparent); background: linear-gradient(100deg, color-mix(in srgb, var(--cat) 52%, var(--panel)), color-mix(in srgb, var(--cat) 26%, var(--panel)) 75%); }
+.fblk.sel { box-shadow: 0 0 0 2.5px var(--ink); }
 .fblk.flag { box-shadow: inset 0 -3px 0 var(--warn); }
-.fblk.sel.flag { box-shadow: 0 0 0 2px var(--accent), inset 0 -3px 0 var(--warn); }
-.fblk .grip { position: absolute; top: 0; right: 0; bottom: 0; width: 9px; cursor: ew-resize; border-left: 1px dashed var(--rule); }
+.fblk.sel.flag { box-shadow: 0 0 0 2.5px var(--ink), inset 0 -3px 0 var(--warn); }
+.fblk .grip { position: absolute; top: 0; right: 0; bottom: 0; width: 9px; cursor: ew-resize; } .fblk .grip::after { content: ""; position: absolute; top: 32%; bottom: 32%; right: 3px; width: 2.5px; border-radius: 2px; background: var(--cat); opacity: 0.55; } .fblk:hover .grip::after { opacity: 1; }
 .fblk.dragging { opacity: 0.35; }
 .pcursor { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--accent); pointer-events: none; }
 .dropmark { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -2px; background: var(--accent); border-radius: 2px; pointer-events: none; }
 .ghost { position: fixed; z-index: 20; pointer-events: none; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--accent);
   background: var(--panel); font-size: 13px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18); }
 .pool { display: flex; flex-wrap: wrap; gap: 6px; }
-.pgroup { border-left: 3px solid var(--cat); padding-left: 8px; }
-.pgroup summary { display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; font: 600 13px var(--font-display); color: var(--cat); padding: 2px 0; }
+.pgroup { border: 1px solid color-mix(in srgb, var(--cat) 30%, var(--panel)); border-radius: 11px; padding: 3px 9px; background: linear-gradient(100deg, color-mix(in srgb, var(--cat) 15%, var(--panel)), color-mix(in srgb, var(--cat) 4%, var(--panel)) 60%); }
+.pgroup .cpic { width: 30px; height: 30px; flex: none; display: grid; place-items: center; }
+.pgroup summary { display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; font: 600 14px var(--font-display); color: var(--ink); padding: 1px 0; }
 .pgroup summary::-webkit-details-marker { display: none; }
 .pgroup summary small { margin-left: auto; font: 500 11px var(--font-mono); color: var(--muted); }
-.pgroup .chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 4px 0 8px; }
+.pgroup .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 9px 7px; padding: 6px 0 10px; }
+.pool .chip { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 4px; border: 0; border-radius: 12px; background: none; padding: 0; font: 500 11.5px/1.2 var(--font-body); text-align: center; color: var(--ink); min-height: 0; }
+.pool .chip .stage { display: grid; place-items: center; aspect-ratio: 1; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--cat) 42%, var(--panel)); padding: 3px; color: var(--cat); overflow: hidden; transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
+  background: radial-gradient(130% 130% at 22% 8%, color-mix(in srgb, var(--cat) 42%, var(--panel)), color-mix(in srgb, var(--cat) 13%, var(--panel)) 78%); }
+.pool .chip .stage .cicon { width: 22px; height: 22px; opacity: 0.5; }
+.pool .chip small { position: absolute; top: 4px; right: 4px; margin: 0; min-width: 17px; padding: 0 4px; border-radius: 7px; font: 600 10px/15px var(--font-mono); color: var(--ink); background: color-mix(in srgb, var(--bg) 62%, transparent); }
+.pool .chip:hover .stage, .pool .chip:focus-visible .stage { border-color: var(--cat); transform: translateY(-2px); box-shadow: 0 5px 14px color-mix(in srgb, var(--cat) 28%, transparent); }
+.pool .chip.cur .stage { border-color: var(--cat); box-shadow: 0 0 0 2px var(--cat); } .pool .chip.cur { box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .pool .chip .stage { transition: none; } .pool .chip:hover .stage { transform: none; } }
 .pool { flex-direction: column; flex-wrap: nowrap; gap: 4px; }
 .cicon { width: 14px; height: 14px; flex: none; vertical-align: -2px; }
 .cat0 { --cat: var(--muted); } .cat1 { --cat: var(--c1); } .cat2 { --cat: var(--c2); } .cat3 { --cat: var(--c3); } .cat4 { --cat: var(--c4); }
 .cat5 { --cat: var(--c5); } .cat6 { --cat: var(--c6); } .cat7 { --cat: var(--c7); } .cat8 { --cat: var(--c8); } .cat9 { --cat: var(--c9); }
 .chip.soon { border-style: dashed; color: var(--muted); }
 .pgroup .chip:hover { border-color: var(--cat); }
-.fblk { border-left: 4px solid var(--cat); }
-.fblk .len { display: flex; align-items: center; gap: 4px; }
-.fblk .len .cicon { color: var(--cat); }
-.fblk.soon { border-style: dashed; border-left-style: solid; background: var(--bg); }
+.fblk.soon { border-style: dashed; background: var(--bg); }
 .chip { border: 1px solid var(--rule); border-radius: 999px; padding: 5px 11px; font-size: 13px; background: var(--panel); cursor: grab; touch-action: none; user-select: none; }
 .chip:hover { border-color: var(--accent); }
 .chip small { color: var(--muted); font-family: var(--font-mono); margin-left: 4px; }
 .builder { border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 9px;
   background: color-mix(in srgb, var(--cat, var(--accent)) 6%, var(--panel)); }
 .bhead { display: flex; align-items: center; gap: 7px; color: var(--cat); font: 600 15px var(--font-display); }
-.bhead .cicon { width: 18px; height: 18px; }
+.bhead .cicon { width: 18px; height: 18px; } .bhead .mart, .exhead .mart { width: 38px; height: 38px; flex: none; margin: -3px 0; } .exhead .mart { width: 46px; height: 46px; }
+.ghost.art { display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 5px; border-color: var(--cat); border-radius: 11px; background: color-mix(in srgb, var(--cat) 24%, var(--panel)); font-weight: 600; } .ghost .mart { width: 44px; height: 44px; }
 .bhead .small { color: var(--muted); font: 500 12px var(--font-body); }
 .bclose { margin-left: auto; border: 0; background: none; color: var(--muted); padding: 2px 6px; }
 .bgrid { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 8px; align-items: center; }
@@ -737,11 +762,9 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 .ruler .rhead { position: absolute; top: 0; bottom: -1px; width: 2px; margin-left: -1px; background: var(--accent); pointer-events: none; }
 .ruler .rhead::before { content: ""; position: absolute; top: 0; left: -5px; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 7px solid var(--accent); }
 .rows { display: flex; flex-direction: column; gap: 4px; }
-.ptrack { height: 38px; cursor: text; }
-.fblk { cursor: grab; }
-.fblk { padding: 2px 6px; line-height: 1.2; }
-.fblk .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; font-size: 12.5px; }
-.fblk .len { font-size: 10.5px; }
+.ptrack { height: 46px; cursor: text; }
+body.mode-edit .ptrack { height: 58px; }
+@media (max-height: 820px) and (min-width: 1001px) { .ptrack { height: 42px; } body.mode-edit .ptrack { height: 48px; } }
 .pcursor { top: -3px; bottom: -3px; z-index: 2; }
 .drawer { position: fixed; inset: 0 0 0 auto; margin: 0; height: 100%; max-height: 100%; width: min(380px, 94vw); border: 0; border-left: 1px solid var(--rule);
   padding: 16px 18px; background: var(--panel); color: var(--ink); box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12); overflow-y: auto; z-index: 30; }
@@ -768,9 +791,8 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 }
 
 #poolSearch { width: 100%; padding: 7px 10px; border: 1px solid var(--rule); border-radius: 8px; font: 14px var(--font-body); background: var(--panel); color: var(--ink); }
-.pgroup.common { --cat: var(--accent); border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); border-radius: 0 8px 8px 0; padding: 4px 8px 2px; }
+.pgroup.common { border: 0; background: none; padding: 0; }
 .pgroup .ghead { display: flex; align-items: center; gap: 6px; font: 600 13px var(--font-display); color: var(--accent); padding: 2px 0; }
-.pgroup.common .chip { border-left: 3px solid var(--cat); }
 .light small { font: 500 11px var(--font-body); margin-left: 3px; opacity: 0.9; }
 
 .drawer h3 { font: 600 13px var(--font-display); margin: 14px 0 6px; color: var(--muted); }
@@ -964,6 +986,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
         <div class="searchrow"><input id="poolSearch" type="search" placeholder="Search moves: chain, hey, shoulder round…" aria-label="Search moves" autocomplete="off">
           <button type="button" id="poolHelpBtn" class="qbtn" aria-expanded="false" aria-controls="poolHelp" title="How to add and change moves">?</button></div>
         <p class="hint" id="poolHelp" hidden>Tap a move to see it danced and set it up (who, which hand, how far), then add it to a part (on a computer you can also drag it into the rows under the floor). Tap a figure in the rows to change it.</p>
+        <p class="hint" id="poolNow" role="status" hidden></p>
         <div class="pool" id="pool"></div>
       </div>
       <div id="panelText" class="tabpanel" role="tabpanel" aria-labelledby="tabText" hidden>
@@ -1256,7 +1279,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   </details>
   <details><summary>The timeline under the floor</summary>
     <ul>
-      <li>One row for each part (A1, A2, B1, B2), each normally 16 beats, with each move as a coloured block. (A dance written out for two times through the tune has eight: 2A1 to 2B2 are the second time.) Click a block, or an empty spot, to go there; drag along the beat ruler to scrub through.</li>
+      <li>One row for each part (A1, A2, B1, B2), each normally 16 beats, with each move as a block with its picture. (A dance written out for two times through the tune has eight: 2A1 to 2B2 are the second time.) Click a block, or an empty spot, to go there; drag along the beat ruler to scrub through.</li>
       <li>The strip of <b>times through</b> picks which time through the dance you're watching: the dance progresses, so each time everyone is somewhere new.</li>
       <li><b>Journey</b> draws every couple's path along the line through the whole dance; click it to go to that moment, or click a line to follow that couple.</li>
     </ul>
@@ -1266,6 +1289,8 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li><b>＋ New dance</b> starts an empty one. <b>Formation</b> (under the tabs) sets how the dancers line up (improper, Becket, proper, long or short waves, four facing four, squares, sets, and more) and the progression. You can also start a dance from <b>♫ Dances › ＋ Add a dance</b>.</li>
       <li>Your card box and the editor: <b>Open from my card box…</b> picks one of your dances to edit. The line under it says whether the dance is on a card and whether your changes are saved there: <b>Save to my card box</b> (or <b>Save changes to its card</b>), <b>Save as a new card</b> to keep both versions, and <b>Card details…</b> for its ratings, tags, and notes. Changes to a dance on a card are saved on it as you edit (you can turn that off in Settings), and before you open another dance, the page asks about changes that aren't saved anywhere.</li>
       <li>The <b>move list</b> has every move the simulator knows, by kind; search it with the box. Tap a move to see it danced and to set it up: who dances it, which hand, and how far. Then <b>Add</b> it to a part. On a computer you can also drag it straight into a part row.</li>
+      <li>Each move has <b>its own picture</b>, seen from above with the band at the top: squares are larks and circles are robins, each path starts thin and swells to where that dancer ends up, and lines between dancers are joined hands. Point at a move in the list to see its picture dance; in the part rows, the move being danced comes alive as the music plays. The colours show families of moves.</li>
+      <li>A part with beats left has a <b>dashed space</b>: tap it, then choose a move, to add the move there.</li>
       <li>In the part rows, <b>drag a block</b> to move it, <b>drag its right edge</b> to make it longer or shorter (hold Shift for single beats), and <b>tap it</b> to change it or remove it (or press Delete).</li>
       <li><b>Undo</b> and <b>Redo</b> are at the top right of the panel (Ctrl+Z, Ctrl+Shift+Z).</li>
     </ul>
@@ -8466,7 +8491,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 73, date: '2026-12-23', commit: '' };
+const BUILD = { number: 74, date: '2026-12-23', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -9164,7 +9189,119 @@ const CATEGORIES = [
   { id: 8, name: 'Travel and progress', icon: '<path d="M3 4l4 4-4 4M8.5 4l4 4-4 4"/>' },
   { id: 9, name: 'Waves', icon: '<path d="M1.5 8c1.6-3.2 3.2-3.2 4.3 0s2.7 3.2 4.3 0 2.7-3.2 4.4 0"/>' },
 ];
+// (Each family's picture is that of its best-known move.)
+const CAT_MOVE = { 1: 'Allemande', 2: 'Pass through', 3: 'Long lines', 4: 'Circle', 5: 'Courtesy turn', 6: 'Robins chain', 7: 'Hey for four', 8: 'Down the hall', 9: 'Form a wave of four' };
 const icon = cat => `<svg class="cicon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${(CATEGORIES.find(c => c.id === cat) || { icon: '<circle cx="8" cy="8" r="2"/>' }).icon}</svg>`;
+
+// ----- Pictures of moves -----
+// Every move is drawn from the way it's really danced (the engine's own plan): each dancer's path as a brush stroke that
+// starts thin and swells to where they end up, with joined hands between them. Seen from above, the band at the top, in
+// the larks' and robins' own colours and shapes, as on the floor. So a picture can't be wrong about the move, and a
+// move set up differently (left for right, once and a half) has a different picture.
+// moveTrace: who does it and where they go, for the block `src` of a compiled dance (all its steps).
+function moveTrace(c, src) {
+  const ks = c.calls.filter(k => k.pass === 0 && k.src === src); if (!ks.length) return null;
+  const main = ks.slice().sort((a, b) => (b.t1 - b.t0) - (a.t1 - a.t0))[0], t0 = ks[0].t0, t1 = ks[ks.length - 1].t1, out = new Set((c.passes[0].outs || []).flatMap(o => c.dancers.filter(d => d.couple === (o.id || o)).map(d => d.id)));
+  if (!main.fig || !(t1 > t0)) return null;
+  const groups = main.together || [], ids = (groups.find(g => g.length > 1 && g.every(id => !out.has(id))) || groups[0] || c.dancers.slice(0, 4).map(d => d.id)).slice(0, 8), n = Math.max(24, Math.min(120, Math.round((t1 - t0) * 8)));
+  const who = ids.map(id => { const p = Array.from({ length: n + 1 }, (_, j) => Contra.planAt(c, id, Math.min(t1 - 1e-4, t0 + (t1 - t0) * j / n))); return { lark: /^l/i.test(c.dancers.find(d => d.id === id).role), x: p.map(q => q.x), y: p.map(q => q.y), a: p.map(q => q.a || 0) }; });
+  // (Hands held near the end of the move, or for most of it.)
+  const len = main.t1 - main.t0, near = [main.t1 - Math.min(1, len * 0.3), main.t0 + len * 0.6], links = new Map(); let hub = false;
+  for (const h of main.holds || []) { if (!near.some(t => h.t0 <= t && h.t1 >= t)) continue; if (h.center || h.b == null) { hub = true; continue; }
+    const i = ids.indexOf(h.a), j = ids.indexOf(h.b); if (i < 0 || j < 0) continue; const key = [i, j].sort().join(); links.set(key, (links.get(key) || 0) + 1); }
+  return { fig: main.fig, steps: ks.map(k => k.fig), beats: t1 - t0, t0, t1, who, hub, links: [...links].map(([k, m]) => [...k.split(',').map(Number), m]) };
+}
+// moveArt: the picture (an SVG's text) and where each dancer is in it at every moment, to bring it to life.
+function moveArt(tr) {
+  const B = 100, f1 = v => v.toFixed(1), n = tr.who[0].x.length - 1, m = tr.who.length, swing = tr.fig === 'swing' && m === 2, TAU = 2 * Math.PI, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+  const step = swing && tr.steps.includes('balance');
+  let R = 9.5, view = null, paths;
+  if (swing) {   // (a swing is really many turns on one spot: drawn as the whirl it feels like)
+    paths = tr.who.map((d, i) => { const N = 60, turns = 1.3, P = Array.from({ length: N + 1 }, (_, j) => { const u = j / N, a = (d.lark ? Math.PI : 0) - (1 - u) * turns * TAU, r = (step ? 32 : 39) - (step ? 21 : 27.5) * u ** 0.8; return [50 + r * Math.cos(a), 50 + r * Math.sin(a), 0]; }); P[N][2] = d.lark ? 0 : Math.PI; return { ...d, P, S: P, T: 1.3 }; });
+    if (tr.who[0].lark === tr.who[1].lark) paths[1].S.forEach((p, j) => { p[0] = 100 - paths[0].S[j][0]; p[1] = 100 - paths[0].S[j][1]; p[2] = Math.PI; });
+    R = step ? 9.5 : 10.5;
+  } else {
+    const cen = Array.from({ length: n + 1 }, (_, j) => [tr.who.reduce((a, d) => a + d.x[j], 0) / m, tr.who.reduce((a, d) => a + d.y[j], 0) / m]);
+    paths = tr.who.map(d => {
+      const P = d.x.map((x, j) => [x, d.y[j], d.a[j]]), wound = [0];
+      for (let j = 1; j <= n; j++) { const r = Math.hypot(P[j][0] - cen[j][0], P[j][1] - cen[j][1]); wound.push(wound[j - 1] + (r > 0.08 && m > 1 ? wrap(Math.atan2(P[j][1] - cen[j][1], P[j][0] - cen[j][0]) - Math.atan2(P[j - 1][1] - cen[j - 1][1], P[j - 1][0] - cen[j - 1][0])) : 0)); }
+      // (More than once round: a spiral, so each time round shows; more than one and a half: only the last of it.)
+      const T = Math.abs(wound[n]) / TAU; let from = 0;
+      if (T > 1.08 && m <= 4) { if (T > 1.95) while (from < n && Math.abs(wound[n] - wound[from]) > 1.6 * TAU) from++;
+        for (let j = 0; j <= n; j++) { const s = 0.42 + 0.72 * Math.max(0, (j - from) / (n - from)); P[j][0] = cen[j][0] + (P[j][0] - cen[j][0]) * s; P[j][1] = cen[j][1] + (P[j][1] - cen[j][1]) * s; } }
+      return { ...d, P, from, T };
+    });
+    const xs = paths.flatMap(d => d.P.slice(d.from).map(p => p[0])), ys = paths.flatMap(d => d.P.slice(d.from).map(p => p[1])), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+    const still = paths.every(d => Math.max(...d.P.map(p => Math.hypot(p[0] - d.P[n][0], p[1] - d.P[n][1]))) < 0.5);
+    // (As big as it can be, and the dancers small enough not to cover each other.)
+    for (let round = 0; round < 3; round++) { const pad = still ? R * 2 + 4 : R + 6; view = Math.min((B - 2 * pad) / Math.max(x1 - x0, 1), (B - 2 * pad) / Math.max(y1 - y0, 1));
+      let near = Infinity; paths.forEach((d, i) => paths.forEach((e, j) => { if (j > i) near = Math.min(near, Math.hypot(d.P[n][0] - e.P[n][0], d.P[n][1] - e.P[n][1])); })); R = Math.max(5.2, Math.min(R, near * view * 0.47)); }
+    for (const d of paths) d.S = d.P.map(p => [50 + (p[0] - (x0 + x1) / 2) * view, 50 - (p[1] - (y0 + y1) / 2) * view, -p[2]]);
+  }
+  const reach = d => Math.max(...d.S.slice(d.from || 0).map(p => Math.hypot(p[0] - d.S[d.S.length - 1][0], p[1] - d.S[d.S.length - 1][1]))), home = d => { const p = d.S[d.from || 0], q = d.S[d.S.length - 1]; return Math.hypot(p[0] - q[0], p[1] - q[1]) < 3; };
+  const steps = !swing && paths.every(d => reach(d) < R * 1.7 && home(d));   // (only stepping in and out: a balance, setting)
+  let trails = '', tokens = '', marks = '';
+  const ribbon = (C, cls, w0, w1) => { let L = [], Q = [], at = 0; const D = C.map((p, j) => (j ? Math.hypot(p[0] - C[j - 1][0], p[1] - C[j - 1][1]) : 0)), all = D.reduce((a, b) => a + b, 0) || 1; let t = [1, 0];
+    C.forEach((p, j) => { at += D[j]; const a = C[Math.max(0, j - 1)], b = C[Math.min(C.length - 1, j + 1)], x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y); if (l > 0.05) t = [x / l, y / l]; const w = w0 + (w1 - w0) * (at / all) ** 0.85; L.push(`${f1(p[0] - t[1] * w)} ${f1(p[1] + t[0] * w)}`); Q.push(`${f1(p[0] + t[1] * w)} ${f1(p[1] - t[0] * w)}`); });
+    const e = C[C.length - 1]; return `<path class="${cls}" d="M${L.join('L')}A${f1(w1)} ${f1(w1)} 0 0 0 ${Q[Q.length - 1]}L${Q.reverse().join('L')}Z"/>`; };
+  for (const d of paths) {
+    const cls = d.lark ? 'lk' : 'rb', from = d.from || 0, S = d.S, N = S.length - 1;
+    const go = S.map((p, j) => (j ? Math.hypot(p[0] - S[j - 1][0], p[1] - S[j - 1][1]) : 0)), far = Math.max(...S.slice(from).map(p => Math.hypot(p[0] - S[N][0], p[1] - S[N][1])));
+    // Where the dancer turns back on their own path (forward and back), the two halves are drawn side by side.
+    const dir = S.map((_, j) => { for (let w = 2; w < 9; w++) { const a = S[Math.max(from, j - w)], b = S[Math.min(N, j + w)], x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y); if (l > 1.2) return [x / l, y / l]; } return null; });
+    let last = dir.find(Boolean) || [1, 0]; const D = dir.map(q => (last = q || last));
+    let turn = -1; for (let j = from + 4; j < N - 3; j++) { const a = D[Math.max(from, j - 5)], b = D[Math.min(N, j + 5)]; if (a[0] * b[0] + a[1] * b[1] < -0.9 && (go[j] < 0.35 * Math.max(...go))) { turn = j; break; } }
+    d.C = S.map(p => p.slice());
+    if (far > 7 && turn > 0 && !steps) {
+      let peak = turn, best = 0; for (let j = from; j <= N; j++) { const q = Math.hypot(S[j][0] - S[from][0], S[j][1] - S[from][1]); if (q > best) { best = q; peak = j; } }
+      const A = D[Math.max(from, Math.round((from + peak) / 2))], g = 2.9;
+      d.C = S.map((p, j) => { const s = Math.max(-1, Math.min(1, (peak - j) / 3)); return [p[0] - A[1] * g * s, p[1] + A[0] * g * s, p[2]]; });
+      const e = d.C[N], s0 = S[N]; e[0] = s0[0]; e[1] = s0[1];
+    }
+    const C = d.C.slice(from), spun = S.slice(from + 1).reduce((s, p, j) => s + wrap(p[2] - S[from + j][2]), 0), end = S[N];
+    if (far > 7 && !steps) { trails += ribbon(C, `${cls} tr`, 0.7, Math.min(5, R * 0.55)); if (Math.hypot(C[0][0] - end[0], C[0][1] - end[1]) > R) trails += `<circle class="${cls} st" cx="${f1(C[0][0])}" cy="${f1(C[0][1])}" r="2.7"/>`; }
+    else if (Math.abs(spun) > 1.7) {   // (turning on the spot: a curl round the dancer)
+      const a1 = end[2], sw = Math.sign(spun) * Math.min(5.2, Math.abs(spun)), K = 26; trails += ribbon(Array.from({ length: K + 1 }, (_, j) => { const a = a1 - sw * (1 - j / K), r = R * (1.62 + 0.25 * (1 - j / K)); return [end[0] + r * Math.cos(a), end[1] + r * Math.sin(a)]; }), `${cls} tr`, 0.5, 2.6); }
+    else if (far > 0.3 && steps) {   // (a step in and out: a balance, setting)
+      let q = S[N], b = 0; for (const p of S) { const v = Math.hypot(p[0] - end[0], p[1] - end[1]); if (v > b) { b = v; q = p; } }
+      const x = (q[0] - end[0]) / b, y = (q[1] - end[1]) / b, at = s => `${f1(end[0] + x * s)} ${f1(end[1] + y * s)}`, side = (s, w) => `${f1(end[0] + x * s - y * w)} ${f1(end[1] + y * s + x * w)}`, p = R * 1.75, l = 9.5, h = 3.2;
+      marks += `<path class="${cls} go" d="M${at(p)}L${at(p + l)}M${side(p + h, h)}L${at(p)}L${side(p + h, -h)}M${side(p + l - h, h)}L${at(p + l)}L${side(p + l - h, -h)}"/>`; }
+  }
+  // Joined hands, where they end up: between two dancers, or all in the middle (a star).
+  const E = paths.map(d => d.S[d.S.length - 1]);
+  for (const [i, j, two] of swing || (steps && m === 2) ? [] : tr.links) { const x = E[j][0] - E[i][0], y = E[j][1] - E[i][1], l = Math.hypot(x, y) || 1; for (const o of two > 1 ? [-2.6, 2.6] : [0]) marks += `<path class="hd" d="M${f1(E[i][0] - y / l * o)} ${f1(E[i][1] + x / l * o)}L${f1(E[j][0] - y / l * o)} ${f1(E[j][1] + x / l * o)}"/>`; }
+  if (tr.hub) { const x = E.reduce((a, p) => a + p[0], 0) / m, y = E.reduce((a, p) => a + p[1], 0) / m; marks += `<path class="hd" d="${E.map(p => `M${f1(p[0])} ${f1(p[1])}L${f1(x)} ${f1(y)}`).join('')}"/><circle class="hub" cx="${f1(x)}" cy="${f1(y)}" r="3"/>`; }
+  if (step) for (const [x, c] of [[4.5, 'lk'], [84, 'rb']]) marks += `<path class="${c} go" d="M${x} 50h11.500M${x + 3.6} 46.400L${x} 50l3.600 3.600M${x + 7.9} 46.400l3.600 3.600l-3.600 3.600"/>`;
+  if (tr.fig === 'clap') marks += `<path class="hd" d="M50 41V33M50 59v8M41 50h-8M59 50h8M43.600 43.600l-5.600-5.600M56.400 43.600l5.600-5.600M43.600 56.400l-5.600 5.600M56.400 56.400l5.600 5.600"/>`;
+  paths.forEach((d, i) => { const p = E[i]; tokens += `<g class="${d.lark ? 'lk' : 'rb'} dn" transform="translate(${f1(p[0])} ${f1(p[1])}) rotate(${f1(p[2] * 180 / Math.PI)})">${d.lark ? `<rect x="${f1(-R * 0.9)}" y="${f1(-R * 0.9)}" width="${f1(R * 1.8)}" height="${f1(R * 1.8)}" rx="${f1(R * 0.36)}"/>` : `<circle r="${f1(R)}"/>`}<path class="ns" d="M${f1(R * 0.5)} ${f1(-R * 0.62)}L${f1(R * 1.6)} 0L${f1(R * 0.5)} ${f1(R * 0.62)}Z"/></g>`; });
+  return { svg: `<svg class="mart" viewBox="0 0 ${B} ${B}" aria-hidden="true">${trails}${marks}${tokens}</svg>`, beats: tr.beats, t0: tr.t0, t1: tr.t1, turns: swing ? Math.max(1, Math.round(tr.beats / 4)) : 0, at: paths.map(d => d.C) };
+}
+
+// Bring a picture to life: put its dancers where they are `u` (0 to 1) of the way through the move.
+function poseArt(svg, art, u) {
+  svg.querySelectorAll('.dn').forEach((g, i) => { const C = art.at[i]; if (!C) return; let p;
+    if (art.turns) { const e = C[C.length - 1], a = Math.atan2(e[1] - 50, e[0] - 50) - (1 - u) * art.turns * 2 * Math.PI, r = Math.hypot(e[0] - 50, e[1] - 50); p = [50 + r * Math.cos(a), 50 + r * Math.sin(a), a + Math.PI]; }
+    else { const x = Math.max(0, Math.min(1, u)) * (C.length - 1), j = Math.min(C.length - 2, Math.floor(x)), s = x - j, A = C[j], B = C[j + 1]; p = [A[0] + (B[0] - A[0]) * s, A[1] + (B[1] - A[1]) * s, A[2] + Math.atan2(Math.sin(B[2] - A[2]), Math.cos(B[2] - A[2])) * s]; }
+    g.setAttribute('transform', `translate(${p[0].toFixed(1)} ${p[1].toFixed(1)}) rotate(${(p[2] * 180 / Math.PI).toFixed(1)})`); });
+  svg.classList.toggle('alive', u < 1);
+}
+// The picture of a move from the list, as it's set up; null if it can't be drawn. (About 4 thousandths of a second each, once.)
+const artKept = new Map(), artKey = (def, m = def.d, beats = usualFor(def, m)) => `${def.label}|${JSON.stringify(m)}|${beats}`;
+function artFor(def, m = def.d, beats = usualFor(def, m)) {
+  if (!def || !def.fig) return null;
+  const key = artKey(def, m, beats); if (artKept.has(key)) return artKept.get(key);
+  let art = null;
+  try { const c = Contra.compile(Contra.parseDance(previewText(def, m, beats).text), { lines: 1, sets: def.square === 'Grid Square' ? 2 : 1, passes: 1, loop: false }), tr = moveTrace(c, c.calls[c.calls.length - 1].src); art = tr && moveArt(tr); } catch (e) { /* no picture: the category's sign shows instead */ }
+  if (artKept.size > 600) artKept.clear();
+  artKept.set(key, art); return art;
+}
+// Pictures wanted in the move list are drawn a few at a time, once the editor is open, so the page never waits for them.
+const artQueue = []; let artTimer = 0;
+function wantArt(el, def) { artQueue.push([el, def]); drawArts(); }
+function drawArts() {
+  if (artTimer || !artQueue.length || !document.body.classList.contains('mode-edit')) return;
+  artTimer = setTimeout(() => { const t = performance.now(); while (artQueue.length && performance.now() - t < 14) { const [el, def] = artQueue.shift(); if (!el.isConnected) continue; const art = artFor(def); el.innerHTML = art ? art.svg : icon(def.cat); } artTimer = 0; drawArts(); }, 0);
+}
 
 // ----- Moves and their modifiers -----
 // Each move has a base and up to three modifiers: who dances it, which side (hand, shoulder or direction),
@@ -9675,7 +9812,7 @@ function loadDance(text, fromList = false, cardId = null) {
   if (!fromList) bulk.at = -1;
   state.cardId = cardId;   // a dance from the card box is saved back onto its card
   freshDance(text);
-  $('danceText').value = text; state.sel = null; state.t = 0; build(); commit(true); $('dances').close(); if ($('cardBox').open) $('cardBox').close(); renderBulkStep();
+  $('danceText').value = text; state.sel = null; state.addTo = null; state.t = 0; build(); commit(true); $('dances').close(); if ($('cardBox').open) $('cardBox').close(); renderBulkStep();
 }
 
 // ---------- My card box (Christine Merryman's idea): a caller's own dances, each on an index card ----------
@@ -10164,10 +10301,13 @@ function ensureParts(d) {
   d.parts.sort((a, b) => PART_NAMES_2.indexOf(a.name) - PART_NAMES_2.indexOf(b.name));
 }
 
+const rowArts = new Map(), alive = { el: null, art: null, t: 0 };
 function renderRows() {
   const rows = $('rows'), d = state.doc, c = state.c;
   rows.innerHTML = '';
-  let flat = 0;
+  let flat = 0; rowArts.clear(); alive.el = null;
+  const to = state.sel ? null : d.parts[state.addTo], room = to && to.calls.reduce((n, k) => n + k.beats, 0) < 16;
+  $('poolNow').hidden = !room; $('poolNow').textContent = room ? `Adding to ${to.name}: choose a move below.` : '';
   d.parts.forEach((part, pi) => {
     const beats = part.calls.reduce((s, k) => s + k.beats, 0), scale = Math.max(16, beats);
     const row = document.createElement('div'); row.className = 'prow';
@@ -10185,7 +10325,9 @@ function renderRows() {
       b.dataset.part = pi; b.dataset.index = ci; b.dataset.flat = src;
       b.style.left = `calc(${(at / scale) * 100}% + 1px)`; b.style.width = `calc(${(k.beats / scale) * 100}% - 2px)`;
       b.title = `${roleWords(k.text)} (${k.beats} beats)`;
-      b.innerHTML = `<span class="name"></span><span class="len">${icon(move ? move.cat : 0)}${k.beats}</span><span class="grip" aria-hidden="true"></span>`;
+      let art = null; try { const tr = moveTrace(c, src); art = tr && moveArt(tr); } catch (e) { /* the family's sign instead */ }
+      if (art) rowArts.set(src, art);
+      b.innerHTML = `<span class="in"><span class="pic">${art ? art.svg : icon(move ? move.cat : 0)}<span class="len">${k.beats}</span></span><span class="name"></span></span><span class="grip" aria-hidden="true"></span>`;
       b.querySelector('.name').textContent = roleWords(k.text);
       // (A move with parts: a faint line where each part begins, and its parts in the tooltip.)
       if (k.subs) {
@@ -10197,6 +10339,13 @@ function renderRows() {
       track.appendChild(b);
       at += k.beats;
     });
+    if (beats < 16) {
+      const slot = document.createElement('button'); slot.type = 'button'; slot.className = 'slot' + (state.addTo === pi && !state.sel ? ' on' : ''); slot.style.left = `calc(${(beats / 16) * 100}% + 1px)`; slot.style.width = `calc(${((16 - beats) / 16) * 100}% - 2px)`;
+      slot.textContent = beats > 9 ? '＋' : `＋ ${16 - beats} beats to fill`; slot.title = `Add a move to ${part.name}: ${16 - beats} beats to fill`; slot.setAttribute('aria-label', slot.title);
+      slot.addEventListener('pointerdown', e => e.stopPropagation());
+      slot.onclick = () => { state.addTo = pi; state.sel = null; renderRows(); if (STACKED.matches) $('poolSearch').closest('.searchrow').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'center' }); };
+      track.appendChild(slot);
+    }
     const cur = document.createElement('div'); cur.className = 'pcursor'; cur.hidden = true; track.appendChild(cur);
     track.addEventListener('pointerdown', e => { if (e.target === track && !drag) scrubFrom(e, pi); });
     row.append(label, track); rows.appendChild(row);
@@ -10218,13 +10367,15 @@ function moveMatches(def, query) {
 const poolOpen = new Set();
 function renderPool() {
   const pool = $('pool'), query = $('poolSearch').value.trim();
-  pool.innerHTML = '';
+  pool.innerHTML = ''; artQueue.length = 0; let later = [];   // (the chips made so far, waiting for their pictures)
+  const flush = () => { for (const [el, def] of later) wantArt(el, def); later = []; };
   const chipFor = (def, cls = '') => {
     const chip = document.createElement('button'); chip.type = 'button';
     chip.className = 'chip' + (def.fig ? '' : ' soon') + cls;
     chip.title = def.fig ? `${roleWords(def.label)}: click to set it up, or drag into a part` : `${def.label}: not animated yet. You can still place it; dancers stand still during it.`;
-    chip.innerHTML = `${roleWords(def.label)}<small>${usualFor(def)}</small>`;
+    chip.innerHTML = `<span class="stage">${icon(def.cat)}</span><span class="cname">${roleWords(def.label)}</span><small>${usualFor(def)}</small>`;
     chip.dataset.label = def.label;
+    if (artKept.has(artKey(def))) { const art = artFor(def); if (art) chip.firstChild.innerHTML = art.svg; } else if (def.fig) later.push([chip.firstChild, def]);
     chip.addEventListener('pointerdown', e => startDrag(e, 'pool', { def, el: chip }));
     return chip;
   };
@@ -10232,7 +10383,7 @@ function renderPool() {
     const group = document.createElement('div'); group.className = 'pgroup common';
     group.innerHTML = `<div class="ghead">★ <span>Most common</span></div><div class="chips"></div>`;
     for (const label of COMMON) { const def = POOL.find(d => d.label === label); if (def) group.querySelector('.chips').appendChild(chipFor(def, ` cat${def.cat}`)); }
-    pool.appendChild(group);
+    pool.appendChild(group); flush();
   }
   let found = 0;
   for (const cat of CATEGORIES) {
@@ -10242,11 +10393,26 @@ function renderPool() {
     // (The groups stay folded, so the list starts short, unless searching or opened.)
     const group = document.createElement('details'); group.className = `pgroup cat${cat.id}`; group.open = !!query || poolOpen.has(cat.id);
     group.addEventListener('toggle', () => { if (query) return; if (group.open) poolOpen.add(cat.id); else poolOpen.delete(cat.id); });
-    group.innerHTML = `<summary>${icon(cat.id)}<span>${cat.name}</span><small>${query ? moves.length + ' found' : `${all.filter(d => d.fig).length}/${all.length}`}</small></summary><div class="chips"></div>`;
+    group.innerHTML = `<summary><span class="cpic">${icon(cat.id)}</span><span>${cat.name}</span><small>${query ? moves.length + ' found' : `${all.length} moves`}</small></summary><div class="chips"></div>`;
     for (const def of moves) group.querySelector('.chips').appendChild(chipFor(def));
-    pool.appendChild(group);
+    pool.appendChild(group); const mine = later; later = [];   // (a folded group's pictures wait until it's opened)
+    wantArt(group.querySelector('.cpic'), POOL.find(d => d.label === CAT_MOVE[cat.id]));
+    const show = () => { for (const [el, def] of mine.splice(0)) wantArt(el, def); }; if (group.open) show(); else group.addEventListener('toggle', show);
   }
   if (query && !found) pool.innerHTML = `<p class="hint">No moves match “${query.replace(/[<&]/g, '')}”. Try one word, like “chain”, “hey” or “turn”.</p>`;
+}
+
+// Point at a move in the list (or reach it with the keyboard) and its picture dances.
+{
+  const show = { el: null, art: null, t: 0 };
+  const stop = () => { if (show.el && show.art) { const g = show.el.querySelector('.mart'); if (g) poseArt(g, show.art, 1); } show.el = null; };
+  const go = e => { const chip = e.target.closest && e.target.closest('.chip'); if (chip === show.el) return; stop(); if (!chip || calm.matches) return;
+    const def = POOL.find(d => d.label === chip.dataset.label), art = def && artFor(def); if (!art || !chip.querySelector('.mart')) return;
+    Object.assign(show, { el: chip, art, t: performance.now() });
+    const step = now => { if (show.el !== chip || !chip.isConnected) return; const g = chip.querySelector('.mart'), beat = (now - show.t) / 1000 * 3.2; if (g) poseArt(g, art, Math.min(1, (beat % (art.beats + 2)) / art.beats)); requestAnimationFrame(step); };
+    requestAnimationFrame(step); };
+  $('pool').addEventListener('pointerover', e => { if (e.pointerType !== 'touch') go(e); }); $('pool').addEventListener('pointerleave', stop);
+  $('pool').addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) go(e); }); $('pool').addEventListener('focusout', stop);
 }
 
 // ----- Dragging: move a figure, resize it by its right edge, or bring one in from the pool -----
@@ -10279,7 +10445,9 @@ function onDragMove(e) {
   }
   if (!drag.ghost) {
     drag.ghost = document.createElement('div'); drag.ghost.className = 'ghost';
-    drag.ghost.textContent = drag.kind === 'pool' ? drag.def.label : roleWords(state.doc.parts[drag.part].calls[drag.index].text);
+    const k = drag.kind === 'pool' ? null : state.doc.parts[drag.part].calls[drag.index], def = k ? moveOf(k) : drag.def, art = k ? rowArts.get(+drag.el.dataset.flat) : artFor(def);
+    if (art) { drag.ghost.innerHTML = art.svg; drag.ghost.className = `ghost art cat${def ? def.cat : 0}`; }
+    drag.ghost.append(k ? roleWords(k.text) : roleWords(def.label));
     document.body.appendChild(drag.ghost);
     if (drag.kind === 'move') drag.el.classList.add('dragging');
   }
@@ -10508,7 +10676,7 @@ function openExplorer(def, m, beats) {
   const pv = previewOf(def, m, beats), cat = CATEGORIES.find(c => c.id === def.cat);
   ex.pv = pv; ex.t = pv ? pv.t0 : 0; ex.playing = true;
   $('exTitle').textContent = def.label;
-  $('exIcon').innerHTML = icon(def.cat); $('exHead').className = `exhead cat${def.cat}`;
+  { const art = artFor(def, m, beats); $('exIcon').innerHTML = art ? art.svg : icon(def.cat); } $('exHead').className = `exhead cat${def.cat}`;
   $('exCat').textContent = cat ? cat.name : '';
   $('exDesc').textContent = roleWords(DESCRIPTIONS[def.label] || '');
   const facts = [['Line', `(${beats}) ${sayMove(def, m)}`]];
@@ -10585,7 +10753,7 @@ function renderBuilder() {
   if (box.hidden) return;
   const cat = def ? def.cat : 0, partName = k ? state.doc.parts[sel.part].name : '';
   // (‹ › flip to the move before or after this one in the list, without closing the card.)
-  let html = `<div class="bhandle" id="bHandle" aria-hidden="true"></div><div class="bhead cat${cat}">${icon(cat)}<strong>${def ? def.label : k && k.subs ? 'A move with parts' : k && k.with ? 'At the same time' : 'Unknown figure'}</strong>${k ? `<span class="small">in ${partName}</span>` : ''}
+  let html = `<div class="bhandle" id="bHandle" aria-hidden="true"></div><div class="bhead cat${cat}">${(def && (artFor(def, m, beats) || {}).svg) || icon(cat)}<strong>${def ? def.label : k && k.subs ? 'A move with parts' : k && k.with ? 'At the same time' : 'Unknown figure'}</strong>${k ? `<span class="small">in ${partName}</span>` : ''}
     ${!k && def ? '<span class="bnav"><button type="button" id="bPrevMove" aria-label="Previous move in the list" title="Previous move">‹</button><button type="button" id="bNextMove" aria-label="Next move in the list" title="Next move">›</button></span>' : ''}
     ${def ? '<button type="button" class="bexplore" id="bExplore" title="A closer look at this move">⤢ Explore</button>' : ''}<button type="button" class="bclose" id="bClose" aria-label="Close">✕</button></div>
     <div class="bsub" id="bLine"></div>`;
@@ -11510,7 +11678,12 @@ function updateReadout() {
   if (document.body.classList.contains('mode-call')) callerView.update();
   $('passStrip').querySelectorAll('.pbox').forEach((el, j) => { el.classList.toggle('cur', j === p); if (j === p && state.passShown !== p) el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
   state.passShown = p;
-  for (const el of $('rows').querySelectorAll('.fblk')) el.classList.toggle('active', +el.dataset.flat === k.src);
+  let on = null; for (const el of $('rows').querySelectorAll('.fblk')) { const is = +el.dataset.flat === k.src; el.classList.toggle('active', is); if (is) on = el; }
+  // (The move being danced comes alive in its block: its dancers go along their paths, in time.)
+  if (alive.el && alive.el !== on) { const g = alive.el.querySelector('.mart'); if (g) poseArt(g, alive.art, 1); }
+  const art = rowArts.get(k.src); alive.el = on && art ? on : null; alive.art = art;
+  // (Twenty times a second is plenty for a picture this small, and leaves an older phone its time for the floor.)
+  if (alive.el && (!state.playing || performance.now() - alive.t > 48)) { alive.t = performance.now(); poseArt(on.querySelector('.mart'), art, (local - art.t0) / (art.t1 - art.t0)); }
   const pi = c.parts.indexOf(part);
   $('rows').querySelectorAll('.prow').forEach((row, j) => row.classList.toggle('current', j === pi));
   $('rows').querySelectorAll('.ptrack').forEach((tr, j) => {
@@ -11963,6 +12136,7 @@ function setMode(m, remember = true) {
   if (!MODES[m]) m = 'watch';
   for (const [k, id] of Object.entries(MODES)) { document.body.classList.toggle('mode-' + k, k === m); $(id).setAttribute('aria-pressed', String(k === m)); }
   if (remember) store('contra.mode', m);
+  if (m === 'edit') drawArts();
   if (m === 'call' && state.doc) callerView.build();
   if (m !== 'edit' && STACKED.matches && remember) window.scrollTo(0, 0);   // back to the floor, or the card, from the editor below
   if (m === 'edit' && STACKED.matches && remember) requestAnimationFrame(() => document.querySelector('.side').scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -12000,7 +12174,7 @@ const TOUR = [
   [null, 'Welcome!', 'This simulator shows folk dances (contras, English country dances, squares, and more) from above, so you can watch one, call it, build your own, and check that it works. Here is a quick tour of the basics.'],
   ['#floor', 'The dance floor', () => `You're looking down on the hall, with the band at the top. Each circle is a dancer: ${roleSet()[0].toLowerCase()} and ${roleSet()[1].toLowerCase()} in their own colours, numbered by couple. Tap a dancer to follow their couple through the dance.`],
   ['.tbar', 'Play the dance', 'Play starts the dance (or press the space bar). ◀ ▶ step one beat at a time (or use the arrow keys). Slow it down with Speed, and use Loop to repeat one part or one move while you learn it.'],
-  ['#rows', 'The dance, part by part', 'Each row is a part (A1, A2, B1, and B2) of 16 beats, with its moves as coloured blocks. Click a block to jump to that move.'],
+  ['#rows', 'The dance, part by part', 'Each row is a part (A1, A2, B1, and B2) of 16 beats, with a picture of each move. Click a block to jump to that move.'],
   ['#modeSeg', 'Watch, edit, or call', 'Watch shows just the floor. Edit puts the editor beside it. Call puts the dance card beside it, as a caller reads it, with the line being danced highlighted and the next call prompted a few beats ahead. It’s always the same dance.'],
   ['.dancecard', 'Change the dance', 'In the Editor, click a move in the list to see it danced, set it up, and add it to a part (or drag it into a row). Formation sets how the dancers line up. Text shows the dance written out.'],
   ['#dancesBtn', 'Dances', '♫ Dances (or the dance’s name) has all the dances: the featured ones, your own card box (search, sort, rate, and export your cards), and ways to add one: from a photo of a card, typed in, or from scratch. ☆ saves the dance on the floor to your card box.'],
