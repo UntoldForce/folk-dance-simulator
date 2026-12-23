@@ -1497,3 +1497,34 @@ Ryan asked for quadruple and quintuple progressions, with 40 Years of Penguin Pa
 - **The pet** hatches from an egg in the corner of the floor. Its kind, colours and name are random, and kept on the
   device (`contra.pet`). Its eyes follow the cursor, or a dancer when the cursor is still. `PET_SAYS` has its lines for each
   move: keep them short, kind and in contra words, and never at a dancer's expense.
+
+## A tune-up: speed, ease of use and sharing (December 2026, Ryan)
+Ryan asked for the whole system to be looked over "from the ground up for performance, usability, and ease of sharing".
+
+**Speed.** Measured in a browser on a computer slowed down four times, to stand in for an older phone. Nobody dances any
+differently: all 421 dances in `library/` and `dances/` were compared with build 72, and every position, check and rating was
+identical to the last digit.
+- The courtesy turn's search was more than half of loading a dance, and the same turn was worked out again and again: it's now
+  remembered (`turnMemo`), for exactly the same place and pace only. The arithmetic must stay in the same order: where a dancer
+  could turn either way, the last digit decides which (a tidier version turned a few dancers the other way round).
+- `unsafe` (the flow between moves) and `makeRoom` do the same sums without repeating them.
+- The ratings and progression difficulty of the dance on the floor come from the background worker (`levelWorker`), which
+  now does one job at a time, the dance on the floor first.
+- The formation pictures are drawn when first seen or when the page is idle, and the web fonts no longer hold up the page.
+
+**Sharing in one room.** The share window shows a square code (`Contra.qrCode`, our own, so nothing is sent to anyone) beside the link: a
+caller holds it up and a room of dancers has the dance. It stops at 81 dots across, which cameras still read easily; a usual
+dance needs about 50. It's always dark on white, whatever the theme. On a computer there's also "Email it".
+
+**No signal.** Halls often have poor reception. On the project's website only, `sw.js` keeps the last copy of the page and
+`manifest.webmanifest` lets it have an icon on a phone or computer (`app/`). The newest version always comes first: the kept
+copy is only for when the website doesn't answer, or takes over 4 seconds. `index.html` on its own needs none of this and is still the
+whole app. The card box asks the browser not to clear it when space runs short.
+
+**Ease of use.** An accessibility checker (axe) went over every mode and window. The share button was 17 dots wide, and is now a
+proper thumb's size on a phone, as is the star; on a phone "Now playing:" gives its room to the dance's name; menus without names, thin
+headings and the page's structure are put right.
+
+**Themes for Nicole**: Stardust (deep space: drifting clouds of violet, constellations that draw themselves, a ringed planet
+with moons on their orbits) and Goldenrod (deep green and gold, a mown meadow with fireflies). Stardust's clouds are a small picture
+redrawn twice a second and stretched, which nearly doubled its speed on a slow phone.

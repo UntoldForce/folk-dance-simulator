@@ -44,4 +44,6 @@ Read `docs/DESIGN.md` first; it holds the agreed decisions. The original brief i
 - **Fun stuff** (☰ Menu, `#funDialog`): hats (`drawHat`) and the pet (`petSvg`, `PET_SAYS`, `petTick`), on by default only from December 1 through January 3 (`holidays`). A new move deserves a line in `PET_SAYS`.
 - **Music**: `TUNES` (ABC strings; `tests/run.js` checks they add up; a third strain `C` makes a 48-bar tune), `tuneFor` (always a tune as long as the dance), `playBeat`, `#tune` in Settings, `#musicMode` (no music, beat only, melody and beat; stored as `music` and `melody`).
 - All tests run on GitHub for every pull request (`.github/workflows/tests.yml`). `tests/editor-browser.js` has two halves to run side by side (`1` and `2`).
+- **Speed**: `turnMemo` (courtesy turns), `clockOf`/`unsafe` (flow) and `makeRoom` are written for speed; a change there must dance exactly as before (DESIGN.md "A tune-up"). The dance on the floor is rated in `levelWorker`.
+- **Works with no signal**: `sw.js`, `manifest.webmanifest` and `app/` (icons) are only for the website (`SITE`) or `?offline` (tests); newest version first, the kept copy only if there's no answer. `index.html` must keep working alone. **Share codes**: `Contra.qrCode`.
 - `README.md` is the project's welcome page; its pictures are in `docs/pictures/`.

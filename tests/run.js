@@ -1658,6 +1658,19 @@ for (const k of c.calls) {
   const k = Contra.packDance(odd); let slipped = 0;
   for (let i = 0; i < k.length; i++) { if (Contra.unpackDance(k.slice(0, i))) slipped++; if (Contra.unpackDance(k.slice(0, i) + (k[i] === 'x' ? 'y' : 'x') + k.slice(i + 1))) slipped++; }
   check(!slipped && [null, '', '1', '2abc', '<img>', '1' + 'A'.repeat(1e5)].every(x => Contra.unpackDance(x) === null), 'share links: a link cut short, mistyped or made up is refused');
+  // The square code for phones. (Checked against codes that an outside reader, jsQR, read back letter for letter in December 2026.)
+  {
+    const mark = t => { const q = Contra.qrCode(t); return q ? `${q.length} ${require('crypto').createHash('sha1').update(q.map(r => r.map(Number).join('')).join()).digest('hex').slice(0, 12)}` : 'none'; }, long = n => 'https://untoldforce.github.io/folk-dance-simulator/#dance=' + 'abcXYZ019-_'.repeat(n);
+    const got = [mark('Hands four!'), mark(long(16)), mark(long(40)), mark(long(60))].join(' | ');
+    check(got === '21 b52c1ede6ba6 | 61 5cade6225426 | 77 b9b3b6b3aae3 | none', `share codes: the square codes are the ones a reader has read (${got})`);
+  }
+  // Answers remembered between dances (the courtesy turn's) never change one: a dance comes out the same first, last and after others.
+  {
+    const files = fs.readdirSync(dir).filter(f => f.endsWith('.txt')).slice(0, 6).map(f => fs.readFileSync(path.join(dir, f), 'utf8'));
+    const danced = t => { const c = Contra.compile(Contra.parseDance(t), { lines: 1, sets: 2, passes: 1 }); return JSON.stringify(c.dancers.map(d => [3.3, 17.7, 40.1, 62.9].map(x => Contra.planAt(c, d.id, Math.min(x, c.total - 0.01))))); };
+    const first = files.map(danced), again = files.slice().reverse().map(danced).reverse();
+    check(first.every((x, i) => x === again[i]), 'remembered answers: every dance comes out the same whatever was danced before it');
+  }
   check(Contra.packDance('Long\nA1\n' + '(8) Neighbors swing\n'.repeat(900)) === null, 'share links: a text far too long for a link is refused');
 }
 

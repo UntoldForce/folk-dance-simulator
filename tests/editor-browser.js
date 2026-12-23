@@ -8,9 +8,11 @@ const { chromium } = require('playwright');
 // sometimes loses everything a page opened from a file saved in the browser (its settings) when it reloads, which made
 // the check that the editor remembers its card after a reload fail now and then.
 const http = require('http'), fs = require('fs');
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.txt': 'text/plain', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.txt': 'text/plain', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json' };
 const ROOT = path.join(__dirname, '..');
+let signal = true;   // (false: as in a hall with no reception)
 const server = http.createServer((req, res) => {
+  if (!signal) return req.socket.destroy();
   const file = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname));
   if (!file.startsWith(ROOT) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) { res.statusCode = 404; return res.end(); }
   res.setHeader('content-type', TYPES[path.extname(file)] || 'application/octet-stream'); res.end(fs.readFileSync(file));
@@ -946,6 +948,20 @@ let PAGE;
     await cx.close(); await ctx.close();
   }
 
+  // With no signal: the last copy opens; with one, always the newest (sw.js). Only on the website, or asked for with ?offline.
+  {
+    const ctx = await b.newContext({ viewport: { width: 1000, height: 800 } }), q = await ctx.newPage(); q.on('pageerror', e => errs.push(e.message));
+    await q.goto(PAGE + '?notour'); check(await q.evaluate(async () => !(await navigator.serviceWorker.getRegistration()) && !document.querySelector('link[rel=manifest]')), 'a copy of the page anywhere else keeps nothing and asks for no other file');
+    await q.goto(PAGE + '?notour&offline'); await q.evaluate(() => navigator.serviceWorker.ready); await q.waitForTimeout(300); await q.reload();
+    const app = await q.evaluate(async () => { const m = await (await fetch(document.querySelector('link[rel=manifest]').href)).json(); return m.name === 'Folk Dance Simulator' && (await Promise.all(m.icons.map(i => fetch(i.src).then(r => r.ok)))).every(Boolean); });
+    check(app, 'the page can be put on a home screen: its name and icons are there');
+    signal = false; server.closeAllConnections(); await q.reload();
+    check(await q.evaluate(() => state.c.dancers.length > 0 && !!document.querySelector('#floor')), 'with no signal, the page still opens and dances');
+    signal = true; await q.evaluate(async () => { const c = await caches.open("folk-dance-1"); for (const k of await c.keys()) if (/\/$/.test(k.url)) await c.put(k, new Response("old")); }); await q.reload();
+    check(await q.evaluate(() => typeof state === "object" && !!state.c), 'with a signal, it\'s the website\'s own copy, not the kept one');
+    await ctx.close();
+  }
+
   // Sharing by link, opening one, the music menu and feedback (December 2026).
   {
     const ctx = await b.newContext({ viewport: { width: 1280, height: 860 } }), q = await ctx.newPage();
@@ -954,6 +970,9 @@ let PAGE;
     await q.click('#shareBtn'); await q.waitForTimeout(100);
     const link = await q.inputValue('#shareLink');
     check(/#dance=1[A-Za-z0-9_-]+$/.test(link) && link.length < 400, 'Share this dance: a link with the whole dance in it');
+    const code = await q.evaluate(() => { const v = $('shareDots').querySelector('svg'), r = v.getBoundingClientRect(), n = +v.getAttribute('viewBox').split(' ')[2]; return { n, px: r.width, want: Contra.qrCode($('shareLink').value).flat().filter(Boolean).length, got: v.querySelector('path').getAttribute('d').split('M').length - 1, mail: decodeURIComponent($('shareMail').href) }; });
+    check(code.px >= 200 && code.px / code.n >= 2.5 && code.got === code.want, `and a square code big enough for a phone's camera (${code.n - 8} dots across, ${Math.round(code.px)} px)`);
+    check(code.mail.startsWith('mailto:') && code.mail.includes(link), 'and an email with the link in it');
     await q.click('#shareClose');
     await q.selectOption('#musicMode', 'full');
     check(await q.evaluate(() => $('music').checked && $('melody').checked && $('musicSet').value === 'full' && recall('contra.set.music') === 'on'), 'the music menu: melody and beat turns the music on, in Settings too, and it is remembered');
