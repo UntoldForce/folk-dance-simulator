@@ -1861,6 +1861,7 @@ const Contra = (() => {
     }
     return out;
   }
+  const turnMemo = new Map();
   function courtesyFinish(ps, couple, M, F1, sgn, P, mover) {
     if (mover === null) return courtesyTogether(ps, couple, M, F1, sgn, P);
     const h = P.neighborGap / 2, right = { x: Math.sin(F1), y: -Math.cos(F1) }, out = {}, split = 0.5;
@@ -1883,19 +1884,36 @@ const Contra = (() => {
     const turnLen = span * (g0 + h), arrive = Math.min((P.courtesyArrive ?? 1) * turnLen / (1 - split), 1.5 * dist(Q, meet[W]) / (split / 2)), Vw = arrive * (1 - split), NT = 96;
     // (Her own pace, that is: the turn's middle moves and the couple opens out as they turn, so how fast they turn
     // is worked out from where that takes her.)
-    const FADE = P.turnFade ?? 3, wAt = (w, th) => { const s = mj(w), r = rOf(s, th) * (2 - s), a = beta + th;
-      return { x: lerp(piv.x, M.x, s) + r * Math.cos(a), y: lerp(piv.y, M.y, s) + r * Math.sin(a) }; };
-    const spin = (w, th, sp) => { const t = th0 + sgn * th, e = 1e-4, p = wAt(Math.max(0, w - e), t), q = wAt(Math.min(1, w + e), t), r1 = wAt(w, t - e), r2 = wAt(w, t + e);
-      const ax = (q.x - p.x) / (Math.min(1, w + e) - Math.max(0, w - e)), ay = (q.y - p.y) / (Math.min(1, w + e) - Math.max(0, w - e)), bx = sgn * (r2.x - r1.x) / (2 * e), by = sgn * (r2.y - r1.y) / (2 * e);
-      const bb = bx * bx + by * by || 1e-9, ab = ax * bx + ay * by, disc = ab * ab - bb * (ax * ax + ay * ay - sp * sp);
-      return Math.max(0, (-ab + Math.sqrt(Math.max(0, disc))) / bb); };
-    const speedAt = (w, A) => Math.max(0, Vw * (1 - mj(w) ** FADE) + A * 16 * w * w * (1 - w) ** 2);
-    const turnTab = A => { const tab = [0], rate = []; let th = 0;
-      for (let k = 0; k <= NT; k++) { const w = k / NT, rr = spin(w, th, speedAt(w, A)); rate.push(rr);
-        if (k < NT) { const wm = (k + 0.5) / NT; th += spin(wm, th + rr / NT / 2, speedAt(wm, A)) / NT; tab.push(th); } }
-      return { tab, rate }; };
-    let lo = -Vw, hi = 8; for (let it = 0; it < 30; it++) { const A = (lo + hi) / 2; if (turnTab(A).tab[NT] > span) hi = A; else lo = A; }
-    const { tab, rate } = turnTab((lo + hi) / 2), scale = span / (tab[NT] || 1);
+    // (The same couple's turn comes up again and again, each time through the dance, so it's remembered: this search was more
+    // than half the time it took to load a dance. Remembered only for exactly the same place and pace, and worked out
+    // with the arithmetic in the same order as ever, because where a dancer could turn either way, the last digit
+    // decides which. Same dancing, only sooner.)
+    const FADE = P.turnFade ?? 3, tabKey = [sgn, Vw, th0, span, h, g0, FADE, P.coupleTuck, beta, piv.x, piv.y, M.x, M.y].join();
+    let known = turnMemo.get(tabKey);
+    if (!known) {
+      const e = 1e-4, tuck = P.coupleTuck, W2 = 2 * NT + 1;   // (the pace is asked for at every half step)
+      const s0 = new Float64Array(W2), s1 = new Float64Array(W2), sm = new Float64Array(W2), dw = new Float64Array(W2), base = new Float64Array(W2), ws = new Float64Array(W2);
+      for (let k = 0; k < W2; k++) { const w = k % 2 ? ((k - 1) / 2 + 0.5) / NT : k / 2 / NT, wl = Math.max(0, w - e), wh = Math.min(1, w + e);
+        ws[k] = w; s0[k] = mj(wl); s1[k] = mj(wh); sm[k] = mj(w); dw[k] = wh - wl; base[k] = Vw * (1 - mj(w) ** FADE); }
+      // Where the walker is when the turn is `s` of the way in and turned to `t`, and so how fast the couple must turn
+      // for her to be walking at pace `sp`.
+      let X = 0, Y = 0;
+      const at = (s, t) => { const r00 = lerp(g0, h, s), r = (r00 > tuck ? tuck + (r00 - tuck) * Math.cos(t) ** 2 : r00) * (2 - s), a = beta + t; X = lerp(piv.x, M.x, s) + r * Math.cos(a); Y = lerp(piv.y, M.y, s) + r * Math.sin(a); };
+      const spin = (k, th, sp) => { const t = th0 + sgn * th;
+        at(s0[k], t); const px = X, py = Y; at(s1[k], t); const ax = (X - px) / dw[k], ay = (Y - py) / dw[k];
+        at(sm[k], t - e); const qx = X, qy = Y; at(sm[k], t + e); const bx = sgn * (X - qx) / (2 * e), by = sgn * (Y - qy) / (2 * e);
+        const bb = bx * bx + by * by || 1e-9, ab = ax * bx + ay * by, disc = ab * ab - bb * (ax * ax + ay * ay - sp * sp);
+        return Math.max(0, (-ab + Math.sqrt(Math.max(0, disc))) / bb); };
+      const speedAt = (k, A) => { const w = ws[k]; return Math.max(0, base[k] + A * 16 * w * w * (1 - w) ** 2); };
+      const turnTab = A => { const tab = [0], rate = []; let th = 0;
+        for (let k = 0; k <= NT; k++) { const rr = spin(2 * k, th, speedAt(2 * k, A)); rate.push(rr);
+          if (k < NT) { th += spin(2 * k + 1, th + rr / NT / 2, speedAt(2 * k + 1, A)) / NT; tab.push(th); } }
+        return { tab, rate }; };
+      let lo = -Vw, hi = 8; for (let it = 0; it < 30; it++) { const A = (lo + hi) / 2; if (turnTab(A).tab[NT] > span) hi = A; else lo = A; }
+      if (turnMemo.size > 2000) turnMemo.clear();
+      turnMemo.set(tabKey, known = turnTab((lo + hi) / 2));
+    }
+    const { tab, rate } = known, scale = span / (tab[NT] || 1);
     const turned = w => { if (w <= 0) return rate[0] * scale * w; const x = Math.min(1, w) * NT, k = Math.min(NT - 1, Math.floor(x)), f = x - k, f2 = f * f, f3 = f2 * f;
       return scale * ((2 * f3 - 3 * f2 + 1) * tab[k] + (f3 - 2 * f2 + f) * rate[k] / NT + (-2 * f3 + 3 * f2) * tab[k + 1] + (f3 - f2) * rate[k + 1] / NT); };
     const turnAt = (role, w) => {
@@ -7980,21 +7998,31 @@ const Contra = (() => {
     // corners can meet or part. Where they would, that join slows (less carrying through) and then narrows.
     const fl = { w, r0, r1, moving }, G = P.bodyGap, idx = Object.fromEntries(ids.map((id, i) => [id, i]));
     const unsafe = k => {
-      const T = c.calls[k].t0, t0 = T - w[k], t1 = T + w[k];
+      const T = c.calls[k].t0, t0 = T - w[k];
       // (The hands that matter are those held straight through the join, by the same two in both moves: new hands
       // join as the dancers arrive, a moment after the move begins, and old ones let go as they leave.)
       const pairsAt = (hs, keep) => new Set((hs || []).filter(h => h.b != null && keep(h) && idx[h.a] != null && idx[h.b] != null).map(h => [h.a, h.b].sort().join('|')));
       const inA = pairsAt(c.calls[k - 1].holds, h => h.t1 >= T - 1e-6), inB = pairsAt(c.calls[k].holds, h => h.t0 <= T + 1e-6);
       const held = [...inA].filter(key => inB.has(key)).map(key => key.split('|'));
+      // (Only where people are matters here, not which way they face, so this is flowAt's path without its facing: the
+      // moves' timing worked out once for everyone, and the plan only for a pair that's come close or holds hands.)
+      const segA = ids.map(id => c.segs[id][k - 1]), segB = ids.map(id => c.segs[id][k]), n = ids.length, X = new Float64Array(n), Y = new Float64Array(n);
+      const a1 = segA.map(g => g.f(clockOf(fl, segA[0], k - 1, T))), b0 = segB.map(g => g.f(0)), flows = ids.map(id => moving[id][k - 1] || moving[id][k]);
       for (let q = 0; q <= 16; q++) {
-        const t = T - w[k] + (2 * w[k] * q) / 16, now = ids.map(id => (moving[id][k - 1] || moving[id][k] ? flowAt(c, fl, id, k, w[k], t) : segAt(c, fl, id, t < T ? k - 1 : k, t)));
-        const plan = ids.map(id => segAt(c, fl, id, t < T ? k - 1 : k, t));   // (the same timing, without the overlap)
-        for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) {
-          const df = Math.hypot(now[i].x - now[j].x, now[i].y - now[j].y);
-          if (df < G && df < Math.min(G, Math.hypot(plan[i].x - plan[j].x, plan[i].y - plan[j].y)) - 0.005) return true;
+        const t = t0 + (2 * w[k] * q) / 16, x = (t - (T - w[k])) / (2 * w[k]), m = mj(x), before = t < T, segs = before ? segA : segB, vp = clockOf(fl, segs[0], before ? k - 1 : k, t);
+        const va = clockOf(fl, segA[0], k - 1, T - w[k] + w[k] * flowLate(x)), vb = clockOf(fl, segB[0], k, T + w[k] * (1 - flowLate(1 - x))), plan = [], planOf = i => plan[i] || (plan[i] = segs[i].f(vp));
+        const apart = (i, j) => { const p = planOf(i), r = planOf(j); return Math.hypot(p.x - r.x, p.y - r.y); };
+        for (let i = 0; i < n; i++) {
+          if (!flows[i]) { const p = planOf(i); X[i] = p.x; Y[i] = p.y; continue; }
+          const pa = segA[i].f(va), pb = segB[i].f(vb);
+          X[i] = pa.x + pb.x - b0[i].x + (b0[i].x - a1[i].x) * m; Y[i] = pa.y + pb.y - b0[i].y + (b0[i].y - a1[i].y) * m;
+        }
+        for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+          const dx = X[i] - X[j], dy = Y[i] - Y[j]; if (dx * dx + dy * dy >= G * G) continue;
+          if (Math.hypot(dx, dy) < Math.min(G, apart(i, j)) - 0.005) return true;
         }
         for (const [ha, hb] of held) { const i = idx[ha], j = idx[hb];
-          if (Math.hypot(now[i].x - now[j].x, now[i].y - now[j].y) > Math.hypot(plan[i].x - plan[j].x, plan[i].y - plan[j].y) + 0.08) return true; }
+          if (Math.hypot(X[i] - X[j], Y[i] - Y[j]) > apart(i, j) + 0.08) return true; }
       }
       return false;
     };
@@ -8009,10 +8037,17 @@ const Contra = (() => {
     }
     return (c.flow = fl);
   }
+  // How far through its move (0 to 1) a dancer is at time t, with the timing changed to carry through where it does.
+  // (Everyone in the move is as far through it, so the last answer is kept: it's asked for again and again.)
+  function clockOf(fl, seg, k, t) {
+    const u = Math.max(0, Math.min(1, (t - seg.t0) / (seg.t1 - seg.t0)));
+    if (!fl || !(fl.r0[k] || fl.r1[k])) return u;
+    const a = fl.r0[k], b = fl.r1[k], q = fl.last || (fl.last = {}); if (q.u === u && q.a === a && q.b === b) return q.v;
+    q.u = u; q.a = a; q.b = b; return (q.v = mjInv(carryEase(u, a, b)));
+  }
   // One move's pose at time t (k: the call), with its timing changed to carry through where it does.
   function segAt(c, fl, id, k, t) {
-    const seg = c.segs[id][k], u = Math.max(0, Math.min(1, (t - seg.t0) / (seg.t1 - seg.t0)));
-    const v = fl && (fl.r0[k] || fl.r1[k]) ? mjInv(carryEase(u, fl.r0[k], fl.r1[k])) : u, p = seg.f(v), g = facingGuard(seg);
+    const seg = c.segs[id][k], v = clockOf(fl, seg, k, t), p = seg.f(v), g = facingGuard(seg);
     if (!g.length || p.a == null) return p;
     let a = p.a;
     for (const j of g) a += j.J * (mj((v - j.w0) / (j.w1 - j.w0)) - (v >= j.hi ? 1 : 0));
