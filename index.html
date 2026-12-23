@@ -7,10 +7,15 @@
 <meta property="og:description" content="Watch folk dances from above, call them, write your own, and check that they work.">
 <meta property="og:image" content="https://untoldforce.github.io/folk-dance-simulator/docs/pictures/watch.png">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://untoldforce.github.io/folk-dance-simulator/">
+<meta property="og:image:alt" content="A contra dance seen from above, with the moves listed underneath.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Caveat:wght@500;700&display=swap">
+<!-- (The fonts arrive when they arrive: "print" keeps them from holding up the page, which in a hall with a poor signal could be a long wait.) -->
+<link rel="stylesheet" media="print" onload="this.media='all'" crossorigin href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Caveat:wght@500;700&display=swap">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23111614'/%3E%3Cpath d='M22 32h20' stroke='%23e3e9e6' stroke-width='5'/%3E%3Crect x='7' y='21' width='22' height='22' rx='5' fill='%2378a3ea'/%3E%3Ccircle cx='46' cy='32' r='11.5' fill='%23f08d72'/%3E%3C/svg%3E">
 <script>/* The chosen theme, before anything is drawn (see LOOKS). */
 (() => { let l = 'dark'; try { l = localStorage.getItem('contra.look') || 'dark'; } catch (e) { /* storage unavailable */ }
 document.documentElement.setAttribute('data-look', l !== 'auto' ? l : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); })();</script>
@@ -57,6 +62,10 @@ document.documentElement.setAttribute('data-look', l !== 'auto' ? l : matchMedia
   --accent: #4fd8d0; --accent-ink: #032022; --lark: #84bcff; --robin: #ffa585; }
 [data-look="sunset"] { --bg: #2a1420; --panel: #3a1d2a; --floor: #331926; --ink: #ffeee3; --muted: #d8b0a6; --rule: #5f3546;
   --accent: #ffb35c; --accent-ink: #2a1206; --lark: #a3bbff; --robin: #ff947e; --page: linear-gradient(#3b1c3a, #7a3340 55%, #a8553a) }
+[data-look="stardust"] { --bg: #0d0620; --panel: #1b1036; --floor: #130929; --ink: #f1eaff; --muted: #b6a6d9; --rule: #3a2766;
+  --accent: #c3a2ff; --accent-ink: #160a2e; --lark: #74c0ff; --robin: #ff9d8a; --page: radial-gradient(130% 90% at 78% 0%, #2c1260 0%, #180a3a 45%, #0a0419 100%); }
+[data-look="goldenrod"] { --bg: #13231e; --panel: #203731; --floor: #1a2f28; --ink: #fffaf0; --muted: #bccabf; --rule: #3c5a50;
+  --accent: #ffb612; --accent-ink: #13231e; --lark: #ffb612; --robin: #f4f1e6; --page: linear-gradient(180deg, #24423a 0%, #13231e 55%, #0f1c18 100%); }
 [data-look="barn"] { --bg: #eadbc2; --panel: #fbf4e6; --floor: #ecd9b4; --ink: #2e1f12; --muted: #6a513c; --rule: #d6c09c;
   --accent: #a03826; --accent-ink: #ffffff; --lark: #2b5687; --robin: #a23f26; }
 [data-look="autumn"] { --bg: #f3e3cf; --panel: #fffaf2; --floor: #faf0e0; --ink: #33211a; --muted: #74564a; --rule: #e4cdb4;
@@ -70,6 +79,9 @@ document.documentElement.setAttribute('data-look', l !== 'auto' ? l : matchMedia
 #sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 :root[data-sky] .floorwrap { background: color-mix(in srgb, var(--floor) 58%, transparent); }
 :root[data-look="eighties"] .floorwrap { background: color-mix(in srgb, var(--floor) 74%, transparent); }
+/* Stardust: the floor is clear enough to see the sky through. Goldenrod: a mown meadow, in stripes with a chalk line between. */
+:root[data-look="stardust"] .floorwrap { background: color-mix(in srgb, var(--floor) 58%, transparent); }
+:root[data-look="goldenrod"] .floorwrap { background: repeating-linear-gradient(180deg, transparent 0 126.5px, #ffffff1c 126.5px 128px), repeating-linear-gradient(180deg, #ffffff0b 0 128px, transparent 128px 256px), color-mix(in srgb, var(--floor) 74%, transparent); }
 :root[data-look="barn"] .floorwrap { background: repeating-linear-gradient(90deg, transparent 0 62px, #b9935a40 62px 64px), repeating-linear-gradient(90deg, #ffffff18 0 64px, transparent 64px 128px), var(--floor); }
 .looks { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
 .looks button { display: flex; flex-direction: column; gap: 5px; align-items: stretch; padding: 5px 5px 6px; font: 500 12.5px/1.2 var(--font-body); text-align: center; }
@@ -434,7 +446,7 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
    switch stays on screen while the page scrolls: the top bar sticks with as little above the switch as it can
    (--stickTop, set by fitFloor()). Call puts the card at the top, above the floor; Edit scrolls down to the editor. */
 @media (max-width: 1000px), (max-height: 560px) {
-  .topbar { position: sticky; top: var(--stickTop, 0px); z-index: 25; background: var(--bg); margin: 0 -16px 10px !important; padding: 6px 16px; }
+  .topbar { position: sticky; top: var(--stickTop, 0px); z-index: 25; background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); margin: -20px -16px 10px !important; padding: 26px 16px 6px; }
   .side { scroll-margin-top: 64px; }
   body.mode-call .callpanel { order: -1; height: min(560px, 75vh); }
 }
@@ -656,6 +668,9 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .askbox textarea, .askbox select { font-size: 16px; }
 .askbox textarea { min-height: 110px; height: auto; resize: vertical; font-family: var(--font-body); }
 .askbox .row { margin: 12px 0; } .askbox .check { margin: 10px 0; display: flex; gap: 8px; align-items: center; }
+.btnlink { display: inline-block; padding: 7px 12px; border: 1px solid var(--rule); border-radius: 8px; color: var(--ink); text-decoration: none; font-size: 14px; } .btnlink[hidden] { display: none; } .btnlink:hover { border-color: var(--accent); }
+.shareqr { display: flex; gap: 16px; align-items: center; margin: 4px 0 6px; padding-top: 14px; border-top: 1px solid var(--rule); } .shareqr[hidden] { display: none; } .shareqr svg { display: block; width: min(250px, 74vw); height: auto; border-radius: 8px; } .shareqr figcaption { font-size: 14px; color: var(--muted); } .shareqr b { display: block; color: var(--ink); }
+@media (max-width: 560px) { .shareqr { flex-direction: column; text-align: center; } }
 .askbox pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.45 var(--font-mono); max-height: 180px; overflow: auto; }
 .sharebtn { font-size: 18px; }
 a.filebtn { text-decoration: none; }
@@ -825,7 +840,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <button type="button" id="checksOpen" class="pill" aria-haspopup="dialog"><span>Checks</span><span class="lights" id="lights"></span></button>
     <button type="button" id="menuOpen" class="pill" aria-haspopup="dialog">☰ Menu</button>
     <button type="button" id="settingsOpen" class="pill" aria-haspopup="dialog">⚙ Settings</button>
-    <button type="button" id="helpOpen" class="pill" aria-haspopup="dialog">? Help</button>
+    <button type="button" id="helpOpen" class="pill" aria-haspopup="dialog">? Help</button><button type="button" id="installOpen" hidden></button>
     <button type="button" id="funOpen" class="pill" hidden>Fun stuff</button>
     <button type="button" id="refsOpen" class="pill" hidden>References</button>
     <button type="button" id="feedbackOpen" class="pill" hidden>Feedback</button>
@@ -1029,7 +1044,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <label class="check span2"><input id="fives" type="checkbox" checked> High fives at the ends of the lines, when they go forward and back</label>
   </fieldset>
   <fieldset><legend>Themes</legend>
-    <button type="button" id="funThemes" class="span2">Choose a theme: snow, northern lights, 80s…</button>
+    <button type="button" id="funThemes" class="span2">Choose a theme: snow, stardust, 80s…</button>
   </fieldset>
   <p class="hint" id="funNote"></p>
 </dialog>
@@ -1070,12 +1085,13 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <div class="refshead"><h2>Menu</h2><button type="button" id="menuClose" aria-label="Close">✕</button></div>
   <nav class="menulist">
     <button type="button" data-go="dancesOpen">♫ Dances <small>featured dances, your card box, and adding a dance</small></button>
-    <button type="button" data-go="shareBtn">⤴ Share this dance <small>a link that holds the whole dance</small></button>
+    <button type="button" data-go="shareBtn">⤴ Share this dance <small>a link, or a code for phones to scan</small></button>
     <button type="button" data-go="checksOpen" id="menuChecks">✓ Checks <small id="menuChecksSum"></small></button>
     <button type="button" data-go="settingsOpen">⚙ Settings <small>themes, floor, music, dancers</small></button>
     <button type="button" data-go="funOpen">✨ Fun stuff <small>holiday hats, a pet for your dance floor, high fives</small></button>
     <button type="button" data-go="nerdsBtn" id="menuNerds">∿ Stats for nerds <small>speeds, spin, hands, and what the engine is thinking</small></button>
     <button type="button" data-go="helpOpen">? Help <small>how everything works, and the tour again</small></button>
+    <button type="button" data-go="installOpen" id="menuInstall" hidden>↓ Put it on this device <small>its own icon, and it works with no signal</small></button>
     <button type="button" data-go="feedbackOpen">✉ Send feedback <small>something wrong, or an idea</small></button>
     <button type="button" data-go="refsOpen">References and thanks</button>
   </nav>
@@ -1161,7 +1177,8 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <div class="refshead"><h2 id="shareTitle">Share this dance</h2><button type="button" id="shareClose" aria-label="Close">✕</button></div>
   <p id="shareWhat"></p>
   <input type="text" id="shareLink" readonly aria-label="The link">
-  <div class="row"><button type="button" id="shareCopy" class="primary">Copy the link</button><button type="button" id="shareSend" hidden>Send…</button><span class="small" id="shareNote" role="status"></span></div>
+  <div class="row"><button type="button" id="shareCopy" class="primary">Copy the link</button><button type="button" id="shareSend" hidden>Send…</button><a id="shareMail" class="btnlink" hidden>Email it</a><span class="small" id="shareNote" role="status"></span></div>
+  <figure class="shareqr" id="shareQr" hidden><div id="shareDots"></div><figcaption><b>Together in one room?</b> Hold this up: anyone who points their phone’s camera at it gets the dance.</figcaption></figure>
   <p class="small">The link is the dance: its title, choreographer, moves and beats are packed into the address itself. Nothing is stored on a website, and your own notes, tags and stars aren’t in it.</p>
 </dialog>
 <dialog id="feedbackDialog" class="refs askbox" aria-labelledby="feedbackTitle">
@@ -1278,7 +1295,8 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <details><summary>Featured dances, and checking many</summary>
     <ul>
       <li>The featured dances (Dances › Featured) come with the simulator: tap one to dance it.</li>
-      <li><b>Sharing a dance</b>: tap <b>⤴</b> beside its name (or <i>Share this dance</i> in the ☰ Menu, or <i>Share a link</i> on a card) for a link to send to anyone. The whole dance is packed into the link: nothing is stored on a website. Whoever opens it can watch it, change it, and save it to their own card box; their changes don't touch yours. To send many at once, export them from your card box.</li>
+      <li><b>Sharing a dance</b>: tap <b>⤴</b> beside its name (or <i>Share this dance</i> in the ☰ Menu, or <i>Share a link</i> on a card) for a link to send to anyone, and a square code: hold it up, and anyone who points their phone’s camera at it gets the dance (handy at a workshop, or for the band). The whole dance is packed into the link: nothing is stored on a website. Whoever opens it can watch it, change it, and save it to their own card box; their changes don't touch yours. To send many at once, export them from your card box.</li>
+      <li><b>With no signal</b>: once you’ve opened the simulator’s website, it opens there again without the internet, so it works in a hall with no reception (your card box too). When there’s a signal you always get the newest version. To give it an icon of its own: on an iPhone or iPad, tap Safari’s Share button, then <i>Add to Home Screen</i>; on Android, or in Chrome or Edge on a computer, use <i>Put it on this device</i> in the ☰ Menu. (On an iPhone, the one on the home screen starts with an empty card box of its own: to bring your cards, back them up and import them there.)</li>
       <li><b>Check many dances</b> (Settings › Advanced), for testing the simulator: load text files or paste several dances (separated by a line of =====) and check them all at once. Open one, then step through the list with ‹ › at the top of the page.</li>
     </ul>
   </details>
@@ -4930,6 +4948,55 @@ const Contra = (() => {
   // (Two letters at the end that depend on all the others, so a link cut short or mistyped is noticed.)
   const shareSum = s => { let h = 7; for (const ch of s) h = (h * 131 + ch.charCodeAt(0)) % 16777213; h %= 3844; return SHARE_AZ[Math.floor(h / 62)] + SHARE_AZ[h % 62]; };
   let shareIdx = null;
+  // A link as a QR code: the square of dots a phone's camera reads (ISO 18004). `qrCode(text)` gives rows of true (dark)
+  // and false, or null if the text is too long for a code that's easy to scan. Text as bytes; the stronger of two levels
+  // of error correction (M) while the code stays small, else the lighter one (L), up to 81 dots across (586 letters).
+  function qrCode(text) {
+    const EC = { M: [[10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24], [1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9]],
+      L: [[7, 10, 15, 20, 26, 18, 20, 24, 30, 18, 20, 24, 26, 30, 22, 24], [1, 1, 1, 1, 1, 2, 2, 2, 2, 4, 4, 4, 4, 4, 6, 6]] };
+    const bytes = [...unescape(encodeURIComponent(text))].map(c => c.charCodeAt(0));
+    const rawBits = v => { let r = (16 * v + 128) * v + 64; if (v > 1) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v > 6) r -= 36; } return r; };
+    let v = 0, level = null, words = 0, per = 0, blocks = 0;
+    for (const l of ['M', 'L']) { for (v = 1; v <= EC[l][0].length; v++) { per = EC[l][0][v - 1]; blocks = EC[l][1][v - 1]; words = Math.floor(rawBits(v) / 8) - per * blocks; if (bytes.length * 8 + (v < 10 ? 12 : 20) <= words * 8) { level = l; break; } } if (level) break; }
+    if (!level) return null;
+    // The words: how it's written (bytes), how long, the text, and filling.
+    const bits = [], put = (x, n) => { for (let i = n - 1; i >= 0; i--) bits.push((x >> i) & 1); };
+    put(4, 4); put(bytes.length, v < 10 ? 8 : 16); for (const b of bytes) put(b, 8);
+    put(0, Math.min(4, words * 8 - bits.length)); while (bits.length % 8) bits.push(0);
+    const data = []; for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+    for (let f = 0xec; data.length < words; f ^= 0xec ^ 0x11) data.push(f);
+    // Error correction (Reed–Solomon), a block at a time, and the blocks shuffled together.
+    const mul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >> 7) * 0x11d); z ^= ((y >> i) & 1) * x; } return z; };
+    const gen = new Array(per).fill(0); gen[per - 1] = 1;
+    for (let i = 0, root = 1; i < per; i++, root = mul(root, 2)) for (let j = 0; j < per; j++) gen[j] = mul(gen[j], root) ^ (j + 1 < per ? gen[j + 1] : 0);
+    const total = Math.floor(rawBits(v) / 8), short = blocks - (total % blocks), len = Math.floor(total / blocks) - per, parts = [];
+    for (let b = 0, at = 0; b < blocks; b++) { const d = data.slice(at, at += len + (b < short ? 0 : 1)), e = new Array(per).fill(0);
+      for (const x of d) { const f = x ^ e.shift(); e.push(0); gen.forEach((c, i) => { e[i] ^= mul(c, f); }); } parts.push([d, e]); }
+    const out = []; for (let i = 0; i <= len; i++) for (const [d] of parts) if (i < d.length) out.push(d[i]); for (let i = 0; i < per; i++) for (const [, e] of parts) out.push(e[i]);
+    // The fixed patterns: three corner squares, the timing lines, the small squares.
+    const size = 4 * v + 17, M = Array.from({ length: size }, () => new Array(size).fill(false)), fixed = M.map(r => r.slice()), set = (x, y, on) => { if (x >= 0 && y >= 0 && x < size && y < size) { M[y][x] = !!on; fixed[y][x] = true; } };
+    for (let i = 0; i < size; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+    for (const [cx, cy] of [[3, 3], [size - 4, 3], [3, size - 4]]) for (let y = -4; y <= 4; y++) for (let x = -4; x <= 4; x++) { const d = Math.max(Math.abs(x), Math.abs(y)); set(cx + x, cy + y, d !== 2 && d !== 4); }
+    const n = v > 1 ? Math.floor(v / 7) + 2 : 0, step = n ? Math.floor((v * 8 + n * 3 + 5) / (n * 4 - 4)) * 2 : 0, at = n ? [6, ...Array.from({ length: n - 1 }, (_, i) => size - 7 - (n - 2 - i) * step)] : [];
+    at.forEach((cx, i) => at.forEach((cy, j) => { if ((i === 0 && j === 0) || (i === 0 && j === n - 1) || (i === n - 1 && j === 0)) return; for (let y = -2; y <= 2; y++) for (let x = -2; x <= 2; x++) set(cx + x, cy + y, Math.max(Math.abs(x), Math.abs(y)) !== 1); }));
+    const format = mask => { const d = ((level === 'L' ? 1 : 0) << 3) | mask; let r = d; for (let i = 0; i < 10; i++) r = (r << 1) ^ ((r >> 9) * 0x537); const b = ((d << 10) | r) ^ 0x5412, bit = i => (b >> i) & 1;
+      for (let i = 0; i < 6; i++) set(8, i, bit(i)); set(8, 7, bit(6)); set(8, 8, bit(7)); set(7, 8, bit(8)); for (let i = 9; i < 15; i++) set(14 - i, 8, bit(i));
+      for (let i = 0; i < 8; i++) set(size - 1 - i, 8, bit(i)); for (let i = 8; i < 15; i++) set(8, size - 15 + i, bit(i)); set(8, size - 8, 1); };
+    format(0);
+    if (v > 6) { let r = v; for (let i = 0; i < 12; i++) r = (r << 1) ^ ((r >> 11) * 0x1f25); const b = (v << 12) | r; for (let i = 0; i < 18; i++) { const x = size - 11 + i % 3, y = Math.floor(i / 3); set(x, y, (b >> i) & 1); set(y, x, (b >> i) & 1); } }
+    // The words laid in, up and down in pairs of columns, right to left.
+    let k = 0; for (let right = size - 1; right > 0; right -= 2) { if (right === 6) right = 5; for (let i = 0; i < size; i++) for (let j = 0; j < 2; j++) { const x = right - j, y = ((right + 1) & 2) === 0 ? size - 1 - i : i; if (!fixed[y][x] && k < out.length * 8) { M[y][x] = !!((out[k >> 3] >> (7 - (k & 7))) & 1); k++; } } }
+    // One of eight patterns is laid over it, whichever leaves the fewest long runs, blots and lookalikes of a corner.
+    const MASKS = [(x, y) => (x + y) % 2, (x, y) => y % 2, x => x % 3, (x, y) => (x + y) % 3, (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2, (x, y) => (x * y) % 2 + (x * y) % 3, (x, y) => ((x * y) % 2 + (x * y) % 3) % 2, (x, y) => ((x + y) % 2 + (x * y) % 3) % 2];
+    const lay = m => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!fixed[y][x] && MASKS[m](x, y) === 0) M[y][x] = !M[y][x]; };
+    const cost = () => { let c = 0, dark = 0; const lines = [...M, ...M.map((_, x) => M.map(r => r[x]))].map(r => r.map(q => (q ? '1' : '0')).join(''));
+      for (const l of lines) { for (const r of l.match(/1{5,}|0{5,}/g) || []) c += r.length - 2; for (let i = 0; i + 11 <= size; i++) { const q = l.substr(i, 11); if (q === '10111010000' || q === '00001011101') c += 40; } }
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) { if (M[y][x]) dark++; if (x && y && M[y][x] === M[y - 1][x] && M[y][x] === M[y][x - 1] && M[y][x] === M[y - 1][x - 1]) c += 3; }
+      return c + Math.floor(Math.abs(dark * 20 - size * size * 10) / (size * size)) * 10; };
+    let best = 0, low = Infinity; for (let m = 0; m < 8; m++) { format(m); lay(m); const c = cost(); if (c < low) { low = c; best = m; } lay(m); }
+    format(best); lay(best); return M;
+  }
+
   function packDance(text) {
     if (!shareIdx) {
       const code = i => (i < SHARE_ONE ? SHARE_AZ[i] : SHARE_AZ[SHARE_ONE + Math.floor((i - SHARE_ONE) / 64)] + SHARE_AZ[(i - SHARE_ONE) % 64]);
@@ -8387,7 +8454,7 @@ const Contra = (() => {
   // Several dances in one piece of text, one after another, separated by a line of ===== (or more).
   const splitDances = text => text.split(/^\s*={5,}\s*$/m).map(t => t.trim()).filter(Boolean);
 
-  return { DEFAULTS, FORMATIONS, FIGURE_INFO, beatsFor, usualBeats, SETUP, LEVEL_NAMES, progressionLevel, parseDance, fromCard, expandShorthand, serialize, callText, packDance, unpackDance, SHARE_WORDS, compile, poseAt, planAt, handsAt, highFives, callIndexAt, meetings, relations, progressesIn, rate, rateDance, rateMeasures, handClash, MOVE_SKILL, STAR_AT, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
+  return { DEFAULTS, FORMATIONS, FIGURE_INFO, beatsFor, usualBeats, SETUP, LEVEL_NAMES, progressionLevel, parseDance, fromCard, expandShorthand, serialize, callText, packDance, unpackDance, qrCode, SHARE_WORDS, compile, poseAt, planAt, handsAt, highFives, callIndexAt, meetings, relations, progressesIn, rate, rateDance, rateMeasures, handClash, MOVE_SKILL, STAR_AT, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
 })();
 </script>
 
@@ -9667,11 +9734,13 @@ const cardBox = (() => {
       r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); }
   }));
   const req = (mode, fn) => db().then(d => new Promise((res, rej) => { const t = d.transaction('cards', mode), q = fn(t.objectStore('cards')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); }));
+  // (Asks the browser not to clear the cards when the device runs short of space. Firefox would stop to ask the person, so not there.)
+  let asked = false; const keepSafe = () => { if (asked) return; asked = true; try { if (navigator.storage && navigator.storage.persist && !/firefox/i.test(navigator.userAgent)) navigator.storage.persist().catch(() => {}); } catch (e) { /* not here */ } };
   const lsAll = () => { try { return JSON.parse(localStorage.getItem(LS) || '[]'); } catch (e) { return []; } };
   const lsSave = () => { try { localStorage.setItem(LS, JSON.stringify(cards.map(c => ({ ...c, photo: undefined })))); } catch (e) { /* storage unavailable */ } };
   const store = {
     all: () => req('readonly', st => st.getAll()).catch(() => lsAll()),
-    put: c => req('readwrite', st => st.put(c)).catch(() => lsSave()),
+    put: c => (keepSafe(), req('readwrite', st => st.put(c)).catch(() => lsSave())),
     del: id => req('readwrite', st => st.delete(id)).catch(() => lsSave()),
   };
   const formName = key => { const o = $('formation').querySelector(`option[value="${key}"]`); return o ? o.textContent.replace(/ \(.*\)$/, '') : key; };
@@ -11673,6 +11742,11 @@ function openShare(text) {
   $('shareLink').value = link || ''; $('shareLink').hidden = !link; $('shareCopy').hidden = !link;
   $('shareSend').hidden = !link || !navigator.share || window !== window.top;
   $('shareSend').onclick = () => navigator.share({ title: d.title || 'A dance', text: `${danceName(d)}, in the Folk Dance Simulator`, url: link }).catch(() => {});
+  $('shareMail').hidden = !link || !$('shareSend').hidden || window !== window.top;
+  $('shareMail').href = link ? `mailto:?subject=${encodeURIComponent(d.title || 'A dance')}&body=${encodeURIComponent(`${danceName(d)}, in the Folk Dance Simulator:\n\n${link}\n`)}` : '';
+  // (The square code: always dark on white, with a white border, whatever the theme, because cameras need it so.)
+  const Q = link && Contra.qrCode(link), n = Q ? Q.length + 8 : 0; $('shareQr').hidden = !Q;
+  $('shareDots').innerHTML = Q ? `<svg viewBox="0 0 ${n} ${n}" role="img" aria-label="A square code holding the link, for a phone’s camera" shape-rendering="crispEdges"><rect width="${n}" height="${n}" fill="#fff"/><path fill="#000" d="${Q.map((r, y) => r.map((on, x) => (on ? `M${x + 4} ${y + 4}h1v1h-1z` : '')).join('')).join('')}"/></svg>` : '';
   if (!$('shareDialog').open) $('shareDialog').showModal();
 }
 $('shareBtn').onclick = () => openShare($('danceText').value);
@@ -11680,6 +11754,19 @@ $('detailShare').onclick = () => { const c = cardBox.cardOf(cardBox.openCardId()
 $('shareClose').onclick = () => $('shareDialog').close();
 $('shareLink').onfocus = () => $('shareLink').select();
 $('shareCopy').onclick = async () => { const ok = await copyText($('shareLink').value); $('shareNote').textContent = ok ? 'Copied ✓' : 'Select the link above and copy it.'; if (!ok) $('shareLink').focus(); };
+
+// On the project's own website, the page can be put on a phone's home screen or a computer's desktop, and works where
+// there's no signal (sw.js keeps the last copy; manifest.webmanifest names it and its icon). Anywhere else, this file on its
+// own included, none of this happens. (?offline: the browser test tries it on its own computer.)
+let installer = null;
+if (window === window.top && 'serviceWorker' in navigator && (location.href.startsWith(SITE) || /[?&]offline\b/.test(location.search))) {
+  const link = (rel, href) => { const l = document.createElement('link'); l.rel = rel; l.href = href; document.head.appendChild(l); };
+  link('manifest', 'manifest.webmanifest'); link('apple-touch-icon', 'app/icon-192.png');
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* it still works, with a signal */ }));
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; $('menuInstall').hidden = false; });
+  addEventListener('appinstalled', () => { installer = null; $('menuInstall').hidden = true; });
+}
+$('installOpen').onclick = async () => { if (!installer) return; const q = installer; installer = null; $('menuInstall').hidden = true; q.prompt(); };
 
 // Opening one. The dance that was on the floor is kept, to come back to.
 const shared = { before: null };
@@ -12074,9 +12161,11 @@ function formationIcon(key) {
 function renderFormPicks() {
   const box = $('formPicks');
   box.innerHTML = FORM_PICKS.map(([group, list]) => `<div class="fpgroup"><span class="fplabel">${group}</span><div class="fpbtns">${list.map(([key, label]) =>
-    `<button type="button" class="fpick" data-key="${key}" title="${label}: ${Contra.FORMATIONS[key].name}" aria-pressed="false">${formationIcon(key)}<span>${label}</span></button>`).join('')}</div></div>`).join('');
+    `<button type="button" class="fpick" data-key="${key}" title="${label}: ${Contra.FORMATIONS[key].name}" aria-pressed="false"><span class="fpic"></span><span>${label}</span></button>`).join('')}</div></div>`).join('');
   for (const b of box.querySelectorAll('.fpick')) b.onclick = () => { $('formation').value = b.dataset.key; $('formation').onchange({ target: $('formation') }); };
 }
+// (Each picture is a little dance worked out, so they're drawn when the box they're in is first opened, or the page has time to spare.)
+function drawFormPics() { for (const b of $('formPicks').querySelectorAll('.fpick')) { const q = b.querySelector('.fpic'); if (q) q.outerHTML = formationIcon(b.dataset.key); } }
 function markFormPick() { for (const b of $('formPicks').querySelectorAll('.fpick')) b.setAttribute('aria-pressed', String(b.dataset.key === $('formation').value)); }
 renderFormPicks();
 // The pictures start folded away, to leave room for the moves; opening them is remembered.
@@ -12087,6 +12176,8 @@ function setupSummary() {
   if (f.value && Contra.FORMATIONS[f.value] && setupSummary.shown !== f.value) { setupSummary.shown = f.value; $('setupPic').innerHTML = formationIcon(f.value); }
 }
 $('setupBox').open = recall('contra.setupBox') === 'open';
+if ($('setupBox').open) drawFormPics(); else (window.requestIdleCallback || (f => setTimeout(f, 3000)))(drawFormPics);
+$('setupBox').addEventListener('toggle', () => { if ($('setupBox').open) drawFormPics(); });
 $('setupBox').addEventListener('toggle', () => store('contra.setupBox', $('setupBox').open ? 'open' : 'closed'));
 $('formation').onchange = e => { setMeta('FormationBase', Contra.FORMATIONS[e.target.value].name); state.sel = null; commit(true); };
 $('progression').onchange = e => { setMeta('Progression', ['Single', 'Double', 'Triple', 'Quadruple', 'Quintuple'][+e.target.value - 1]); commit(true); };
@@ -12185,7 +12276,7 @@ canvas.addEventListener('click', e => {
 // ---------- Themes ----------
 // Settings › Themes. The colours are in the CSS ([data-look="…"]); `sky` names what moves behind the page (SKIES).
 const LOOKS = [['dark', 'Dark'], ['light', 'Light'], ['auto', 'Match my device'], ['snow', 'Snowy holiday', 'snow'], ['aurora', 'Northern lights', 'aurora'], ['eighties', '80s neon', 'neon'],
-  ['barn', 'Barn dance'], ['autumn', 'Autumn leaves', 'leaves'], ['sea', 'Under the sea', 'bubbles'], ['sunset', 'Sunset'], ['cotton', 'Cotton candy'], ['contrast', 'High contrast']];
+  ['stardust', 'Stardust', 'space'], ['goldenrod', 'Goldenrod', 'fireflies'], ['barn', 'Barn dance'], ['autumn', 'Autumn leaves', 'leaves'], ['sea', 'Under the sea', 'bubbles'], ['sunset', 'Sunset'], ['cotton', 'Cotton candy'], ['contrast', 'High contrast']];
 const lightDevice = window.matchMedia('(prefers-color-scheme: light)'), calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 let look = recall('contra.look'); if (!LOOKS.some(l => l[0] === look)) look = 'dark';
 function setLook(id, keep) {
@@ -12207,7 +12298,7 @@ if (lightDevice.addEventListener) lightDevice.addEventListener('change', () => {
 
 // What moves behind the page: drawn on one canvas behind everything, about 30 times a second, and only for the themes
 // that have it. It keeps still for anyone whose device asks for less motion, or who turns it off in Settings.
-const sky = { kind: null, bits: null, last: 0, w: 0, h: 0 }, rnd = (a, b) => a + Math.random() * (b - a);
+const sky = { kind: null, bits: null, last: 0, w: 0, h: 0 }, rnd = (a, b) => a + Math.random() * (b - a), unit = v => Math.max(0, Math.min(1, v));
 const SKIES = {
   // Soft snow, and a string of little lights along the top of the page.
   snow: { n: (w, h) => Math.min(120, w * h / 11000), make: (w, h) => ({ x: rnd(0, w), y: rnd(0, h), r: rnd(0.8, 3), v: rnd(12, 34), p: rnd(0, 6.3), a: rnd(0.35, 0.9) }),
@@ -12238,6 +12329,52 @@ const SKIES = {
       g.strokeStyle = 'rgba(255,92,200,.5)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, y0); g.lineTo(w, y0);
       for (let i = -24; i <= 24; i++) { g.moveTo(w / 2 + i * w * 0.03, y0); g.lineTo(w / 2 + i * w * 0.24, h); }
       for (let i = 0; i < 12; i++) { const z = ((i + T * 0.25 % 1) / 12) ** 2.2; g.moveTo(0, y0 + (h - y0) * z); g.lineTo(w, y0 + (h - y0) * z); } g.stroke();
+    } },
+  // Deep space (for Nicole): slow clouds of violet, stars that twinkle, constellations that draw themselves and fade, and
+  // a ringed planet whose moons keep to their orbits (the near ones quicker, as real moons are). The clouds and the
+  // planet are drawn once and kept (sky.space); only what moves is drawn each time.
+  space: { n: (w, h) => Math.min(170, w * h / 7500), make: (w, h) => ({ x: rnd(0, w), y: rnd(0, h), r: Math.random() < 0.1 ? rnd(1.3, 2) : rnd(0.4, 1.1), p: rnd(0, 6.3), v: rnd(0.4, 1.6), c: pick(['#ffffff', '#d9c8ff', '#bfe0ff', '#ffd9ec']) }),
+    draw(g, w, h, dt, T, bits) {
+      const R = Math.max(30, Math.min(w, h) * 0.085), px = w * 0.84, py = Math.max(R * 1.5, h * 0.2), tilt = -0.38;
+      if (!sky.space || sky.space.w !== w || sky.space.h !== h) {
+        const sheet = (a, b) => { const q = document.createElement('canvas'); q.width = a; q.height = b; return [q, q.getContext('2d')]; }, [cloud, k] = sheet(256, 256), [planet, j] = sheet(Math.ceil(R * 2), Math.ceil(R * 2));
+        for (const [x, y, r, c] of [[90, 90, 90, '150,80,255'], [165, 120, 84, '90,70,230'], [125, 170, 80, '225,90,200'], [70, 160, 60, '70,130,240'], [190, 70, 54, '255,140,190']]) { const l = k.createRadialGradient(x, y, 0, x, y, r); l.addColorStop(0, `rgba(${c},.30)`); l.addColorStop(0.5, `rgba(${c},.11)`); l.addColorStop(1, `rgba(${c},0)`); k.fillStyle = l; k.fillRect(0, 0, 256, 256); }
+        const l = j.createRadialGradient(R * 0.6, R * 0.55, R * 0.1, R, R, R * 1.15); l.addColorStop(0, '#e9c9ff'); l.addColorStop(0.45, '#9a63dd'); l.addColorStop(1, '#2a1160');
+        j.beginPath(); j.arc(R, R, R - 0.5, 0, 6.3); j.clip(); j.fillStyle = l; j.fillRect(0, 0, 2 * R, 2 * R); j.translate(R, R); j.rotate(tilt);
+        for (const [y, t, c] of [[-0.5, 0.13, '#ffd7f0'], [-0.12, 0.2, '#6d3fc0'], [0.3, 0.1, '#ffc7e6'], [0.55, 0.16, '#55309e']]) { j.globalAlpha = 0.3; j.fillStyle = c; j.fillRect(-R, y * R, 2 * R, t * R); }
+        sky.space = { w, h, cloud, planet, at: -1, stars: [], shot: null };
+      }
+      const S = sky.space;
+      g.globalCompositeOperation = 'lighter';
+      for (const [x, y, size, spin] of [[0.2, 0.3, 1.25, 0.006], [0.75, 0.75, 1.4, -0.005], [0.6, 0.1, 0.9, 0.009]]) { const q = Math.max(w, h) * size; g.save(); g.translate(w * x + Math.sin(T * 0.03 + x * 9) * 30, h * y); g.rotate(T * spin); g.globalAlpha = 0.7 + 0.2 * Math.sin(T * 0.12 + x * 7); g.drawImage(S.cloud, -q / 2, -q / 2, q, q); g.restore(); }
+      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      for (const b of bits) { g.globalAlpha = 0.35 + 0.6 * Math.abs(Math.sin(T * b.v * 0.6 + b.p)); g.fillStyle = b.c; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 6.3); g.fill();
+        if (b.r > 1.3) { g.strokeStyle = b.c; g.lineWidth = 0.6; g.globalAlpha *= 0.5; g.beginPath(); g.moveTo(b.x - 5, b.y); g.lineTo(b.x + 5, b.y); g.moveTo(b.x, b.y - 5); g.lineTo(b.x, b.y + 5); g.stroke(); } }
+      // A constellation: a star and its nearest neighbors, joined one line at a time, measured with a faint circle; every 14 seconds another.
+      const turn = Math.floor(T / 14), u = T / 14 - turn;
+      if (S.at !== turn && bits.length > 8) { S.at = turn; let q = pick(bits); const left = new Set(bits); S.stars = [q]; left.delete(q); while (S.stars.length < 6) { q = [...left].filter(b => Math.hypot(b.x - q.x, b.y - q.y) > 26).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0]; if (!q) break; S.stars.push(q); left.delete(q); } }
+      const drawn = unit(u / 0.4) * (S.stars.length - 1), fade = 0.6 * Math.min(1, (1 - u) / 0.25);
+      if (S.stars.length > 1) { g.globalAlpha = fade; g.strokeStyle = '#cdb4ff'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(S.stars[0].x, S.stars[0].y);
+        for (let i = 1; i < S.stars.length; i++) { const f = unit(drawn - i + 1), a = S.stars[i - 1], b = S.stars[i]; if (f > 0) g.lineTo(a.x + (b.x - a.x) * f, a.y + (b.y - a.y) * f); } g.stroke();
+        g.lineWidth = 0.7; S.stars.forEach((b, i) => { if (i <= drawn) { g.beginPath(); g.arc(b.x, b.y, 5, 0, 6.3); g.stroke(); } }); }
+      // The planet, its orbits drawn like a chart's, and its moons: behind it for the far half of each orbit.
+      const orbits = [[1.75, 0, 0], [2.6, 0.32, 0.09, '#ffd9a8'], [3.5, 0.2, 0.13, '#bfe0ff'], [4.6, 0.13, 0.07, '#ffc2dd']], moonAt = ([r, v], i) => { const a = T * v + i * 2.1; return [Math.cos(a) * r * R, Math.sin(a) * r * R * 0.3, Math.sin(a) > 0]; };
+      const half = front => { g.save(); g.translate(px, py); g.rotate(tilt);
+        orbits.forEach((o, i) => { g.globalAlpha = i ? 0.28 : 0.75; g.strokeStyle = i ? '#cdb4ff' : '#f0d2ff'; g.lineWidth = i ? 0.8 : R * 0.16; g.setLineDash(i > 1 ? [3, 5] : []); g.beginPath(); g.ellipse(0, 0, o[0] * R, o[0] * R * 0.3, 0, front ? 0 : Math.PI, front ? Math.PI : 2 * Math.PI); g.stroke();
+          if (i) { const [x, y, near] = moonAt(o, i); if (near === front) { g.globalAlpha = 0.95; g.fillStyle = o[3]; g.beginPath(); g.arc(x, y, o[2] * R, 0, 6.3); g.fill(); } } }); g.setLineDash([]); g.restore(); };
+      half(false); g.globalAlpha = 0.92; g.drawImage(S.planet, px - R, py - R); half(true);
+      // Now and then, a shooting star.
+      if (!S.shot && dt && Math.random() < dt / 11) S.shot = { x: rnd(0.1, 0.7) * w, y: rnd(0, 0.4) * h, t: 0 };
+      if (S.shot) { const q = S.shot; q.t += dt; const x = q.x + q.t * 520, y = q.y + q.t * 210, l = g.createLinearGradient(x, y, x - 110, y - 44); l.addColorStop(0, '#fff'); l.addColorStop(1, 'rgba(200,170,255,0)'); g.globalAlpha = Math.max(0, 1 - q.t / 0.9); g.strokeStyle = l; g.lineWidth = 1.8; g.beginPath(); g.moveTo(x, y); g.lineTo(x - 110, y - 44); g.stroke(); if (q.t > 0.9) S.shot = null; }
+      g.globalAlpha = 1;
+    } },
+  // Fireflies over a meadow at dusk: each wanders, and glows and dims in its own time.
+  fireflies: { n: (w, h) => Math.min(46, w * h / 24000), make: (w, h) => ({ x: rnd(0, w), y: rnd(0, h), p: rnd(0, 6.3), v: rnd(0.5, 1.3), r: rnd(1.1, 2.1) }),
+    draw(g, w, h, dt, T, bits) {
+      if (!sky.glow) { const q = document.createElement('canvas'); q.width = q.height = 32; const k = q.getContext('2d'), l = k.createRadialGradient(16, 16, 0, 16, 16, 16); l.addColorStop(0, 'rgba(255,214,90,.9)'); l.addColorStop(0.3, 'rgba(255,182,18,.35)'); l.addColorStop(1, 'rgba(255,182,18,0)'); k.fillStyle = l; k.fillRect(0, 0, 32, 32); sky.glow = q; }
+      for (const b of bits) { b.x += Math.cos(T * 0.5 * b.v + b.p) * 14 * dt; b.y += Math.sin(T * 0.7 * b.v + b.p * 2) * 10 * dt - 3 * dt; if (b.y < -14) { b.y = h + 12; b.x = rnd(0, w); }
+        const on = Math.max(0, Math.sin(T * b.v + b.p)) ** 2; if (on < 0.02) continue; const s = b.r * 9; g.globalAlpha = on; g.drawImage(sky.glow, b.x - s, b.y - s, 2 * s, 2 * s); g.fillStyle = '#fff3c4'; g.beginPath(); g.arc(b.x, b.y, b.r * 0.7, 0, 6.3); g.fill(); }
+      g.globalAlpha = 1;
     } },
   leaves: { n: (w, h) => Math.min(34, w * h / 34000), make: (w, h) => ({ x: rnd(0, w), y: rnd(0, h), r: rnd(6, 12), v: rnd(14, 30), p: rnd(0, 6.3), c: ['#c8541d', '#d98a1f', '#b3362b', '#a8792a', '#7f8a2c'][Math.random() * 5 | 0] }),
     draw(g, w, h, dt, T, bits) {
@@ -12359,6 +12496,7 @@ function petLines() {
   if (c.passes[passAt(state.t)].outs.length) out.push('Hi, waiting couple! You’ll be back in soon. Want to be friends?');
   if ($('hats').value !== 'none') out.push('Nice hats. I helped pick them out.', 'Do I look good in this hat? Be honest. Actually, don’t.');
   if (look === 'snow') out.push('It’s snowing! Inside! Nobody panic!'); else if (look === 'eighties') out.push('Totally tubular do-si-do, dude.'); else if (look === 'sea') out.push('Can fish do a hey? Asking for a fish.'); else if (look === 'aurora') out.push('Shhh. Look up. Pretty.');
+  else if (look === 'stardust') out.push('We’re dancing in SPACE! Mind the gravity on that swing.', 'I’m made of stardust. So are you! Science says so.', 'Those moons are doing one very long circle left.'); else if (look === 'goldenrod') out.push('Green and gold! The best kind of meadow.', 'A firefly just winked at me.');
   if ($('music').checked && $('melody').checked) out.push('I love this tune. Doodle-dee, doodle-dum.');
   if (!state.playing) out.push(...PET_WAIT);
   out.push(pick(PET_ANY), pick(PET_ANY)); return out;
