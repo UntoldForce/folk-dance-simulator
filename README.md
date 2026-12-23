@@ -4,7 +4,7 @@
 
 ### [▶ Open the simulator](https://untoldforce.github.io/folk-dance-simulator/)
 
-It's free, it runs in your web browser on a computer or a phone, and there's nothing to install and no account to make.
+It's free, it runs in your web browser on a computer or a phone, and there's nothing to install and no account to make. Once you've opened it, it works in a hall with no signal, too.
 
 ![A contra dance seen from above, with the moves laid out below the dance floor](docs/pictures/watch.png)
 
@@ -23,7 +23,7 @@ The Folk Dance Simulator shows folk dances from above: contra dances first of al
 - **Edit**: drag moves into place, change their beats, or type the dance in as you'd write it on a card.
 - **Call**: the dance as an index card, with each call lit up in time to give it.
 - **Check** it: do the beats add up, does everyone meet new neighbors, does anyone bump, get lost, or need three hands?
-- **Share** a dance with a link. The whole dance is packed into the link itself; nothing is stored on a website.
+- **Share** a dance with a link, or hold up its square code for a room full of phones. The whole dance is packed into the link itself; nothing is stored on a website.
 
 <img src="docs/pictures/phone.png" alt="The caller's card on a phone" width="260">
 

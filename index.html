@@ -446,7 +446,7 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
    switch stays on screen while the page scrolls: the top bar sticks with as little above the switch as it can
    (--stickTop, set by fitFloor()). Call puts the card at the top, above the floor; Edit scrolls down to the editor. */
 @media (max-width: 1000px), (max-height: 560px) {
-  .topbar { position: sticky; top: var(--stickTop, 0px); z-index: 25; background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(9px); backdrop-filter: blur(9px); margin: -20px -16px 10px !important; padding: 26px 16px 6px; }
+  .topbar { position: sticky; top: var(--stickTop, 0px); z-index: 25; background: color-mix(in srgb, var(--bg) 93%, transparent); margin: -20px -16px 10px !important; padding: 26px 16px 6px; }
   .side { scroll-margin-top: 64px; }
   body.mode-call .callpanel { order: -1; height: min(560px, 75vh); }
 }
@@ -668,11 +668,16 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .askbox textarea, .askbox select { font-size: 16px; }
 .askbox textarea { min-height: 110px; height: auto; resize: vertical; font-family: var(--font-body); }
 .askbox .row { margin: 12px 0; } .askbox .check { margin: 10px 0; display: flex; gap: 8px; align-items: center; }
+/* (Things to tap are at least 24 px tall, and the editor's folded groups 34 on a phone.) */
+.pgroup > summary { min-height: 24px; } input[type=range] { min-height: 24px; } .check, .askbox summary, .nerds summary { min-height: 24px; }
+@media (max-width: 640px) { .pgroup > summary { min-height: 34px; } }
 .btnlink { display: inline-block; padding: 7px 12px; border: 1px solid var(--rule); border-radius: 8px; color: var(--ink); text-decoration: none; font-size: 14px; } .btnlink[hidden] { display: none; } .btnlink:hover { border-color: var(--accent); }
 .shareqr { display: flex; gap: 16px; align-items: center; margin: 4px 0 6px; padding-top: 14px; border-top: 1px solid var(--rule); } .shareqr[hidden] { display: none; } .shareqr svg { display: block; width: min(250px, 74vw); height: auto; border-radius: 8px; } .shareqr figcaption { font-size: 14px; color: var(--muted); } .shareqr b { display: block; color: var(--ink); }
 @media (max-width: 560px) { .shareqr { flex-direction: column; text-align: center; } }
 .askbox pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.45 var(--font-mono); max-height: 180px; overflow: auto; }
-.sharebtn { font-size: 18px; }
+.starsave { min-width: 32px; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; } .starsave[hidden] { display: none; } .starsave:hover { color: var(--accent); }
+/* (On a phone these two are for thumbs, and the dance's name gets the room "Now playing:" took.) */
+@media (max-width: 640px) { .nplabel { display: none; } .starsave { min-width: 38px; min-height: 40px; margin: -5px -2px; } }
 a.filebtn { text-decoration: none; }
 .askbox input[type=text] { padding: 9px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); color: var(--ink); font-family: var(--font-mono); font-size: 13px; }
 .sharedbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 12%, var(--panel)); font-size: 14px; line-height: 1.4; margin-bottom: 8px; }
@@ -831,7 +836,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 <canvas id="sky" aria-hidden="true" hidden></canvas>
 <header class="topbar">
   <h1>Folk Dance Simulator</h1>
-  <span class="nowplaying"><button type="button" id="nowBtn" class="nowbtn" title="Choose another dance" aria-haspopup="dialog"><span class="nplabel">Now playing:</span> <b id="danceTitle">111</b></button><button type="button" id="starSave" class="starsave" aria-label="Save to my card box" title="Save to my card box">☆</button><button type="button" id="shareBtn" class="starsave sharebtn" title="Share this dance: a link that holds the whole dance" aria-label="Share this dance">⤴</button><button type="button" id="dancesBtn" class="danceschip" aria-haspopup="dialog" title="All the dances: featured ones, your card box, and adding a dance">♫ Dances ▾</button><span class="small savenote" id="saveNote" role="status"></span></span>
+  <span class="nowplaying"><button type="button" id="nowBtn" class="nowbtn" title="Choose another dance" aria-haspopup="dialog"><span class="nplabel">Now playing:</span> <b id="danceTitle">111</b></button><button type="button" id="starSave" class="starsave" aria-label="Save to my card box" title="Save to my card box">☆</button><button type="button" id="shareBtn" class="starsave sharebtn" title="Share this dance: a link that holds the whole dance" aria-label="Share this dance"><svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.500V2.800M6.500 6 10 2.500 13.500 6M6 9H4.500v8h11V9H14"/></svg></button><button type="button" id="dancesBtn" class="danceschip" aria-haspopup="dialog" title="All the dances: featured ones, your card box, and adding a dance">♫ Dances ▾</button><span class="small savenote" id="saveNote" role="status"></span></span>
   <span class="seg modeseg" id="modeSeg" role="group" aria-label="What to do with the dance"><button type="button" id="modeWatch" aria-pressed="false">▶ Watch</button><button type="button" id="modeEdit" aria-pressed="false">✎ Edit</button><button type="button" id="modeCall" aria-pressed="false">🎤 Call</button></span>
   <span class="tbtools">
     <span class="bulkstep" id="bulkStep" hidden><button type="button" id="bulkPrev" aria-label="Previous dance in the list">‹</button><span id="bulkPos"></span><button type="button" id="bulkNext" aria-label="Next dance in the list">›</button></span>
@@ -847,7 +852,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   </span>
 </header>
 
-<div class="app">
+<div class="app" role="main">
   <div class="stage">
     <div class="sharedbar" id="sharedBar" hidden role="status"><span id="sharedText"></span><span class="sharedbtns"><button type="button" id="sharedSave">Save to my card box</button><button type="button" id="sharedBack" hidden>Back to my dance</button><button type="button" id="sharedTour" hidden>New here? Quick tour</button><button type="button" id="sharedClose" aria-label="Close this message">✕</button></span></div>
     <div class="floorwrap">
@@ -896,13 +901,13 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
         </div>
         <div class="grp">
           <label class="small" for="speed">Speed</label>
-          <select id="speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="1.5">1½×</option><option value="2">2×</option></select>
+          <select id="speed" aria-label="Speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="1.5">1½×</option><option value="2">2×</option></select>
         </div>
         <select id="musicMode" class="musicmode" aria-label="Music" title="Music (choose the tune and the tempo in Settings)"><option value="off">♪ No music</option><option value="beat">♪ Beat only</option><option value="full">♪ Melody &amp; beat</option></select>
         <button type="button" id="tbMore" class="phoneonly" aria-expanded="false">More ▾</button>
         <div class="grp adv">
           <label class="small" for="loop">Loop</label>
-          <select id="loop"><option value="all">Whole dance</option><option value="pass">This time through</option><option value="part">This part</option><option value="figure">This figure</option></select>
+          <select id="loop" aria-label="What to repeat"><option value="all">Whole dance</option><option value="pass">This time through</option><option value="part">This part</option><option value="figure">This figure</option></select>
         </div>
         <label class="small adv"><input id="hands" type="checkbox" checked> Hands</label>
         <span class="seg viewseg adv" role="group" aria-label="Timeline view"><button type="button" id="viewParts" aria-pressed="true">Parts</button><button type="button" id="viewJourney" aria-pressed="false">Journey</button></span>
@@ -921,9 +926,9 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 
   <aside class="side">
     <section class="card dancecard">
-      <div class="tabs" role="tablist" aria-label="Edit the dance">
+      <div class="tabs"><span role="tablist" aria-label="Edit the dance" style="display: contents">
         <button role="tab" id="tabEditor" aria-selected="true" aria-controls="panelEditor">Editor</button>
-        <button role="tab" id="tabText" aria-selected="false" aria-controls="panelText">Text</button>
+        <button role="tab" id="tabText" aria-selected="false" aria-controls="panelText">Text</button></span>
         <span class="tabtools"><button id="undo" title="Undo (Ctrl+Z)">Undo</button><button id="redo" title="Redo (Ctrl+Shift+Z)">Redo</button></span>
       </div>
       <div id="panelEditor" class="tabpanel" role="tabpanel" aria-labelledby="tabEditor">
@@ -1085,7 +1090,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <div class="refshead"><h2>Menu</h2><button type="button" id="menuClose" aria-label="Close">✕</button></div>
   <nav class="menulist">
     <button type="button" data-go="dancesOpen">♫ Dances <small>featured dances, your card box, and adding a dance</small></button>
-    <button type="button" data-go="shareBtn">⤴ Share this dance <small>a link, or a code for phones to scan</small></button>
+    <button type="button" data-go="shareBtn">↥ Share this dance <small>a link, or a code for phones to scan</small></button>
     <button type="button" data-go="checksOpen" id="menuChecks">✓ Checks <small id="menuChecksSum"></small></button>
     <button type="button" data-go="settingsOpen">⚙ Settings <small>themes, floor, music, dancers</small></button>
     <button type="button" data-go="funOpen">✨ Fun stuff <small>holiday hats, a pet for your dance floor, high fives</small></button>
@@ -1295,7 +1300,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <details><summary>Featured dances, and checking many</summary>
     <ul>
       <li>The featured dances (Dances › Featured) come with the simulator: tap one to dance it.</li>
-      <li><b>Sharing a dance</b>: tap <b>⤴</b> beside its name (or <i>Share this dance</i> in the ☰ Menu, or <i>Share a link</i> on a card) for a link to send to anyone, and a square code: hold it up, and anyone who points their phone’s camera at it gets the dance (handy at a workshop, or for the band). The whole dance is packed into the link: nothing is stored on a website. Whoever opens it can watch it, change it, and save it to their own card box; their changes don't touch yours. To send many at once, export them from your card box.</li>
+      <li><b>Sharing a dance</b>: tap the arrow coming out of a box, beside its name (or <i>Share this dance</i> in the ☰ Menu, or <i>Share a link</i> on a card) for a link to send to anyone, and a square code: hold it up, and anyone who points their phone’s camera at it gets the dance (handy at a workshop, or for the band). The whole dance is packed into the link: nothing is stored on a website. Whoever opens it can watch it, change it, and save it to their own card box; their changes don't touch yours. To send many at once, export them from your card box.</li>
       <li><b>With no signal</b>: once you’ve opened the simulator’s website, it opens there again without the internet, so it works in a hall with no reception (your card box too). When there’s a signal you always get the newest version. To give it an icon of its own: on an iPhone or iPad, tap Safari’s Share button, then <i>Add to Home Screen</i>; on Android, or in Chrome or Edge on a computer, use <i>Put it on this device</i> in the ☰ Menu. (On an iPhone, the one on the home screen starts with an empty card box of its own: to bring your cards, back them up and import them there.)</li>
       <li><b>Check many dances</b> (Settings › Advanced), for testing the simulator: load text files or paste several dances (separated by a line of =====) and check them all at once. Open one, then step through the list with ‹ › at the top of the page.</li>
     </ul>
@@ -8461,7 +8466,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 72, date: '2026-12-22', commit: '' };
+const BUILD = { number: 73, date: '2026-12-23', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -9812,7 +9817,7 @@ const cardBox = (() => {
     const el = document.createElement(full ? 'article' : 'button');
     if (!full) el.type = 'button';
     el.className = 'icard' + (full ? ' full' : '');
-    const head = document.createElement('header');
+    const head = document.createElement('header'); head.setAttribute('role', 'presentation');
     for (const [cls, t] of [['ititle', c.title], ['iform', formName(c.form)], ['iby', c.author]]) if (t) { const sp = document.createElement('span'); sp.className = cls; sp.textContent = roleWords(t); head.appendChild(sp); }
     const body = document.createElement('div'); body.className = 'ilines';
     for (const part of linesOf(c.text)) part.calls.forEach((k, i) => {
@@ -9822,7 +9827,7 @@ const cardBox = (() => {
       const bt = document.createElement('span'); bt.className = 'ibeats'; bt.textContent = k.beats;
       line.append(pl, tx, bt); body.appendChild(line);
     });
-    const foot = document.createElement('footer');
+    const foot = document.createElement('footer'); foot.setAttribute('role', 'presentation');
     const bits = [c.difficulty ? `Difficulty <span class="istar">${'★'.repeat(c.difficulty)}</span>` : '', c.flow ? `Flow <span class="istar">${'★'.repeat(c.flow)}</span>` : '',
       c.photo ? '📷' : ''].filter(Boolean);
     const bs = document.createElement('span'); bs.className = 'ibits'; bs.innerHTML = bits.join(' · ');
@@ -11886,7 +11891,7 @@ const callerView = (() => {
   const formName = key => { const o = $('formation').querySelector(`option[value="${key}"]`); return o ? o.textContent : key; };
   function build() {
     const d = state.doc, card = $('cvCard'); card.innerHTML = ''; lines = [];
-    const head = document.createElement('header');
+    const head = document.createElement('header'); head.setAttribute('role', 'presentation');
     for (const [cls, t] of [['ititle', d.title || 'Untitled dance'], ['iform', formName(d.formation)], ['iby', d.author]]) if (t) { const sp = document.createElement('span'); sp.className = cls; sp.textContent = roleWords(t); head.appendChild(sp); }
     const body = document.createElement('div'); body.className = 'ilines';
     let t = 0;
@@ -12342,12 +12347,14 @@ const SKIES = {
         const l = j.createRadialGradient(R * 0.6, R * 0.55, R * 0.1, R, R, R * 1.15); l.addColorStop(0, '#e9c9ff'); l.addColorStop(0.45, '#9a63dd'); l.addColorStop(1, '#2a1160');
         j.beginPath(); j.arc(R, R, R - 0.5, 0, 6.3); j.clip(); j.fillStyle = l; j.fillRect(0, 0, 2 * R, 2 * R); j.translate(R, R); j.rotate(tilt);
         for (const [y, t, c] of [[-0.5, 0.13, '#ffd7f0'], [-0.12, 0.2, '#6d3fc0'], [0.3, 0.1, '#ffc7e6'], [0.55, 0.16, '#55309e']]) { j.globalAlpha = 0.3; j.fillStyle = c; j.fillRect(-R, y * R, 2 * R, t * R); }
-        sky.space = { w, h, cloud, planet, at: -1, stars: [], shot: null };
+        const haze = document.createElement('canvas'); haze.width = Math.ceil(w / 12); haze.height = Math.ceil(h / 12);
+        sky.space = { w, h, cloud, planet, haze, hazeAt: NaN, at: -1, stars: [], shot: null };
       }
       const S = sky.space;
-      g.globalCompositeOperation = 'lighter';
-      for (const [x, y, size, spin] of [[0.2, 0.3, 1.25, 0.006], [0.75, 0.75, 1.4, -0.005], [0.6, 0.1, 0.9, 0.009]]) { const q = Math.max(w, h) * size; g.save(); g.translate(w * x + Math.sin(T * 0.03 + x * 9) * 30, h * y); g.rotate(T * spin); g.globalAlpha = 0.7 + 0.2 * Math.sin(T * 0.12 + x * 7); g.drawImage(S.cloud, -q / 2, -q / 2, q, q); g.restore(); }
-      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
+      // (They drift so slowly that a small copy of them, twice a second, is plenty, stretched over the page.)
+      if (!(T - S.hazeAt < 0.5)) { S.hazeAt = T; const z = 1 / 12, m = S.haze.getContext('2d'); m.setTransform(1, 0, 0, 1, 0, 0); m.clearRect(0, 0, S.haze.width, S.haze.height); m.scale(z, z); m.globalCompositeOperation = 'lighter';
+        const g = m; for (const [x, y, size, spin] of [[0.2, 0.3, 1.25, 0.006], [0.75, 0.75, 1.4, -0.005], [0.6, 0.1, 0.9, 0.009]]) { const q = Math.max(w, h) * size; g.save(); g.translate(w * x + Math.sin(T * 0.03 + x * 9) * 30, h * y); g.rotate(T * spin); g.globalAlpha = 0.7 + 0.2 * Math.sin(T * 0.12 + x * 7); g.drawImage(S.cloud, -q / 2, -q / 2, q, q); g.restore(); } }
+      g.drawImage(S.haze, 0, 0, w, h);
       for (const b of bits) { g.globalAlpha = 0.35 + 0.6 * Math.abs(Math.sin(T * b.v * 0.6 + b.p)); g.fillStyle = b.c; g.beginPath(); g.arc(b.x, b.y, b.r, 0, 6.3); g.fill();
         if (b.r > 1.3) { g.strokeStyle = b.c; g.lineWidth = 0.6; g.globalAlpha *= 0.5; g.beginPath(); g.moveTo(b.x - 5, b.y); g.lineTo(b.x + 5, b.y); g.moveTo(b.x, b.y - 5); g.lineTo(b.x, b.y + 5); g.stroke(); } }
       // A constellation: a star and its nearest neighbors, joined one line at a time, measured with a faint circle; every 14 seconds another.
