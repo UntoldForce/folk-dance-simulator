@@ -17,14 +17,14 @@
   const bad = await q.evaluate(() => {
     const out = [], far = [], M = new Float32Array(BONES * 12), at = (b, z) => [0, 1, 2].map(r => M[b * 12 + r * 4 + 2] * z + M[b * 12 + r * 4 + 3]); let n = 0;
     for (const def of POOL) { const pv = previewOf(def, { ...def.d }, usualFor(def, { ...def.d })); if (!pv) continue;
-      for (let i = 0; i <= 16; i++) { const t = pv.t0 + (pv.beats || pv.t1 - pv.t0 || 8) * i / 16, F = figuresAt(pv.c, t), ends = {};
+      for (let i = 0; i <= 16; i++) { const t = pv.t0 + (pv.beats || pv.t1 - pv.t0 || 8) * i / 16, F = figuresAt(pv.c, t), H = Contra.handsAt(pv.c, Math.min(pv.c.total, t)), ends = {};
         for (const f of F) { const hd = figure(M, { ...f, look: f.look0 }), say = m => out.push(`${def.label} at beat ${(t - pv.t0).toFixed(1)}: ${f.d.id} ${m}`); n++;
           if (M.some(v => !isFinite(v))) { say('has a bone that is not anywhere'); continue; }
           if (hd.z < 1.38 || hd.z > 1.95) say(`head at ${hd.z.toFixed(2)} m`);
           for (const h of ['L', 'R']) {
             const an = at(BONE[h].shin, -BODY.shin), ft = f.feet[h], off = Math.hypot(an[0] - ft.x, an[1] - ft.y); far.push(off); if (off > 0.7) say(`${h} foot ${off.toFixed(2)} m from its place`);
             const thigh = at(BONE[h].thigh, -BODY.thigh), knee = at(BONE[h].shin, 0); if (Math.hypot(...thigh.map((v, j) => v - knee[j])) > 0.02) say(`${h} knee has come apart`);
-            const hd2 = f.hands[h]; if (hd2 && hd2.w > 0.99) { const e = at(BONE[h].fore, -BODY.fore), k = f.H[h]; ends[f.d.id + h] = [e, k, f]; }
+            const hd2 = f.hands[h]; if (hd2 && hd2.w > 0.99) { const e = at(BONE[h].fore, -BODY.fore), k = H[f.d.id][h]; ends[f.d.id + h] = [e, k, f]; }
           } }
         // Joined hands meet.
         for (const [id, [e, k, f]] of Object.entries(ends)) { if (!k.with || k.touch || k.stretch > 0.02) continue; const o = ['L', 'R'].map(h => ends[k.with + h]).filter(z => z && z[1].with === f.d.id).map(z => Math.hypot(...z[0].map((v, j) => v - e[j]))); if (o.length && Math.min(...o) > 0.15) out.push(`${def.label} at beat ${(t - pv.t0).toFixed(1)}: ${id}'s hand is ${Math.min(...o).toFixed(2)} m from the one it holds`); } } }
@@ -32,6 +32,17 @@
     return { n, near, most: far[far.length - 1], bad: out.length, out: out.filter((x, i) => out.findIndex(y => y.split(' at')[0] === x.split(' at')[0]) === i).slice(0, 12) };
   });
   check(bad.bad === 0 && bad.n > 5000, `In every move, the bodies stand on the dance's feet and hold its hands (${bad.n} figures looked at; ${(bad.near * 100).toFixed(1)}% of feet in place, the furthest ${bad.most.toFixed(2)} m off, on its toes${bad.bad ? `; ${bad.bad} wrong: ${bad.out.join('; ')}` : ''})`);
+
+  // Nothing about a body jerks: how suddenly each part changes its speed (metres per beat, per beat), over every move.
+  const jolt = await q.evaluate(() => {
+    const M = new Float32Array(BONES * 12), at = (b, z) => [0, 1, 2].map(r => M[b * 12 + r * 4 + 2] * z + M[b * 12 + r * 4 + 3]), dt = 1 / 24, got = { hips: [], head: [], hand: [], elbow: [], knee: [] };
+    for (const def of POOL) { const pv = previewOf(def, { ...def.d }, usualFor(def, { ...def.d })), was = {}; if (!pv) continue;
+      for (let t = pv.t0; t < pv.t0 + (pv.beats || 8); t += dt) for (const f of figuresAt(pv.c, t).slice(0, 2)) { const hd = figure(M, { ...f, look: f.look0 }), p = { hips: [0, 0, M[11]], head: [hd.x, hd.y, hd.z], hand: at(BONE.R.fore, -BODY.fore), elbow: at(BONE.L.fore, 0), knee: at(BONE.L.shin, 0) }, w = was[f.d.id] || (was[f.d.id] = []);
+        w.push(p); if (w.length > 3) w.shift(); if (w.length === 3) for (const k in p) got[k].push(Math.hypot(...p[k].map((v, i) => v - 2 * w[1][k][i] + w[0][k][i])) / dt / dt); } }
+    return Object.fromEntries(Object.entries(got).map(([k, v]) => [k, v.sort((x, y) => x - y)[Math.floor(v.length * 0.995)]]));
+  });
+  const calm = { hips: 1.2, head: 6, hand: 12, elbow: 16, knee: 60 };
+  check(Object.keys(calm).every(k => jolt[k] < calm[k]), `Bodies move evenly in every move (${Object.entries(jolt).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ')}; at most ${Object.values(calm).join(', ')})`);
 
   // The viewpoints.
   for (const v of ['caller', 'above', 'eyes', 'hall']) { await q.click(`.floorwrap .v3views [data-view="${v}"]`); await q.waitForTimeout(200); l = await look(q); check(l.lark + l.robin > 0.004 && !l.err, `The "${v}" view shows dancers`); if (v === 'eyes') check(await q.evaluate(() => state.highlight != null), 'Looking through a dancer’s eyes follows that dancer'); }
