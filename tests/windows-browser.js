@@ -37,10 +37,19 @@
   await q.click('.side .winx'); check(await q.isHidden('.side') && await q.evaluate(() => document.body.classList.contains('mode-watch')), 'its ✕ closes it');
   await q.click('#modeEdit'); await q.waitForTimeout(150); await q.click('.side .winback'); await q.waitForTimeout(150);
   check(await wide('.stage') < 1000, '⤺ docks it again');
+  // The menu: one window, every setting on a page of its own kind, each with its name and a way to change it.
+  { const seen = await q.evaluate(async () => {
+      const out = { pages: 0, empty: [], ids: [] }; openMenu('');
+      for (const k of Object.keys(MENU_PAGES)) { openMenu(k); out.pages++; const s = document.querySelector(`#menu [data-for="${k}"]`);
+        for (const o of s.querySelectorAll('.opt')) { const c = o.querySelector('input, select, button'), n = o.querySelector('b'); if (!c || !c.offsetWidth || !n || !n.textContent.trim()) out.empty.push(k + ': ' + o.textContent.trim().slice(0, 20)); else out.ids.push(c.id || c.dataset.go); } }
+      $('menu').close(); return out; });
+    check(seen.pages === 7 && !seen.empty.length && new Set(seen.ids).size === seen.ids.length && seen.ids.length >= 22, `the menu: ${seen.pages} sections, ${seen.ids.length} settings, each with a name and a control ${seen.empty.join(', ')}`);
+    const icons = await q.evaluate(() => [...document.querySelectorAll('[data-ic]')].filter(e => !e.querySelector('svg.ic path') || !UI_ICONS[e.dataset.ic]).length);
+    check(!icons, 'every button in the menu and the top bar has an icon from the one set'); }
   // Everything else: grip, ✕, and it moves.
   const names = await q.evaluate(() => { const out = []; for (const w of Object.values(WINS)) { const e = w.el, x = e.querySelector('[aria-label="Close"], .winx, #nerdClose'); if (!e.querySelector('.wingrip') || !x) out.push(w.name); } return { bad: out, n: Object.keys(WINS).length, dialogs: [...document.querySelectorAll('dialog')].filter(d => !d.dataset.win).map(d => d.id) }; });
   check(!names.bad.length && !names.dialogs.length, `all ${names.n} windows have a grip and a ✕ ${[...names.bad, ...names.dialogs].join(', ')}`);
-  for (const [open, id] of [['settingsOpen', 'settings'], ['checksOpen', 'checksDialog'], ['helpOpen', 'helpDialog'], ['refsOpen', 'refsDialog'], ['dancesOpen', 'cardBox'], ['feedbackOpen', 'feedbackDialog'], ['nerdsBtn', 'nerds']]) {
+  for (const [open, id] of [['menuOpen', 'menu'], ['checksOpen', 'checksDialog'], ['helpOpen', 'helpDialog'], ['refsOpen', 'refsDialog'], ['dancesOpen', 'cardBox'], ['feedbackOpen', 'feedbackDialog'], ['nerdsBtn', 'nerds']]) {
     await q.evaluate(i => $(i).click(), open); await q.waitForTimeout(120);
     const a = await q.box('#' + id); await q.pull(`#${id} .wingrip`, a.x > 300 || a.width > 1000 ? -120 : 120, 40);
     const c = await q.box('#' + id), moved = Math.abs(Math.abs(c.x - a.x) - 120) < 4;
@@ -50,19 +59,23 @@
     check(moved && sized && await q.isHidden('#' + id), `${id}: moves, resizes and closes (${Math.round(c.x - a.x)}, ${Math.round(c.width - d.width)} × ${Math.round(c.height - d.height)})`);
   }
   // Help sits beside the dance: the dance can be played while it's open, and Escape closes the window in front only.
-  await q.evaluate(() => { $('settingsOpen').click(); $('helpOpen').click(); }); await q.waitForTimeout(100);
+  await q.evaluate(() => { $('menuOpen').click(); $('helpOpen').click(); }); await q.waitForTimeout(100);
   await q.keyboard.press('Escape');
-  check(await q.evaluate(() => !$('helpDialog').open && $('settings').open), 'Escape closes the window in front, and leaves the one behind');
+  check(await q.evaluate(() => !$('helpDialog').open && $('menu').open), 'Escape closes the window in front, and leaves the one behind');
   await q.evaluate(() => $('winReset').click()); await q.waitForTimeout(200);
   check(await q.evaluate(() => !document.querySelector('.win-free') && !Object.keys(localStorage).some(k => /^contra\.win\./.test(k) && localStorage[k] && localStorage[k] !== '{}')), '"Put every window back" does');
   // A phone.
   const p = await page({ ...devices['iPhone 13'] }), ph = sel => p.box(sel).then(r => Math.round(r.height));
   const g0 = await ph('.floorwrap'); await p.pull('#splitFloor', 0, -120);
   check(Math.abs(await ph('.floorwrap') - g0 + 120) < 6, `phone: the bar under the floor resizes it (${g0} to ${await ph('.floorwrap')})`);
-  await p.evaluate(() => $('settingsOpen').click()); await p.waitForTimeout(100);
-  await p.pull('#settings h2', 0, 300); const m = await p.box('#settings');
+  await p.evaluate(() => $('menuOpen').click()); await p.waitForTimeout(100);
+  await p.pull('#menu h2', 0, 300); const m = await p.box('#menu');
   check(m.y > 250 && Math.abs(m.y + m.height - p.viewportSize().height) < 3, 'phone: a window’s title pulls it down, to see the dance behind it');
-  await p.pull('#settings h2', 0, 330); check(await p.isHidden('#settings'), 'phone: all the way down closes it');
+  await p.pull('#menu h2', 0, 330); check(await p.isHidden('#menu'), 'phone: all the way down closes it');
+  await p.click('#menuOpen'); await p.waitForTimeout(80); const list = await p.isVisible('#menu .menunav') && await p.isHidden('#menu .menupages');
+  await p.click('#menu [data-page="music"]'); await p.waitForTimeout(80);
+  check(list && await p.isVisible('#tune') && await p.isHidden('#menu .menunav') && await p.textContent('#menuTitle') === 'Music', 'phone: the menu is a list; a section opens in its place');
+  await p.click('#menuBack'); check(await p.isVisible('#menu .menunav'), 'phone: and ‹ goes back to the list'); await p.click('#menuClose');
   check(await p.evaluate(() => document.documentElement.scrollWidth) <= p.viewportSize().width, 'phone: nothing sticks out sideways');
   await done();
 })();

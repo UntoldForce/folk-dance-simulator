@@ -21,7 +21,7 @@
 document.documentElement.setAttribute('data-look', l !== 'auto' ? l : matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'); })();</script>
 <style>
 /* Layout: the dance floor fills the left; the dance card and checks sit on the right; transport and timeline run under the floor. */
-/* Themes (Settings › Themes; LOOKS in the page script has their names). The look is on the page as data-look, put there
+/* Themes (☰ Menu › Look; LOOKS in the page script has their names). The look is on the page as data-look, put there
    before anything is drawn. Each sets the same few colours, and everything else on the page is made from them, the floor
    too (readTokens): so they must be plain 6-digit colours. A theme's swatch in Settings carries its own data-look, so
    it shows its own colours. tests/editor-browser.js checks every theme for readable contrast. Dark is the usual one. */
@@ -494,7 +494,7 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
   .callpanel .icard.cvcard { overflow-y: auto !important; font-size: 20px; --rule-h: 30px; padding: 6px 12px 10px; }
   .icard.cvcard .ipart { width: 1.4em; }
 }
-@media (min-width: 641px) { .phoneonly, .checkdot, .playbar { display: none !important; } #phoneMenu { inset: 52px 16px auto auto; width: 340px; border-radius: 12px; padding: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.2); } }
+@media (min-width: 641px) { .phoneonly, .checkdot, .playbar { display: none !important; } }
 /* Windows (December 2026, Ryan): every panel and window can be moved by its title, resized by its edges (or its corner) and
    closed; bars between the floor, the moves and the editor share out the room. See "Windows" in the page script. */
 .app { position: relative; }
@@ -539,7 +539,40 @@ body.win-moving, body.win-moving * { cursor: grabbing !important; user-select: n
   .passrow .wingrip, .side .wingrip, .callpanel .wingrip { display: none; }
 }
 @media (max-width: 1000px), (max-height: 560px) { #splitSide { display: none; } body:not(.mode-watch) .app { grid-template-columns: minmax(0, 1fr); } }
-#dancesOpen, #settingsOpen, #helpOpen, #refsOpen { display: none !important; }   /* pressed by the ☰ menu */
+#dancesOpen, #helpOpen, #refsOpen { display: none !important; }   /* pressed by the ☰ menu */
+/* The menu (December 2026, Ryan): one window for everything that isn't the dance. Sections on the left, their settings on the
+   right, every setting a row that looks the same; on a phone, the list first and then the section. Icons: UI_ICONS. */
+.ic { width: 1.25em; height: 1.25em; flex: none; vertical-align: -0.24em; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+[data-ic] .ic + span:not(:empty) { margin-left: 6px; }
+.modeseg button, .danceschip, #menuOpen { display: inline-flex; align-items: center; justify-content: center; gap: 0; }
+#menu { width: min(600px, 96vw); padding: 0; } #menu .refshead { top: 0; margin: 0; padding: 14px 16px 10px; border-bottom: 1px solid var(--rule); }
+.menugrid { display: grid; grid-template-columns: 186px minmax(0, 1fr); min-height: calc(100% - 56px); }
+.menunav { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px 16px; border-right: 1px solid var(--rule); background: color-mix(in srgb, var(--bg) 45%, transparent); }
+.drawer .menunav h3 { margin: 12px 10px 4px; font: 600 12px var(--font-body); letter-spacing: .02em; color: var(--muted); }
+.menunav button { display: flex; align-items: center; gap: 4px; min-height: 36px; padding: 6px 10px; border: 0; border-radius: 8px; background: none; box-shadow: none; text-align: left; font: 500 14.5px var(--font-body); color: var(--ink); }
+.menunav button .ic { color: var(--muted); } .menunav button:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.menunav button[aria-current="true"] { background: color-mix(in srgb, var(--accent) 18%, transparent); font-weight: 600; } .menunav button[aria-current="true"] .ic, .menunav button:hover .ic { color: var(--accent); }
+.menunav small { margin-left: auto; font: 500 12px var(--font-body); color: var(--muted); }
+.menunav .buildstamp { margin: auto 10px 0; padding-top: 18px; font-size: 12px; }
+.menupages { padding: 14px 18px 22px; min-width: 0; } .menupages section { display: flex; flex-direction: column; } .menupages section[hidden] { display: none; }
+.menupages .looks { margin-bottom: 8px; }
+.drawer .opt { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 48px; padding: 10px 0; border-bottom: 1px solid color-mix(in srgb, var(--rule) 70%, transparent); font-size: 14.5px; }
+label.opt { cursor: pointer; } .opt.wide { flex-direction: column; align-items: stretch; gap: 6px; }
+.otext { min-width: 0; } .otext b { display: block; font-weight: 600; } .otext small { display: block; margin-top: 1px; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.opt > select, .opt > input[type=number], .opt > button { flex: none; max-width: 52%; min-height: 34px; } .opt > input[type=number] { width: 74px; } .opt > input[type=range] { flex: 0 0 38%; min-width: 0; }
+.opt .xprow input { flex: 1; min-width: 0; }
+.opt > input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 42px; height: 24px; margin: 0; border-radius: 999px; border: 1.5px solid var(--muted); background: transparent; cursor: pointer; transition: background .15s, border-color .15s; }
+.opt > input[type=checkbox]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 15px; height: 15px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
+.opt > input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); } .opt > input[type=checkbox]:checked::after { transform: translateX(18px); background: var(--accent-ink); }
+.opt > input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.menupages .hint { margin: 8px 0; } .menupages .more { padding: 6px 0; font-size: 13.5px; } .menupages .more summary { cursor: pointer; color: var(--accent); min-height: 24px; } .menupages section > button { align-self: flex-start; margin: 4px 0 8px; }
+.menuback { display: none; }
+@media (max-width: 640px) {
+  #menu { width: 100vw; border: 0; } .menugrid { grid-template-columns: minmax(0, 1fr); } .menunav { border: 0; background: none; padding: 4px 12px 24px; } .menunav button { min-height: 46px; font-size: 16px; } .menunav small { font-size: 14px; }
+  #menu:not(.at-page) .menunav button[aria-current="true"] { background: none; font-weight: 500; } #menu:not(.at-page) .menunav button[aria-current="true"] .ic { color: var(--muted); }
+  #menu.at-page .menunav, #menu:not(.at-page) .menupages { display: none; }
+  #menu.at-page .menuback { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 36px; padding: 0 0 3px; font-size: 24px; line-height: 1; } #menu.at-page .wingrip { display: none; }
+}
 .floorwrap.zoomed .legend { display: none; }   /* zoomed in, the key would sit on the dancers */
 /* Stats for nerds: a dark see-through panel over the floor, like a video player's. Its own colours in light and dark. */
 .nerds { position: absolute; left: 10px; top: 10px; z-index: 4; width: min(480px, calc(100% - 20px)); max-height: calc(100% - 20px); overflow: auto; overscroll-behavior: contain;
@@ -645,9 +678,6 @@ body.win-moving, body.win-moving * { cursor: grabbing !important; user-select: n
 .editbtn { width: 100%; padding: 12px; font: 600 16px var(--font-display); border-radius: 10px; }
 .sheet { position: fixed; inset: auto 0 0 0; margin: 0; width: 100%; max-width: 100%; border: 0; border-radius: 14px 14px 0 0; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); background: var(--panel); color: var(--ink); box-shadow: 0 -8px 30px rgba(0,0,0,.2); }
 .sheet::backdrop { background: rgba(10, 14, 20, .35); }
-.menulist { display: flex; flex-direction: column; gap: 6px; }
-.menulist button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 10px 14px; font: 600 16px var(--font-display); border-radius: 10px; }
-.menulist small { font: 400 13px var(--font-body); color: var(--muted); }
 .buildstamp { color: var(--muted); font-variant-numeric: tabular-nums; margin: 12px 0 0; }
 @media (max-width: 640px) {
   .phoneonly { display: revert; }
@@ -910,17 +940,15 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 <canvas id="sky" aria-hidden="true" hidden></canvas>
 <header class="topbar">
   <h1>Folk Dance Simulator</h1>
-  <span class="nowplaying"><button type="button" id="nowBtn" class="nowbtn" title="Choose another dance" aria-haspopup="dialog"><span class="nplabel">Now playing:</span> <b id="danceTitle">111</b></button><button type="button" id="starSave" class="starsave" aria-label="Save to my card box" title="Save to my card box">☆</button><button type="button" id="shareBtn" class="starsave sharebtn" title="Share this dance: a link that holds the whole dance" aria-label="Share this dance"><svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.500V2.800M6.500 6 10 2.500 13.500 6M6 9H4.500v8h11V9H14"/></svg></button><button type="button" id="dancesBtn" class="danceschip" aria-haspopup="dialog" title="All the dances: featured ones, your card box, and adding a dance">♫ Dances ▾</button><span class="small savenote" id="saveNote" role="status"></span></span>
-  <span class="seg modeseg" id="modeSeg" role="group" aria-label="What to do with the dance"><button type="button" id="modeWatch" aria-pressed="false">▶ Watch</button><button type="button" id="modeEdit" aria-pressed="false">✎ Edit</button><button type="button" id="modeCall" aria-pressed="false">🎤 Call</button></span>
+  <span class="nowplaying"><button type="button" id="nowBtn" class="nowbtn" title="Choose another dance" aria-haspopup="dialog"><span class="nplabel">Now playing:</span> <b id="danceTitle">111</b></button><button type="button" id="starSave" class="starsave" aria-label="Save to my card box" title="Save to my card box">☆</button><button type="button" id="shareBtn" class="starsave sharebtn" data-ic="share" title="Share this dance: a link that holds the whole dance" aria-label="Share this dance"></button><button type="button" id="dancesBtn" class="danceschip" aria-haspopup="dialog" title="All the dances: featured ones, your card box, and adding a dance" data-ic="dances">Dances</button><span class="small savenote" id="saveNote" role="status"></span></span>
+  <span class="seg modeseg" id="modeSeg" role="group" aria-label="What to do with the dance"><button type="button" id="modeWatch" aria-pressed="false" data-ic="watch">Watch</button><button type="button" id="modeEdit" aria-pressed="false" data-ic="edit">Edit</button><button type="button" id="modeCall" aria-pressed="false" data-ic="call">Call</button></span>
   <span class="tbtools">
     <span class="bulkstep" id="bulkStep" hidden><button type="button" id="bulkPrev" aria-label="Previous dance in the list">‹</button><span id="bulkPos"></span><button type="button" id="bulkNext" aria-label="Next dance in the list">›</button></span>
     <button type="button" id="checkDot" class="phoneonly checkdot" aria-label="Checks"><span></span></button>
-    <button type="button" id="dancesOpen" class="pill" aria-haspopup="dialog">♫ Dances</button>
+    <button type="button" id="dancesOpen" class="pill" aria-haspopup="dialog">Dances</button>
     <button type="button" id="checksOpen" class="pill" aria-haspopup="dialog"><span>Checks</span><span class="lights" id="lights"></span></button>
-    <button type="button" id="menuOpen" class="pill" aria-haspopup="dialog">☰ Menu</button>
-    <button type="button" id="settingsOpen" class="pill" aria-haspopup="dialog">⚙ Settings</button>
+    <button type="button" id="menuOpen" class="pill" aria-haspopup="dialog" data-ic="menu">Menu</button>
     <button type="button" id="helpOpen" class="pill" aria-haspopup="dialog">? Help</button><button type="button" id="installOpen" hidden></button>
-    <button type="button" id="funOpen" class="pill" hidden>Fun stuff</button>
     <button type="button" id="refsOpen" class="pill" hidden>References</button>
     <button type="button" id="feedbackOpen" class="pill" hidden>Feedback</button>
   </span>
@@ -978,7 +1006,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
           <label class="small" for="speed">Speed</label>
           <select id="speed" aria-label="Speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="1.5">1½×</option><option value="2">2×</option></select>
         </div>
-        <select id="musicMode" class="musicmode" aria-label="Music" title="Music (choose the tune and the tempo in Settings)"><option value="off">♪ No music</option><option value="beat">♪ Beat only</option><option value="full">♪ Melody &amp; beat</option></select>
+        <select id="musicMode" class="musicmode" aria-label="Music" title="Music (choose the tune and the tempo in ☰ Menu › Music)"><option value="off">♪ No music</option><option value="beat">♪ Beat only</option><option value="full">♪ Melody &amp; beat</option></select>
         <button type="button" id="tbMore" class="phoneonly" aria-expanded="false">More ▾</button>
         <div class="grp adv">
           <label class="small" for="loop">Loop</label>
@@ -1067,75 +1095,82 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 
 
 
-<dialog id="settings" class="drawer" aria-labelledby="settingsTitle">
-  <div class="refshead"><h2 id="settingsTitle">Settings</h2><button type="button" id="settingsClose" aria-label="Close">✕</button></div>
-  <fieldset><legend>Themes</legend>
-    <div class="looks" id="looks" role="radiogroup" aria-label="Theme"></div>
-    <label class="check span2"><input id="skyMove" type="checkbox" checked> Let the background move (snow, leaves, northern lights…)</label>
-  </fieldset>
-  <fieldset><legend>The floor</legend>
-    <label for="lines">Lines</label><select id="lines"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
-    <label for="sets">Hands-fours in each line</label><select id="sets"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select>
-    <label for="passes">Times through</label><input id="passes" type="number" min="1" max="30" step="1" value="8">
-  </fieldset>
-  <fieldset><legend>Music</legend>
-    <label for="musicSet">Music</label><select id="musicSet" class="musicmode"><option value="off">No music</option><option value="beat">Beat only</option><option value="full">Melody and beat</option></select>
-    <label for="tempo">Tempo (beats a minute)</label><input id="tempo" type="number" min="40" max="200" step="1" value="108">
-    <label for="tune">Tune</label><select id="tune"></select>
-    <p class="hint span2" id="tuneAbout"></p>
-    <input id="music" type="checkbox" hidden><input id="melody" type="checkbox" checked hidden>
-  </fieldset>
-  <fieldset><legend>How it looks</legend>
-    <label class="check"><input id="puzzled" type="checkbox" checked> Confused dancers say so (“?”, “oof!”)</label>
-    <label class="check"><input id="fours" type="checkbox" checked> Show the hands-fours (a faint shade round each group dancing together)</label>
-    <label for="trailLen">Trail</label><span class="inline"><input id="trailLen" type="range" min="0" max="8" step="0.5" value="3" aria-describedby="trailVal"><span class="small" id="trailVal">3 beats</span></span>
-    <label class="check"><input id="washMoves" type="checkbox" checked> A soft colour behind each move, one for each kind of move</label>
-    <label class="check"><input id="colorMoves" type="checkbox" checked> Colours on the moves (without them, larks are still squares and robins circles)</label>
-    <label for="roleNames">Role names</label><span class="inline"><select id="roleNames"><option value="larks">Larks / Robins</option><option value="gents">Gents / Ladies</option><option value="men">Men / Women</option></select>
-      <span class="info" id="genderNote" hidden tabindex="0" role="note" aria-label="About gender-free calling">ⓘ<span class="tip">Many dance communities now call gender-free, with Larks and Robins, so anyone can dance either role. Give it a try!</span></span></span>
-  </fieldset>
-  <fieldset><legend>How it's danced</legend>
-    <label for="experience" class="span2">Dancers' experience: <b id="expVal">Expert 100%</b>
-      <span class="info" tabindex="0" role="note" aria-label="About dancers' experience">ⓘ<span class="tip">How well the dancers read the progression. Clueless dancers take hands with whoever is nearest and stand still when out at the end; beginners look for new neighbors and switch sides at the end; intermediate dancers watch the set to see where to stand, wait out of the way and step in just before they're needed; experienced dancers also know a triple minor's double wait; experts also know double and triple progressions.</span></span></label>
-    <span class="span2 xprow"><span class="small">Clueless</span><input id="experience" type="range" min="0" max="100" step="25" value="100" aria-describedby="expVal"><span class="small">Expert</span></span>
-    <label class="check span2"><input id="flow" type="checkbox" checked> Smooth flow: dancers carry on from one move into the next, as people do, instead of stopping dead between moves (a balance keeps its snap)</label>
-    <label for="swingRate">Swings turn once every</label><select id="swingRate"><option value="2">2 beats</option><option value="3">3 beats</option><option value="4" selected>4 beats</option><option value="5">5 beats</option><option value="6">6 beats</option></select>
-  </fieldset>
-  <fieldset><legend>Study the dance</legend>
-    <p class="hint span2" style="margin:0">Extra help for learning a dance, or checking one closely. Both are off until you turn them on.</p>
-    <label class="check span2"><input id="whoTags" type="checkbox"> Who’s who: label the followed dancer’s partner, neighbors (1st, 2nd, 3rd) and shadow on the floor</label>
-    <label class="check span2"><input id="detail" type="checkbox"> Step by step: describe every move in full detail (each dancer’s right hand, left hand, steps, facing and who they’re with), under the floor and on the caller’s card</label>
-  </fieldset>
-  <fieldset><legend>My card box</legend>
-    <label class="check span2"><input id="autoSave" type="checkbox" checked> Save changes to a dance's card as you edit</label>
-  </fieldset>
-  <fieldset><legend>Windows</legend>
-    <p class="hint span2" style="margin:0">Drag a window by its title to move it, and by an edge or a corner to resize it. The bars between the floor, the moves and the editor share out the room.</p>
-    <button type="button" id="winReset" class="span2">Put every window back where it started</button>
-  </fieldset>
-  <fieldset><legend>Advanced</legend>
-    <button type="button" id="bulkOpen" class="span2">Check many dances…</button>
-  </fieldset>
-  <p class="hint">Settings are remembered on this device.</p>
-</dialog>
-
-<dialog id="funDialog" class="drawer" aria-labelledby="funTitle">
-  <div class="refshead"><h2 id="funTitle">Fun stuff</h2><button type="button" id="funClose" aria-label="Close">✕</button></div>
-  <fieldset><legend>Hats</legend>
-    <label for="hats">Dancers wear</label><select id="hats"><option value="none">No hats</option><option value="mixed">Santa and elf hats</option><option value="santa">Santa hats</option><option value="elf">Elf hats</option><option value="party">Party hats</option></select>
-  </fieldset>
-  <fieldset><legend>Dance-floor pet</legend>
-    <label class="check span2"><input id="pet" type="checkbox"> A pet in the corner of the floor</label>
-    <p class="hint span2" id="petAbout" style="margin:0"></p>
-    <button type="button" id="petNew" class="span2">Start again with a new egg</button>
-  </fieldset>
-  <fieldset><legend>High fives</legend>
-    <label class="check span2"><input id="fives" type="checkbox" checked> High fives at the ends of the lines, when they go forward and back</label>
-  </fieldset>
-  <fieldset><legend>Themes</legend>
-    <button type="button" id="funThemes" class="span2">Choose a theme: snow, stardust, 80s…</button>
-  </fieldset>
-  <p class="hint" id="funNote"></p>
+<dialog id="menu" class="drawer" aria-labelledby="menuTitle">
+  <div class="refshead"><button type="button" id="menuBack" class="menuback" aria-label="Back to the menu" title="Back to the menu">‹</button><h2 id="menuTitle">Menu</h2><button type="button" id="menuClose" aria-label="Close">✕</button></div>
+  <div class="menugrid">
+  <nav class="menunav" aria-label="Menu">
+    <h3>This dance</h3>
+    <button type="button" data-go="dancesOpen" data-ic="dances">Dances</button>
+    <button type="button" data-go="checksOpen" data-ic="checks" id="menuChecks">Checks <small id="menuChecksSum"></small></button>
+    <button type="button" data-go="shareBtn" data-ic="share">Share</button>
+    <h3>Settings</h3>
+    <button type="button" data-page="look" data-ic="look">Look</button>
+    <button type="button" data-page="floor" data-ic="floor">Dance floor</button>
+    <button type="button" data-page="dancers" data-ic="dancers">Dancers</button>
+    <button type="button" data-page="music" data-ic="music">Music</button>
+    <button type="button" data-page="study" data-ic="study">Study</button>
+    <button type="button" data-page="fun" data-ic="fun">Fun</button>
+    <button type="button" data-page="page" data-ic="page">This page</button>
+    <h3>Help</h3>
+    <button type="button" data-go="helpOpen" data-ic="help">How it works</button>
+    <button type="button" data-go="helpTour" data-ic="tour">Quick tour</button>
+    <button type="button" data-go="feedbackOpen" data-ic="feedback">Send feedback</button>
+    <button type="button" data-go="refsOpen" data-ic="thanks">Thanks</button>
+    <button type="button" data-go="installOpen" data-ic="install" id="menuInstall" hidden>Put it on this device</button>
+    <p class="small buildstamp"><span class="credit">Folk Dance Simulator by Ryan Gingo</span><br><span data-build></span></p>
+  </nav>
+  <div class="menupages">
+    <section data-for="look" aria-label="Look">
+      <div class="looks" id="looks" role="radiogroup" aria-label="Theme"></div>
+      <label class="opt" for="skyMove"><span class="otext"><b>Moving backgrounds</b><small>Snow, leaves, northern lights and stars drift behind the page</small></span><input id="skyMove" type="checkbox" checked></label>
+      <label class="opt" for="colorMoves"><span class="otext"><b>Colours on the moves</b><small>Without them, larks are still squares and robins circles</small></span><input id="colorMoves" type="checkbox" checked></label>
+      <label class="opt" for="washMoves"><span class="otext"><b>A soft colour behind each move</b><small>One for each kind of move</small></span><input id="washMoves" type="checkbox" checked></label>
+    </section>
+    <section data-for="floor" aria-label="Dance floor">
+      <label class="opt" for="lines"><span class="otext"><b>Lines</b><small>Side by side in the hall</small></span><select id="lines"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+      <label class="opt" for="sets"><span class="otext"><b>Hands-fours in each line</b></span><select id="sets"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      <label class="opt" for="passes"><span class="otext"><b>Times through</b><small>How many times the dance is danced</small></span><input id="passes" type="number" min="1" max="30" step="1" value="8"></label>
+      <label class="opt" for="fours"><span class="otext"><b>Show the hands-fours</b><small>A faint shade round each group dancing together</small></span><input id="fours" type="checkbox" checked></label>
+      <label class="opt" for="trailLen"><span class="otext"><b>Trail</b><small>Where the followed couple has just been: <span id="trailVal">3 beats</span></small></span><input id="trailLen" type="range" min="0" max="8" step="0.5" value="3"></label>
+    </section>
+    <section data-for="dancers" aria-label="Dancers">
+      <label class="opt" for="roleNames"><span class="otext"><b>Role names</b></span><select id="roleNames"><option value="larks">Larks / Robins</option><option value="gents">Gents / Ladies</option><option value="men">Men / Women</option></select></label>
+      <p class="hint" id="genderNote" hidden>Many dance communities now call gender-free, with Larks and Robins, so anyone can dance either role. Give it a try!</p>
+      <label class="opt wide" for="experience"><span class="otext"><b>Experience: <span id="expVal">Expert 100%</span></b><small>How well the dancers read the progression</small></span><span class="xprow"><span class="small">Clueless</span><input id="experience" type="range" min="0" max="100" step="25" value="100" aria-describedby="expVal"><span class="small">Expert</span></span></label>
+      <details class="more"><summary>What each kind of dancer knows</summary><p class="hint">How well the dancers read the progression. Clueless dancers take hands with whoever is nearest and stand still when out at the end; beginners look for new neighbors and switch sides at the end; intermediate dancers watch the set to see where to stand, wait out of the way and step in just before they're needed; experienced dancers also know a triple minor's double wait; experts also know double and triple progressions.</p></details>
+      <label class="opt" for="flow"><span class="otext"><b>Smooth flow</b><small>Dancers carry on from one move into the next, as people do, instead of stopping dead between moves (a balance keeps its snap)</small></span><input id="flow" type="checkbox" checked></label>
+      <label class="opt" for="swingRate"><span class="otext"><b>Swings turn once every</b></span><select id="swingRate"><option value="2">2 beats</option><option value="3">3 beats</option><option value="4" selected>4 beats</option><option value="5">5 beats</option><option value="6">6 beats</option></select></label>
+      <label class="opt" for="fives"><span class="otext"><b>High fives</b><small>At the ends of the lines, when they go forward and back</small></span><input id="fives" type="checkbox" checked></label>
+      <label class="opt" for="puzzled"><span class="otext"><b>Confused dancers say so</b><small>“?” when they’re lost, “oof!” when they bump</small></span><input id="puzzled" type="checkbox" checked></label>
+    </section>
+    <section data-for="music" aria-label="Music">
+      <label class="opt" for="musicSet"><span class="otext"><b>Music</b></span><select id="musicSet" class="musicmode"><option value="off">No music</option><option value="beat">Beat only</option><option value="full">Melody and beat</option></select></label>
+      <label class="opt" for="tune"><span class="otext"><b>Tune</b></span><select id="tune"></select></label>
+      <p class="hint" id="tuneAbout"></p>
+      <label class="opt" for="tempo"><span class="otext"><b>Tempo</b><small>Beats a minute, at 1× speed</small></span><input id="tempo" type="number" min="40" max="200" step="1" value="108"></label>
+      <input id="music" type="checkbox" hidden><input id="melody" type="checkbox" checked hidden>
+    </section>
+    <section data-for="study" aria-label="Study">
+      <p class="hint">Extra help for learning a dance, or looking at one closely.</p>
+      <label class="opt" for="whoTags"><span class="otext"><b>Who’s who</b><small>Tags on the floor for the followed dancer’s partner, neighbors (1st, 2nd, 3rd) and shadow</small></span><input id="whoTags" type="checkbox"></label>
+      <label class="opt" for="detail"><span class="otext"><b>Step by step</b><small>Every move in full: each dancer’s hands, steps, facing and who they’re with, under the floor and on the caller’s card</small></span><input id="detail" type="checkbox"></label>
+      <div class="opt"><span class="otext"><b>Stats for nerds</b><small>Speeds, spin, hands, graphs, and what the engine is thinking</small></span><button type="button" data-go="nerdsBtn" id="menuNerds">Open</button></div>
+    </section>
+    <section data-for="fun" aria-label="Fun">
+      <label class="opt" for="hats"><span class="otext"><b>Hats</b></span><select id="hats"><option value="none">No hats</option><option value="mixed">Santa and elf hats</option><option value="santa">Santa hats</option><option value="elf">Elf hats</option><option value="party">Party hats</option></select></label>
+      <label class="opt" for="pet"><span class="otext"><b>A pet in the corner of the floor</b></span><input id="pet" type="checkbox"></label>
+      <p class="hint" id="petAbout"></p>
+      <button type="button" id="petNew">Start again with a new egg</button>
+      <p class="hint" id="funNote"></p>
+    </section>
+    <section data-for="page" aria-label="This page">
+      <label class="opt" for="autoSave"><span class="otext"><b>Save as you edit</b><small>Changes to a dance in your card box are saved to its card</small></span><input id="autoSave" type="checkbox" checked></label>
+      <div class="opt"><span class="otext"><b>Windows</b><small>Drag a window by its title to move it, and by an edge to resize it</small></span><button type="button" id="winReset">Put them all back</button></div>
+      <div class="opt"><span class="otext"><b>Check many dances</b><small>For testing the simulator: load a file of dances and see which ones work</small></span><button type="button" id="bulkOpen">Open</button></div>
+      <p class="hint">Settings are remembered on this device.</p>
+    </section>
+  </div>
+  </div>
 </dialog>
 
 <div id="cardScrim" hidden></div>
@@ -1170,22 +1205,6 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <button type="button" id="pbFwd" aria-label="Forward one beat">▶</button>
   <span class="pbtext"><span id="pbWhere"></span><span id="pbWhat"></span></span>
 </div>
-<dialog id="phoneMenu" class="sheet" aria-label="Menu">
-  <div class="refshead"><h2>Menu</h2><button type="button" id="menuClose" aria-label="Close">✕</button></div>
-  <nav class="menulist">
-    <button type="button" data-go="dancesOpen">♫ Dances <small>featured dances, your card box, and adding a dance</small></button>
-    <button type="button" data-go="shareBtn">↥ Share this dance <small>a link, or a code for phones to scan</small></button>
-    <button type="button" data-go="checksOpen" id="menuChecks">✓ Checks <small id="menuChecksSum"></small></button>
-    <button type="button" data-go="settingsOpen">⚙ Settings <small>themes, floor, music, dancers</small></button>
-    <button type="button" data-go="funOpen">✨ Fun stuff <small>holiday hats, a pet for your dance floor, high fives</small></button>
-    <button type="button" data-go="nerdsBtn" id="menuNerds">∿ Stats for nerds <small>speeds, spin, hands, and what the engine is thinking</small></button>
-    <button type="button" data-go="helpOpen">? Help <small>how everything works, and the tour again</small></button>
-    <button type="button" data-go="installOpen" id="menuInstall" hidden>↓ Put it on this device <small>its own icon, and it works with no signal</small></button>
-    <button type="button" data-go="feedbackOpen">✉ Send feedback <small>something wrong, or an idea</small></button>
-    <button type="button" data-go="refsOpen">References and thanks</button>
-  </nav>
-  <p class="small buildstamp"><span class="credit">Folk Dance Simulator by Ryan Gingo</span><br><span data-build></span></p>
-</dialog>
 
 <dialog id="cardBox" class="box" aria-labelledby="boxTitle">
   <div class="boxhead">
@@ -1292,8 +1311,8 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <p>Watch folk dances from above (contras, English country dances, squares, and more), call them, build your own, and check that they work. <button type="button" id="helpTour">Show the quick tour again</button> <button type="button" id="helpRefs">References and thanks</button></p>
   <details open><summary>How the page is laid out</summary>
     <ul>
-      <li><b>Now playing</b> at the top names the dance on the floor. <b>♫ Dances</b> beside it (or tapping the name) opens all the dances: the featured dances, your own card box, and ways to add a dance. <b>☆</b> beside it saves the dance to your card box (★ when it's there).</li>
-      <li>The switch beside it says what you're doing with the dance: <b>▶ Watch</b> shows the floor; <b>✎ Edit</b> shows the editor; <b>🎤 Call</b> shows the dance card as a caller reads it. It's always the same dance; you're just using it differently. The page remembers your choice on this device.</li>
+      <li><b>Now playing</b> at the top names the dance on the floor. <b>Dances</b> beside it (or tapping the name) opens all the dances: the featured dances, your own card box, and ways to add a dance. <b>☆</b> beside it saves the dance to your card box (★ when it's there).</li>
+      <li>The switch beside it says what you're doing with the dance: <b>Watch</b> shows the floor; <b>Edit</b> shows the editor; <b>Call</b> shows the dance card as a caller reads it. It's always the same dance; you're just using it differently. The page remembers your choice on this device.</li>
       <li>In a wide window, the card or the editor sits beside the floor. In a narrow one (a phone, or Claude's side panel on a computer), the page is one long column: <b>Call</b> puts the card at the top, <b>Edit</b> scrolls down to the editor, and the switch stays pinned at the top of the screen as you scroll.</li>
       <li><b>Checks</b> (the lights, or the coloured dot on a phone) say whether the dance works, including whether every move makes sense: each hand does one job at a time, hands are used as the move is danced, the move is danced with the people it names, and nobody has to run or spin. <b>☰ Menu</b> has the rest: Dances, Checks, Settings, this Help, and the references and thanks.</li>
     </ul>
@@ -1302,33 +1321,33 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <ul>
       <li><b>Move</b> any window by its title, or by the ⠿ beside it. The editor, the caller’s card, the moves under the floor and Stats for nerds come loose and float when you move them.</li>
       <li><b>Resize</b> a window by any edge or corner. The bars between the floor, the moves and the editor share out the room: drag one, or double-click it to put it back.</li>
-      <li><b>Close</b> it with ✕ (Escape closes the one in front). <b>⤺</b>, or a double-click on the title, puts a window back where it belongs. <b>☰ Menu › Settings › Windows</b> puts everything back at once.</li>
+      <li><b>Close</b> it with ✕ (Escape closes the one in front). <b>⤺</b>, or a double-click on the title, puts a window back where it belongs. <b>☰ Menu › This page</b> puts everything back at once.</li>
       <li>With the keyboard: on ⠿, the arrow keys move a window, and with Shift they resize it.</li>
       <li>On a phone, pull the bar under the floor to make the floor taller or shorter. Pull a window’s title down to see the dance behind it, and all the way down to close it.</li>
     </ul>
   </details>
-  <details><summary>Watching a dance (▶ Watch)</summary>
+  <details><summary>Watching a dance (Watch)</summary>
     <ul>
       <li><b>Play</b> starts and stops the dance (or press the space bar). <b>◀ ▶</b> step one beat back or forward (or the arrow keys).</li>
-      <li><b>Speed</b> slows the dance down to learn it, or speeds it up; 1× plays at the tempo set in Settings (108 beats a minute, a comfortable contra pace, unless you change it), and the menu shows each speed's beats a minute. <b>Loop</b> repeats the whole dance, one time through, one part, or just the move you're on.</li>
+      <li><b>Speed</b> slows the dance down to learn it, or speeds it up; 1× plays at the tempo set in ☰ Menu › Music (108 beats a minute, a comfortable contra pace, unless you change it), and the menu shows each speed's beats a minute. <b>Loop</b> repeats the whole dance, one time through, one part, or just the move you're on.</li>
       <li>The line over the floor says where you are (<i>A1 · beat 5 of 16</i>) and what's being danced.</li>
       <li><b>Hands</b> shows who is holding hands with whom.</li>
-      <li><b>High fives</b>: when lines go forward and back, the dancers at the ends high five the person they meet, as real dancers do (you can turn it off in ☰ Menu › Fun stuff).</li>
+      <li><b>High fives</b>: when lines go forward and back, the dancers at the ends high five the person they meet, as real dancers do (you can turn it off in ☰ Menu › Dancers).</li>
       <li><b>♪ The music menu</b>, beside Speed, has three choices: no music, the beat only (bass and chords, good for calling over), or the melody and the beat. The tunes are old dance tunes from the 1700s, one at a time or as a medley. Choose the tune, and set the tempo, in Settings. A longer dance, like 40 Years of Penguin Pam, gets a longer tune by itself.</li>
     </ul>
   </details>
-  <details><summary>Calling the dance (🎤 Call)</summary>
+  <details><summary>Calling the dance (Call)</summary>
     <ul>
       <li>The dance on a big index card, as a caller reads it: beside the floor in a wide window, above it in a narrow one, and in place of it on a phone. The line being danced is highlighted, and the next one is marked; the card scrolls itself to keep up.</li>
       <li>Above the card: <b>Now</b>, the move being danced, and <b>Call next</b>, the next move and how many beats until it starts. The Call next box lights up in the last few beats, when a caller gives the call.</li>
-      <li>Play, step, and set the speed as when watching (the space bar plays and pauses too). Set the tempo in Settings to match your band.</li>
+      <li>Play, step, and set the speed as when watching (the space bar plays and pauses too). Set the tempo in ☰ Menu › Music to match your band.</li>
     </ul>
   </details>
   <details><summary>On a phone</summary>
     <ul>
-      <li>The page opens on <b>▶ Watch</b>: the floor, the parts, and a play bar that stays at the bottom of the screen.</li>
+      <li>The page opens on <b>Watch</b>: the floor, the parts, and a play bar that stays at the bottom of the screen.</li>
       <li>The floor fits on the screen above the play bar. Scroll down for the parts.</li>
-      <li><b>✎ Edit</b> scrolls down to the editor, under the floor; <b>🎤 Call</b> shows the dance card in place of the floor. The Watch · Edit · Call switch stays pinned at the top of the screen as you scroll.</li>
+      <li><b>Edit</b> scrolls down to the editor, under the floor; <b>Call</b> shows the dance card in place of the floor. The Watch · Edit · Call switch stays pinned at the top of the screen as you scroll.</li>
       <li>The coloured dot beside the menu sums up the checks: green is fine, amber is worth a look, and red is a problem. Tap it to see them.</li>
       <li><b>More ▾</b> under the floor shows the extra playback controls (loop, hands, journey, and times through).</li>
     </ul>
@@ -1341,10 +1360,10 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li>In a dance that names neighbors along the set (“2nd neighbors”, “3rd neighbors”, as in 3, 33-33), the box also lists the couple’s 1st, 2nd, and 3rd neighbors this time through, and tags those dancers on the floor: blue tags for the lark’s neighbors, red for the robin’s.</li>
       <li>Couples at the ends of the line <b>wait out</b> and come back in, as on a real floor: they step just beyond the end of the set, out of the way, facing into it, and walk back in about 4 beats before the next couple reaches them. <b>Next end effect ⏭</b> jumps to the next time that happens.</li>
       <li>A dancer with a <b>“?”</b> doesn't know what to do: the move isn't one the simulator knows yet, or it can't work out who they dance it with. An <b>“oof!”</b> means two dancers bumped. (Turn these off in Settings.)</li>
-      <li>A <b>trail</b> shows where each dancer has just been; change its length in Settings.</li>
-      <li><b>Who’s who</b> (turn it on in Settings › Study the dance): while you follow a couple, small tags on the floor mark the followed dancer’s partner (P), neighbors (N1, N2, N3) and shadow (S), and a line under the follow box names them. Your 1st neighbor is the one you dance with now; your 2nd is the next one along. Tap the other dancer of the couple to see it from their side.</li>
-      <li><b>Step by step</b> (turn it on in Settings › Study the dance): a panel under the floor describes, for the dancer you follow, their partner and their neighbors, exactly what each is doing right now: the step, what the right hand and the left hand are each doing, which way they face, and every step of the move with its beats. In 🎤 Call, each line of the card opens to show the same steps.</li>
-      <li><b>Stats for nerds</b> (under the timeline, or in the ☰ Menu) opens a panel of everything the simulator knows about the couple you're following: speed, acceleration, how fast they're spinning, the “g-force” of a swing, whose hands they hold, whether they're waiting out or looking for new neighbors, graphs of the whole time through, and what the engine decided about the dance. With nobody followed it describes the whole floor. <b>Copy JSON</b> copies it all, for a bug report.</li>
+      <li>A <b>trail</b> shows where each dancer has just been; change its length in ☰ Menu › Dance floor.</li>
+      <li><b>Who’s who</b> (turn it on in ☰ Menu › Study): while you follow a couple, small tags on the floor mark the followed dancer’s partner (P), neighbors (N1, N2, N3) and shadow (S), and a line under the follow box names them. Your 1st neighbor is the one you dance with now; your 2nd is the next one along. Tap the other dancer of the couple to see it from their side.</li>
+      <li><b>Step by step</b> (turn it on in ☰ Menu › Study): a panel under the floor describes, for the dancer you follow, their partner and their neighbors, exactly what each is doing right now: the step, what the right hand and the left hand are each doing, which way they face, and every step of the move with its beats. In Call, each line of the card opens to show the same steps.</li>
+      <li><b>Stats for nerds</b> (under the timeline, or in ☰ Menu › Study) opens a panel of everything the simulator knows about the couple you're following: speed, acceleration, how fast they're spinning, the “g-force” of a swing, whose hands they hold, whether they're waiting out or looking for new neighbors, graphs of the whole time through, and what the engine decided about the dance. With nobody followed it describes the whole floor. <b>Copy JSON</b> copies it all, for a bug report.</li>
     </ul>
   </details>
   <details><summary>The timeline under the floor</summary>
@@ -1354,13 +1373,13 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li><b>Journey</b> draws every couple's path along the line through the whole dance; click it to go to that moment, or click a line to follow that couple.</li>
     </ul>
   </details>
-  <details><summary>Building or changing a dance (✎ Edit, Editor tab)</summary>
+  <details><summary>Building or changing a dance (Edit, Editor tab)</summary>
     <ul>
-      <li><b>＋ New dance</b> starts an empty one. <b>Formation</b> (under the tabs) sets how the dancers line up (improper, Becket, proper, long or short waves, four facing four, squares, sets, and more) and the progression. You can also start a dance from <b>♫ Dances › ＋ Add a dance</b>.</li>
+      <li><b>＋ New dance</b> starts an empty one. <b>Formation</b> (under the tabs) sets how the dancers line up (improper, Becket, proper, long or short waves, four facing four, squares, sets, and more) and the progression. You can also start a dance from <b>Dances › ＋ Add a dance</b>.</li>
       <li>Your card box and the editor: <b>Open from my card box…</b> picks one of your dances to edit. The line under it says whether the dance is on a card and whether your changes are saved there: <b>Save to my card box</b> (or <b>Save changes to its card</b>), <b>Save as a new card</b> to keep both versions, and <b>Card details…</b> for its ratings, tags, and notes. Changes to a dance on a card are saved on it as you edit (you can turn that off in Settings), and before you open another dance, the page asks about changes that aren't saved anywhere.</li>
       <li>The <b>move list</b> has every move the simulator knows, by kind; search it with the box. Tap a move to see it danced and to set it up: who dances it, which hand, and how far. Then <b>Add</b> it to a part. On a computer you can also drag it straight into a part row.</li>
       <li>Each move has <b>its own picture</b>, seen from above with the band at the top. Squares are larks and circles are robins, in their colours, with a point for the way they face. Gray lines are joined hands. Arrows show where people go, in the colour of whoever is walking; a white arrow (black on a light theme) is everyone. A picture turns the way the move is set up: circle left and circle right are mirror images. The coloured edge shows the kind of move.</li>
-      <li>Prefer it plainer? Settings › How it looks turns off the soft colour behind the moves, or their colours altogether.</li>
+      <li>Prefer it plainer? ☰ Menu › Look turns off the soft colour behind the moves, or their colours altogether.</li>
       <li>A part with beats left has a <b>dashed space</b>: tap it, then choose a move, to add the move there.</li>
       <li>In the part rows, <b>drag a block</b> to move it, <b>drag its right edge</b> to make it longer or shorter (hold Shift for single beats), and <b>tap it</b> to change it or remove it (or press Delete).</li>
       <li><b>Undo</b> and <b>Redo</b> are at the top right of the panel (Ctrl+Z, Ctrl+Shift+Z).</li>
@@ -1396,9 +1415,9 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <details><summary>Featured dances, and checking many</summary>
     <ul>
       <li>The featured dances (Dances › Featured) come with the simulator: tap one to dance it.</li>
-      <li><b>Sharing a dance</b>: tap the arrow coming out of a box, beside its name (or <i>Share this dance</i> in the ☰ Menu, or <i>Share a link</i> on a card) for a link to send to anyone, and a square code: hold it up, and anyone who points their phone’s camera at it gets the dance (handy at a workshop, or for the band). The whole dance is packed into the link: nothing is stored on a website. Whoever opens it can watch it, change it, and save it to their own card box; their changes don't touch yours. To send many at once, export them from your card box.</li>
+      <li><b>Sharing a dance</b>: tap the arrow coming out of a box, beside its name (or <i>Share</i> in the ☰ Menu, or <i>Share a link</i> on a card) for a link to send to anyone, and a square code: hold it up, and anyone who points their phone’s camera at it gets the dance (handy at a workshop, or for the band). The whole dance is packed into the link: nothing is stored on a website. Whoever opens it can watch it, change it, and save it to their own card box; their changes don't touch yours. To send many at once, export them from your card box.</li>
       <li><b>With no signal</b>: once you’ve opened the simulator’s website, it opens there again without the internet, so it works in a hall with no reception (your card box too). When there’s a signal you always get the newest version. To give it an icon of its own: on an iPhone or iPad, tap Safari’s Share button, then <i>Add to Home Screen</i>; on Android, or in Chrome or Edge on a computer, use <i>Put it on this device</i> in the ☰ Menu. (On an iPhone, the one on the home screen starts with an empty card box of its own: to bring your cards, back them up and import them there.)</li>
-      <li><b>Check many dances</b> (Settings › Advanced), for testing the simulator: load text files or paste several dances (separated by a line of =====) and check them all at once. Open one, then step through the list with ‹ › at the top of the page.</li>
+      <li><b>Check many dances</b> (☰ Menu › This page), for testing the simulator: load text files or paste several dances (separated by a line of =====) and check them all at once. Open one, then step through the list with ‹ › at the top of the page.</li>
     </ul>
   </details>
   <details><summary>Does the dance work? (Checks)</summary>
@@ -1410,12 +1429,12 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li><b>The dance at a glance</b>, under the ratings: where a usual crowd might get lost, where the dance is interrupted, and where the footwork is, from A1 to B2. Tap a moment to go there.</li>
     </ul>
   </details>
-  <details><summary>Settings</summary>
+  <details><summary>The menu and settings</summary>
     <ul>
-      <li>How many lines and hands-fours are on the floor, and how many times through to dance.</li>
-      <li>Music and tempo; role names (Larks and Robins, Gents and Ladies, or Men and Women); how fast swings turn; trails; and confused dancers. Settings are remembered on this device.</li>
+      <li><b>☰ Menu</b> has everything that isn’t the dance itself. Your choices are remembered on this device.</li>
+      <li><b>Look</b>: themes, moving backgrounds, and colours on the moves. <b>Dance floor</b>: how many lines, hands-fours and times through, and trails. <b>Dancers</b>: role names (Larks and Robins, Gents and Ladies, or Men and Women), how well they know the ropes, how fast they swing, high fives. <b>Music</b>: the tune and the tempo. <b>Study</b>: tags, step-by-step descriptions, and Stats for nerds. <b>Fun</b>: hats and a pet. <b>This page</b>: saving, windows, and checking many dances.</li>
       <li><b>Themes</b>: dark (the usual one), light, or matching your device, and some just for fun: a snowy holiday, northern lights, 80s neon, a barn dance, autumn leaves, under the sea, sunset, cotton candy, and high contrast, which is the easiest to read. Some have a gently moving background; you can stop it there too.</li>
-      <li><b>Fun stuff</b> (in the ☰ Menu): hats for the dancers, and an egg in the corner of the floor. Click it to hatch a pet, then click the pet to hear what it thinks of the dance. Both come out for the holidays, from December 1 to January 3, unless you choose otherwise.</li>
+      <li><b>Fun</b> (in the ☰ Menu): hats for the dancers, and an egg in the corner of the floor. Click it to hatch a pet, then click the pet to hear what it thinks of the dance. Both come out for the holidays, from December 1 to January 3, unless you choose otherwise.</li>
       <li><b>Dancers' experience</b>: how well the dancers read the progression. <i>Clueless</i> dancers take hands with whoever is nearest and stand still when out at the end; <i>beginners</i> look for new neighbors and switch sides at the end; <i>intermediate</i> dancers watch the set to see where to stand, wait out of the way and step in just before they're needed; <i>experienced</i> dancers also know a triple minor's double wait at the top; <i>experts</i> also know double and triple progressions. Turn it down to see how a dance falls apart on a less experienced floor.</li>
       <li><b>Smooth flow</b> (on unless you turn it off): dancers carry on from one move into the next, starting the next move as they finish the last, without stopping dead in between, the way people dance. A balance keeps its snap, box the gnat and twirls keep their own beats, and nobody is brought closer to anyone or has their hands pulled apart by it. Turn it off to see each move danced on its own, starting and ending standing still.</li>
       <li><b>Advanced › Check many dances</b> is for testing the simulator on lots of dances at once (see above).</li>
@@ -8583,7 +8602,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 77, date: '2026-12-24', commit: '' };
+const BUILD = { number: 78, date: '2026-12-24', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -8710,6 +8729,19 @@ const $ = id => document.getElementById(id);
 const canvas = $('floor'), ctx2d = canvas.getContext('2d');
 const state = { c: null, t: 0, playing: false, highlight: null, last: 0 };
 
+// The page's icons: one hand drew them all (20 × 20, round-ended lines, no fill), so they look like a set. Give a button
+// data-ic="name". (The moves have pictures of their own: SIGNS.)
+const RING = 'M10 17.5a7.5 7.500 0 1 0 0-15 7.500 7.500 0 0 0 0 15Z';
+const UI_ICONS = {
+  menu: 'M3.500 5.500h13M3.500 10h13M3.500 14.500h13', watch: 'M6.500 4v12l9.500-6z', edit: 'M3.500 16.500l.8-3.600L13.600 3.600a1.600 1.600 0 0 1 2.300 0l.5.5a1.600 1.600 0 0 1 0 2.300L7.100 15.700z',
+  call: 'M10 12.500a2.700 2.700 0 0 0 2.700-2.700V5.200a2.700 2.700 0 0 0-5.400 0v4.600A2.700 2.700 0 0 0 10 12.500ZM5 9.500a5 5 0 0 0 10 0M10 14.500v3', learn: 'M10 5.500C8 4 5.500 3.700 3 4v11.500c2.500-.3 5 0 7 1.500 2-1.500 4.500-1.800 7-1.500V4c-2.500-.3-5 0-7 1.500ZM10 5.500V17',
+  dances: 'M6 6.500h11v9.500H6zM3 13V3.500h11M9 10h5M9 13h3', checks: RING + 'M6.800 10.200l2.200 2.200 4.300-4.700', share: 'M10 12.500V2.800M6.500 6 10 2.500 13.500 6M6 9H4.500v8h11V9H14',
+  look: RING + 'M10 2.500v15M10 6.500h5.500M10 10h7M10 13.500h5.500', floor: 'M3 3h14v14H3zM7.300 7.300h.01M12.700 7.300h.01M7.300 12.700h.01M12.700 12.700h.01', music: 'M7.500 15V4.500l8.500-2V13M7.500 15a2.300 2.300 0 1 1-4.600 0 2.300 2.300 0 0 1 4.600 0ZM16 13a2.300 2.300 0 1 1-4.600 0 2.300 2.300 0 0 1 4.600 0Z',
+  dancers: 'M7 8.500a2.600 2.600 0 1 0 0-5.200 2.600 2.600 0 0 0 0 5.200ZM2.300 16.500c0-3 2-5 4.700-5s4.700 2 4.700 5M12.800 8.700a2.300 2.300 0 1 0-.4-4.500M14 11.700c2.200.3 3.700 2.200 3.700 4.800', study: 'M8.800 14.600a5.800 5.800 0 1 0 0-11.600 5.800 5.800 0 0 0 0 11.600ZM13 13l4.300 4.300',
+  fun: 'M9 3l1.700 4.800L15.500 9.500l-4.800 1.700L9 16l-1.700-4.800L2.500 9.500l4.800-1.700zM16 3v3.400M14.300 4.700h3.400', page: 'M3 4h14v12H3zM3 7.500h14M8 7.500V16', help: RING + 'M7.900 7.800a2.200 2.200 0 1 1 3.300 1.900c-.8.4-1.200.9-1.200 1.700M10 14h.01',
+  tour: 'M5 17.500V3M5 3.500h10l-2.500 3.200L15 10H5', feedback: 'M3 4.500h14V14H9l-4 3v-3H3z', thanks: 'M10 16.500S3 12.300 3 7.600A3.600 3.600 0 0 1 10 6a3.600 3.600 0 0 1 7 1.600c0 4.700-7 8.900-7 8.900Z', install: 'M10 3v9M6.500 8.500 10 12l3.500-3.500M3.500 14v3h13v-3' };
+const uiIcon = name => `<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="${UI_ICONS[name]}"/></svg>`;
+for (const e of document.querySelectorAll('[data-ic]')) { const w = [...e.childNodes], t = document.createElement('span'); t.append(...w.filter(n => n.nodeType === 3)); e.prepend(t); e.insertAdjacentHTML('afterbegin', uiIcon(e.dataset.ic)); }
 function store(key, val) { try { localStorage.setItem(key, val); } catch (e) { /* storage unavailable */ } }
 function recall(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 
@@ -8745,8 +8777,8 @@ function build() {
   // The floor settings mean different things per formation: squares across and rows of a grid, circles and
   // their size, sets side by side (a fixed set has its own size), or minor sets down a tempest.
   const kind = state.c.kind, mixer = dance.formation === 'circleMixer';
-  document.querySelector('label[for="lines"]').textContent = mixer ? 'Circles' : kind === 'square' ? 'Squares across' : kind === 'set' ? 'Sets' : 'Lines';
-  document.querySelector('label[for="sets"]').textContent = mixer ? 'Circle size' : kind === 'square' ? 'Rows of squares' : kind === 'tempest' ? 'Minor sets' : kind === 'sicilian' ? 'Hands-fours (at least 6)' : 'Hands-fours';
+  document.querySelector('label[for="lines"] b').textContent = mixer ? 'Circles' : kind === 'square' ? 'Squares across' : kind === 'set' ? 'Sets' : 'Lines';
+  document.querySelector('label[for="sets"] b').textContent = mixer ? 'Circle size' : kind === 'square' ? 'Rows of squares' : kind === 'tempest' ? 'Minor sets' : kind === 'sicilian' ? 'Hands-fours (at least 6)' : 'Hands-fours in each line';
   $('sets').disabled = dance.formation === 'square' || kind === 'set';
   // (A Sicilian circle is always one big circle: Lines doesn't apply.)
   $('lines').disabled = kind === 'sicilian'; $('lines').title = kind === 'sicilian' ? 'A Sicilian circle is one big circle of at least 12 couples.' : '';
@@ -10241,7 +10273,7 @@ const cardBox = (() => {
   // The simulator's own progression difficulty for each card, worked out a card at a time in the background. Only that
   // card's "Progression" line changes when it arrives: the box isn't drawn again, so a card being tapped stays put.
   let leveling = false, levelsMoved = false;
-  const levelText = c => c.level ? `Progression: works with ${c.level} dancers and up (Settings › Dancers' experience).` : c.levelFor === c.text ? 'Progression: the simulator can’t get this dance to progress yet.' : 'Progression: working it out…';
+  const levelText = c => c.level ? `Progression: works with ${c.level} dancers and up (☰ Menu › Dancers › Experience).` : c.levelFor === c.text ? 'Progression: the simulator can’t get this dance to progress yet.' : 'Progression: working it out…';
   function showLevel(c) {
     const el = [...$('boxGrid').children].find(x => x.dataset && x.dataset.id === c.id), lv = el && el.querySelector('.ilevel');
     if (lv) lv.textContent = c.level ? `Progression: ${c.level}` : '';
@@ -10453,7 +10485,7 @@ function renderEdCard() {
   $('edCopy').hidden = !c; $('edInfo').hidden = !c;
   if (changed && auto && !autoSave.t) autoSave();
 }
-// Saving as you edit (Settings › My card box; on unless turned off): a moment after the last change to a dance that's
+// Saving as you edit (☰ Menu › This page; on unless turned off): a moment after the last change to a dance that's
 // on a card, the change goes onto its card. (Undo works as before; what undo brings back is saved too.)
 const autoSaveOn = () => $('autoSave').checked;
 function autoSave(now = false) {
@@ -11222,7 +11254,7 @@ function showChecks() {
     else if (L === null) items.push(['warn', 'Progression difficulty: the progression doesn’t work even with expert dancers.']);
     else {
       const pct = Math.round(L.level * 100), who = { clueless: 'any dancers, even clueless ones', beginner: 'beginners and up', intermediate: 'intermediate dancers and up', experienced: 'experienced dancers and up', expert: 'expert dancers only' }[L.name];
-      items.push([pct > xpNow ? 'warn' : 'ok', `Progression difficulty: works with ${who}${pct > xpNow ? `; the dancers are set to ${xpNow}% in Settings, so they get lost` : ''}.`]);
+      items.push([pct > xpNow ? 'warn' : 'ok', `Progression difficulty: works with ${who}${pct > xpNow ? `; the dancers are set to ${xpNow}% in ☰ Menu › Dancers, so they get lost` : ''}.`]);
     }
   }
   // A move from the pool that isn't animated yet is a caution; text the simulator can't recognise is a problem.
@@ -11240,7 +11272,7 @@ function showChecks() {
   // (On a phone, one dot for the checks: red if there's a problem, amber for cautions, else green.)
   $('checkDot').className = 'phoneonly checkdot ' + (count('bad') ? 'bad' : count('warn') ? 'warn' : 'ok');
   $('checkDot').setAttribute('aria-label', `Checks: ${count('bad')} problems, ${count('warn')} cautions`);
-  $('menuChecksSum').textContent = `${count('bad')} problem${count('bad') === 1 ? '' : 's'}, ${count('warn')} caution${count('warn') === 1 ? '' : 's'}`;
+  $('menuChecksSum').textContent = count('bad') ? `${count('bad')} problem${count('bad') === 1 ? '' : 's'}` : count('warn') ? `${count('warn')} to look at` : 'all fine';
   $('lights').innerHTML = [['bad', 'problem', 'problems'], ['warn', 'caution', 'cautions'], ['ok', 'passed', 'passed']]
     .map(([l, one, many]) => `<span class="light ${l}${count(l) ? '' : ' zero'}">${count(l)}<small>${count(l) === 1 ? one : many}</small></span>`).join('');
   $('checksOpen').setAttribute('aria-label', `Checks: ${count('bad')} problems, ${count('warn')} cautions, ${count('ok')} passed`);
@@ -12361,6 +12393,7 @@ $('pbFwd').onclick = () => $('fwd').click();
 $('tbMore').onclick = () => { const t = document.querySelector('.timeline'), on = t.classList.toggle('more'); $('tbMore').setAttribute('aria-expanded', String(on)); $('tbMore').textContent = on ? 'Less ▴' : 'More ▾'; };
 // Watch · Edit · Call: what you're doing with the dance on the floor. Remembered on this device; everyone
 // starts out watching (Ryan).
+const DRAWERS = ['menu', 'checksDialog', 'dances'];   // the windows at the side
 const MODES = { watch: 'modeWatch', edit: 'modeEdit', call: 'modeCall' };
 const STACKED = window.matchMedia('(max-width: 1000px), (max-height: 560px)');   // the page in one column (see the CSS)
 function setMode(m, remember = true) {
@@ -12390,14 +12423,23 @@ const placeBuilder = () => { if (PHONE.matches) document.body.appendChild($('bui
 placeBuilder();
 PHONE.addEventListener('change', placeBuilder);
 $('checkDot').onclick = () => $('checksOpen').click();
-$('menuOpen').onclick = () => $('phoneMenu').showModal();
-$('menuClose').onclick = () => $('phoneMenu').close();
-$('phoneMenu').addEventListener('click', e => { if (e.target === $('phoneMenu')) $('phoneMenu').close(); });
-for (const b of document.querySelectorAll('#phoneMenu [data-go]')) b.onclick = () => {
-  $('phoneMenu').close();
-  const go = b.dataset.go;
-  $(go).click();
-};
+// ☰ Menu: the sections of settings are pages of one window; everything else in it opens its own window.
+const MENU_PAGES = Object.fromEntries([...document.querySelectorAll('#menu [data-page]')].map(b => [b.dataset.page, b]));
+function openMenu(page) {
+  const m = $('menu'), name = MENU_PAGES[page] ? page : '';
+  for (const d of DRAWERS) if (d !== 'menu' && $(d).open) $(d).close();
+  m.classList.toggle('at-page', !!name);   // (on a phone: the list, or one section)
+  const shown = name || 'look';
+  for (const [k, b] of Object.entries(MENU_PAGES)) { b.setAttribute('aria-current', String(k === shown)); m.querySelector(`[data-for="${k}"]`).hidden = k !== shown; }
+  $('menuTitle').textContent = PHONE.matches && name ? MENU_PAGES[name].textContent.trim() : 'Menu';
+  if (!m.open) m.show();
+  m.scrollTop = 0;
+}
+for (const [k, b] of Object.entries(MENU_PAGES)) b.onclick = () => openMenu(k);
+$('menuOpen').onclick = () => { if ($('menu').open) $('menu').close(); else openMenu(''); };
+$('menuClose').onclick = () => $('menu').close();
+$('menuBack').onclick = () => { const was = Object.keys(MENU_PAGES).find(k => MENU_PAGES[k].getAttribute('aria-current') === 'true'); openMenu(''); MENU_PAGES[was].focus(); };
+for (const b of document.querySelectorAll('#menu [data-go]')) b.onclick = () => { $('menu').close(); $(b.dataset.go).click(); };
 
 // ---------- First visit: a quick tour of the basics; Help has the rest ----------
 // Each step lights up one part of the page (none for the welcome) and says what it's for.
@@ -12408,7 +12450,7 @@ const TOUR = [
   ['#rows', 'The dance, part by part', 'Each row is a part (A1, A2, B1, and B2) of 16 beats, with a picture of each move. Click a block to jump to that move.'],
   ['#modeSeg', 'Watch, edit, or call', 'Watch shows just the floor. Edit puts the editor beside it. Call puts the dance card beside it, as a caller reads it, with the line being danced highlighted and the next call prompted a few beats ahead. It’s always the same dance.'],
   ['.dancecard', 'Change the dance', 'In the Editor, click a move in the list to see it danced, set it up, and add it to a part (or drag it into a row). Formation sets how the dancers line up. Text shows the dance written out.'],
-  ['#dancesBtn', 'Dances', '♫ Dances (or the dance’s name) has all the dances: the featured ones, your own card box (search, sort, rate, and export your cards), and ways to add one: from a photo of a card, typed in, or from scratch. ☆ saves the dance on the floor to your card box.'],
+  ['#dancesBtn', 'Dances', 'Dances (or the dance’s name) has all the dances: the featured ones, your own card box (search, sort, rate, and export your cards), and ways to add one: from a photo of a card, typed in, or from scratch. ☆ saves the dance on the floor to your card box.'],
   ['#checksOpen', 'Does it work?', 'These lights show whether the dance works: green is fine, amber is worth a look, and red is a problem, like dancers bumping or not progressing. Open Checks to see why.'],
   ['#menuOpen', 'Everything else', 'The menu has the dances, the checks, the settings, and Help, which explains everything in more depth and can show this tour again. Enjoy the dance!'],
 ];
@@ -12418,7 +12460,7 @@ const TOUR_PHONE = [
   ['#floor', 'The dance floor', () => `Looking down on the hall, band at the top. ${roleSet()[0]} and ${roleSet()[1].toLowerCase()} in their own colours. Tap a dancer to follow their couple.`],
   ['#playbar', 'Play the dance', 'Play starts the dance; ◀ ▶ step a beat at a time. It says which part and move you’re on.'],
   ['#modeSeg', 'Watch, edit, or call', 'Watch shows the floor. Edit lets you change the dance. Call shows the dance card as a caller reads it, prompting the next call. This switch stays at the top as you scroll.'],
-  ['#menuOpen', 'Everything else', '♫ Dances, beside the dance’s name, has the other dances and your own card box. The menu also has the checks, the settings, and Help. Enjoy!'],
+  ['#menuOpen', 'Everything else', 'Dances, beside the dance’s name, has the other dances and your own card box. The menu also has the checks, the settings, and Help. Enjoy!'],
 ];
 const tour = { i: 0, el: null, steps: TOUR };
 function tourPlace() {
@@ -12456,7 +12498,7 @@ function tourShow(i) {
   $('tourNext').focus();
 }
 function tourStart() { tour.steps = (PHONE.matches ? TOUR_PHONE : TOUR).filter(([sel]) => { const el = sel && document.querySelector(sel); return !sel || (el && el.getClientRects().length); });   // (the editor only in Edit)
-   if ($('helpDialog').open) $('helpDialog').close(); if ($('phoneMenu').open) $('phoneMenu').close(); setPlaying(false); $('tour').hidden = false; tourShow(0); }
+   if ($('helpDialog').open) $('helpDialog').close(); if ($('menu').open) $('menu').close(); setPlaying(false); $('tour').hidden = false; tourShow(0); }
 function tourEnd() { $('tour').hidden = true; store('contra.toured', '1'); }
 $('tourNext').onclick = () => (tour.i === tour.steps.length - 1 ? tourEnd() : tourShow(tour.i + 1));
 $('tourBack').onclick = () => tourShow(tour.i - 1);
@@ -12491,8 +12533,8 @@ $('exClose').onclick = () => $('explorer').close();
 $('refsOpen').onclick = () => openBeside('refsDialog');
 $('poolSearch').addEventListener('input', renderPool);
 // Settings and checks open as side panels without covering the floor; a second click on their button closes them.
-const DRAWERS = ['settings', 'checksDialog', 'dances', 'funDialog'];
-for (const [open, dlg, close] of [['settingsOpen', 'settings', 'settingsClose'], ['checksOpen', 'checksDialog', 'checksClose'], ['bulkOpen', 'dances', 'dancesClose'], ['funOpen', 'funDialog', 'funClose']]) {
+
+for (const [open, dlg, close] of [['checksOpen', 'checksDialog', 'checksClose'], ['bulkOpen', 'dances', 'dancesClose']]) {
   $(open).onclick = () => { if ($(dlg).open) { $(dlg).close(); return; } for (const d of DRAWERS) if ($(d).open) $(d).close(); $(dlg).show(); };
   $(close).onclick = () => $(dlg).close();
 }
@@ -12520,11 +12562,10 @@ $('ruler').addEventListener('pointerdown', e => scrubFrom(e, null));
 // On a phone, start with one line so the dancers aren't tiny (until a choice is remembered).
 if (window.innerWidth < 640 && recall('contra.set.lines') == null) $('lines').value = '1';
 // Hats and the pet come out for the holidays (Ryan): on from the start of December through January 3, unless someone has
-// chosen for themselves; the rest of the year they're off until turned on, in ☰ Menu › Fun stuff.
+// chosen for themselves; the rest of the year they're off until turned on, in ☰ Menu › Fun.
 const holidays = d => d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 3);
 $('hats').value = holidays(new Date()) ? 'mixed' : 'none'; $('pet').checked = holidays(new Date());
 $('funNote').textContent = holidays(new Date()) ? 'Hats and the pet are out for the holidays, through January 3. Turn them off, or on for good, whenever you like: your choice is remembered on this device.' : 'What you choose here is remembered on this device.';
-$('funThemes').onclick = () => { $('settingsOpen').click(); $('settings').scrollTop = 0; $('looks').querySelector('[aria-checked="true"]').focus(); };
 // Remember the settings on this device.
 for (const id of ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience', 'flow', 'trailLen', 'speed', 'loop', 'music', 'melody', 'tune', 'puzzled', 'fours', 'whoTags', 'detail', 'autoSave', 'fives', 'hats', 'pet', 'skyMove', 'washMoves', 'colorMoves']) {
   const el = $(id), v = recall('contra.set.' + id), box = el.type === 'checkbox';
@@ -12769,7 +12810,7 @@ function makeWindow(el, o) {
 // Help and the references open beside the dance, not over it, where there's room.
 function openBeside(id) { const d = $(id); if (d.open) d.close(); if (PHONE.matches) d.showModal(); else d.show(); }
 
-for (const [id, title] of [['settings', 'Settings'], ['funDialog', 'Fun stuff'], ['dances', 'Check many dances'], ['checksDialog', 'Checks'], ['phoneMenu', 'the menu'], ['shareDialog', 'Share this dance'],
+for (const [id, title] of [['menu', 'the menu'], ['dances', 'Check many dances'], ['checksDialog', 'Checks'], ['shareDialog', 'Share this dance'],
   ['feedbackDialog', 'Send feedback'], ['helpDialog', 'Help'], ['refsDialog', 'References and thanks'], ['leaveDialog', 'this question']]) makeWindow($(id), { name: id, title, head: $(id).querySelector('.refshead') });
 makeWindow($('cardBox'), { name: 'cardBox', title: 'Dances', head: $('cardBox').querySelector('.boxhead'), min: [340, 260] });
 makeWindow($('explorer'), { name: 'explorer', title: 'the move', head: $('exHead'), min: [340, 260] });
@@ -12778,7 +12819,7 @@ makeWindow(document.querySelector('.side'), { name: 'side', title: 'the editor',
 makeWindow($('callerView'), { name: 'callerView', title: 'the caller’s card', head: $('callerView').querySelector('.cvhead'), min: [300, 240], onFree: sideFree, onClose: () => setMode('watch'), closeLabel: 'Close the caller’s card (Call opens it again)' });
 makeWindow($('nerds'), { name: 'nerds', title: 'Stats for nerds', head: $('nerds').querySelector('.nhead'), min: [320, 200], docked: 'e', close: $('nerdCopy'),
   onFree: on => $('nerds').parentElement.classList.toggle('nerd-free', on), onDocked: (how, dx, dy, b) => nerdWidth(b.w + dx) });
-makeWindow($('detailPanel'), { name: 'detailPanel', title: 'Step by step', head: $('detailPanel').querySelector('.dphead'), min: [300, 160], onClose: () => $('detail').click(), closeLabel: 'Close Step by step (it’s in Settings)' });
+makeWindow($('detailPanel'), { name: 'detailPanel', title: 'Step by step', head: $('detailPanel').querySelector('.dphead'), min: [300, 160], onClose: () => $('detail').click(), closeLabel: 'Close Step by step (☰ Menu › Study opens it again)' });
 makeWindow($('timeline'), { name: 'timeline', title: 'the moves', head: $('rowsBar'), bar: $('rowsBar'), min: [420, 200], onClose: () => rowsShut(true), closeLabel: 'Close the moves' });
 function nerdWidth(v) { v = Math.max(320, Math.min(v, $('nerds').parentElement.clientWidth - 260)); document.documentElement.style.setProperty('--nerdW', Math.round(v) + 'px'); store('contra.win.nerdW', String(Math.round(v))); }
 
@@ -12872,7 +12913,7 @@ canvas.addEventListener('click', e => {
   showJourney(); draw();
 });
 // ---------- Themes ----------
-// Settings › Themes. The colours are in the CSS ([data-look="…"]); `sky` names what moves behind the page (SKIES).
+// ☰ Menu › Look. The colours are in the CSS ([data-look="…"]); `sky` names what moves behind the page (SKIES).
 const LOOKS = [['dark', 'Dark'], ['light', 'Light'], ['auto', 'Match my device'], ['snow', 'Snowy holiday', 'snow'], ['aurora', 'Northern lights', 'aurora'], ['eighties', '80s neon', 'neon'],
   ['stardust', 'Stardust', 'space'], ['goldenrod', 'Goldenrod', 'fireflies'], ['barn', 'Barn dance'], ['autumn', 'Autumn leaves', 'leaves'], ['sea', 'Under the sea', 'bubbles'], ['sunset', 'Sunset'], ['cotton', 'Cotton candy'], ['contrast', 'High contrast']];
 const lightDevice = window.matchMedia('(prefers-color-scheme: light)'), calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -13005,7 +13046,7 @@ setLook(look);
 // ---------- The dance-floor pet ----------
 // Ryan: an egg in the corner of the floor; click it and out comes a pet in a random colour, who watches the cursor and
 // has something to say about the dance when it's clicked. Which pet is in the egg is settled when the egg is laid, and it's
-// remembered on this device ("contra.pet") until a new egg is asked for in Fun stuff.
+// remembered on this device ("contra.pet") until a new egg is asked for in ☰ Menu › Fun.
 const PET_KINDS = ['bunny', 'cat', 'bear', 'dragon', 'chick', 'sprout'], PET_COATS = ['plain', 'spots', 'stripes', 'socks'];
 const PET_NAMES = ['Dosey', 'Petronella', 'Allie Mande', 'Sashay', 'Twirl', 'Jig', 'Reel', 'Fiddle', 'Waltz', 'Biscuit', 'Promenade', 'Swingles', 'Hey-Hey', 'Contra Bella', 'Button', 'Chorus', 'Pickle', 'Mad Robin', 'Becket', 'Figgy', 'Hornpipe', 'Noodle', 'Gnat', 'Rosin'];
 const pick = list => list[Math.floor(Math.random() * list.length)];

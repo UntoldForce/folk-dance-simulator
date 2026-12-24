@@ -75,7 +75,13 @@ the words or make them smaller.
 - The usual choice should be right for most people, without looking in Settings.
 - One checkbox does one thing, and says what you get when it's **on**.
 - Remember it on the device: add the setting's `id` to the list that begins `for (const id of ['lines', 'sets', …`.
-- Put it with its kind: *Themes*, *The floor*, *Music*, *How it looks*, *How it's danced*, *Study the dance*.
+- It's a row (`.opt`) in the ☰ Menu: its name in bold, a few words under it if the name isn't enough, and the control on the right. A checkbox looks like a switch by itself.
+- Put it with its kind: **Look** (colors and backgrounds), **Dance floor** (what's on it), **Dancers** (who they are and how they dance), **Music**, **Study** (help for learning), **Fun**, **This page** (windows, saving, tools).
+
+## Icons
+
+- Buttons use one set of line icons, `UI_ICONS`: 20 × 20, one line weight, round ends, no fill. Add yours there and put it on with `data-ic="name"`.
+- No emoji on buttons: they look different on every device, and never like each other. (Moves have [pictures of their own](ICONS.md).)
 
 ## Everyone
 
