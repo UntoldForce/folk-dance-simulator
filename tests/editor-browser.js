@@ -268,8 +268,7 @@ let PAGE;
           return Math.hypot(e.dx, e.dy) <= 0.4 || [0, 1, 2, 3].some(r => (r === 0 || d.cat <= 3) && Math.abs(wrap(way + r * Math.PI / 2 - Math.atan2(e.dy, e.dx))) < 0.8); })) out.push(`${d.label} ${side || ''}`.trim()); });
     }
     return { n, out }; });
-  // (A hey by the left shoulder: the picture is right and the simulator isn't yet. See docs/NOT-YET.md.)
-  const amiss = wrong.out.filter(x => x !== 'Hey for four L');
+  const amiss = wrong.out;
   check(wrong.n > 150 && !amiss.length, `every arrow goes the way its dancers go (${wrong.n} arrows)${amiss.map(x => '\n      ' + x).join('')}`);
   check(await p.locator('.pgroup.common .chip .sign').count() >= 15 && await p.locator('.pgroup.common .chip .cname').first().isVisible() && /spin/.test(await p.locator('.pgroup.common .chip').first().getAttribute('title')), 'the move list shows each picture with its name');
   // Words on the blocks: the move large, the rest small, and nothing left out.

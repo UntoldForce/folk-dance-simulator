@@ -1,5 +1,30 @@
 // Headless checks for the engine in index.html. Run: node tests/run.js
+// Runs itself in four parts side by side: each section below in { braces } stands alone, so they are dealt out between the
+// parts (what isn't in braces runs in all four, and its results are shown once). One part alone: node tests/run.js 2
 const fs = require('fs'), path = require('path'), vm = require('vm');
+if (!process.env.RUN_PART) {
+  const PARTS = 4, only = +process.argv[2] || 0, src = fs.readFileSync(__filename, 'utf8');
+  let n = -1, inside = false;
+  const cut = part => { n = -1; inside = false; return src.split('\n').map(line => {
+    if (!inside && line === '{') { inside = true; n++; }
+    const keep = !inside || n % PARTS === part - 1;
+    if (inside && line === '}') inside = false;
+    return keep ? line : '';
+  }).join('\n'); };
+  const run = part => new Promise(done => {
+    const child = require('child_process').spawn(process.execPath, ['-e', `const m = new (require('module'))(${JSON.stringify(__filename)}); m.filename = ${JSON.stringify(__filename)}; m.paths = module.paths; let s = ''; process.stdin.on('data', d => s += d).on('end', () => m._compile(s, m.filename));`], { env: { ...process.env, RUN_PART: String(part) } });
+    let out = ''; child.stdout.on('data', d => out += d); child.stderr.on('data', d => out += d);
+    child.on('close', code => done({ out, code })); child.stdin.end(cut(part));
+  });
+  Promise.all((only ? [only] : [1, 2, 3, 4]).map(run)).then(all => {
+    const seen = new Set();
+    for (const { out } of all) for (const line of out.split('\n')) if (line.trim() && !/^All checks passed$|check\(s\) failed$/.test(line) && !(/^(PASS|FAIL) /.test(line) && seen.has(line))) { seen.add(line); console.log(line); }
+    const bad = all.filter(q => q.code).length;
+    console.log(bad ? `\n${[...seen].filter(l => l.startsWith('FAIL')).length} check(s) failed` : `\nAll checks passed`);
+    process.exit(bad ? 1 : 0);
+  });
+  return;
+}
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const src = html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
 const sandbox = {}; vm.createContext(sandbox);
@@ -624,6 +649,27 @@ for (const k of c.calls) {
   check(dz.endMiddle && dz.endMiddle.who === 'robins' && dz.turns > 1 && oz.scope === 'set' && oz.inner === 'robins' && oz.dirs.larks === 'L' && oz.dirs.robins === 'R' && rz.fig === 'retrace'
     && midOk && inside && back && zc.progression.firstBad === -1 && zc.rescuedAt == null && !zc.puzzled.length,
     `robins step into the middle, walk an oval inside the larks' oval, and everyone returns; it progresses as written (middle ${midOk} ${mids.length}, inside ${inside}, back ${back}, rescued ${zc.rescuedAt}, ${zc.puzzled.length} puzzled)`);
+}
+
+// Which shoulder a hey starts by (Ryan): the ones who start pass in the middle by the shoulder named, everyone passes by
+// the other one on the ends, and everyone ends up in the same places either way.
+{
+  const passes = line => {
+    const c = Contra.compile(Contra.parseDance(`Shoulders\n\nFormation: improper\nA1\n(8) Neighbor swing\n(8) ${line}\n`), { lines: 1, sets: 2, passes: 1 }), k = c.calls.find(q => q.fig === 'hey');
+    const ids = c.dancers.slice(0, 4).map(d => d.id), P = u => ids.map(id => Contra.planAt(c, id, k.t0 + k.beats * u)), out = [];
+    for (let n = 40; n < 360; n++) {
+      const a = P(n / 400), b = P((n + 1) / 400);
+      for (let i = 0; i < 4; i++) for (let j = 0; j < i; j++) if ((a[i].x - a[j].x) * (b[i].x - b[j].x) < 0 && Math.abs(a[i].y - a[j].y) < 1.1)
+        out.push((Math.abs(a[i].x + a[j].x) < 0.3 ? 'middle ' : 'end ') + (ids[i].slice(-1) === ids[j].slice(-1) ? ids[i].slice(-1) : 'both') + ((b[i].x > a[i].x) === (a[j].y > a[i].y) ? ' left' : ' right'));
+    }
+    return { all: [...new Set(out)].sort().join(', '), first: out.find(q => q.startsWith('middle')), end: JSON.stringify(P(0.9999).map(q => [q.x, q.y].map(v => Math.round(v * 10)))) };
+  };
+  const rr = passes('Half hey, robins pass right to start'), rl = passes('Half hey, robins pass left to start'), ll = passes('Half hey, larks pass left to start'), lr = passes('Half hey, larks pass right to start');
+  const right = 'end both left, middle L right, middle R right', left = 'end both right, middle L left, middle R left';
+  check(rr.all === right && lr.all === right, `hey passing right to start: rights in the middle, lefts on the ends (${rr.all} / ${lr.all})`);
+  check(rl.all === left && ll.all === left, `hey passing left to start: lefts in the middle, rights on the ends (${rl.all} / ${ll.all})`);
+  check([rr, rl].every(q => q.first.startsWith('middle R')) && [ll, lr].every(q => q.first.startsWith('middle L')), 'the ones named pass first');
+  check(new Set([rr, rl, ll, lr].map(q => q.end)).size === 1, 'everyone ends in the same place, whichever shoulder they start by');
 }
 
 // Heys (Ryan, Five Long Years): "larks start a half hey - lefts in center" is the larks passing left shoulders in the

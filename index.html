@@ -2050,7 +2050,9 @@ const Contra = (() => {
     // On a diagonal the hey's line runs from the middle of one couple to the middle of the other, a couple's width along,
     // and everyone comes out in the places the other couple left.
     const sideA = ps.filter(d => d.x < ctx.cx), sideB = ps.filter(d => d.x >= ctx.cx), slant = call.diag && sideA.length === 2 && sideB.length === 2 && Math.abs(centroid(sideA).y - centroid(sideB).y) > 0.5;
-    const across = Math.abs(A.x - B.x) >= Math.abs(A.y - B.y), mA = slant && centroid(sideA), mB = slant && centroid(sideB), mD = slant && dist(mA, mB);
+    // (A hey goes across the set, even from a square as narrow as a mad robin leaves; along it only when the starters are one
+    // above the other.)
+    const across = Math.abs(A.x - B.x) >= 0.45 * Math.abs(A.y - B.y), mA = slant && centroid(sideA), mB = slant && centroid(sideB), mD = slant && dist(mA, mB);
     const e = slant ? { x: (mB.x - mA.x) / mD, y: (mB.y - mA.y) / mD } : across ? { x: 1, y: 0 } : { x: 0, y: 1 };
     const midOf = d => (!slant ? c : d.x < ctx.cx ? mA : mB);
     const along = d => (slant ? (d.x < ctx.cx ? -mD / 2 : mD / 2) : (d.x - c.x) * e.x + (d.y - c.y) * e.y);
@@ -2061,7 +2063,11 @@ const Contra = (() => {
     // Orient the track so the starter on the -axis side sits on its track corner.
     const sA = st.find(i => along(ps[i]) < 0) ?? st[0], fs = Math.sign(perp0(ps[sA])) * sR || 1;
     const f = { x: -e.y * fs, y: e.x * fs };
-    const track = t => { const a = -L * Math.cos(t), p = sR * (w1 * Math.sin(3 * t) + w2 * Math.sin(t)); return { x: c.x + e.x * a + f.x * p, y: c.y + e.y * a + f.y * p }; };
+    // Which shoulder the starters pass by follows from where they stand: from a robin's place on her lark's right it's the
+    // right, from a lark's the left. Told the other one, they weave the mirror image of the track, and curl round each
+    // other at the start and the end so everyone still begins and finishes in the same places.
+    const other = !!call.side && !call.anySide && call.side !== (perp0(ps[sA]) * (along(ps[sA]) < 0 ? 1 : -1) < 0 ? 'R' : 'L');
+    const track = (t, m = other ? -1 : 1) => { const a = -L * Math.cos(t), p = m * sR * (w1 * Math.sin(3 * t) + w2 * Math.sin(t)); return { x: c.x + e.x * a + f.x * p, y: c.y + e.y * a + f.y * p }; };
     const phase = {}, free = [3 * Math.PI / 4, 7 * Math.PI / 4];
     for (const i of st) phase[i] = along(ps[i]) < 0 && i === sA ? Math.PI / 4 : 5 * Math.PI / 4;
     for (const i of [0, 1, 2, 3].filter(i => !st.includes(i))) {
@@ -2069,8 +2075,23 @@ const Contra = (() => {
       phase[i] = got; free.splice(free.indexOf(got), 1);
     }
     const span = (call.turns || 0.5) * TAU, corners = [-1, 1].flatMap(a => [-1, 1].map(p => ({ x: c.x + e.x * a * ha + f.x * p * hp, y: c.y + e.y * a * ha + f.y * p * hp, at: slant && ps.find(d => Math.sign(along(d)) === a && Math.sign(perp0(d)) * fs === p) })));
+    // The mirror image: the last two to pass carry on past each other, then curl round into each other's place.
+    const mirrored = (d, t0, to, starts) => {
+      // How far past the usual end each goes, and how long they take to join the track and to leave it (as parts of a
+      // half hey): found by trying many, for the most room between dancers at an easy walk.
+      const [past, on, off] = starts ? [0.73, 0.37, 0.12] : [0.6, 0.53, 0.37], all = span + past, w = (call.turns || 0.5) > 0.5 ? 0.65 : 1, path = s => track(t0 + all * s);
+      const at = u => {
+        const s = trap(u, 0.08); let p = path(s);
+        const a = on * w, z = off * w;
+        if (u < a) { const k = mj(u / a); p = { x: lerp(d.x, p.x, k), y: lerp(d.y, p.y, k) }; }
+        if (u > 1 - z) { const k = mj((u - 1 + z) / z); p = { x: lerp(p.x, to.x, k), y: lerp(p.y, to.y, k) }; }
+        return p;
+      };
+      return u => ({ ...at(u), a: settle(d.a, heading(path, trap(u, 0.08)), u, 0.1) });
+    };
     const fns = ps.map((d, i) => {
-      const t0 = phase[i], endPt = track(t0 + span), snap = corners.reduce((b, q) => (dist(q, endPt) < dist(b, endPt) ? q : b));
+      const t0 = phase[i], endPt = track(t0 + span, 1), snap = corners.reduce((b, q) => (dist(q, endPt) < dist(b, endPt) ? q : b));
+      if (other) return mirrored(d, t0, snap.at || snap, st.includes(i));
       const path = s => track(t0 + span * s);
       return u => {
         const s = trap(u, 0.08);
@@ -4372,7 +4393,7 @@ const Contra = (() => {
       const name = st ? st[1] : go ? go[1] : '';
       const starter = /robins|ladies|women/.test(name) ? 'robins' : /larks|gents|men/.test(name) ? 'larks' : /partner/.test(name) ? 'partners' : /neighbo/.test(name) ? 'neighbors' : /ones|twos/.test(name) ? name : 'robins';
       const cen = t.match(/\b(lefts?|rights?) in (?:the )?cent(?:er|re)|\b(lefts?|rights?) on (?:the )?ends?/);
-      const side = st ? st[2][0].toUpperCase() : cen ? (cen[1] ? cen[1][0].toUpperCase() : cen[2][0] === 'l' ? 'R' : 'L') : 'R';
+      const side = st ? st[2][0].toUpperCase() : cen ? (cen[1] ? cen[1][0].toUpperCase() : cen[2][0] === 'l' ? 'R' : 'L') : starter === 'larks' ? 'L' : 'R';
       // A ricochet (Ryan): instead of passing in the middle, the two dancers reach out, bounce off each other's hands
       // and go back where they came from. "Robins ricochet" is every time they meet in the middle; "... second time" one.
       const ricochet = [...t.matchAll(/\b(robins|ladies|women|larks|gents|men|ones|twos)\s+ricochet(?:\s+(?:the\s+)?(first|second|1st|2nd)\s+time)?/g)]
@@ -4380,7 +4401,7 @@ const Contra = (() => {
       // "... until partners meet the second time" (ContraDB): where the hey stops.
       const um = t.match(/\b(?:until|till?)\s+(?:the\s+)?(larks?|robins?|gents|ladies|men|women|partners?|neighbou?rs?)\s+(?:meet|pass|face)(?:\s+(?:each other|neighbou?rs?|partners?))?(?:\s+(?:for\s+)?(?:the\s+|a\s+)?(first|second|third|1st|2nd|3rd)\s+time)?/);
       const until = um ? { who: /robins|ladies|women/.test(um[1]) ? 'robins' : /larks|gents|men/.test(um[1]) ? 'larks' : /partner/.test(um[1]) ? 'partners' : 'neighbors', n: um[2] ? (/first|1st/.test(um[2]) ? 1 : /second|2nd/.test(um[2]) ? 2 : 3) : 1 } : null;
-      return { fig: 'hey', who: 'all', starter, side, turns: /half|1\/2/.test(t) ? 0.5 : amount(1), ...(ricochet.length ? { ricochet } : {}), ...(until ? { until } : {}) };
+      return { fig: 'hey', who: 'all', starter, side, ...(st || cen ? {} : { anySide: true }), turns: /half|1\/2/.test(t) ? 0.5 : amount(1), ...(ricochet.length ? { ricochet } : {}), ...(until ? { until } : {}) };
     }
     if (/figure (8|eight)/.test(t)) return { fig: 'figureEight', who: who === 'twos' ? 'twos' : 'ones', turns: /half|1\/2/.test(t) ? 0.5 : 1 };
     if (/\bslice\b/.test(t)) return { fig: 'slice', who: 'all', side: lr('L') };
@@ -8502,7 +8523,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 74, date: '2026-12-23', commit: '' };
+const BUILD = { number: 76, date: '2026-12-24', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];

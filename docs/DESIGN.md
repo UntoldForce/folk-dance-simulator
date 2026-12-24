@@ -1548,3 +1548,9 @@ their rules, and how to add or fix one: [ICONS.md](ICONS.md).**
 - **Two settings** (Settings › How it looks), both on by default (Ryan): a soft colour behind each move, and colours on the moves at all.
   Without colour, larks are still square and robins round. The soft colour is as strong as it can be with dancers and words
   easy to read in every theme, which the browser test checks.
+
+## Heys by either shoulder (December 2026, Ryan)
+A hey used to pass by whichever shoulder came naturally from where the starters stood; "pass left" and "pass right" were danced
+alike. Now the named shoulder is kept (`mirrored` in `heyPlan`), with the other one on the ends, and everyone still finishes in
+the same places, so nothing after the hey changes. When no shoulder is named, it's the natural one. A hey also always goes across
+the set, unless the starters stand one above the other: from the narrow square after a mad robin it used to run up and down the hall.
