@@ -1575,3 +1575,15 @@ The menu had grown into three things that didn't match: a list of buttons, a Set
 - **Every setting is the same kind of row**: a name, a few words about it, and a switch, menu or slider on the right.
 - **Settings went where people would look**: high fives and confused dancers are about Dancers; hands-fours and trails are on the Dance floor; Stats for nerds is for Study; the theme is under Look only.
 - **One set of icons** (`UI_ICONS`) for the menu and the top bar, in place of a mixture of emoji and symbols.
+
+## Learn (December 2026, Ryan)
+A fourth way to use the page, after Watch, Edit and Call: a lesson for every move the simulator knows.
+
+- **A move at a time, on a floor of its own**, slowed to half speed, with *You* and the person you're dancing with marked. The lesson beside it is steps on the beat; the
+  step being danced lights up, and clicking one goes there.
+- **Both roles.** The steps are written for whoever you are (`LESSONS`: one text when both do the same, two when they don't). Where a move is for one couple or two of the
+  four, you can also be one of the others: standing still well is part of a dance too.
+- **It follows your choices**: the other hand, someone else, further around. Words such as *right* and *clockwise* are filled in from the move as it's set up.
+- **In our own words**, in the voice of a friendly teacher: what to do, where you end, and one thing a teacher would add. No one's pronouns are assumed.
+- **It must agree with the dance.** The test looks at every hand a lesson mentions and checks the simulator uses that hand. Writing the lessons found two holds that
+  were wrong: a larks chain (now a true mirror image: right hands joined, the robin's left hand at the lark's back) and a flutterwheel (the robin brings the lark back with the free left hand).

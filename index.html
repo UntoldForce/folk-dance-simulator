@@ -567,6 +567,29 @@ label.opt { cursor: pointer; } .opt.wide { flex-direction: column; align-items: 
 .opt > input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .menupages .hint { margin: 8px 0; } .menupages .more { padding: 6px 0; font-size: 13.5px; } .menupages .more summary { cursor: pointer; color: var(--accent); min-height: 24px; } .menupages section > button { align-self: flex-start; margin: 4px 0 8px; }
 .menuback { display: none; }
+/* Learn (Ryan, December 2026): the moves on the left, the one you're learning in the middle, its lesson on the right. On a
+   narrow screen the lesson goes under the floor; on a phone the list comes first and the lesson opens in its place. */
+#learn { display: none; } body.mode-learn .app, body.mode-learn #playbar { display: none !important; }
+body.mode-learn #learn { display: grid; grid-template-columns: var(--learnL, 232px) minmax(0, 1.35fr) var(--learnR, minmax(280px, 1fr)); gap: 12px; position: relative; height: calc(100vh - var(--learnTop, 64px) - 14px); min-height: 420px; }
+#learn .splitter { position: absolute; top: 0; bottom: 0; width: 12px; cursor: ew-resize; } #learn .splitter::after { width: 4px; height: 64px; } #splitMoves { left: var(--learnL, 232px); } #splitLesson { right: var(--lessonW, 0); }
+.lopt .seg button { white-space: nowrap; }
+.llist, .lmain, .llesson { min-height: 0; min-width: 0; } .llist { display: flex; flex-direction: column; gap: 8px; padding: 10px; } .llist input { width: 100%; min-height: 36px; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--ink); font: 14px var(--font-body); }
+#learnList { overflow-y: auto; min-height: 0; } #learnList h3 { margin: 14px 6px 4px; font: 600 12px var(--font-body); color: var(--muted); } #learnList h3:first-child { margin-top: 2px; }
+.lmove { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 40px; padding: 3px 8px; border: 0; border-radius: 8px; background: none; box-shadow: none; text-align: left; font: 500 14px/1.25 var(--font-body); color: var(--ink); }
+.lmove .sign { width: 32px; height: 32px; flex: none; } .lmove:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); } .lmove[aria-current="true"] { background: color-mix(in srgb, var(--accent) 20%, transparent); font-weight: 600; }
+.lmain { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; overflow-y: auto; } #learnCanvas { flex: 1 1 260px; width: 100%; min-height: 240px; border-radius: 8px; background: var(--floor); cursor: pointer; }
+.lhead { display: flex; align-items: center; gap: 12px; } .lhead .sign { width: 54px; height: 54px; flex: none; display: block; } .lhead h2 { margin: 0; font: 600 22px/1.2 var(--font-display); color: var(--ink); }
+.lopts { display: flex; flex-wrap: wrap; gap: 8px 16px; } .lopt { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); } .lopt .seg button, .lopt select { min-height: 32px; }
+.lctl { display: flex; align-items: center; gap: 10px; } .lctl input { flex: 1; min-width: 60px; } #learnBeat { min-width: 84px; font-variant-numeric: tabular-nums; }
+.llesson { padding: 14px 18px 18px; overflow-y: auto; font-size: 15px; line-height: 1.5; } .llesson p { margin: 0 0 6px; } .llesson h3 { margin: 16px 0 6px; font: 600 15px var(--font-display); } #learnDesc { font-size: 16px; }
+#learnSteps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+#learnSteps button { display: grid; grid-template-columns: 74px minmax(0, 1fr); gap: 10px; width: 100%; padding: 8px 10px; border: 1px solid transparent; border-radius: 8px; background: none; box-shadow: none; text-align: left; font: 400 15px/1.45 var(--font-body); color: var(--ink); }
+#learnSteps small { color: var(--muted); font-size: 13px; padding-top: 1px; } #learnSteps button:hover { border-color: var(--rule); } #learnSteps li.on button { background: color-mix(in srgb, var(--accent) 18%, transparent); border-color: var(--accent); } #learnSteps li.on small { color: var(--ink); }
+.llesson .more { margin-top: 14px; font-size: 14px; } .llesson .more summary { cursor: pointer; color: var(--accent); } #learnFine { margin: 6px 0; padding-left: 0; list-style: none; } #learnFine li { margin: 4px 0; } #learnFine small { color: var(--muted); }
+.lnext { display: flex; justify-content: space-between; gap: 8px; margin-top: 18px; }
+@media (max-width: 1100px) { #learn .splitter { display: none; } body.mode-learn #learn { grid-template-columns: 210px minmax(0, 1fr); height: auto; } .llist { position: sticky; top: 70px; max-height: calc(100vh - 90px); grid-row: span 2; } .llesson, .lmain { overflow: visible; } #learnCanvas { flex: none; height: min(46vh, 420px); } }
+@media (max-width: 640px) { body.mode-learn #learn { grid-template-columns: minmax(0, 1fr); } .llist { position: static; max-height: none; grid-row: auto; } .lmove { min-height: 48px; font-size: 16px; } .lmove .sign { width: 38px; height: 38px; }
+  body.at-lesson .llist, body:not(.at-lesson) #learn .lmain, body:not(.at-lesson) #learn .llesson { display: none; } #learn .menuback { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; padding: 0 0 3px; font-size: 24px; line-height: 1; } }
 @media (max-width: 640px) {
   #menu { width: 100vw; border: 0; } .menugrid { grid-template-columns: minmax(0, 1fr); } .menunav { border: 0; background: none; padding: 4px 12px 24px; } .menunav button { min-height: 46px; font-size: 16px; } .menunav small { font-size: 14px; }
   #menu:not(.at-page) .menunav button[aria-current="true"] { background: none; font-weight: 500; } #menu:not(.at-page) .menunav button[aria-current="true"] .ic { color: var(--muted); }
@@ -941,7 +964,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 <header class="topbar">
   <h1>Folk Dance Simulator</h1>
   <span class="nowplaying"><button type="button" id="nowBtn" class="nowbtn" title="Choose another dance" aria-haspopup="dialog"><span class="nplabel">Now playing:</span> <b id="danceTitle">111</b></button><button type="button" id="starSave" class="starsave" aria-label="Save to my card box" title="Save to my card box">☆</button><button type="button" id="shareBtn" class="starsave sharebtn" data-ic="share" title="Share this dance: a link that holds the whole dance" aria-label="Share this dance"></button><button type="button" id="dancesBtn" class="danceschip" aria-haspopup="dialog" title="All the dances: featured ones, your card box, and adding a dance" data-ic="dances">Dances</button><span class="small savenote" id="saveNote" role="status"></span></span>
-  <span class="seg modeseg" id="modeSeg" role="group" aria-label="What to do with the dance"><button type="button" id="modeWatch" aria-pressed="false" data-ic="watch">Watch</button><button type="button" id="modeEdit" aria-pressed="false" data-ic="edit">Edit</button><button type="button" id="modeCall" aria-pressed="false" data-ic="call">Call</button></span>
+  <span class="seg modeseg" id="modeSeg" role="group" aria-label="What to do with the dance"><button type="button" id="modeWatch" aria-pressed="false" data-ic="watch">Watch</button><button type="button" id="modeEdit" aria-pressed="false" data-ic="edit">Edit</button><button type="button" id="modeCall" aria-pressed="false" data-ic="call">Call</button><button type="button" id="modeLearn" aria-pressed="false" data-ic="learn">Learn</button></span>
   <span class="tbtools">
     <span class="bulkstep" id="bulkStep" hidden><button type="button" id="bulkPrev" aria-label="Previous dance in the list">‹</button><span id="bulkPos"></span><button type="button" id="bulkNext" aria-label="Next dance in the list">›</button></span>
     <button type="button" id="checkDot" class="phoneonly checkdot" aria-label="Checks"><span></span></button>
@@ -953,6 +976,28 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <button type="button" id="feedbackOpen" class="pill" hidden>Feedback</button>
   </span>
 </header>
+
+<section id="learn" aria-label="Learn the moves">
+  <nav class="card llist" aria-label="Moves"><input id="learnSearch" type="search" placeholder="Find a move…" aria-label="Find a move" autocomplete="off"><div id="learnList"></div></nav>
+  <div class="card lmain" id="learnMain">
+    <div class="lhead" id="learnHead"><button type="button" id="learnBack" class="menuback" aria-label="Back to the moves" title="Back to the moves">‹</button><span id="learnSign"></span><div><h2 id="learnTitle"></h2><span class="small" id="learnSay"></span></div></div>
+    <div class="lopts" id="learnOpts"></div>
+    <canvas id="learnCanvas" aria-label="The move, danced. Tap a dancer to be them."></canvas>
+    <div class="lctl"><button type="button" id="learnPlay" class="primary">Pause</button><input id="learnScrub" type="range" min="0" max="8" step="0.01" value="0" aria-label="Position in the move"><span class="small" id="learnBeat"></span>
+      <select id="learnSpeed" aria-label="Speed"><option value="0.25">¼×</option><option value="0.5" selected>½×</option><option value="0.75">¾×</option><option value="1">1×</option></select></div>
+  </div>
+  <div id="splitMoves" class="splitter" role="separator" aria-orientation="vertical" tabindex="0" aria-label="The width of the list of moves: arrow keys, or drag" title="Drag to make the list wider or narrower"></div>
+  <div id="splitLesson" class="splitter" role="separator" aria-orientation="vertical" tabindex="0" aria-label="The width of the lesson: arrow keys, or drag" title="Drag to make the lesson wider or narrower"></div>
+  <div class="card llesson" id="learnLesson">
+    <p id="learnDesc"></p>
+    <h3>Step by step</h3><ol id="learnSteps"></ol>
+    <h3>Where you end</h3><p id="learnEnd"></p>
+    <h3>A teacher would add</h3><p id="learnTip"></p>
+    <div id="learnHowBox"><h3>Hands and feet</h3><p id="learnHow"></p></div>
+    <details class="more"><summary>Every small step, as the simulator dances it</summary><ol id="learnFine"></ol></details>
+    <div class="lnext"><button type="button" id="learnPrev">‹ The move before</button><button type="button" id="learnNext">The next move ›</button></div>
+  </div>
+</section>
 
 <div class="app" role="main">
   <div class="stage">
@@ -1312,7 +1357,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <details open><summary>How the page is laid out</summary>
     <ul>
       <li><b>Now playing</b> at the top names the dance on the floor. <b>Dances</b> beside it (or tapping the name) opens all the dances: the featured dances, your own card box, and ways to add a dance. <b>☆</b> beside it saves the dance to your card box (★ when it's there).</li>
-      <li>The switch beside it says what you're doing with the dance: <b>Watch</b> shows the floor; <b>Edit</b> shows the editor; <b>Call</b> shows the dance card as a caller reads it. It's always the same dance; you're just using it differently. The page remembers your choice on this device.</li>
+      <li>The switch beside it says what you're doing with the dance: <b>Watch</b> shows the floor; <b>Edit</b> shows the editor; <b>Call</b> shows the dance card as a caller reads it. It's always the same dance; you're just using it differently. <b>Learn</b>, beside them, is about the moves themselves (see <i>Learning the moves</i>). The page remembers your choice on this device.</li>
       <li>In a wide window, the card or the editor sits beside the floor. In a narrow one (a phone, or Claude's side panel on a computer), the page is one long column: <b>Call</b> puts the card at the top, <b>Edit</b> scrolls down to the editor, and the switch stays pinned at the top of the screen as you scroll.</li>
       <li><b>Checks</b> (the lights, or the coloured dot on a phone) say whether the dance works, including whether every move makes sense: each hand does one job at a time, hands are used as the move is danced, the move is danced with the people it names, and nobody has to run or spin. <b>☰ Menu</b> has the rest: Dances, Checks, Settings, this Help, and the references and thanks.</li>
     </ul>
@@ -1336,6 +1381,15 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li><b>♪ The music menu</b>, beside Speed, has three choices: no music, the beat only (bass and chords, good for calling over), or the melody and the beat. The tunes are old dance tunes from the 1700s, one at a time or as a medley. Choose the tune, and set the tempo, in Settings. A longer dance, like 40 Years of Penguin Pam, gets a longer tune by itself.</li>
     </ul>
   </details>
+  <details><summary>Learning the moves (Learn)</summary>
+    <ul>
+      <li><b>Learn</b> has a lesson for every move the simulator knows. Pick one on the left; <i>Start with these</i> has the dozen a new contra dancer meets first.</li>
+      <li><b>You are</b>: learn it as either role. The dancer marked <b>You</b> on the floor, the steps and the hands all change to match. You can also tap a dancer to be them.</li>
+      <li>The step you’re on lights up as it’s danced. Click a step to go straight to it, slow it right down with the speed menu, or use the arrow keys to go a beat at a time.</li>
+      <li>Try it by the other hand, with someone else, or further around: the lesson is rewritten to match. <i>Every small step</i>, at the end, has the finest detail.</li>
+      <li>In the editor, <b>Explore</b> a move and choose <b>Learn it step by step</b> to come straight here.</li>
+    </ul>
+  </details>
   <details><summary>Calling the dance (Call)</summary>
     <ul>
       <li>The dance on a big index card, as a caller reads it: beside the floor in a wide window, above it in a narrow one, and in place of it on a phone. The line being danced is highlighted, and the next one is marked; the card scrolls itself to keep up.</li>
@@ -1347,7 +1401,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <ul>
       <li>The page opens on <b>Watch</b>: the floor, the parts, and a play bar that stays at the bottom of the screen.</li>
       <li>The floor fits on the screen above the play bar. Scroll down for the parts.</li>
-      <li><b>Edit</b> scrolls down to the editor, under the floor; <b>Call</b> shows the dance card in place of the floor. The Watch · Edit · Call switch stays pinned at the top of the screen as you scroll.</li>
+      <li><b>Edit</b> scrolls down to the editor, under the floor; <b>Call</b> shows the dance card in place of the floor. The Watch · Edit · Call · Learn switch stays pinned at the top of the screen as you scroll.</li>
       <li>The coloured dot beside the menu sums up the checks: green is fine, amber is worth a look, and red is a problem. Tap it to see them.</li>
       <li><b>More ▾</b> under the floor shows the extra playback controls (loop, hands, journey, and times through).</li>
     </ul>
@@ -1511,6 +1565,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <p id="exDesc"></p>
       <dl id="exFacts"></dl>
       <p class="exflag" id="exFlag" hidden></p>
+      <button type="button" id="exLearn">Learn it step by step</button>
     </div>
   </div>
 </dialog>
@@ -3886,7 +3941,9 @@ const Contra = (() => {
       const out = movers.length === 2 ? [hold(movers[0], hand, movers[1], hand, 0.15, 0.35)] : [];
       for (const m of movers) {
         const t = ps.map((d, i) => i).find(i => roleAt(ctx, i) !== mover && Math.sign(ps[i].x - ctx.cx) !== Math.sign(ps[m].x - ctx.cx));
-        if (t != null) { const [l, r] = mover === 'R' ? [t, m] : [m, t]; out.push(hold(l, 'L', r, 'L', 0.5, 1), hold(l, 'R', r, 'back', 0.5, 1)); }
+        if (t != null) {
+          // (A larks chain mirrors it: right hands joined, the robin's left hand at the lark's back.)
+          out.push(hold(t, mover === 'R' ? 'L' : 'R', m, mover === 'R' ? 'L' : 'R', 0.5, 1), hold(t, mover === 'R' ? 'R' : 'L', m, 'back', 0.5, 1)); }
       }
       return out;
     },
@@ -3935,7 +3992,7 @@ const Contra = (() => {
     flutterwheel: (ps, call, ctx) => {
       const lead = call.reverse ? 'L' : 'R', fns = FIGURES.flutterwheel.plan(ps, call, ctx), leads = ps.map((d, i) => i).filter(i => roleAt(ctx, i) === lead), out = [];
       if (leads.length === 2) out.push(hold(leads[0], lead === 'R' ? 'R' : 'L', leads[1], lead === 'R' ? 'R' : 'L', 0.12, 0.5));
-      for (const i of leads) { const j = nearestAt(fns, i, 0.6, j => roleAt(ctx, j) !== lead); if (j != null) out.push(hold(i, 'near', j, 'near', 0.5, 0.95)); }
+      for (const i of leads) { const j = nearestAt(fns, i, 0.6, j => roleAt(ctx, j) !== lead); if (j != null) out.push(hold(i, lead === 'R' ? 'L' : 'R', j, lead === 'R' ? 'R' : 'L', 0.5, 0.95)); }
       return out;
     },
     // Slice: hands along each side, as in long lines.
@@ -7900,7 +7957,7 @@ const Contra = (() => {
     butterflyWhirl: 'Close side by side, arms around each other’s waists: the couple turns as one in place, the lark backing up and the robin walking forward, until they face into the set, then open out to their places.',
     rollAway: 'The roller guides the other with joined near hands; the one rolled crosses in front of the roller, turning once around, to the other side.',
     halfSashay: 'Facing the same way, both slide sideways past each other, one passing in front of the other, so they change places.',
-    chain: 'The chainers pull by with right hands across the middle. The one across turns to face the chainer coming toward them, takes their left hand, and keeps turning with them until they are side by side; then they put their right hand at the small of the chainer’s back and courtesy turn them around to face in.',
+    chain: 'The chainers pull by with right hands across the middle. The one across turns to face the chainer coming toward them, takes their left hand, and keeps turning with them until they are side by side; then they put their right hand at the small of the chainer’s back and courtesy turn them around to face in. (A larks chain is the mirror image: left hands in the middle, then right hands joined and the robin’s left hand at the lark’s back.)',
     openChain: 'The chainers pull by with right hands, then take left hands with the one across and turn around them, without a hand at the back.',
     rightLeftThrough: 'Pass through with the couple across, then the lark takes the robin beside them in a courtesy turn (left hands, the right at the small of the back) to face in.',
     hey: 'Weave through the other three in the line, passing the named shoulders in turn (right, then left, …). No hands, except a touch in passing.',
@@ -7931,7 +7988,7 @@ const Contra = (() => {
     passOcean: 'Pass right shoulders with the one facing you and join hands in a wave with those beside you.',
     formWave: 'Step into a wave: hands joined palm to palm with those beside you, facing alternate ways.',
     circulate: 'Each walks forward one place around the box or wave, keeping the hand hold where there is one.',
-    flutterwheel: 'The leaders (usually robins) join right hands in the middle and walk across, half way; each lets go and takes the dancer they come to by the right hand, turning them back across with them, so the leaders end where they started and the others have traded places.',
+    flutterwheel: 'The leaders (usually robins) join right hands in the middle and walk across, half way; each lets go and, with the free left hand, takes the dancer they come to by the right hand, bringing them back across beside them, so the leaders end where they started and the others have traded places.',
     squareThrough: 'A right hand to the one facing you, pull by; turn to face your partner; a left hand, pull by; and so on, for as many hands as called.',
     grandRL: 'Face your partner; a right hand to them, pull by; a left hand to the next, pull by; and so on around the ring.',
     turnSingle: 'Turn around alone, in place, in four small steps.',
@@ -8408,7 +8465,7 @@ const Contra = (() => {
   const HAND_OF = k => k.hand || (/^(star|shoulderRound)$/.test(k.fig) ? k.side || 'R' : k.fig === 'boxTheGnat' ? 'R' : k.fig === 'swatTheFlea' ? 'L' : null);
   const handBusy = (k, role) => /^(swing|californiaTwirl|giveAndTake|downHall|upHall|turnAsCouple|promenade)$/.test(k.fig) ? (role === 'L' ? 'R' : 'L')
     : /^(allemande|star|pullBy|boxTheGnat|swatTheFlea)$/.test(k.fig) ? HAND_OF(k)
-      : /^(chain|courtesyTurn|rightLeftThrough)$/.test(k.fig) && role === 'L' ? 'R' : null;
+      : k.fig === 'chain' && k.who === 'larks' ? (role === 'R' ? 'L' : null) : /^(chain|courtesyTurn|rightLeftThrough)$/.test(k.fig) && role === 'L' ? 'R' : null;
   const handAsked = (k, role) => k.fig === 'chain' ? (k.who === 'larks' ? (role === 'L' ? 'L' : null) : role === 'R' ? 'R' : null)
     : /^(allemande|star|pullBy|boxTheGnat|swatTheFlea|balance)$/.test(k.fig) ? HAND_OF(k) : null;
   const dances = (k, role) => k.fig === 'chain' || !(k.who === 'larks' && role === 'R') && !(k.who === 'robins' && role === 'L');
@@ -8602,7 +8659,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 78, date: '2026-12-24', commit: '' };
+const BUILD = { number: 79, date: '2026-12-24', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -10790,6 +10847,10 @@ function seekToFigure(pi, ci) {
 // What each move is, in plain words (our own descriptions; see docs/FIGURES.md).
 const DESCRIPTIONS = {
   'Allemande': 'Take a forearm grip, face each other as you meet, then walk around each other. Allemande right turns clockwise, left counter-clockwise. Once and a half trades places.',
+  'Balance and swing': 'Balance forward and back with someone, holding hands, and go straight into a swing. Sixteen beats: four to balance, twelve to swing.',
+  'Adjust': 'A small step or two to be in the right place for the next move.',
+  'Walk forward on a diagonal': 'From a wave: let go, walk forward and a little to one side, and make a new wave with the next neighbors.',
+  'Orbit': 'Two dancers walk around the outside while the other two turn each other in the middle.',
   'Swing': 'Ballroom-style hold, right hip to right hip, turning clockwise with a walking or buzz step. It ends with the lark on the left and the robin on the right, facing the way the next figure needs.',
   'Shoulder round': 'Walk around each other without touching, keeping eye contact. A right shoulder round turns clockwise. Older dances call this a "gypsy".',
   'Arm turn': 'Link arms and turn around each other, much like an allemande.',
@@ -10798,9 +10859,9 @@ const DESCRIPTIONS = {
   'Box the gnat': 'Right hands joined: pull in close, push back out, then circle around each other to trade places. The lark turns right and the robin turns left under the arch; you end face to face.',
   'Pass through': 'Walk forward past the person you face by the named shoulder, without hands.',
   'Swat the flea': 'The mirror image of box the gnat: left hands, trading places counter-clockwise.',
-  'California twirl': 'Side by side, the lark\'s right hand in the robin\'s left. Raise the hands; the robin turns left under the arch while the lark walks around her. You end traded, facing the other way.',
+  'California twirl': 'Side by side, the lark\'s right hand in the robin\'s left. Raise the hands; the robin turns left under the arch while the lark walks around them. You end traded, facing the other way.',
   'Star through': 'Facing each other, the lark\'s right hand in the robin\'s left. The robin goes under the arch; the lark turns a quarter right and the robin a quarter left, ending side by side.',
-  'Roll away': 'Side by side: the robin rolls across in front of the lark, turning a full circle without turning her back on him, while he sidesteps behind into her place.',
+  'Roll away': 'Side by side: the robin rolls across in front of the lark, turning a full circle without turning their back, while the lark sidesteps behind into their place.',
   'Half sashay': 'Side by side, trade places by sidestepping, the robin passing in front. You keep facing the same way.',
   'Trade': 'Two people on a diagonal cross to each other\'s places, passing by the named shoulder.',
   'Cross': 'Cross the set on a straight path, passing by the named shoulder (usually partners crossing over). Two dancers of the same role on a diagonal is really a trade.',
@@ -10854,7 +10915,7 @@ const DESCRIPTIONS = {
   'Robins chain': 'Robins pull by right across the set, then courtesy turn with the lark on the other side, ending facing in.',
   'Larks chain': 'The mirror image: larks pull by left across, then courtesy turn clockwise with the robin there.',
   'Right and left through': 'Pass the person across by the right shoulder, then courtesy turn with the one you crossed beside, ending facing in on the other side.',
-  'Flutterwheel': 'Robins take right hands half way across, pick up the lark there, and bring him around to the robin\'s side. Larks trade places; robins end where they started.',
+  'Flutterwheel': 'Robins take right hands half way across, pick up the lark there, and bring them around to the robin\'s side. Larks trade places; robins end where they started.',
   'Square through': 'Pull by right across, turn a quarter to face along and pull by left, and so on for the number of hands.',
   'Give and take': 'Everyone takes two steps in; the named dancers take two hands with the person across and draw them back to their own side, usually into a swing.',
   'Hey for four': 'Four dancers weave along one track, a figure eight with an extra loop, passing alternate shoulders. The named pair pass first, in the middle. A half hey ends with everyone across the set. With a ricochet, the named pair don’t pass in the middle: they reach out, bounce off each other’s hands and go back where they came from, so after a half hey they are home again (two ricochets in a full hey end as an ordinary hey does).',
@@ -10874,7 +10935,7 @@ const DESCRIPTIONS = {
   'Grand right and left': 'In a square, face your partner and pull by right, then the next by left, and so on, larks going counter-clockwise and robins clockwise. Half way you meet your partner on the far side; all the way brings you home.',
   'Next square': 'In a grid square, the named couples pass through the middle of their square and carry on into the same place in the next square. A couple with no square beyond them turns as a couple to face back in.',
   'Hand turn': 'Step in, take the named hand at arm\'s length (a light finger clasp in English dances) and walk around each other, then step back out. Right turns clockwise.',
-  'Bentley allemande': 'An English allemande: the robin steps forward and holds up the named hand while the lark walks once around her by that shoulder, holding her hand; then both step back.',
+  'Bentley allemande': 'An English allemande: the robin steps forward and holds up the named hand while the lark walks once around them by that shoulder, holding that hand; then both step back.',
   'Hole in the wall cross': 'Walk toward each other; just before you would bump, sidle around each other face to face in a half circle, then back away into each other\'s place.',
   'Chevron': 'English: one pair of corners (usually first corners) cross diagonally by the named shoulder; the other pair cast round the outside of their own side into the crossers\' places while the crossers back straight across into theirs. In a proper set, the couples end progressed.',
   'Back to back': 'The English name for a do-si-do: pass right shoulders, slide behind each other, and back up home, always facing the same way.',
@@ -10887,7 +10948,7 @@ const DESCRIPTIONS = {
   'Couples do-si-do': 'As couples do-si-do: partners side by side with inside hands joined dance a do-si-do around the other couple together, passing right shoulders, back to back, and back to place. It moves like a poussette, but the couples face the same way throughout.',
   'Half draw poussette': 'Like a half poussette, but each couple also turns half round as they go, so whoever pushes keeps pushing and partners end on each other\'s side.',
   'Rights and lefts': 'A circular hey for four with hands: pull by your partner right, turn in, pull by your neighbor left, and so on. Four changes bring you home; two take you to your corner\'s place.',
-  'Half open ladies chain': 'English: the robins meet in the middle and pull by right, going on to the far side. Each lark walks a small counter-clockwise loop along his side, away from his place and back, and halfway round takes the arriving robin by the left hand to turn her half. Larks end home; robins end diagonally across from where they started.',
+  'Half open ladies chain': 'English: the robins meet in the middle and pull by right, going on to the far side. Each lark walks a small counter-clockwise loop along the side, away from home and back, and halfway round takes the arriving robin by the left hand to turn them half. Larks end home; robins end diagonally across from where they started.',
   'Dolphin hey': 'English: a hey for three across the set in which the active couple travel together as one unit, robin leading toward the robins\' side and lark leading back; at each end they turn around, so the lead changes. The other couple weave at the ends. Starts with the active couple in the middle of a line across.',
   'Crossover mirror hey': 'English, in a three-couple set: the first couple cross over at the very start, then each side heys for three, the two heys mirror images of each other. The first couple end crossed over.',
   'Hey for three on the side': 'English: one dancer (usually the first lark) crosses between the two dancers on the other side, passing the lower one by the right, and the three weave a figure eight along that side; the crosser loops back home at the end. The partner opposite waits.',
@@ -10942,7 +11003,7 @@ function drawPreview(cv, pv, t) {
 const ex = { pv: null, t: 0, playing: true };
 function openExplorer(def, m, beats) {
   const pv = previewOf(def, m, beats), cat = CATEGORIES.find(c => c.id === def.cat);
-  ex.pv = pv; ex.t = pv ? pv.t0 : 0; ex.playing = true;
+  ex.pv = pv; ex.t = pv ? pv.t0 : 0; ex.playing = true; ex.def = def; ex.m = { ...m }; $('exLearn').hidden = !LESSONS[def.label];
   $('exTitle').textContent = def.label;
   $('exIcon').innerHTML = signOf(def, m).svg; $('exHead').className = `exhead cat${def.cat}`;
   $('exCat').textContent = cat ? cat.name : '';
@@ -11660,7 +11721,7 @@ function drawTags(g, v, c, t, tags) {
   g.font = '700 11px "Instrument Sans", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
   for (const tg of tags) {
     const p = Contra.poseAt(c, tg.id, t); if (!p || !isFinite(p.x)) continue;
-    const x = v.X(p.x) + 0.32 * v.s, y = v.Y(p.y) - 0.32 * v.s - tg.row * 15, w = g.measureText(tg.text).width + 10;
+    const x = v.X(p.x) + (v.s > 90 ? 0.25 : 0.32) * v.s, y = v.Y(p.y) - (v.s > 90 ? 0.27 : 0.32) * v.s - tg.row * 15, w = g.measureText(tg.text).width + 10;
     g.fillStyle = tg.color; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - 8, w, 16, 8) : g.rect(x - w / 2, y - 8, w, 16); g.fill();
     g.fillStyle = '#fff'; g.fillText(tg.text, x, y + 0.5);
   }
@@ -11821,7 +11882,7 @@ function drawDancers(g, v, c, t, o) {   // (`o.hats`: see drawHat; `o.fives`: hi
     const maxW = Math.max(2.5, (focus ? 0.08 : 0.06) * v.s), base = focus ? 0.75 : 0.5;
     g.lineCap = 'round';
     for (const d of c.dancers) {
-      if (focus && d.couple !== focus) continue;
+      if (focus && d.couple !== focus || o.trailOf && d.id !== o.trailOf) continue;
       const ink = rgb(d.role === 'lark' ? tokens.lark : tokens.robin), floor = rgb(tokens.floor);
       let prev = null;
       for (let k = n; k >= 0; k--) {
@@ -11856,6 +11917,7 @@ function drawDancers(g, v, c, t, o) {   // (`o.hats`: see drawHat; `o.fives`: hi
     g.beginPath();
     if (d.role === 'lark') g.roundRect(x - rad, y - rad, rad * 2, rad * 2, rad * 0.35); else g.arc(x, y, rad, 0, Math.PI * 2);
     g.fill();
+    if (o.trailOf === d.id) { g.strokeStyle = tokens.ink; g.lineWidth = Math.max(2, rad * 0.09); g.stroke(); }
     if (focus === d.couple) { g.strokeStyle = tokens.ink; g.lineWidth = 2; g.stroke(); }
     // The dancer's number, on the dancer. (Meghan, December 2026: on a laptop screen, or zoomed in the browser, the
     // dancers are small and the numbers used to vanish. They stay down to quite small dancers, at a readable size,
@@ -11996,7 +12058,7 @@ function frameSteps(now) {
   const pdt = Math.min(0.1, (now - (state.plast || now)) / 1000), pbps = tempoNow() / 60;
   state.plast = now;
   if (state.preview && !$('builder').hidden && $('bPrev')) { state.preview.clock += pdt * pbps * 0.75; guarded('the move preview', () => drawPreview($('bPrev'), state.preview, loopAt(state.preview))); }
-  guarded('the move explorer', () => stepExplorer(pdt, pbps));
+  guarded('the move explorer', () => stepExplorer(pdt, pbps)); guarded('the lesson', () => learn.tick(pdt, pbps));
   state.last = now;
   guarded('the background', () => skyTick(now));
   guarded('the pet', () => petTick(now));
@@ -12394,13 +12456,14 @@ $('tbMore').onclick = () => { const t = document.querySelector('.timeline'), on 
 // Watch · Edit · Call: what you're doing with the dance on the floor. Remembered on this device; everyone
 // starts out watching (Ryan).
 const DRAWERS = ['menu', 'checksDialog', 'dances'];   // the windows at the side
-const MODES = { watch: 'modeWatch', edit: 'modeEdit', call: 'modeCall' };
+const MODES = { watch: 'modeWatch', edit: 'modeEdit', call: 'modeCall', learn: 'modeLearn' };
 const STACKED = window.matchMedia('(max-width: 1000px), (max-height: 560px)');   // the page in one column (see the CSS)
 function setMode(m, remember = true) {
   if (!MODES[m]) m = 'watch';
   for (const [k, id] of Object.entries(MODES)) { document.body.classList.toggle('mode-' + k, k === m); $(id).setAttribute('aria-pressed', String(k === m)); }
   if (remember) store('contra.mode', m);
   if (m === 'call' && state.doc) callerView.build();
+  if (m === 'learn') { if (state.playing) setPlaying(false); if (typeof layoutReady !== 'undefined') learn.enter(); }
   if (typeof layoutReady !== 'undefined') layoutFor(m);
   if (m !== 'edit' && STACKED.matches && remember) window.scrollTo(0, 0);   // back to the floor, or the card, from the editor below
   if (m === 'edit' && STACKED.matches && remember) requestAnimationFrame(() => document.querySelector('.side').scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -12448,7 +12511,7 @@ const TOUR = [
   ['#floor', 'The dance floor', () => `You're looking down on the hall, with the band at the top. Each circle is a dancer: ${roleSet()[0].toLowerCase()} and ${roleSet()[1].toLowerCase()} in their own colours, numbered by couple. Tap a dancer to follow their couple through the dance.`],
   ['.tbar', 'Play the dance', 'Play starts the dance (or press the space bar). ◀ ▶ step one beat at a time (or use the arrow keys). Slow it down with Speed, and use Loop to repeat one part or one move while you learn it.'],
   ['#rows', 'The dance, part by part', 'Each row is a part (A1, A2, B1, and B2) of 16 beats, with a picture of each move. Click a block to jump to that move.'],
-  ['#modeSeg', 'Watch, edit, or call', 'Watch shows just the floor. Edit puts the editor beside it. Call puts the dance card beside it, as a caller reads it, with the line being danced highlighted and the next call prompted a few beats ahead. It’s always the same dance.'],
+  ['#modeSeg', 'Watch, edit, call, or learn', 'Watch shows just the floor. Edit puts the editor beside it. Call puts the dance card beside it, as a caller reads it, with the line being danced highlighted and the next call prompted a few beats ahead. It’s always the same dance.'],
   ['.dancecard', 'Change the dance', 'In the Editor, click a move in the list to see it danced, set it up, and add it to a part (or drag it into a row). Formation sets how the dancers line up. Text shows the dance written out.'],
   ['#dancesBtn', 'Dances', 'Dances (or the dance’s name) has all the dances: the featured ones, your own card box (search, sort, rate, and export your cards), and ways to add one: from a photo of a card, typed in, or from scratch. ☆ saves the dance on the floor to your card box.'],
   ['#checksOpen', 'Does it work?', 'These lights show whether the dance works: green is fine, amber is worth a look, and red is a problem, like dancers bumping or not progressing. Open Checks to see why.'],
@@ -12459,7 +12522,7 @@ const TOUR_PHONE = [
   [null, 'Welcome!', 'This simulator shows folk dances (contras, English country dances, squares, and more) from above. Four quick things.'],
   ['#floor', 'The dance floor', () => `Looking down on the hall, band at the top. ${roleSet()[0]} and ${roleSet()[1].toLowerCase()} in their own colours. Tap a dancer to follow their couple.`],
   ['#playbar', 'Play the dance', 'Play starts the dance; ◀ ▶ step a beat at a time. It says which part and move you’re on.'],
-  ['#modeSeg', 'Watch, edit, or call', 'Watch shows the floor. Edit lets you change the dance. Call shows the dance card as a caller reads it, prompting the next call. This switch stays at the top as you scroll.'],
+  ['#modeSeg', 'Watch, edit, call, or learn', 'Watch shows the floor. Learn teaches you each move, as a lark or a robin. Edit lets you change the dance. Call shows the dance card as a caller reads it, prompting the next call. This switch stays at the top as you scroll.'],
   ['#menuOpen', 'Everything else', 'Dances, beside the dance’s name, has the other dances and your own card box. The menu also has the checks, the settings, and Help. Enjoy!'],
 ];
 const tour = { i: 0, el: null, steps: TOUR };
@@ -12530,6 +12593,7 @@ for (const [tab, panel] of TABS) {
 if (TABS.some(([t]) => t === recall('contra.tab'))) $(recall('contra.tab')).onclick();
 setupCardImport();
 $('exClose').onclick = () => $('explorer').close();
+$('exLearn').onclick = () => { $('explorer').close(); learn.open(ex.def.label, ex.m); };
 $('refsOpen').onclick = () => openBeside('refsDialog');
 $('poolSearch').addEventListener('input', renderPool);
 // Settings and checks open as side panels without covering the floor; a second click on their button closes them.
@@ -12658,7 +12722,7 @@ $('experience').onchange = build;
 $('experience').dispatchEvent(new Event('input'));
 $('trailLen').oninput = e => { const b = +e.target.value; $('trailVal').textContent = b ? `${b} beat${b === 1 ? '' : 's'}` : 'Off'; };
 document.addEventListener('keydown', e => {
-  if (/^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName) || $('explorer').open || !$('tour').hidden) return;
+  if (/^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName) || $('explorer').open || !$('tour').hidden || document.body.classList.contains('mode-learn')) return;
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); undoTo(history.at + (e.shiftKey ? 1 : -1)); return; }
   if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); undoTo(history.at + 1); return; }
@@ -12686,6 +12750,7 @@ function fitFloor() {
     bar = $('playbar').offsetHeight || 0;
   const cap = Math.max(260, Math.round(tall - above - bar - 12));
   document.documentElement.style.setProperty('--floorCap', cap + 'px');
+  if (document.body.classList.contains('mode-learn')) document.documentElement.style.setProperty('--learnTop', Math.round($('learn').getBoundingClientRect().top + scrollY) + 'px');
   // On a phone the top bar sticks with only the switch showing (see the CSS).
   const tb = document.querySelector('.topbar'), seg = $('modeSeg');
   const d = seg.getBoundingClientRect().top - tb.getBoundingClientRect().top;
@@ -12693,6 +12758,249 @@ function fitFloor() {
 }
 fitFloor(); window.addEventListener('resize', fitFloor); window.addEventListener('load', fitFloor);   // (again once the fonts have set the title)
 
+// ----- Learn: a lesson for every move -----
+// How each move is danced, step by step, from both roles. `s` lists the steps: [the beat it starts on, what you do], or
+// [beat, a, b] when the two of you do different things: a is the lark and b the robin, unless `by` says otherwise:
+//   'active': a is those the move names (the robins, in a robins chain; the ones, in a cast off), b everyone else. `who` says who
+//   that is when the move itself doesn't have a choice.
+// {S}/{O}: the side chosen (right) and the other one; {T}/{U}: clockwise and counter-clockwise, to go with it; {them}: who
+// it's danced with. Beats are counted at the move's usual length and stretch with it. `tip` is what a teacher would add;
+// `end` is where you finish. In our own words, always.
+const LESSONS = {
+  'Allemande': { s: [[1, 'Step toward {them} and join {S} hands: palm to palm, fingers up, elbow bent.'], [2, 'Walk forward around each other, {T}. Lean back just a little, so you can both feel the weight.'], [6, 'Ease the hold and look for where you go next.']],
+    end: 'Once around brings you back to where you began; once and a half trades your places.', tip: 'Give a little weight and get a little back: that is what makes it turn. Keep your thumb out of it, and never squeeze.' },
+  'Balance and swing': { s: [[1, 'Take both hands (or right hands) with {them} and balance: step in on the right foot.'], [3, 'And step back on the left, keeping hold of the hands.'], [5, 'Use the stretch to come together into swing hold: your right hand on their back, your left hand out to the side with their right.', 'Use the stretch to come together into swing hold: your left hand on their right shoulder, your right hand out to the side in their left.'], [6, 'Swing clockwise, right feet close together.'], [15, 'Open out with your partner on your right, facing in.', 'Open out on the lark’s right, facing in.']],
+    end: 'Side by side, the lark on the left and the robin on the right.', tip: 'Make the balance four clear counts, and let its last step fall into the swing.' },
+  'Swing': { s: [[1, 'Meet {them}: put your right hand on their back, just below the shoulder blade, and hold their right hand in your left, out to the side.', 'Meet {them}: rest your left hand on their right shoulder, and give your right hand to their left, out to the side.'], [2, 'Right feet close together, turn clockwise: walk, or buzz step, the right foot staying near the middle and the left pushing round like a scooter.'], [7, 'Slow the turn. Let go of the hand out to the side and open up, your right arm bringing the robin to your right.', 'Slow the turn. Roll off the lark’s right arm so that you finish on their right.']],
+    end: 'Side by side, facing in: the lark on the left, the robin on the right.', tip: 'Look at each other’s faces (or a shoulder) and not at the floor: it stops you getting dizzy. Hold yourself up; the connection is a lean, not a hug.' },
+  'Shoulder round': { s: [[1, 'Walk toward {them} until your {S} shoulders are nearly side by side.'], [2, 'Keep walking forward around each other, {T}, looking at each other all the way.'], [7, 'Drift back out to your place.']], end: 'Back where you began, if you go once around.', tip: 'No hands. Some people like less eye contact: a shoulder or an ear is a friendly place to look.' },
+  'Arm turn': { s: [[1, 'Link {S} elbows with {them}, or hold each other’s forearm.'], [2, 'Walk forward around each other, {T}.'], [7, 'Let go and step back to place.']], end: 'Back where you began, once around.', tip: 'Hold your own weight up, and keep the elbow soft.' },
+  'Two-hand turn': { s: [[1, 'Give both hands to {them}: right in left, left in right.'], [2, 'Walk around each other {T}, arms gently rounded, a light pull between you.'], [7, 'Let go and settle back into your line.']], end: 'Back where you began, once around.', tip: 'Look at each other, and use all the music: this one is never in a hurry.' },
+  'Hand turn': { s: [[1, 'Give your {S} hand to {them}, at about shoulder height.'], [2, 'Walk forward around each other, {T}, arms rounded.'], [7, 'Let go and settle into place.']], end: 'Back where you began, once around.', tip: 'It’s lighter than an allemande: hands meet, and hardly pull.' },
+  'Bentley allemande': { s: [[1, 'Take the hand held up for you, and start walking around {them}.', 'Hold up your {S} hand and stand still.'], [3, 'Walk all the way around them, {S} shoulder toward them.', 'Turn your head to follow as they walk around you.'], [7, 'Let go, and both step back.']], end: 'Both back where you began.', tip: 'The one in the middle is a post: tall, still, and a little amused.' },
+  'Pull by': { s: [[1, 'Face {them} and take {S} hands.'], [2, 'Pull gently and walk forward past each other, {S} shoulder to {S} shoulder.'], [3, 'Let go as you pass, and keep walking into the other’s place.']], end: 'In each other’s places, backs to each other.', tip: 'Let go early. The pull is only a hello.' },
+  'Box the gnat': { s: [[1, 'Join right hands with {them} and draw in a little.'], [2, 'Ease back out, arms long.'], [3, 'Raise the joined hands and walk forward around the outside, turning clockwise.', 'Walk forward and turn counter-clockwise under the raised hands.'], [4, 'Finish facing them, in the place they left, still holding right hands.']], end: 'In each other’s places, face to face.', tip: 'Keep the hold loose over the robin’s head, so that the hands can turn around each other.' },
+  'Pass through': { s: [[1, 'Look at {them} and walk straight forward.'], [2, 'Pass {S} shoulders, no hands.'], [3, 'Carry on into the place they left.']], end: 'On the other side, still facing the way you were going.', tip: 'Don’t turn round unless you’re told to: the next move usually wants you facing out.' },
+  'Swat the flea': { s: [[1, 'Join left hands with {them} and draw in a little.'], [2, 'Ease back out, arms long.'], [3, 'Raise the joined hands and walk forward around the outside, turning counter-clockwise.', 'Walk forward and turn clockwise under the raised hands.'], [4, 'Finish facing them, in the place they left, still holding left hands.']], end: 'In each other’s places, face to face.', tip: 'It’s box the gnat in a mirror. If the hand feels wrong, it’s probably right.' },
+  'California twirl': { s: [[1, 'Side by side with {them}: raise your right hand, which has their left.', 'Side by side with {them}: raise your left hand, which is in their right.'], [2, 'Walk forward around the outside, turning clockwise.', 'Walk forward under the arch, turning counter-clockwise.'], [4, 'Bring the hands down, side by side again.']], end: 'Facing the other way, the robin still on the lark’s right.', tip: 'It’s a way to turn a couple round and keep everyone on the proper side.' },
+  'Star through': { s: [[1, 'Facing {them}, give your right hand to their left and raise both.', 'Facing {them}, give your left hand to their right and raise both.'], [2, 'Walk past, turning a quarter to your right.', 'Walk under the arch, turning a quarter to your left.'], [4, 'Bring the hands down, side by side.']], end: 'Side by side with them, both facing the same new way.', tip: 'Both of you walk forward. The arch is only just high enough to go under.' },
+  'Roll away': { s: [[1, 'Give your right hand to {them}, beside you, and guide them across in front of you.', 'Take the hand offered, and begin to roll across in front of {them}, face to face.'], [2, 'Slide to your right, behind them, into the place they left.', 'Keep turning, a full turn in all, into the place they left.'], [4, 'Take hands again on the other side.']], end: 'You’ve traded places, both facing the way you started.', tip: 'The one who guides leads with a gentle pull, then lets go.' },
+  'Half sashay': { s: [[1, 'Side by side with {them}: slide to your right, behind them.', 'Side by side with {them}: slide to your left, in front of them.'], [3, 'Close your feet in the other’s place.']], end: 'You’ve traded places, facing the same way as before.', tip: 'Small sideways steps. Your nose points the same way all the time.' },
+  'Trade': { by: 'active', s: [[1, 'Walk forward toward the one like you across the set.', 'Stand still, and leave the middle clear.'], [2, 'Pass {S} shoulders in the middle.', 'Watch who is coming: they’ll be beside you next.'], [3, 'Walk on into their place, and turn to face in.', 'Welcome the new person beside you.']], end: 'The two have traded places; the others haven’t moved.', tip: 'If you’re standing still, you’re the signpost.' },
+  'Arch and dive': { by: 'active', s: [[1, 'Join near hands with your partner and lift them into an arch.', 'Join near hands with your partner and duck your heads.'], [2, 'Walk forward over the top of the other couple.', 'Walk forward under the arch.'], [4, 'Bring the arch down.', 'Stand up straight again. Well done.']], end: 'The two couples have traded places.', tip: 'If you’re making the arch and the others are tall: tiptoes, and let go if you must.' },
+  'Cross trails': { s: [[1, 'Walk forward past the one across from you, passing right shoulders.'], [3, 'Then cross with the one beside you, going behind them.', 'Then cross with the one beside you, going in front of them.'], [4, 'Finish in their place.']], end: 'Across the set, and traded with the one beside you.', tip: 'Two crossings, one straight after the other: look up as you finish the first.' },
+  'Cross': { by: 'active', s: [[1, 'Walk toward the one you’re crossing with.', 'Stand still.'], [2, 'Pass {S} shoulders in the middle.', 'Leave them room.'], [3, 'Walk on to the other side, and turn to face in.', 'Notice who is beside you now.']], end: 'The two who crossed are on each other’s side of the set.', tip: 'Straight across, unhurried. Turn at the far side, not in the middle.' },
+  'Hole in the wall cross': { s: [[1, 'If you’re one of the two crossing, walk to meet in the middle.'], [2, 'Pass by the right, turning to face each other as you go by, close together.'], [3, 'Back away into the other’s place, still facing them.']], end: 'The two corners have traded places, facing each other.', tip: 'The moment in the middle is the whole point. Take your time there.' },
+  'Chevron': { by: 'active', s: [[1, 'Wait a beat, then walk forward on the diagonal, passing the other corner by the {S} shoulder in the middle.', 'Wait while the other corners cross in the middle.'], [4, 'Arrive on the other side, still facing the way you were.', 'Turn out, and walk around the outside toward the place beside you.'], [5, 'Back straight across to your own side of the set.', 'Come in to that place.'], [8, 'Settle, facing in.', 'Turn to face in.']], end: 'Everyone has traded places with the one beside them.', tip: 'The path of the ones who cross is a V lying on its side: forward on the slant, straight back.' },
+  'Balance': { s: [[1, 'Step toward {them} on your right foot,'], [2, 'and bring the left beside it, or touch it, or kick it: that’s style.'], [3, 'Step back on your left foot,'], [4, 'and bring the right beside it.']], end: 'Just where you began.', tip: 'Everyone in the hall lands on beats 1 and 3 together, and the floor makes music.' },
+  'Long lines': { s: [[1, 'Take hands along your side of the set and walk forward four steps.'], [4, 'Meet the other line: look across, smile, maybe a high five at the ends.'], [5, 'Walk backward four steps, still holding hands.']], end: 'Back in your own line.', tip: 'Small steps: you should meet the other line, not run into it. Arms down at waist height with elbows bent.' },
+  'Short lines': { s: [[1, 'Take hands in a line of four and walk forward.'], [5, 'Walk backward to where you began.']], end: 'Back where the line began.', tip: 'The two in the middle set the pace; the ends keep up.' },
+  'Do-si-do': { s: [[1, 'Walk forward and pass {them} by the right shoulder.'], [3, 'Slide to your right, back to back.'], [5, 'Walk backward, passing left shoulders this time.'], [7, 'Settle back into place, facing them.']], end: 'Back where you began, facing the way you always were.', tip: 'Your nose points the same way all the time. A twirl on the way round is optional, and nobody will ever agree about it.' },
+  'Seesaw': { s: [[1, 'Walk forward and pass {them} by the left shoulder.'], [3, 'Slide to your left, back to back.'], [5, 'Walk backward, passing right shoulders.'], [7, 'Settle back into place, facing them.']], end: 'Back where you began.', tip: 'A do-si-do in a mirror. Say “left shoulder” to yourself on beat 1.' },
+  'Back to back': { s: [[1, 'Walk forward and pass {them} by the right shoulder.'], [3, 'Slide sideways, back to back.'], [5, 'Walk backward, passing left shoulders.'], [7, 'Fall back into place.']], end: 'Back where you began.', tip: 'It’s the English name for a do-si-do. Light, and with no spinning.' },
+  'Siding': { s: [[1, 'Walk forward toward {them}, a little to one side, so that you come {S} shoulder to {S} shoulder.'], [4, 'Pause there, side by side, looking at each other.'], [5, 'Walk backward to place.']], end: 'Back where you began. The dance often repeats it on the other side.', tip: 'Three steps and a close. All of it is in the look.' },
+  'Sharp siding': { s: [[1, 'Walk forward past {them}, left shoulder to left shoulder, curving to keep facing them.'], [4, 'Arrive in their place, facing them.'], [5, 'Go back along the same path, still facing them.']], end: 'Back where you began.', tip: 'Think of a ribbon between the two of you that never twists.' },
+  'Up a double': { s: [[1, 'Take your partner’s near hand, face the band, and walk up three steps.'], [4, 'Close your feet.'], [5, 'Walk backward three steps,'], [8, 'and close.']], end: 'Back where you began.', tip: 'It’s how English dances say hello to the band.' },
+  'Fall back': { s: [[1, 'Facing the middle, walk backward away from it, holding your neighbor’s near hand if you like.'], [4, 'Close your feet.']], end: 'A little outside your line, ready to come in again.', tip: 'Small steps, and look across, not behind you.' },
+  'Return': { s: [[1, 'Go back by the way you came, to the place you left.']], end: 'Where you were before the last move.', tip: 'It undoes whatever came before it, so here, alone, there’s nothing to undo.' },
+  'Adjust': { by: 'active', s: [[1, 'Take a small step or two to where the next move needs you.', 'Stand still.']], end: 'Nearly where you were.', tip: 'This is a note from the choreographer more than a move.' },
+  'Honour': { s: [[1, 'Face {them} and bow or curtsey, however you like.'], [2, 'Come up again, looking at them.']], end: 'Just where you began.', tip: 'Take the whole phrase: it’s a hello, not a nod.' },
+  'Clap': { s: [[1, 'Clap with the music, as called.']], end: 'Just where you began.', tip: 'Listen to the band: they’re usually leaving you a gap to clap in.' },
+  'Forward and back': { by: 'active', s: [[1, 'Take your partner’s near hand and walk forward four steps.', 'Stand still.'], [5, 'Walk backward four steps to place.', 'Get ready: it’s often your turn next.']], end: 'Back at your own side of the square.', tip: 'Meet the other couple, say hello, and go home.' },
+  'Mad robin': { s: [[1, 'Look straight at the one across from you, and hold that look all the way.'], [2, 'Slide sideways around the one beside you: in front of them first, if you’re the one going forward.'], [5, 'Then behind them, and back to your place.']], end: 'Back where you began.', tip: 'It’s a sideways do-si-do around your neighbor, danced to somebody else. The one across mirrors you.' },
+  'Set': { s: [[1, 'Facing {them}, spring gently to the right, and step on the left and the right in place.'], [3, 'The same to the left.']], end: 'Just where you began.', tip: 'Right-left-right, left-right-left: small and light, up as much as sideways.' },
+  'Turn single cloverleaf': { s: [[1, 'Turn away from the one beside you,', 'Turn away from the one beside you,'], [2, 'and walk a small circle of your own, outward and around,'], [4, 'back to your place.']], end: 'Just where you began.', tip: 'From above, the four little circles make the leaf.' },
+  'Turn single': { s: [[1, 'Walk a small circle of your own, turning to the {S}, in four steps.'], [4, 'Finish facing the way you started.']], end: 'Just where you began.', tip: 'It’s a tiny walk, not a spin on the spot.' },
+  'Form an alternating wave of four': { s: [[1, 'Step into a line across the set, facing the opposite way from the ones on each side of you.'], [3, 'Take hands both sides, palm to palm, elbows bent.']], end: 'In a wave of four: larks and robins alternate.', tip: 'Check your neighbors: if you can both see each other’s nose without turning, one of you is the wrong way round.' },
+  'Form a wave of four': { s: [[1, 'Step into a line across the set, facing the opposite way from the ones on each side of you.'], [3, 'Take hands both sides, palm to palm, elbows bent. Two of the same role hold hands in the middle.']], end: 'In a wave of four, ready to balance.', tip: 'Elbows bent and hands up at shoulder height: it’s the bend that makes the balance feel good.' },
+  'Short wavy lines': { s: [[1, 'Come into a line of four across the set, each facing the opposite way from the next.'], [3, 'Take hands with the ones beside you.']], end: 'In a wave of four, ready to balance.', tip: 'Short waves go across the set; long waves run along it.' },
+  'Form long waves': { s: [[1, 'Take hands with the ones beside you along your side of the set.'], [2, 'One role turns to face in, the other to face out.']], end: 'In a long wave, all the way along the line.', tip: 'Your two hands hold two different people: know which is your neighbor, because you’ll need to.' },
+  'Pass the ocean': { s: [[1, 'Pass right shoulders with the one across from you.'], [2, 'Turn a quarter toward the one beside you.'], [4, 'Join hands in a wave of four.']], end: 'In a wave of four across the set.', tip: 'Pass, turn, touch: three small things in four beats.' },
+  'Pass the sea': { s: [[1, 'Pass left shoulders with the one across from you.'], [2, 'Turn a quarter toward the one beside you.'], [4, 'Join hands in a wave of four.']], end: 'In a wave of four, the other way round from pass the ocean.', tip: 'The same as pass the ocean, by the other shoulder.' },
+  'Balance the wave': { s: [[1, 'Holding hands both sides, step forward on the right foot and touch the left beside it.'], [3, 'Step back on the left and touch the right beside it.']], end: 'Just where you began.', tip: 'Push gently against both hands as you go. Some dances balance right and left instead.' },
+  'Trade the wave': { s: [[1, 'Let go and walk forward out of the wave, curving round toward the person who was beside you.'], [3, 'Trade places, passing by the right shoulder.'], [5, 'Join hands in a new wave, the other way round.']], end: 'In a wave again, in a new place.', tip: 'Look for the empty hand: that’s where you’re going.' },
+  'Slide': { s: [[1, 'Let go, and slide sideways to the {S} past the one beside you.'], [3, 'Take hands again in the wave.']], end: 'One place along the wave.', tip: 'Balance first, and use the push from it.' },
+  'Walk forward on a diagonal': { s: [[1, 'Let go, and walk forward and a little to the {S}, out of this wave.'], [3, 'Join a new wave with the next neighbors.']], end: 'In a wave of four with new neighbors.', tip: 'Everyone moves at once, so go straight for the gap.' },
+  'Long wave in the middle': { by: 'active', s: [[1, 'Walk forward into the middle of the set, between the lines.', 'Stand still.'], [3, 'Take hands in one long wave, all the way along the set.', 'Look who has arrived in front of you.']], end: 'One role in a long wave in the middle; the others at the sides.', tip: 'Go no further than the middle: the one across is coming too.' },
+  'Swing through': { s: [[1, 'With the one in your right hand, allemande right half way around.'], [5, 'Those now in the middle allemande left half way around; the ends wait.'], [8, 'Take hands in the wave again.']], end: 'In a wave again, in a new place along it.', tip: 'Right hands first, always; then left in the middle.' },
+  'Spin the top': { s: [[1, 'With the one in your outside hand, turn half way around.'], [4, 'In the middle: turn three quarters by the other hand. At the ends: walk forward a quarter around the outside.'], [8, 'Take hands in a new wave.']], end: 'In a wave going the other way from the first.', tip: 'If you’re on the outside, you walk further and have no hand to help: get going early.' },
+  'Circulate': { s: [[1, 'Let go. If you face in, walk straight to the other side. If you face out, loop around to your right into the place beside you.'], [4, 'Take hands again in the long waves.']], end: 'One place on around your four.', tip: 'Follow the one in front of you as if you were a train on a track.' },
+  'Walk and dodge': { s: [[1, 'If you face in, walk straight across. If you face out, step sideways into the place they leave.'], [3, 'Settle, facing the same way as you were.']], end: 'Walkers are across the set; dodgers are one place along.', tip: 'Walkers walk, dodgers dodge: know which you are before the music gets there.' },
+  'Scoot back': { s: [[1, 'If you face in, walk to the middle and turn by the right with the one coming toward you. If you face out, turn back into the place beside you.'], [5, 'Come back out to the side.'], [7, 'Take hands in the long wave again.']], end: 'Back at the side, traded with the one beside you.', tip: 'The ones who go in do most of the walking: be quick to the middle.' },
+  'Balance the ring': { s: [[1, 'Hands joined in a ring of four, step in on the right foot,'], [2, 'and touch the left beside it.'], [3, 'Step back out on the left,'], [4, 'and touch the right beside it.']], end: 'Just where you began, in the ring.', tip: 'Bend your elbows, so the ring can shrink and stretch without pulling anyone over.' },
+  'Circle': { s: [[1, 'Join hands in a ring of four, elbows bent, hands at shoulder height.'], [2, 'Turn a little to the {S} and walk around the ring.'], [7, 'Look for your place, and stop on the beat.']], end: 'All the way brings you home; three places is a very common ending in contra.', tip: 'Walk forward round the ring, not sideways like a crab, and give a little weight outward.' },
+  'Single file around the set': { s: [[1, 'Turn to face {S} around the whole set.'], [2, 'Walk one behind the other, all the way round the outside track.'], [4, 'Turn to face in at the place called.']], end: 'Part of the way around the whole set.', tip: 'Keep the gap in front of you the same as the one behind.' },
+  'Single file promenade': { s: [[1, 'Turn to the {S}, so that you’re looking at someone’s back.'], [2, 'Walk around the circle of four, one behind the other.'], [6, 'Turn to face in.']], end: 'Around the four, as far as called.', tip: 'It’s a circle with no hands.' },
+  'Star': { s: [[1, 'Put your {S} hand in the middle: take the wrist of the one in front (a wrist grip), or the hand of the one opposite (hands across).'], [2, 'Walk forward around the middle, {T}.'], [7, 'Let go, and look for your place.']], end: 'All the way brings you home.', tip: 'Contra dancers mostly use the wrist grip: rest your hand on the wrist, don’t grab it.' },
+  'Facing star': { by: 'active', s: [[1, 'Put your {S} hand in the middle, and give the other to the one beside you, so that the two of you face each other.', 'Put your {O} hand in the middle, and give the other to the one beside you, so that the two of you face each other.'], [2, 'Turn the star {T}: you walk forward.', 'Turn the star {T}: you walk backward.'], [7, 'Let go, and turn to face in.']], end: 'Around the four, as far as called.', tip: 'Whoever backs up trusts whoever doesn’t.' },
+  'Box circulate': { by: 'active', s: [[1, 'Walk straight across the set to the other side.', 'Walk around into the place beside you, that the other one is leaving.'], [4, 'Face the way the next one needs.', 'Face the way the next one needs.']], end: 'One place on around the box.', tip: 'One role crosses while the other loops. In the next one, you trade jobs.' },
+  'Petronella': { s: [[1, 'From a ring, let go, and spin to your right (clockwise) as you move one place to your right.'], [3, 'Arrive in the place that was on your right, facing in.'], [4, 'Clap twice, quickly, if you feel like it.']], end: 'One place around the ring (counter-clockwise), facing in.', tip: 'Go where your right-hand neighbor was, and look into the ring on the way out and on the way in.' },
+  'Poussette': { s: [[1, 'Take both hands with {them}. One of you pushes, walking forward; the other backs up.'], [3, 'Move sideways, past the other couple.'], [5, 'Now the one who backed up walks forward, and the pusher backs.'], [7, 'Settle into the other couple’s place.']], end: 'A half poussette trades places with the other couple; a full one brings you home.', tip: 'Imagine you’re moving a small table around another couple with a small table.' },
+  'Couples do-si-do': { s: [[1, 'Side by side with near hands joined, walk forward with {them}, passing the other couple by the right.'], [3, 'Slide across behind them, back to back.'], [5, 'Back up, passing them on the other side.'], [7, 'Settle into place.']], end: 'Back where you began.', tip: 'It’s a do-si-do for two people pretending to be one.' },
+  'Half draw poussette': { s: [[1, 'Take both hands with {them}. One of you pushes, walking forward.'], [3, 'Turn half around as a pair as you pass the other couple.'], [6, 'The pusher pushes on into the other couple’s place.']], end: 'In the other couple’s place, on each other’s side.', tip: 'Because you turn, the one who pushes never has to back up.' },
+  'Broken circle': { s: [[1, 'Take hands in a circle with one gap left open.'], [2, 'Move to the {S}, keeping the gap.'], [4, 'Stop at the next place.']], end: 'One place around.', tip: 'Follow the leader at the open end.' },
+  'Star promenade': { s: [[1, 'Join left hands in the middle with the other lark, and put your right arm around the robin beside you.', 'Tuck in close beside the lark, your left arm around their back.'], [2, 'Walk forward around the middle. You have the short way round: small steps.', 'Walk forward around the outside. You have the long way round: big steps.'], [4, 'Let go of the middle, and stay close for what comes next.']], end: 'Half way puts you on the other side of the set.', tip: 'A butterfly whirl nearly always follows, so don’t let go of each other.' },
+  'Weathervane': { s: [[1, 'Join hands in the middle, arm around the one beside you, in a line of four.'], [2, 'Walk around the middle in small steps, all in line.', 'Walk around the outside in big steps, all in line.'], [8, 'Stop with the line straight.']], end: 'All the way around the middle.', tip: 'Everyone watches the line: keep it as straight as the thing on the church roof.' },
+  'Courtesy turn': { s: [[1, 'Take {them} by the left hand in front of you, and put your right hand on the small of their back.', 'Give {them} your left hand, and put your right hand on your hip if you like, where theirs will meet it.'], [2, 'Back up, turning together counter-clockwise.', 'Walk forward around them, turning together counter-clockwise.'], [4, 'Finish side by side, facing in.']], end: 'Facing in as a couple, the robin on the lark’s right.', tip: 'Turn around the point between you, not around the lark. Many robins like a twirl here; it’s always up to the one twirling.' },
+  'Turn as a couple': { s: [[1, 'Hold near hands with {them}, or an arm around each other’s waist.'], [2, 'Back up in small steps as the couple turns.', 'Walk forward around, as the couple turns.'], [4, 'Finish facing the other way.']], end: 'Facing the other way, still on the same side of each other.', tip: 'Turn as one door, not as two people.' },
+  'English gate': { by: 'active', who: 'twos', s: [[1, 'Take the near hand of the one beside you. You’re the hinge: begin to back up.', 'Take the near hand of the one beside you. You’re the gate: walk forward, in toward the middle.'], [3, 'Keep backing around, turning them with you.', 'Walk on around, down the middle and back up the outside.'], [7, 'Turn to face in.', 'Come back to your place, and face in.']], end: 'Back where you began.', tip: 'The hinge gives; the gate swings.' },
+  'Gate': { s: [[1, 'Join near hands with {them}, side by side.'], [2, 'One of you walks forward and the other backs up, turning {T} together.'], [4, 'Finish facing the way called.']], end: 'Turned as a pair, as far as called.', tip: 'The one on the hinge takes tiny steps.' },
+  'Butterfly whirl': { s: [[1, 'With your arm around {them}, turn together counter-clockwise on the spot.'], [2, 'Back up, in small steps.', 'Walk forward, around.'], [4, 'Open out, facing into the set.']], end: 'Back in your line, facing in, the robin on the lark’s right.', tip: 'Tuck in close: it whirls faster when it’s small.' },
+  'Dixie twirl': { s: [[1, 'In a line of four with hands joined, the middle pair raise an arch.'], [2, 'One end leads across and under the arch while the other end walks around the front.'], [4, 'Unwind into a line of four facing the other way.']], end: 'In a line of four, facing the other way.', tip: 'Never let go. If you’re in a knot, you let go.' },
+  'Turn alone': { s: [[1, 'Turn around on the spot, toward the one beside you.'], [2, 'Face back the way you came.']], end: 'In the same place, facing the other way.', tip: 'Turning toward your partner is friendlier than turning away.' },
+  'Orbit': { by: 'active', s: [[1, 'Let go, and walk around the outside of the pair in the middle, {T}.', 'Turn each other in the middle while the others walk around you.'], [4, 'Carry on around the outside, to the far side.', 'Keep turning: you have more turns than you think.'], [8, 'Arrive on the other side, and face in.', 'Let go, and come out to the side.']], end: 'Half way puts the ones outside on the far side of the set.', tip: 'Outside, take long steps; inside, short ones. The trick is to arrive together.' },
+  'Robins chain': { by: 'active', who: 'robins', s: [[1, 'Walk to the middle and take right hands with the other robin.', 'Take a step to your right as your robin leaves, into the space they left.'], [2, 'Pull past them, and give your left hand to the lark across.', 'Offer your left hand to the robin coming toward you.'], [5, 'Your left hand in theirs, walk forward as you’re turned around counter-clockwise.', 'Your right hand on the small of their back, back up and turn together, counter-clockwise.'], [8, 'Finish beside them, facing in.', 'Finish with them on your right, facing in.']], end: 'The robins have changed sides; the larks are where they began.', tip: 'Robins: look for the lark’s left hand as soon as you’ve passed. Larks: turn toward them early, so there’s a hand to find.' },
+  'Larks chain': { by: 'active', who: 'larks', s: [[1, 'Walk to the middle and take left hands with the other lark.', 'Step to your left as your lark leaves, into the space they left.'], [2, 'Pull past them, and give your right hand to the robin across.', 'Offer your right hand to the lark coming toward you.'], [5, 'Your right hand in theirs, walk forward as you’re turned around clockwise.', 'Your left hand on the small of their back, back up and turn together, clockwise.'], [8, 'Finish beside them, facing in.', 'Finish with them on your left, facing in.']], end: 'The larks have changed sides; the robins are where they began.', tip: 'It’s the robins chain in a mirror: left hands in the middle.' },
+  'Right and left through': { s: [[1, 'Pass through: walk across, passing the one coming toward you by the right.'], [4, 'Take the robin beside you: left hands in front, your right hand on the small of their back.', 'Give your left hand to the lark beside you.'], [5, 'Back up, turning the two of you counter-clockwise.', 'Walk forward around, turning counter-clockwise.'], [8, 'Finish facing in, side by side.']], end: 'Across the set, facing in, still on the same side of each other.', tip: 'It’s a pass through and a courtesy turn, joined up.' },
+  'Flutterwheel': { s: [[1, 'Wait while the robins turn each other in the middle, and get your right hand ready.', 'Take right hands with the other robin and walk half way around.'], [4, 'Give your right hand to the robin who comes by.', 'Pick up the lark there with your free hand.'], [5, 'Walk back across with them.', 'Bring them back across with you.'], [8, 'Finish side by side, facing in.']], end: 'Robins home, with a different lark beside them.', tip: 'Robins drive; larks hitch a ride.' },
+  'Square through': { s: [[1, 'Take right hands with the one facing you, and pull by.'], [2, 'Turn a quarter to face the next one.'], [3, 'Take left hands with them, and pull by.'], [4, 'Turn a quarter, and carry on: right, left, for as many hands as called.']], end: 'Facing out after an even number of hands, unless there’s more.', tip: 'Right, turn, left, turn. After the last hand, don’t turn: just walk on.' },
+  'Rights and lefts': { s: [[1, 'Take right hands with your partner and change places.'], [4, 'Turn in, to face your neighbor.'], [5, 'Take left hands with them and change places.'], [9, 'Right hands with your partner again,'], [13, 'and left with your neighbor.']], end: 'Four changes bring you home.', tip: 'Four steps to each change. In English dancing the hands barely touch.' },
+  'Half open ladies chain': { s: [[1, 'Turn away and walk a little loop along your side, out of your place and back.', 'Walk to the middle and pull by right hands with the other robin.'], [4, 'Take the arriving robin by the left hand.', 'Give your left hand to the lark on the far side.'], [5, 'Turn them half around.', 'Turn half around with them.'], [8, 'Finish in your own place, facing in.']], end: 'Larks home; robins on the other side of the set.', tip: 'Open means no hand on the back: just the left hands.' },
+  'Give and take': { by: 'active', s: [[1, 'Walk forward toward the one across, hands out.', 'Walk forward to meet them, and give them your hands.'], [3, 'Draw them back with you to your side.', 'Go with them, to their side.'], [4, 'Come close, ready to swing.']], end: 'Both of you on the side of the one who takes.', tip: 'A swing follows, so let the draw become its first turn.' },
+  'Hey for four': { by: 'active', s: [[1, 'Start: walk to the middle and pass the other one of your role by the {S} shoulder.', 'Wait a moment, then come in behind them.'], [3, 'Pass the next one, at the side, by the {O} shoulder.', 'Pass the first one to arrive by the {O} shoulder.'], [5, 'Loop out at the end, turning back in.', 'Cross the middle, passing the other one of your role by the {S} shoulder.'], [7, 'Come in again behind the others.', 'Pass by the {O} shoulder at the side, and out.']], end: 'Half a hey puts everyone across the set; a full hey brings everyone home.', tip: '{S} shoulders in the middle, {O} shoulders at the sides. It’s a figure eight with four people on it: if you’re lost, keep walking and look for the gap.' },
+  'Hey for three': { s: [[1, 'The one in the middle passes one of the others by the {S} shoulder.'], [3, 'Weave on along the line: every pass is by the other shoulder from the last.'], [5, 'At each end, loop wide and come back in.'], [7, 'Follow the eight back to your own place.']], end: 'A full hey brings you home.', tip: 'Everyone walks the same figure eight, starting from three different places.' },
+  'Dolphin hey': { by: 'active', s: [[1, 'Go as a pair, one right behind the other, weaving past the first of the others.', 'Weave as if they were one person.'], [5, 'At the end of the line, both turn around: the one who was behind now leads.', 'Keep weaving on around the eight.'], [9, 'Weave back across, and change the lead again at the other end.', 'Pass them again in the middle.'], [15, 'Finish in place.', 'Finish in place.']], end: 'Everyone back where they began.', tip: 'It’s a hey for three, where one of the three is two people.' },
+  'Crossover mirror hey': { by: 'active', who: 'ones', s: [[1, 'Cross over with your partner, and pass the second couple on the outside.', 'Weave along the side, going the mirror way to your partner across the set.'], [5, 'Weave down the far side.', 'Keep the hey going past whoever comes.'], [11, 'Come back up through the middle.', 'Finish the eight.'], [15, 'Settle on the side you crossed to.', 'Settle in your place.']], end: 'The first couple are on each other’s side.', tip: 'Watch your partner across the set: you’re each other’s reflection.' },
+  'Hey for three on the side': { s: [[1, 'The one who crosses goes between the two on the other side.'], [3, 'All three weave a figure eight along that side. The one left behind waits.'], [7, 'The one who crossed loops home.']], end: 'Everyone back where they began.', tip: 'If your partner has gone off to dance with the others: enjoy the view, they’ll be back.' },
+  'Double figure eight': { by: 'active', who: 'ones', s: [[1, 'Cast down around the outside of the others.', 'Cross up through the middle.'], [5, 'Cross up through the middle, as the others cast.', 'Cast around the outside, as the others cross.'], [9, 'Keep following the same eight.', 'Keep following the same eight.'], [15, 'Finish at home.', 'Finish at home.']], end: 'Everyone home.', tip: 'One couple in the middle, one outside, always. If you meet your partner, you’re crossing.' },
+  'Figure eight': { by: 'active', s: [[1, 'Cross with your partner, going between the other two.', 'Stand still, and leave a gap to go through.'], [4, 'Loop around the outside of the one standing there.', 'Stay put: you’re a post.'], [7, 'Come back into line, in your partner’s place (half), or cross again to go home (full).', 'Smile as they go by.']], end: 'Half puts you on your partner’s side; a full one brings you home.', tip: 'The robin usually crosses in front.' },
+  'Slice': { s: [[1, 'Hands joined with the one beside you, walk forward on a diagonal to the {S}, toward the next couple.'], [5, 'Back straight up.']], end: 'One place along the set, with new people across from you.', tip: 'Go in on the diagonal, come out straight. That’s the slice.' },
+  'Lead down': { by: 'active', s: [[1, 'Take your partner’s hand and walk down the middle of the set.', 'Stand still, or move up a little to make room.'], [7, 'Slow down, and get ready to turn.', 'They’ll be back.']], end: 'Down the middle of the set, side by side.', tip: 'Longer steps than you think: you have to get somewhere.' },
+  'Down the outside': { by: 'active', s: [[1, 'Turn away from your partner and walk down behind your own line.', 'Stand still.'], [7, 'Slow down, and get ready to turn.', 'They’ll be back.']], end: 'Below where you began, outside the set.', tip: 'Your partner is doing the same on the other side: try to keep level.' },
+  'Down the hall': { s: [[1, 'Take hands in a line of four, all facing away from the band.'], [2, 'Walk down the hall together.'], [7, 'Slow down: a turn is coming.']], end: 'Further down the hall, in line.', tip: 'Seven steps of travel, one to think. Look along the line to keep it straight.' },
+  'Up the hall': { s: [[1, 'In your line of four, walk back up toward the band.'], [6, 'Begin to bend the line: the ends come forward.'], [8, 'Close into a ring, if a circle is next.']], end: 'Back where the line first set off.', tip: 'The ends walk a little more at the finish, to close the ring.' },
+  'Cast off': { by: 'active', s: [[1, 'Come up beside the one you’re casting with, and take near hands or put an arm around their back.', 'Take hold of the active dancer beside you.'], [2, 'Walk forward around them, to the place below.', 'Turn on the spot, backing up as they walk around you.'], [4, 'Face in.', 'Face in.']], end: 'The active couple is one place further down.', tip: 'It’s a small turn as a couple, with your neighbor.' },
+  'Long cast': { by: 'active', s: [[1, 'Come into the middle and touch hands with your partner.', 'Wait, facing up.'], [3, 'Turn out, and cast down around the outside.', 'Lead up the middle, into the place they left.'], [7, 'Finish one place down, facing in.', 'Turn to face in.']], end: 'The couples have changed places.', tip: 'It takes its time: the start of it is almost a bow.' },
+  'Cast across': { by: 'active', s: [[1, 'Take inside hands and lead across, between the two opposite.', 'Stand still, a little apart, so there’s room to go between you.'], [4, 'Let go, and each cast around the outside of one of them.', 'Feel important: someone is walking around you.'], [7, 'Come back across to your own place.', 'Close up again.']], end: 'Everyone back where they began.', tip: 'Go through together, part, and meet again at home.' },
+  'Cast down': { by: 'active', s: [[1, 'Turn up and out, away from your partner,', 'Step in and up,'], [2, 'and walk down behind the ones below you.', 'into the place above you.'], [4, 'Come into line one place down.', 'Settle in line.']], end: 'The couple who cast are one place down.', tip: 'Casting always starts by turning away, even though it feels like the long way round.' },
+  'Shift': { s: [[1, 'Slide sideways to the {S}, one place.'], [3, 'Settle, facing in.']], end: 'One place along your line.', tip: 'It’s often the progression: look for a new person across from you.' },
+  'Veer': { s: [[1, 'Walk forward and to the {S}, on a diagonal.']], end: 'A step forward and one to the side.', tip: 'Often a pair of them: one way, then the other, weaving past the next couple.' },
+  'Promenade': { s: [[1, 'Side by side with your partner on your right, take both hands: right in right, left in left, in front of you.', 'Side by side on the lark’s right, take both hands: right in right, left in left, in front of you.'], [2, 'Walk around the square together, counter-clockwise. You’re on the inside: small steps.', 'Walk around the square together, counter-clockwise. You’re on the outside: bigger steps.'], [7, 'Turn in at your home place.']], end: 'At home, facing in.', tip: 'Keep up with the couple in front, and not too close.' },
+  'Grand right and left': { s: [[1, 'Face your partner, take right hands, and pull by.'], [3, 'Left hand to the next, and pull by.'], [5, 'Right to the next.'], [7, 'Left to the next.'], [8, 'And there’s your partner again.']], end: 'Half way around the square, meeting your partner.', tip: 'Larks go counter-clockwise, robins clockwise, all the way. Never turn back; there’s always another hand.' },
+  'Next square': { by: 'active', s: [[1, 'Walk forward with your partner, passing through the couple across.', 'Stand still.'], [4, 'Carry on out of the square, and into the next one.', 'New people are on their way.'], [8, 'Stop at the first empty place, and face in.', 'Say hello.']], end: 'In a new square.', tip: 'Go straight: the place you want is right in front of you.' },
+  'Promenade across': { s: [[1, 'Take {them} on your right: right hand in right, left in left (or your right hand on their back).', 'On the lark’s right, take hands: right in right, left in left.'], [2, 'Walk across the set. Pass the other couple with your left shoulder to them.', 'Walk across the set, on the outside.'], [5, 'Back up, turning the two of you to face in.', 'Walk forward around, turning to face in.'], [8, 'Finish side by side.']], end: 'Across the set, facing in, still on the same side of each other.', tip: 'Larks pass each other by the left shoulder, close: keep left.' },
+  'Contra corners': { by: 'active', s: [[1, 'Turn your partner by the right, about half way, to face your first corner (on your right).', 'Wait. If an active is looking at you, get your left hand ready.'], [5, 'Turn your first corner by the left, once around.', 'If you’re the first corner: turn them once by the left, and stay where you are.'], [9, 'Turn your partner by the right again, a bit further, to face your second corner (on your left).', 'Wait again.'], [13, 'Turn your second corner by the left, once around.', 'If you’re the second corner: your turn, once by the left.']], end: 'The active couple in the middle, usually about to balance and swing.', tip: 'Partner right, corner left, partner right, corner left. If you’re a corner: stand still and hold out a hand, and all will be well.' },
+};
+
+// The dozen moves a new contra dancer meets in a first evening.
+const FIRST_MOVES = ['Long lines', 'Circle', 'Star', 'Balance', 'Swing', 'Do-si-do', 'Allemande', 'Robins chain', 'Right and left through', 'Promenade across', 'Down the hall', 'Petronella', 'Hey for four'];
+// The Learn page (Watch · Edit · Call · Learn): every move, danced on a floor of its own, with its lesson beside it and the
+// step you're on lit up. You choose who you are: the lesson, the "You" on the floor and the small print all follow.
+const learn = (() => {
+  const me = { label: '', def: null, m: null, beats: 8, role: recall('contra.learn.role') === 'R' ? 'R' : 'L', part: true, id: '', pv: null, t: 0, playing: true, them: '', at: -1, fine: -1 };
+  const num = d => +d.id.split('.')[1].replace(/\D/g, ''), roleOf = d => (d.role === 'lark' ? 'L' : 'R');
+  const active = (who, d) => { const r = roleOf(d), n = num(d);
+    return who === 'larks' ? r === 'L' : who === 'robins' ? r === 'R' : who === 'ones' ? n === 1 : who === 'twos' ? n === 2 : who === 'threes' ? n === 3 : who === 'heads' ? n % 2 === 1 : who === 'sides' ? n % 2 === 0
+      : who === 'firstCorners' ? (r === 'L') === (n === 1) : who === 'secondCorners' ? (r === 'L') === (n === 2) : true; };
+  const whoIs = () => (LESSONS[me.label].by === 'active' ? me.m.who || LESSONS[me.label].who : ''), byRole = who => who === 'larks' || who === 'robins';
+  const THEM = { partners: 'your partner', neighbors: 'your neighbor', shadows: 'your shadow', larks: 'the other lark', robins: 'the other robin', ones: 'your partner', twos: 'your partner', threes: 'your partner', heads: 'your partner', sides: 'your partner' };
+  // One step, or the tip or the ending, for whoever you are.
+  const say = text => {
+    const L = me.m.side === 'L', spin = me.def.side && SIDES[me.def.side].spin[L ? 0 : 1];
+    return roleWords(text.replace(/\{S\}/g, L ? 'left' : 'right').replace(/\{O\}/g, L ? 'right' : 'left').replace(/\{T\}/g, spin > 0 ? 'counter-clockwise' : 'clockwise').replace(/\{U\}/g, spin > 0 ? 'clockwise' : 'counter-clockwise')
+      .replace(/\{them\}/g, /orner/.test(me.m.who || '') ? 'your corner' : THEM[me.m.who] || (/^n\d/.test(me.m.who || '') ? 'your next neighbor' : 'the one beside you'))).replace(/^./, c => c.toUpperCase());
+  };
+  const usual = () => usualFor(me.def, { ...me.def.d });
+  // The lesson's steps as they are for this dancer, on this preview's beats.
+  function steps() {
+    const L = LESSONS[me.label], a = L.by === 'active' ? active(whoIs(), me.pv.c.dancers.find(d => d.id === me.id)) : me.role === 'L', k = me.pv.beats / usual();
+    const list = L.s.map(q => ({ from: Math.min(me.pv.beats, (q[0] - 1) * k), text: say(q.length > 2 ? (a ? q[1] : q[2]) : q[1]) }));
+    list.forEach((q, i) => { q.to = i + 1 < list.length ? list[i + 1].from : me.pv.beats; }); return list;
+  }
+  function list() {
+    const q = $('learnSearch').value.trim().toLowerCase(), box = $('learnList'); box.innerHTML = '';
+    const hit = d => !q || roleWords(d.label).toLowerCase().includes(q) || d.label.toLowerCase().includes(q) || (d.re && d.re.test(q));
+    const group = (name, defs) => { const on = defs.filter(hit); if (!on.length) return;
+      const h = document.createElement('h3'); h.textContent = name; box.append(h);
+      for (const d of on) { const b = document.createElement('button'); b.type = 'button'; b.className = `lmove cat${d.cat}`; b.dataset.move = d.label; b.innerHTML = signOf(d, { ...d.d }).svg; const t = document.createElement('span'); t.textContent = roleWords(d.label); b.append(t); b.onclick = () => open(d.label); box.append(b); } };
+    if (!q) group('Start with these', FIRST_MOVES.map(l => POOL.find(d => d.label === l)));
+    for (const c of CATEGORIES) group(c.name, POOL.filter(d => d.cat === c.id && d.fig).sort((a, b) => a.label.localeCompare(b.label)));
+    if (!box.children.length) { const e = document.createElement('p'); e.className = 'hint'; e.textContent = 'No move by that name yet.'; box.append(e); }
+    mark();
+  }
+  const mark = () => { for (const b of $('learnList').querySelectorAll('.lmove')) b.setAttribute('aria-current', String(b.dataset.move === me.label)); };
+  const seg = (label, items, on, pick) => { const w = document.createElement('div'); w.className = 'lopt'; const n = document.createElement('span'); n.textContent = label; const g = document.createElement('span'); g.className = 'seg'; g.setAttribute('role', 'group'); g.setAttribute('aria-label', label);
+    for (const [v, t] of items) { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.setAttribute('aria-pressed', String(v === on)); b.onclick = () => pick(v); g.append(b); } w.append(n, g); return w; };
+  const menu = (label, items, on, pick) => { const w = document.createElement('label'); w.className = 'lopt'; const n = document.createElement('span'); n.textContent = label; const g = document.createElement('select');
+    for (const [v, t] of items) g.append(new Option(t, v, false, v === on)); g.onchange = () => pick(g.value); w.append(n, g); return w; };
+  function render() {
+    const { def, m } = me, who = whoIs();
+    me.beats = usualFor(def, m); me.pv = previewOf(def, m, me.beats);
+    // Who you are: your role, and (when a move is for one couple, or two of the four) whether you're one of them.
+    const mine = me.pv.c.dancers.filter(d => roleOf(d) === me.role), choose = who && !byRole(who);
+    const d = mine.find(q => !choose || active(who, q) === me.part) || mine[0]; me.id = d.id;
+    // (The one it's danced with, tagged on the floor.)
+    const rel = Contra.relations(me.pv.c, d.id, me.pv.t0 + 0.1);
+    me.them = !rel ? '' : m.who === 'partners' ? rel.partner : m.who === 'neighbors' && rel.neighbors[0] ? rel.neighbors[0].id : '';
+    const R = roleSet();
+    $('learnTitle').textContent = roleWords(def.label); $('learnSign').innerHTML = signOf(def, m).svg; $('learnHead').className = `lhead cat${def.cat}`;
+    $('learnSay').textContent = `${sayMove(def, m)} · ${me.beats} beats${def.ecd ? ' · English country dance' : def.square ? ' · squares' : ''}`;
+    $('learnDesc').textContent = roleWords(DESCRIPTIONS[def.label] || '');
+    const o = $('learnOpts'); o.innerHTML = '';
+    o.append(seg('You are', [['L', R[2]], ['R', R[3]]], me.role, v => { me.role = v; store('contra.learn.role', v); render(); }));
+    if (choose) { const N = { ones: ['The ones', 'The twos'], twos: ['The twos', 'The ones'], heads: ['A head', 'A side'], sides: ['A side', 'A head'] }[who] || ['A corner named', 'One of the others']; if (me.pv.c.couples.length > 2 && /^(ones|twos)$/.test(who)) N[1] = 'Another couple';
+      o.append(seg('In', [[true, N[0]], [false, N[1]]], me.part, v => { me.part = v; render(); })); }
+    const set = v => { me.m = { ...me.m, ...v }; me.t = 0; render(); };
+    if (def.who && def.who.length > 1) { const some = def.who === PAIR ? ['partners', 'neighbors'] : def.who; if (!some.includes(m.who)) some.push(m.who); o.append(menu(def.whoLabel || 'Danced by', some.map(w => [w, roleWords(w === 'custom' ? 'custom' : WHO_LABEL[w] || w)]), m.who, v => set({ who: v }))); }
+    if (def.side && m.side) o.append(seg(def.side === 'hand' || def.side === 'hands' ? 'Hand' : def.side === 'pass' || def.side === 'shoulder' ? 'Shoulder' : 'Way', ['L', 'R'].map((v, i) => [v, SIDES[def.side].labels[i].replace(/ (hands?|shoulder)$/, '')]), m.side, v => set({ side: v })));
+    if (def.amount) o.append(menu('How far', AMOUNTS[def.amount].map(a => [String(a[0]), a[1]]), String(m.amt), v => set({ amt: +v })));
+    const ol = $('learnSteps'); ol.innerHTML = '';
+    me.steps = steps();
+    const w = x => Math.round(x) + 1;
+    me.steps.forEach((q, i) => { const li = document.createElement('li'), b = document.createElement('button'), n = document.createElement('small'), t = document.createElement('span'); b.type = 'button';
+      const a = Math.min(w(q.from), me.pv.beats), z = Math.max(a, w(q.to) - 1); n.textContent = a === z ? `Beat ${a}` : `Beats ${a}–${z}`; t.textContent = q.text; b.append(n, t); b.onclick = () => { me.t = q.from; play(false); }; li.append(b); ol.append(li); });
+    $('learnEnd').textContent = say(LESSONS[def.label].end); $('learnTip').textContent = say(LESSONS[def.label].tip);
+    const desc = Contra.describe(me.pv.c, me.id, me.pv.t0 + 0.05), how = desc && desc.how;
+    $('learnHowBox').hidden = !how; $('learnHow').textContent = roleWords(how || '');
+    const k = me.pv.c.calls.findIndex(q => q.t0 >= me.pv.t0 - 1e-9), fl = $('learnFine'); fl.innerHTML = '';
+    for (const st of Contra.moveSteps(me.pv.c, me.id, k, { key: 'learn' + roleSet()[0], name: id => { const q = me.pv.c.dancers.find(z => z.id === id); return roleWords(`${q.role} ${num(q)}`); } })) {
+      const li = document.createElement('li'), a = document.createElement('small'); a.textContent = `Beat ${(Math.round((st.t0 - me.pv.t0) * 2) / 2 + 1).toString().replace('.5', '½')} `; li.append(a, st.text); fl.append(li); }
+    me.at = -1; me.key = [me.label, JSON.stringify(m), $('swingRate').value, roleSet()[0]].join('|');
+    $('learnScrub').max = me.pv.beats;
+    mark(); play(me.playing); tick(0, 0);
+  }
+  function open(label, m) {
+    const def = POOL.find(d => d.label === label) || POOL.find(d => d.label === 'Swing');
+    me.label = def.label; me.def = def; me.m = { ...def.d, ...(m || {}) }; me.part = true; me.t = 0; me.playing = !calm.matches;
+    store('contra.learn.move', def.label); document.body.classList.add('at-lesson'); render(); $('learnMain').scrollTop = 0; $('learnLesson').scrollTop = 0; if (STACKED.matches) scrollTo(0, 0);
+  }
+  function play(on) { me.playing = on; $('learnPlay').textContent = on ? 'Pause' : 'Play'; $('learnPlay').setAttribute('aria-pressed', String(on)); }
+  function tick(dt, bps) {
+    if (!document.body.classList.contains('mode-learn') || !me.pv) return;
+    const n = me.pv.beats;
+    if (me.playing) { me.t += dt * bps * +$('learnSpeed').value; if (me.t > n + 1.5) me.t = 0; }   // (a moment to see where it ends, then again)
+    const u = Math.min(me.t, n), t = me.pv.t0 + u, cv = $('learnCanvas');
+    const tags = [{ id: me.id, text: 'You', color: '#1f6f54', row: 0 }]; if (me.them && me.them !== me.id) tags.push({ id: me.them, text: me.m.who === 'partners' ? 'Partner' : 'Neighbor', color: '#5b6470', row: 0 });
+    drawFloor(cv, me.pv.c, t, { trailFrom: me.pv.t0, trailOf: me.id, bounds: me.pv.bounds, pad: { l: 0.65, r: 0.65, t: 0.6, b: 0.6 }, hands: true, tags });
+    if (document.activeElement !== $('learnScrub') || me.playing) $('learnScrub').value = u;
+    $('learnBeat').textContent = `Beat ${Math.min(n, Math.floor(u + 1e-6) + 1)} of ${n}`;
+    let at = me.steps.findIndex(q => u >= q.from - 1e-6 && u < q.to - 1e-6); if (at < 0) at = me.steps.length - 1;
+    if (at !== me.at) { me.at = at; [...$('learnSteps').children].forEach((li, i) => li.classList.toggle('on', i === at)); }
+  }
+  const next = by => { const all = [...$('learnList').querySelectorAll('.lmove')].map(b => b.dataset.move).filter((l, i, a) => a.indexOf(l) === i), i = all.indexOf(me.label); if (all.length) open(all[(i + by + all.length) % all.length]); };
+  // Into the page: the last move looked at (on a phone, the list first).
+  function enter() {
+    if (!$('learnList').children.length || me.words !== roleSet()[0]) { me.words = roleSet()[0]; list(); }
+    if (!me.pv) { const l = recall('contra.learn.move'); open(LESSONS[l] ? l : 'Swing'); if (PHONE.matches) back(); }
+    else if (me.key !== [me.label, JSON.stringify(me.m), $('swingRate').value, roleSet()[0]].join('|')) render();
+  }
+  const back = () => document.body.classList.remove('at-lesson');
+  $('learnSearch').addEventListener('input', list);
+  $('learnPlay').onclick = () => { if (!me.playing && me.t >= me.pv.beats) me.t = 0; play(!me.playing); };
+  $('learnScrub').oninput = e => { me.t = +e.target.value; play(false); };
+  $('learnPrev').onclick = () => next(-1); $('learnNext').onclick = () => next(1);
+  $('learnBack').onclick = () => { back(); const b = $('learnList').querySelector('[aria-current="true"]'); if (b) { b.scrollIntoView({ block: 'center' }); b.focus(); } };
+  // Tap a dancer on the floor to be them.
+  $('learnCanvas').onclick = e => { const cv = $('learnCanvas'), b = cv.getBoundingClientRect(), v = view(cv, me.pv.bounds, { l: 0.65, r: 0.65, t: 0.6, b: 0.6 }), t = me.pv.t0 + Math.min(me.t, me.pv.beats);
+    const hit = me.pv.c.dancers.map(d => { const q = Contra.poseAt(me.pv.c, d.id, t); return { d, r: Math.hypot(v.X(q.x) - (e.clientX - b.left), v.Y(q.y) - (e.clientY - b.top)) }; }).sort((x, y) => x.r - y.r)[0];
+    if (hit && hit.r < 44) { me.role = roleOf(hit.d); store('contra.learn.role', me.role); const w = whoIs(); if (w && !byRole(w)) me.part = active(w, hit.d); render(); } };
+  addEventListener('keydown', e => {
+    if (!document.body.classList.contains('mode-learn') || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || document.querySelector('dialog[open]') || !$('tour').hidden) return;
+    if (e.key === ' ') { if (e.target.tagName !== 'BUTTON') { e.preventDefault(); $('learnPlay').click(); } }
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); play(false); me.t = Math.max(0, Math.min(me.pv.beats, Math.round(me.t) + (e.key === 'ArrowRight' ? 1 : -1))); }
+  });
+  return { open: (label, m) => { setMode('learn'); open(label, m); }, enter, tick, me, steps };
+})();
 // ----- Windows (December 2026, Ryan) -----
 // Every panel and window can be moved by its title, resized by any edge or corner, and closed with its ✕; double-click the
 // title, or press ⤺, to put it back. One kit does it all: `makeWindow(element, …)` adds the grip and the buttons, and keeps
@@ -12859,7 +13167,23 @@ $('splitFloor').addEventListener('dblclick', () => { if (STACKED.matches) { stor
 const sideNow = () => (modeNow() === 'call' ? $('callerView') : document.querySelector('.side'));
 splitter($('splitSide'), () => sideNow().offsetWidth, (from, dx) => setSide(from - dx), () => store('contra.win.sideW.' + modeNow(), String(sideNow().offsetWidth)), { ArrowLeft: -24, ArrowRight: 24, Home: 0 });
 $('splitSide').addEventListener('dblclick', () => { store('contra.win.sideW.' + modeNow(), ''); setSide(0); });
+// The Learn page's two: the list of moves, and the lesson. (The floor gets what's left, never less than 300.)
+const learnCols = { '--learnL': [() => document.querySelector('.llist'), 170, 420, 1], '--learnR': [() => $('learnLesson'), 260, 800, -1] };
+function setLearnCol(k, w) {
+  const st = document.documentElement.style, [el, lo, hi] = learnCols[k];
+  if (w) { const room = document.querySelector('.lmain').offsetWidth + el().offsetWidth - 300; st.setProperty(k, Math.round(Math.max(lo, Math.min(hi, document.body.classList.contains('mode-learn') ? room : hi, w))) + 'px'); } else st.removeProperty(k);
+  requestAnimationFrame(placeLearnBar);
+}
+const placeLearnBar = () => { const w = $('learnLesson').offsetWidth; if (w) document.documentElement.style.setProperty('--lessonW', w + 'px'); };
+new ResizeObserver(placeLearnBar).observe($('learnLesson'));
+for (const [id, k] of [['splitMoves', '--learnL'], ['splitLesson', '--learnR']]) {
+  const [el, , , way] = learnCols[k];
+  splitter($(id), () => el().offsetWidth, (from, dx) => setLearnCol(k, from + way * dx), () => store('contra.win.' + k.slice(2), String(el().offsetWidth)), { ArrowLeft: -24, ArrowRight: 24, Home: 0 });
+  $(id).addEventListener('dblclick', () => { store('contra.win.' + k.slice(2), ''); setLearnCol(k, 0); });
+  if (+recall('contra.win.' + k.slice(2))) setLearnCol(k, +recall('contra.win.' + k.slice(2)));
+}
 $('winReset').onclick = () => {
+  for (const k of Object.keys(learnCols)) { store('contra.win.' + k.slice(2), ''); setLearnCol(k, 0); }
   for (const w of Object.values(WINS)) w.dock();
   for (const m of Object.keys(MODES)) { store('contra.win.sideW.' + m, ''); store('contra.win.rowH.' + m, ''); }
   store('contra.win.floorH', ''); store('contra.win.nerdW', ''); document.documentElement.style.removeProperty('--nerdW'); rowsShut(false); layoutFor(modeNow());
@@ -13202,5 +13526,6 @@ $('roleNames').onchange();
 history.list = [$('danceText').value]; history.at = 0;
 if (sharedIn()) cardBox.ready().catch(() => {}).then(() => openShared(true));   // (opened from a shared link)
 requestAnimationFrame(frame);
+if (document.body.classList.contains('mode-learn')) learn.enter();   // (the page opened on Learn)
 </script>
 </body></html><!--wrap-->

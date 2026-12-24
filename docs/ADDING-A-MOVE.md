@@ -123,6 +123,10 @@ Keep `say` short: it's the name on the block, and in 2 beats on a phone there's 
 Then `DESCRIPTIONS`: what it is, for someone who's never danced it. And if it's not danced quite right yet, add it to `APPROX`, which says so
 on the page.
 
+And its lesson for the Learn page, in `LESSONS`: the steps, each with the beat it starts on, for whoever you are. Give two texts where the lark and the robin
+(or the ones and the twos) do different things, and use `{S}`, `{T}` and `{them}` so that the words follow the hand, the turn and the person chosen. The format is written
+above the list. `node tests/learn-browser.js` checks that every hand you mention is one the simulator uses.
+
 ## 7. Draw it: `SIGNS`
 
 [ICONS.md](ICONS.md) has all of it. In short: copy the closest one, run `node tools/move-pictures.js "My move"`, look.
@@ -172,6 +176,7 @@ wrong.
 | ☐ | `HOW` | *Step by step* has less to say. **Easy to miss** |
 | ☐ | `POOL` | It isn't in the move list |
 | ☐ | `DESCRIPTIONS` | Its card has no words. **Easy to miss** |
+| ☐ | `LESSONS` | Learn has no lesson for it; a test fails |
 | ☐ | `SIGNS` | Three gray shapes for a picture; a test fails |
 | ☐ | `PET_SAYS` | The pet has nothing to say |
 | ☐ | `tests/cases.js` | Nobody knows if it breaks. **Easy to miss** |
