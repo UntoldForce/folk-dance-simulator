@@ -465,7 +465,7 @@ Like a video editor (Ryan's example: Adobe Premiere), nothing scrolls on a compu
 - **Settings panel:** the floor (lines, hands-fours, times through), music (tempo, music, melody), how it looks (trail,
   role names), how it's danced (swing rate). Settings are remembered on the device.
 - **The editor** (moves, builder, text) sits at the right and scrolls on its own. The move list starts with a
-  **Most common** row (19 everyday contra moves, each edged in its category's colour), then the categories. A
+  **Most common** row (19 everyday contra moves, each with its picture), then the categories. A
   **search box** filters the list by name; it understands the other role names ("ladies chain") and older names
   ("gypsy").
 - **Checks** shows labelled counts in the top bar: problems, cautions, passed.
@@ -1526,5 +1526,25 @@ proper thumb's size on a phone, as is the star; on a phone "Now playing:" gives 
 headings and the page's structure are put right.
 
 **Themes for Nicole**: Stardust (deep space: drifting clouds of violet, constellations that draw themselves, a ringed planet
-with moons on their orbits) and Goldenrod (deep green and gold, a mown meadow with fireflies). Stardust's clouds are a small picture
+with moons on their orbits) and Goldenrod (deep green and gold, a meadow with fireflies). Stardust's clouds are a small picture
 redrawn twice a second and stretched, which nearly doubled its speed on a slow phone.
+
+## A picture for every move (December 2026, Ryan and Nicole)
+Nicole found the editor's blocks (a cropped name over a small sign shared by a whole family of moves) plain; Ryan asked for the
+editor to be more useful and beautiful. After about ten rounds of samples, this is what they settled on. **How the pictures are drawn,
+their rules, and how to add or fix one: [ICONS.md](ICONS.md).**
+
+- **Every move has its own picture**: the dancers from above in their role's colour, with a nose for the way they face, and half arrows (the
+  barb on the outside of the curve). One line weight, and nothing touches a dancer. White road signs on each family's colour came first; they
+  were clear, but Nicole missed the role colours, and the colour was too much.
+- **A picture has to be true.** The browser test compares every arrow with how the engine dances the move, by role.
+- **It follows the move's settings**: left and right are mirror images; larks and robins change over.
+- **Rows are measured in beats.** A part is one line on every screen, a beat is one width everywhere, and every row is the same height. ("A 4 beat
+  movement should look 4 beats wide no matter where it is.") All the pictures are one size, and all the names; `fitRows` finds the
+  largest at which every name fits. Up to 3 beats, the picture is on top, centered; longer, it's on the left.
+- **Every move keeps its name**, because that's what the caller says. Where room is short, who dances it is one letter (P, N, L, R).
+- **The move list** is cards: a big picture, the name, the usual beats. What the picture shows, in words, is in the tooltip.
+- **A flagged block** has an amber line all round, since its bottom edge is now its family's colour.
+- **Two settings** (Settings › How it looks), both on by default (Ryan): a soft colour behind each move, and colours on the moves at all.
+  Without colour, larks are still square and robins round. The soft colour is as strong as it can be with dancers and words
+  easy to read in every theme, which the browser test checks.
