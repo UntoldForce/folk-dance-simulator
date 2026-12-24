@@ -1577,3 +1577,8 @@ places given for Stats for nerds, Fun stuff and the build number, and the stars 
   meters or ratios: nearly all are meters. Each now says what it measures, in centimetres or metres and in feet and inches; angles are in degrees
   and shares in percent. The browser test fails if a new size in `DEFAULTS` isn't named there.
 - **Watch has an eye, not ▶** (Nicole): beside a Play button, an arrow looked as if it would start the dance.
+- **Caller notes** (Nicole: "it needs to be clearer"): notes could be written on a card, but only in a small field at the side, and they showed
+  nowhere else. They're now written on the open card itself, above the moves, and small cards show their first two lines there.
+  They're saved while they're being written. Featured dances have none until ☆ puts them in the card box.
+- **Ratings on cards, a row each** (`simLine`): the name, the scale, the word. Three small scales in one sentence were hard to read. The
+  caller's own places are gold rings on the same scales as the simulator's blue dots, with "you: easy" in words, so it isn't only colour.

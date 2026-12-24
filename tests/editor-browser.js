@@ -745,12 +745,15 @@ let PAGE;
     await q.locator('#detailDiff button').nth(2).click(); await q.locator('#detailFlow button').nth(4).click();
     await q.fill('#detailTags', 'classic, easy'); await q.locator('#detailTags').dispatchEvent('change');
     await q.fill('#detailNotes', 'Good first dance\nTeach the allemande'); await q.locator('#detailNotes').dispatchEvent('change'); await q.waitForTimeout(200);
+    { const at = await q.evaluate(() => { const y = e => e.getBoundingClientRect(), n = y($('detailNotes')), c = $('detailCard').querySelector('.icard'); return { onCard: c.contains($('detailNotes')), above: n.bottom <= y(c.querySelector('.ilines')).top, whole: $('detailNotes').scrollHeight <= $('detailNotes').clientHeight + 1, label: $('detailNotes').labels[0].textContent }; });
+      check(at.onCard && at.above && at.whole && at.label === 'Caller notes', `an open card has a Caller notes box, above the moves, that grows to hold them (${JSON.stringify(at)})`); }
     const [dl] = await Promise.all([q.waitForEvent('download'), q.click('#detailExport')]);
     const exported = require('fs').readFileSync(await dl.path(), 'utf8');
     check(dl.suggestedFilename() === '111.txt' && /Difficulty: 3/.test(exported) && /Flow: 5/.test(exported) && /Tags: classic, easy/.test(exported) && /Notes: Teach the allemande/.test(exported) && /\(8\) In long lines/.test(exported),
       'export one card: a text file with the dance, its ratings, tags and notes');
     await q.click('#detailBack'); await q.selectOption('#boxSort', 'diff'); await q.selectOption('#boxTag', 'easy'); await q.waitForTimeout(100);
-    check((await q.locator('#boxGrid .icard').count()) === 1 && (await q.locator('#boxGrid .ibits .scale[aria-label^="moderate: 3 "]').count()) === 1 && (await q.locator('#boxGrid .ibits .scale[aria-label^="very smooth: 5 "]').count()) === 1, 'filter by tag; the card shows its ratings, as marks on scales');
+    check((await q.locator('#boxGrid .icard').count()) === 1 && await q.evaluate(() => [...document.querySelectorAll('#boxGrid .isim .scale')].map(e => [...e.children].findIndex(i => i.classList.contains('mine')) + 1).slice(0, 2).join()) === '3,5' && (await q.locator('#boxGrid .imine').allTextContents()).join() === 'you: moderate,you: very smooth', 'filter by tag; the card shows your ratings, as marks on scales and in words');
+    check(await q.evaluate(() => { const c = document.querySelector('#boxGrid .icard'), n = c.querySelector('.inotes'); return n.textContent === 'Good first dance\nTeach the allemande' && n.getBoundingClientRect().bottom <= c.querySelector('.ilines').getBoundingClientRect().top && /Caller notes: Good first/.test(c.getAttribute('aria-label')); }), 'the caller\'s notes show on the small card, above the moves');
     await q.selectOption('#boxTag', '');
     const [all] = await Promise.all([q.waitForEvent('download'), q.click('#boxExport')]);
     const allText = require('fs').readFileSync(await all.path(), 'utf8');
@@ -980,9 +983,9 @@ let PAGE;
     check(await q.evaluate(() => [...document.querySelectorAll('#boxGrid .ilevel')].some(x => /^Progression: /.test(x.textContent))), 'card box: progression shows on the cards as it is worked out');
     // The simulator's own ratings (Difficulty, Flow, Speed) arrive with the progression, and the box sorts by them.
     await q.waitForFunction(() => [...document.querySelectorAll('#boxGrid .isim')].filter(x => x.textContent).length >= 3, null, { timeout: 60000 }).catch(() => {});
-    check(await q.evaluate(() => [...document.querySelectorAll('#boxGrid .isim')].some(x => /^Simulator: difficulty\s+· flow\s+· speed\s*$/.test(x.textContent) && x.querySelectorAll('.scale .on').length === 3)), 'card box: the simulator\'s difficulty, flow and speed show on the cards, each a mark on a scale');
+    check(await q.evaluate(() => [...document.querySelectorAll('#boxGrid .isim')].some(x => /^The simulator’s ratings.*Difficulty[a-z ]+Flow[a-z ]+Speed[a-z ]+$/.test(x.textContent) && x.querySelectorAll('.scale .on').length === 3)), 'card box: the simulator\'s difficulty, flow and speed show on the cards, each a mark on a scale');
     await q.selectOption('#boxSort', 'simDiff');
-    const diffs = await q.evaluate(() => [...document.querySelectorAll('#boxGrid .icard')].map(c => [...c.querySelectorAll('.isim .scale:first-of-type i')].findIndex(x => x.className === 'on') + 1).filter(Boolean));
+    const diffs = await q.evaluate(() => [...document.querySelectorAll('#boxGrid .icard')].map(c => [...c.querySelectorAll('.isim .scale')].slice(0, 1).flatMap(e => [...e.children]).findIndex(x => x.classList.contains('on')) + 1).filter(Boolean));
     check(diffs.length >= 3 && diffs.every((d, i) => !i || d >= diffs[i - 1]), `card box: sorts by the simulator's difficulty, easiest first (${diffs.slice(0, 8).join(' ')}…)`);
     await q.selectOption('#boxSort', 'added');
     // The featured dances get the simulator's ratings too.
