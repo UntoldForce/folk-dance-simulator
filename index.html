@@ -1174,7 +1174,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <div class="tourcard" id="tourCard">
     <p class="tourstep small" id="tourStep"></p>
     <h2 id="tourTitle"></h2>
-    <p id="tourText"></p>
+    <p id="tourText" style="white-space: pre-line"></p>
     <div class="row"><button type="button" id="tourSkip">Skip the tour</button><span class="grow"></span><button type="button" id="tourBack">Back</button><button type="button" id="tourNext" class="primary">Next</button></div>
   </div>
 </div>
@@ -3911,14 +3911,14 @@ const Contra = (() => {
 
   // Typical lengths in beats, for moves that always go the same distance: the ContraLab timing chart (contralab.org),
   // and Contrafusion for pull by (4 beats; 2 when done rapidly as a single change).
-  const TYPICAL_BEATS = { outside: 6, centerWave: 4, swingThrough: 8, boxCirculate: 4, archDive: 4, crossTrails: 4, passOcean: 4, tradeWave: 6, spinTop: 8, scootBack: 6, circulate: 4, walkDodge: 4, contraCorners: 16, balanceRing: 4, balanceWave: 4,
-    // (Give and take, 8: the lines go in and come back with it. Where the lines went forward in a move of their own before it, or the call is only "larks take partners", with no steps in, it's 4.)
-    giveAndTake: k => (k.linesCome || k.whom ? 4 : 8), shortLines: k => (k.fb ? 8 : 4), promenadeAcross: 8, promenadeAround: 8, turnAlone: 2, dixieTwirl: 4, castAcross: 8, heyThreeSide: 8, crossoverMirrorHey: 16, chevron: 8, openChain: 8, doubleFigureEight: 16, longLines: k => (oneWay(k) ? 4 : 8), balance: 4, boxTheGnat: 4, swing: 4, pullBy: 4,
+  const TYPICAL_BEATS = { outside: 6, centerWave: 4, swingThrough: 8, boxCirculate: 4, archDive: 4, crossTrails: 4, passOcean: 4, tradeWave: 6, spinTop: 8, scootBack: 6, circulate: 4, walkDodge: 4, contraCorners: 16, balanceRing: 4, balanceWave: 4, zigzag: 8,   // (a zig is 4 and a zag is 4)
+    // (Give and take, 8: the lines go in and come back with it. Where the lines went forward in a move of their own before it, or the call is only "larks take partners", with no steps in, it's 4. So it is after balancing the ring: balance, then take them to your side, 8 for the two.)
+    giveAndTake: k => (k.linesCome || k.afterRing || k.whom ? 4 : 8), shortLines: k => (k.fb ? 8 : 4), promenadeAcross: 8, promenadeAround: 8, turnAlone: 2, dixieTwirl: 4, castAcross: 8, heyThreeSide: 8, crossoverMirrorHey: 16, chevron: 8, openChain: 8, doubleFigureEight: 16, longLines: k => (oneWay(k) ? 4 : 8), balance: 4, boxTheGnat: 4, swing: 4, pullBy: 4,
     swatTheFlea: 4, californiaTwirl: 4, starThrough: 4, rollAway: 4, halfSashay: 4,
     passThrough: 4, petronella: 4, courtesyTurn: 4, turnAsCouple: 4, chain: 8, rightLeftThrough: 8, flutterwheel: 8,
     forwardBack: 8, nextSquare: 8,
     siding: 8, sharpSiding: 8, upDouble: 8, honour: 2, adjust: 2, holeInWall: 4, bentleyAllemande: 8 };
-  const SOURCE = { pullBy: 'Contrafusion', balanceRing: 'the simulator', balanceWave: 'the simulator', giveAndTake: 'the simulator' };
+  const SOURCE = { pullBy: 'Contrafusion', balanceRing: 'the simulator', balanceWave: 'the simulator', giveAndTake: 'the simulator', zigzag: 'the simulator' };
   const oneWay = k => /\bforward\b/i.test(k.text || '') !== /\bback\b|&\s*b\b/i.test(k.text || '') || /\bon the way back\b/i.test(k.text || '');   // long lines forward only, or back only
   // Moves that can go different distances (Ryan: "if the standard movement takes 8 beats to go one full revolution, then
   // a half revolution should take 4"): the beats for once round, or for the whole of it (a full hey), at a comfortable
@@ -4578,8 +4578,8 @@ const Contra = (() => {
     const share = (figs, total) => {
       const bal = figs.map(f => /^balance\b(?!.*(?:\band\b|&))/i.test(f)), nb = bal.filter(Boolean).length;
       const keep = nb && total - 4 * nb >= 2 * (figs.length - nb), want = figs.map((f, i) => {
-        const k = i ? { ...parseFigure(figs[i - 1]), text: figs[i - 1] } : {};   // ("long lines forward, give and take": the lines come back during it)
-        return usual(f) === 8 && parseFigure(f).fig === 'giveAndTake' && k.fig === 'longLines' && oneWay(k) ? 4 : usual(f);
+        const k = i ? { ...parseFigure(figs[i - 1]), text: figs[i - 1] } : {};   // ("long lines forward, give and take": the lines come back during it; after balancing the ring, the two are 8)
+        return usual(f) === 8 && parseFigure(f).fig === 'giveAndTake' && (k.fig === 'balanceRing' || (k.fig === 'longLines' && oneWay(k))) ? 4 : usual(f);
       });
       const left = keep ? total - 4 * nb : total, sum = want.reduce((a, w, i) => a + (keep && bal[i] ? 0 : w), 0) || 1;
       const beats = want.map((w, i) => keep && bal[i] ? 4 : Math.max(2, Math.round((w * left) / sum / 2) * 2));
@@ -5845,6 +5845,7 @@ const Contra = (() => {
       for (let i = 0; i + 1 < out.length; i++) if (out[i].fig === 'longLines' && out[i].beats < 6 && oneWay(out[i]) && /^(rollAway|giveAndTake)$/.test(out[i + 1].fig || '')) {
         out[i] = { ...out[i], linesGo: true }; out[i + 1] = { ...out[i + 1], linesCome: true };
       }
+      for (let i = 1; i < out.length; i++) if (out[i].fig === 'giveAndTake' && out[i - 1].fig === 'balanceRing') out[i] = { ...out[i], afterRing: true };
       return out;
     };
     const allCalls = dance.parts.flatMap(danced);
@@ -8471,7 +8472,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 73, date: '2026-12-23', commit: '' };
+const BUILD = { number: 75, date: '2026-12-24', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -9326,7 +9327,7 @@ const POOL = [
   { cat: 8, label: 'Shift', fig: 'shift', who: ['all', 'larks', 'robins'], side: 'way', d: { who: 'all', side: 'L' }, beats: 4,
     setup: m => m.who === 'larks' ? '(2) Robins walk forward; form long wave in center' : m.who === 'robins' ? '(2) Larks walk forward; form long wave in center' : '', say: m => `${m.who && m.who !== 'all' ? `${WHO_LABEL[m.who]} shift` : 'Shift'} ${m.side === 'R' ? 'right' : 'left'}`, re: /^((larks|robins|men|women|gents|ladies) )?shift\b/ },
   { cat: 8, label: 'Veer', fig: 'veer', side: 'way', d: { side: 'L' }, beats: 2, say: 'Veer {side}', re: /^veer\b/ },
-  { cat: 8, label: 'Zig zag', fig: 'zigzag', side: 'way', d: { side: 'L' }, beats: 6, say: m => (m.side === 'R' ? 'Zig right, zag left' : 'Zig left, zag right'), re: /\bzig|weave the line/ },
+  { cat: 8, label: 'Zig zag', fig: 'zigzag', side: 'way', d: { side: 'L' }, beats: 8, say: m => (m.side === 'R' ? 'Zig right, zag left' : 'Zig left, zag right'), re: /\bzig|weave the line/ },
   // (`meet`: whether the line sends the couples on to new neighbors, kept as the dance has it.)
   { cat: 8, label: 'Promenade around the set', fig: 'promenadeAround', who: ['partners', 'neighbors'], side: 'rot', amount: 'places', d: { who: 'partners', side: 'L', amt: 0.25, meet: true }, beats: 8, setup: 'pair',
     say: m => { const n = Math.round(m.amt * 4); return `${whoWord(m)} promenade ${SIDES.rot.words[m.side === 'R' ? 1 : 0]} around the set ${n} place${n === 1 ? '' : 's'}${m.meet ? ' to meet new neighbors' : ''}`; }, re: /promenade.*around (the )?set/ },
@@ -12013,9 +12014,9 @@ for (const b of document.querySelectorAll('#phoneMenu [data-go]')) b.onclick = (
 // ---------- First visit: a quick tour of the basics; Help has the rest ----------
 // Each step lights up one part of the page (none for the welcome) and says what it's for.
 const TOUR = [
-  [null, 'Welcome!', 'This simulator shows folk dances (contras, English country dances, squares, and more) from above, so you can watch one, call it, build your own, and check that it works. Here is a quick tour of the basics.'],
-  ['#floor', 'The dance floor', () => `You're looking down on the hall, with the band at the top. Each circle is a dancer: ${roleSet()[0].toLowerCase()} and ${roleSet()[1].toLowerCase()} in their own colours, numbered by couple. Tap a dancer to follow their couple through the dance.`],
-  ['.tbar', 'Play the dance', 'Play starts the dance (or press the space bar). ◀ ▶ step one beat at a time (or use the arrow keys). Slow it down with Speed, and use Loop to repeat one part or one move while you learn it.'],
+  [null, 'Welcome!', 'This tool works for contras, English country dances, and more.\nUsing the overhead view and editor, you can import, build, watch, and call dances.\nHere’s a quick tour.'],
+  ['#floor', 'The dance floor', () => `This is an overhead view of the hall, with the band at the top. Each circle is a dancer: ${roleSet()[0].toLowerCase()} and ${roleSet()[1].toLowerCase()} in their own colours, numbered by couple. Tap a dancer to follow their couple through the dance.`],
+  ['.tbar', 'Play the dance', 'Play (or space bar) starts the dance. ◀ ▶ (or arrow keys) step one beat at a time. Other settings such as speed and music can be set.'],
   ['#rows', 'The dance, part by part', 'Each row is a part (A1, A2, B1, and B2) of 16 beats, with its moves as coloured blocks. Click a block to jump to that move.'],
   ['#modeSeg', 'Watch, edit, or call', 'Watch shows just the floor. Edit puts the editor beside it. Call puts the dance card beside it, as a caller reads it, with the line being danced highlighted and the next call prompted a few beats ahead. It’s always the same dance.'],
   ['.dancecard', 'Change the dance', 'In the Editor, click a move in the list to see it danced, set it up, and add it to a part (or drag it into a row). Formation sets how the dancers line up. Text shows the dance written out.'],
@@ -12025,9 +12026,9 @@ const TOUR = [
 ];
 // On a phone, a shorter tour: the floor, the play bar, and the menu with everything else.
 const TOUR_PHONE = [
-  [null, 'Welcome!', 'This simulator shows folk dances (contras, English country dances, squares, and more) from above. Four quick things.'],
-  ['#floor', 'The dance floor', () => `Looking down on the hall, band at the top. ${roleSet()[0]} and ${roleSet()[1].toLowerCase()} in their own colours. Tap a dancer to follow their couple.`],
-  ['#playbar', 'Play the dance', 'Play starts the dance; ◀ ▶ step a beat at a time. It says which part and move you’re on.'],
+  [null, 'Welcome!', 'This tool works for contras, English country dances, and more.\nUsing the overhead view and editor, you can import, build, watch, and call dances.\nHere’s a quick tour.'],
+  ['#floor', 'The dance floor', () => `This is an overhead view of the hall, with the band at the top. ${roleSet()[0]} and ${roleSet()[1].toLowerCase()} in their own colours. Tap a dancer to follow their couple.`],
+  ['#playbar', 'Play the dance', 'Play starts the dance. ◀ ▶ step one beat at a time. Other settings such as speed and music can be set. The bar says which part and move you’re on.'],
   ['#modeSeg', 'Watch, edit, or call', 'Watch shows the floor. Edit lets you change the dance. Call shows the dance card as a caller reads it, prompting the next call. This switch stays at the top as you scroll.'],
   ['#menuOpen', 'Everything else', '♫ Dances, beside the dance’s name, has the other dances and your own card box. The menu also has the checks, the settings, and Help. Enjoy!'],
 ];

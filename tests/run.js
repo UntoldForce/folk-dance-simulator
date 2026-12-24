@@ -273,8 +273,9 @@ check(made.every(k => { const r = Contra.parseDance('A1\n(8) ' + Contra.callText
   {
     const quick = s => Contra.compile(Contra.parseDance(s), { lines: 1, sets: 3, passes: 1 }).warnings.filter(w => /give and take.*feel quick/i.test(w.text)).length;
     check(Contra.beatsFor({ fig: 'giveAndTake' }) === 8 && Contra.beatsFor({ fig: 'balanceRing' }) === 4 && Contra.beatsFor({ fig: 'balanceWave' }) === 4
-      && quick('A1\n(4) Robins give and take\n(12) Partner swing') === 1 && quick('A1\n(4) Long lines forward\n(4) Robins give and take\n(8) Partner swing') === 0,
-      'give and take takes 8 beats, or 4 after long lines forward; balancing a ring or a wave takes 4');
+      && quick('A1\n(4) Robins give and take\n(12) Partner swing') === 1 && quick('A1\n(4) Long lines forward\n(4) Robins give and take\n(8) Partner swing') === 0
+      && quick('A1\n(4) Balance the ring\n(4) Robins give and take\n(8) Partner swing') === 0 && Contra.beatsFor({ fig: 'zigzag' }) === 8,
+      'a zig zag takes 8 beats; give and take takes 8, or 4 after long lines forward or balancing the ring; balancing a ring or a wave takes 4');
     const card = Contra.fromCard('A1 Long lines forward, robins give and take, partner swing');
     check(/\(4\).*forward\n\(4\).*give and take\n\(8\)/i.test(typeof card === 'string' ? card : card.text || ''), `a card's "long lines forward, give and take, swing" is 4, 4 and 8 (${JSON.stringify(card).slice(0, 160)})`);
   }
