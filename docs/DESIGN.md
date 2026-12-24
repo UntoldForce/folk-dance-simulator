@@ -1529,20 +1529,23 @@ headings and the page's structure are put right.
 with moons on their orbits) and Goldenrod (deep green and gold, a meadow with fireflies). Stardust's clouds are a small picture
 redrawn twice a second and stretched, which nearly doubled its speed on a slow phone.
 
-## Pictures of every move (December 2026, Ryan and Nicole)
+## A sign for every move (December 2026, Ryan and Nicole)
 Nicole found the editor's blocks (a cropped name over a small sign shared by a whole family of moves) plain; Ryan asked for the
-editor to be "more useful and beautiful".
+editor to be "more useful and beautiful". The first try drew every dancer's true path from the engine. Ryan: "It's hard to tell
+what's going on." It was: four paths in a space the size of a thumbnail are true but say nothing clearly. Of three simpler
+styles Ryan chose road signs, with more prominent words and the movement right.
 
-- **A move draws itself.** `moveTrace` takes one group dancing the move from the compiled dance (`planAt`), and `moveArt`
-  draws their paths: a brush stroke in the lark's or robin's colour, thin at the start and full where they end up, with their
-  square or circle there, and joined hands. So a picture is never wrong about the move, new moves get one for nothing, and one that's set up
-  differently (left hand, once and a half, robins only) looks different. Top of the hall is up, as on the floor.
-- **Drawn specially**: a swing is a whirl (its true path is a knot of small loops); more than once round is a spiral; forward and back is a
-  hairpin; a balance is small in-and-out arrows; turning on the spot is a curl; a clap has a burst.
-- **Alive** (`poseArt`): in the rows the move being danced moves in time with the floor; in the list a move dances when
-  pointed at or reached by keyboard (not if the device asks for less motion).
-- **Rows**: the narrower a block, the more the picture does the talking: picture and name, then the picture alone. Rows
-  are a little taller while editing. A part with room left has a dashed space: tap it, then a move, to add it there.
-- **The list** is tiles, not pills, on their family's colour. The nine family colours (`--c1` to `--c9`) are brighter and further apart.
-- **Speed**: about 4 thousandths of a second each. The rows' come from the dance already compiled; the list's are drawn a few at a
-  time once the editor is open, a folded group's when it's opened, and kept (`artKept`).
+- **One idea per sign** (`SIGNS`, `signOf`): white on its family's colour, in every theme. Squares are larks, circles are
+  robins, thin lines are joined hands, thick arrows are where people go. Top of the hall is up. A path most people don't need
+  is faint or left out: the hey follows one dancer weaving past the other three; the chain shows the two who cross
+  meeting by the hand, and each going round the person on the far side.
+- **Drawn by hand, checked against the dance.** Each solid arrow records its path, and the browser test compares it with how the
+  engine dances the move, both ways round (left and right). An arrow the engine can't vouch for is marked `free` in the table.
+- **A sign follows its settings**: left and right are mirrored, larks and robins swap shapes, and a circle, star or
+  turn is drawn as far round as it goes.
+- **Words back it up** (`wordsOf`): the move's name large, the rest of its line small under it ("Robins allemande left", "1½ times
+  round"), or the sign's own few words when there's nothing more to say. As a block narrows the words shorten; only the very smallest are a
+  sign alone. The full line is always in the tooltip.
+- **The list** is cards: sign, name, a few words, beats. The move card and the label you drag show the sign too.
+- A part with room left has a dashed space: tap it, then a move, to add it there. The nine family colours (`--c1` to
+  `--c9`) are brighter and further apart; `--signMix` darkens them enough for white to read.

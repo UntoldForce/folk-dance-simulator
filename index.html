@@ -33,7 +33,7 @@ document.documentElement.setAttribute('data-look', l !== 'auto' ? l : matchMedia
 :root, [data-look] {
   --bg: #111614; --panel: #19201d; --floor: #1e2522; --ink: #e3e9e6; --muted: #9aa7a1; --rule: #2d3733;
   --accent: #72c4a8; --accent-ink: #0d1412; --lark: #78a3ea; --robin: #f08d72; --page: none;
-  --c1: #b094ff; --c2: #38d1c6; --c3: #f4b13e; --c4: #66d980; --c5: #f77fb9; --c6: #dc9a66; --c7: #c8d83f; --c8: #a6bbd6; --c9: #58b7ff;
+  --signMix: 52%; --c1: #b094ff; --c2: #38d1c6; --c3: #f4b13e; --c4: #66d980; --c5: #f77fb9; --c6: #dc9a66; --c7: #c8d83f; --c8: #a6bbd6; --c9: #58b7ff;
   --ok: #6cc28c; --warn: #e2a457; --bad: #f0796e; color-scheme: dark;
 }
 [data-look="light"], [data-look="barn"], [data-look="autumn"], [data-look="cotton"] {
@@ -47,7 +47,7 @@ document.documentElement.setAttribute('data-look', l !== 'auto' ? l : matchMedia
   --accent-ink: #ffffff;
   --lark: #2c5ea8;
   --robin: #c4533b;
-  --c1: #6c48c8; --c2: #0c7c7a; --c3: #a5620a; --c4: #23813c; --c5: #b9307a; --c6: #93512a; --c7: #69760c; --c8: #4d647e; --c9: #1a70b8;
+  --signMix: 84%; --c1: #6c48c8; --c2: #0c7c7a; --c3: #a5620a; --c4: #23813c; --c5: #b9307a; --c6: #93512a; --c7: #69760c; --c8: #4d647e; --c9: #1a70b8;
   --ok: #2f7d4f;
   --warn: #a8641a;
   --bad: #b3322a; color-scheme: light;
@@ -72,7 +72,7 @@ document.documentElement.setAttribute('data-look', l !== 'auto' ? l : matchMedia
   --accent: #a94a15; --accent-ink: #ffffff; --lark: #2f5f8a; --robin: #b5422d; }
 [data-look="cotton"] { --bg: #fbe9f3; --panel: #ffffff; --floor: #fff6fb; --ink: #3b2340; --muted: #775a7d; --rule: #efd1e3;
   --accent: #a83580; --accent-ink: #ffffff; --lark: #4a63c9; --robin: #c94476; --page: linear-gradient(135deg, #ffe3f1, #e6e9ff 55%, #ddf6f4) }
-[data-look="contrast"] { --bg: #000000; --panel: #000000; --floor: #000000; --ink: #ffffff; --muted: #d9d9d9; --rule: #8c8c8c;
+[data-look="contrast"] { --signMix: 40%; --bg: #000000; --panel: #000000; --floor: #000000; --ink: #ffffff; --muted: #d9d9d9; --rule: #8c8c8c;
   --accent: #ffe14d; --accent-ink: #000000; --lark: #6fc3ff; --robin: #ffa64d; }
 /* Behind the page, for the themes that move: snow, northern lights, a neon grid, leaves, bubbles (see SKIES). The floor
    lets a little of it through, under the dancers. */
@@ -196,69 +196,66 @@ label.small { font-size: 13px; color: var(--muted); display: inline-flex; align-
   background-image: repeating-linear-gradient(90deg, transparent 0 calc(var(--bar) - 1px), var(--rule) calc(var(--bar) - 1px) var(--bar)); }
 .ptrack.over { box-shadow: inset 0 0 0 1.5px var(--bad); }
 .ptrack .end16 { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--bad); }
-/* A move in the rows: its picture on a panel of its family's colour, and its name. The narrower it is, the more the picture does the talking. */
-.fblk { position: absolute; top: 3px; bottom: 3px; container-type: inline-size; border: 1px solid color-mix(in srgb, var(--cat) 55%, var(--panel)); border-radius: 9px; overflow: hidden; cursor: grab; touch-action: none; user-select: none;
-  background: linear-gradient(100deg, color-mix(in srgb, var(--cat) 34%, var(--panel)), color-mix(in srgb, var(--cat) 15%, var(--panel)) 75%); }
-.fblk .in { display: flex; align-items: center; gap: 7px; height: 100%; padding: 0 12px 0 3px; }
-.fblk .pic { position: relative; flex: none; height: calc(100% - 4px); aspect-ratio: 1; border-radius: 7px; background: color-mix(in srgb, var(--bg) 42%, transparent); }
-.fblk .name { font: 600 13px/1.18 var(--font-body); min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: break-word; color: var(--ink); }
-.fblk .len { position: absolute; right: 0; bottom: 0; min-width: 15px; padding: 0 3px; border-radius: 6px 0 7px 0; text-align: center; font: 600 10.5px/14px var(--font-mono); color: var(--ink); background: color-mix(in srgb, var(--cat) 38%, var(--bg)); }
-@container (max-width: 128px) { .fblk .name { font-size: 11px; -webkit-line-clamp: 3; } .fblk .in { gap: 3px; padding: 0 5px 0 1px; } .fblk .grip::after { right: 1px; } }
-@container (max-width: 92px) { .fblk .name { display: none; } .fblk .in { justify-content: center; padding: 0 5px 0 0; } }
-@container (max-width: 48px) { .fblk .in { padding: 1px 0 0; align-items: flex-start; } .fblk .pic { height: auto; width: 100%; background: none; position: static; } .fblk .len { left: 0; right: 0; bottom: 1px; border-radius: 0; background: none; } .fblk .grip::after { top: auto; bottom: 3px; height: 9px; } }
-/* Pictures of moves (moveArt): the dancers' paths, and where they end up. */
-.mart { display: block; width: 100%; height: 100%; overflow: visible; }
-.fblk.active .mart { will-change: transform; }
-.mart .lk { fill: var(--lark); } .mart .rb { fill: var(--robin); }
-.mart .tr { opacity: 0.66; } .mart .st { opacity: 0.8; } .mart.alive .tr { opacity: 0.4; }
-.mart .hd { stroke: var(--ink); stroke-width: 2.6; stroke-linecap: round; fill: none; opacity: 0.72; } .mart .hub { fill: var(--ink); } .mart.alive .hd, .mart.alive .hub { opacity: 0; }
-.mart .go { fill: none; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; } .mart .lk.go { stroke: var(--lark); } .mart .rb.go { stroke: var(--robin); }
-.mart .dn { stroke: color-mix(in srgb, var(--bg) 75%, transparent); stroke-width: 1.8; paint-order: stroke; } .mart .ns { stroke: none; }
+/* A move in the rows: its sign, and in words what it is. White on its family's colour, like a road sign, in every theme.
+   (--sign is that colour. When there's little room the words shorten first, and only the smallest blocks are a sign alone.) */
+.fblk, .pgroup, .chip, .bhead, .exhead, .ghost { --sign: color-mix(in srgb, var(--cat) var(--signMix), #101614); }
+.sign { display: block; width: 100%; height: 100%; }
+.fblk { position: absolute; top: 3px; bottom: 3px; container-type: inline-size; border-radius: 9px; overflow: hidden; cursor: grab; touch-action: none; user-select: none; color: #fff; background: var(--sign); }
+.fblk .in { display: flex; align-items: center; gap: 10px; height: 100%; padding: 0 28px 0 8px; }
+.fblk .pic { flex: none; width: 40px; height: 40px; }
+.fblk .words { min-width: 0; } .fblk .name, .fblk .more, .fblk .says { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; }
+.fblk .name { font: 650 15.5px/1.2 var(--font-body); -webkit-line-clamp: 2; } .fblk .more, .fblk .says { font: 500 12.5px/1.25 var(--font-body); opacity: 0.92; }
+.fblk .short { display: none; font: 600 11px/1.1 var(--font-body); text-align: center; }
+.fblk .len { position: absolute; right: 9px; bottom: 4px; font: 600 11px/1 var(--font-mono); opacity: 0.92; }
+@container (max-width: 260px) { .fblk .says { display: none; } .fblk .name { font-size: 14.5px; } }
+@container (max-width: 190px) { .fblk .name { font-size: 14px; } .fblk .in { gap: 8px; padding: 0 16px 0 6px; } .fblk .pic { width: 34px; height: 34px; } }
+@container (max-width: 150px) { .fblk .name { font-size: 12.5px; line-height: 1.1; -webkit-line-clamp: 3; } .fblk .words:has(.more) .name { font-size: 12px; -webkit-line-clamp: 2; } .fblk .more { font-size: 11px; line-height: 1.15; padding-right: 8px; } .fblk .in { gap: 5px; padding: 0 7px 0 4px; } .fblk .pic { width: 28px; height: 28px; } }
+@container (max-width: 86px) { .fblk .words { display: none; } .fblk .short { display: block; } .fblk .in { flex-direction: column; justify-content: center; gap: 1px; padding: 0 3px; } .fblk .pic { width: 25px; height: 25px; } .fblk .len { right: 6px; top: 4px; bottom: auto; font-size: 10px; } }
+@container (max-width: 46px) { .fblk .short { display: none; } .fblk .in { justify-content: flex-start; padding: 5px 1px 0; } .fblk .len { left: 0; right: 0; top: auto; bottom: 5px; text-align: center; } .fblk .grip::after { display: none; } }
 /* The room left in a part: tap it, then a move. */
 .slot { position: absolute; top: 3px; bottom: 3px; display: flex; align-items: center; justify-content: center; border: 1.5px dashed var(--rule); border-radius: 9px; background: none; color: var(--muted); font: 500 12.5px var(--font-body); padding: 0 6px; overflow: hidden; white-space: nowrap; cursor: pointer; }
 .slot:hover, .slot.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); } body:not(.mode-edit) .slot { display: none; }
 .fblk .subtick { position: absolute; top: 15%; bottom: 15%; width: 0; border-left: 1.5px dashed var(--muted); opacity: 0.6; pointer-events: none; }
 #bSubs { min-height: 0; height: auto; resize: vertical; }
-.fblk.active { border-color: var(--cat); box-shadow: 0 0 0 1.5px var(--cat), 0 0 16px color-mix(in srgb, var(--cat) 45%, transparent); background: linear-gradient(100deg, color-mix(in srgb, var(--cat) 52%, var(--panel)), color-mix(in srgb, var(--cat) 26%, var(--panel)) 75%); }
+.fblk.active { box-shadow: 0 0 0 2px var(--accent); }
 .fblk.sel { box-shadow: 0 0 0 2.5px var(--ink); }
 .fblk.flag { box-shadow: inset 0 -3px 0 var(--warn); }
 .fblk.sel.flag { box-shadow: 0 0 0 2.5px var(--ink), inset 0 -3px 0 var(--warn); }
-.fblk .grip { position: absolute; top: 0; right: 0; bottom: 0; width: 9px; cursor: ew-resize; } .fblk .grip::after { content: ""; position: absolute; top: 32%; bottom: 32%; right: 3px; width: 2.5px; border-radius: 2px; background: var(--cat); opacity: 0.55; } .fblk:hover .grip::after { opacity: 1; }
+.fblk .grip { position: absolute; top: 0; right: 0; bottom: 0; width: 9px; cursor: ew-resize; } .fblk .grip::after { content: ""; position: absolute; top: 32%; bottom: 32%; right: 3px; width: 2.5px; border-radius: 2px; background: #fff; opacity: 0.4; } .fblk:hover .grip::after { opacity: 1; }
 .fblk.dragging { opacity: 0.35; }
 .pcursor { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--accent); pointer-events: none; }
 .dropmark { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -2px; background: var(--accent); border-radius: 2px; pointer-events: none; }
 .ghost { position: fixed; z-index: 20; pointer-events: none; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--accent);
   background: var(--panel); font-size: 13px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18); }
 .pool { display: flex; flex-wrap: wrap; gap: 6px; }
-.pgroup { border: 1px solid color-mix(in srgb, var(--cat) 30%, var(--panel)); border-radius: 11px; padding: 3px 9px; background: linear-gradient(100deg, color-mix(in srgb, var(--cat) 15%, var(--panel)), color-mix(in srgb, var(--cat) 4%, var(--panel)) 60%); }
-.pgroup .cpic { width: 30px; height: 30px; flex: none; display: grid; place-items: center; }
+.pgroup { border: 1px solid color-mix(in srgb, var(--cat) 30%, var(--panel)); border-radius: 11px; padding: 3px 9px; background: none; }
+.pgroup .cpic { width: 30px; height: 30px; flex: none; border-radius: 7px; padding: 3px; color: #fff; background: var(--sign); }
 .pgroup summary { display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; font: 600 14px var(--font-display); color: var(--ink); padding: 1px 0; }
 .pgroup summary::-webkit-details-marker { display: none; }
 .pgroup summary small { margin-left: auto; font: 500 11px var(--font-mono); color: var(--muted); }
-.pgroup .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 9px 7px; padding: 6px 0 10px; }
-.pool .chip { position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 4px; border: 0; border-radius: 12px; background: none; padding: 0; font: 500 11.5px/1.2 var(--font-body); text-align: center; color: var(--ink); min-height: 0; }
-.pool .chip .stage { display: grid; place-items: center; aspect-ratio: 1; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--cat) 42%, var(--panel)); padding: 3px; color: var(--cat); overflow: hidden; transition: transform 0.12s, border-color 0.12s, box-shadow 0.12s;
-  background: radial-gradient(130% 130% at 22% 8%, color-mix(in srgb, var(--cat) 42%, var(--panel)), color-mix(in srgb, var(--cat) 13%, var(--panel)) 78%); }
-.pool .chip .stage .cicon { width: 22px; height: 22px; opacity: 0.5; }
-.pool .chip small { position: absolute; top: 4px; right: 4px; margin: 0; min-width: 17px; padding: 0 4px; border-radius: 7px; font: 600 10px/15px var(--font-mono); color: var(--ink); background: color-mix(in srgb, var(--bg) 62%, transparent); }
-.pool .chip:hover .stage, .pool .chip:focus-visible .stage { border-color: var(--cat); transform: translateY(-2px); box-shadow: 0 5px 14px color-mix(in srgb, var(--cat) 28%, transparent); }
-.pool .chip.cur .stage { border-color: var(--cat); box-shadow: 0 0 0 2px var(--cat); } .pool .chip.cur { box-shadow: none; }
-@media (prefers-reduced-motion: reduce) { .pool .chip .stage { transition: none; } .pool .chip:hover .stage { transform: none; } }
+.pgroup .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(158px, 1fr)); gap: 7px; padding: 6px 0 10px; }
+.pool .chip { position: relative; display: flex; align-items: center; gap: 9px; border: 1px solid var(--rule); border-radius: 11px; background: var(--panel); padding: 5px; text-align: left; color: var(--ink); min-height: 0; }
+.pool .chip .sg { flex: none; width: 50px; height: 50px; border-radius: 8px; padding: 6px; color: #fff; background: var(--sign); }
+.pool .chip .cwords { min-width: 0; flex: 1; } .pool .chip .cname { display: block; font: 650 14px/1.15 var(--font-body); padding-right: 14px; } .pool .chip .says { display: block; font: 400 12px/1.2 var(--font-body); color: var(--muted); margin-top: 2px; }
+.pool .chip small { position: absolute; top: 5px; right: 7px; margin: 0; font: 500 10.5px/1 var(--font-mono); color: var(--muted); }
+.pool .chip:hover, .pool .chip:focus-visible { border-color: var(--cat); background: color-mix(in srgb, var(--cat) 10%, var(--panel)); }
+.pool .chip.cur { border-color: var(--cat); box-shadow: 0 0 0 1.5px var(--cat); }
+
 .pool { flex-direction: column; flex-wrap: nowrap; gap: 4px; }
 .cicon { width: 14px; height: 14px; flex: none; vertical-align: -2px; }
 .cat0 { --cat: var(--muted); } .cat1 { --cat: var(--c1); } .cat2 { --cat: var(--c2); } .cat3 { --cat: var(--c3); } .cat4 { --cat: var(--c4); }
 .cat5 { --cat: var(--c5); } .cat6 { --cat: var(--c6); } .cat7 { --cat: var(--c7); } .cat8 { --cat: var(--c8); } .cat9 { --cat: var(--c9); }
 .chip.soon { border-style: dashed; color: var(--muted); }
 .pgroup .chip:hover { border-color: var(--cat); }
-.fblk.soon { border-style: dashed; background: var(--bg); }
+.fblk.soon { outline: 1.5px dashed var(--cat); outline-offset: -2px; }
 .chip { border: 1px solid var(--rule); border-radius: 999px; padding: 5px 11px; font-size: 13px; background: var(--panel); cursor: grab; touch-action: none; user-select: none; }
 .chip:hover { border-color: var(--accent); }
 .chip small { color: var(--muted); font-family: var(--font-mono); margin-left: 4px; }
 .builder { border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 9px;
   background: color-mix(in srgb, var(--cat, var(--accent)) 6%, var(--panel)); }
 .bhead { display: flex; align-items: center; gap: 7px; color: var(--cat); font: 600 15px var(--font-display); }
-.bhead .cicon { width: 18px; height: 18px; } .bhead .mart, .exhead .mart { width: 38px; height: 38px; flex: none; margin: -3px 0; } .exhead .mart { width: 46px; height: 46px; }
-.ghost.art { display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 5px; border-color: var(--cat); border-radius: 11px; background: color-mix(in srgb, var(--cat) 24%, var(--panel)); font-weight: 600; } .ghost .mart { width: 44px; height: 44px; }
+.bhead .cicon { width: 18px; height: 18px; } .bhead .sign, .exhead .sign { width: 40px; height: 40px; flex: none; border-radius: 8px; padding: 4px; color: #fff; background: var(--sign); } .exhead .sign { width: 48px; height: 48px; }
+.ghost.art { display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 5px; border-color: transparent; border-radius: 11px; color: #fff; background: var(--sign); font-weight: 600; } .ghost .sign { width: 38px; height: 38px; }
 .bhead .small { color: var(--muted); font: 500 12px var(--font-body); }
 .bclose { margin-left: auto; border: 0; background: none; color: var(--muted); padding: 2px 6px; }
 .bgrid { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 8px; align-items: center; }
@@ -1279,7 +1276,7 @@ body.mode-edit .ptrack { height: 58px; }
   </details>
   <details><summary>The timeline under the floor</summary>
     <ul>
-      <li>One row for each part (A1, A2, B1, B2), each normally 16 beats, with each move as a block with its picture. (A dance written out for two times through the tune has eight: 2A1 to 2B2 are the second time.) Click a block, or an empty spot, to go there; drag along the beat ruler to scrub through.</li>
+      <li>One row for each part (A1, A2, B1, B2), each normally 16 beats, with each move as a block with its sign. (A dance written out for two times through the tune has eight: 2A1 to 2B2 are the second time.) Click a block, or an empty spot, to go there; drag along the beat ruler to scrub through.</li>
       <li>The strip of <b>times through</b> picks which time through the dance you're watching: the dance progresses, so each time everyone is somewhere new.</li>
       <li><b>Journey</b> draws every couple's path along the line through the whole dance; click it to go to that moment, or click a line to follow that couple.</li>
     </ul>
@@ -1289,7 +1286,7 @@ body.mode-edit .ptrack { height: 58px; }
       <li><b>＋ New dance</b> starts an empty one. <b>Formation</b> (under the tabs) sets how the dancers line up (improper, Becket, proper, long or short waves, four facing four, squares, sets, and more) and the progression. You can also start a dance from <b>♫ Dances › ＋ Add a dance</b>.</li>
       <li>Your card box and the editor: <b>Open from my card box…</b> picks one of your dances to edit. The line under it says whether the dance is on a card and whether your changes are saved there: <b>Save to my card box</b> (or <b>Save changes to its card</b>), <b>Save as a new card</b> to keep both versions, and <b>Card details…</b> for its ratings, tags, and notes. Changes to a dance on a card are saved on it as you edit (you can turn that off in Settings), and before you open another dance, the page asks about changes that aren't saved anywhere.</li>
       <li>The <b>move list</b> has every move the simulator knows, by kind; search it with the box. Tap a move to see it danced and to set it up: who dances it, which hand, and how far. Then <b>Add</b> it to a part. On a computer you can also drag it straight into a part row.</li>
-      <li>Each move has <b>its own picture</b>, seen from above with the band at the top: squares are larks and circles are robins, each path starts thin and swells to where that dancer ends up, and lines between dancers are joined hands. Point at a move in the list to see its picture dance; in the part rows, the move being danced comes alive as the music plays. The colours show families of moves.</li>
+      <li>Each move has <b>its own sign</b>, seen from above with the band at the top: squares are larks, circles are robins, thin lines are joined hands, and arrows show where people go. The words beside it say the same thing. A sign turns the way the move turns, and the colours show families of moves.</li>
       <li>A part with beats left has a <b>dashed space</b>: tap it, then choose a move, to add the move there.</li>
       <li>In the part rows, <b>drag a block</b> to move it, <b>drag its right edge</b> to make it longer or shorter (hold Shift for single beats), and <b>tap it</b> to change it or remove it (or press Delete).</li>
       <li><b>Undo</b> and <b>Redo</b> are at the top right of the panel (Ctrl+Z, Ctrl+Shift+Z).</li>
@@ -9189,118 +9186,191 @@ const CATEGORIES = [
   { id: 8, name: 'Travel and progress', icon: '<path d="M3 4l4 4-4 4M8.5 4l4 4-4 4"/>' },
   { id: 9, name: 'Waves', icon: '<path d="M1.5 8c1.6-3.2 3.2-3.2 4.3 0s2.7 3.2 4.3 0 2.7-3.2 4.4 0"/>' },
 ];
-// (Each family's picture is that of its best-known move.)
+// (Each family's sign is that of its best-known move.)
 const CAT_MOVE = { 1: 'Allemande', 2: 'Pass through', 3: 'Long lines', 4: 'Circle', 5: 'Courtesy turn', 6: 'Robins chain', 7: 'Hey for four', 8: 'Down the hall', 9: 'Form a wave of four' };
 const icon = cat => `<svg class="cicon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${(CATEGORIES.find(c => c.id === cat) || { icon: '<circle cx="8" cy="8" r="2"/>' }).icon}</svg>`;
 
-// ----- Pictures of moves -----
-// Every move is drawn from the way it's really danced (the engine's own plan): each dancer's path as a brush stroke that
-// starts thin and swells to where they end up, with joined hands between them. Seen from above, the band at the top, in
-// the larks' and robins' own colours and shapes, as on the floor. So a picture can't be wrong about the move, and a
-// move set up differently (left for right, once and a half) has a different picture.
-// moveTrace: who does it and where they go, for the block `src` of a compiled dance (all its steps).
-function moveTrace(c, src) {
-  const ks = c.calls.filter(k => k.pass === 0 && k.src === src); if (!ks.length) return null;
-  const main = ks.slice().sort((a, b) => (b.t1 - b.t0) - (a.t1 - a.t0))[0], t0 = ks[0].t0, t1 = ks[ks.length - 1].t1, out = new Set((c.passes[0].outs || []).flatMap(o => c.dancers.filter(d => d.couple === (o.id || o)).map(d => d.id)));
-  if (!main.fig || !(t1 > t0)) return null;
-  const groups = main.together || [], ids = (groups.find(g => g.length > 1 && g.every(id => !out.has(id))) || groups[0] || c.dancers.slice(0, 4).map(d => d.id)).slice(0, 8), n = Math.max(24, Math.min(120, Math.round((t1 - t0) * 8)));
-  const who = ids.map(id => { const p = Array.from({ length: n + 1 }, (_, j) => Contra.planAt(c, id, Math.min(t1 - 1e-4, t0 + (t1 - t0) * j / n))); return { lark: /^l/i.test(c.dancers.find(d => d.id === id).role), x: p.map(q => q.x), y: p.map(q => q.y), a: p.map(q => q.a || 0) }; });
-  // (Hands held near the end of the move, or for most of it.)
-  const len = main.t1 - main.t0, near = [main.t1 - Math.min(1, len * 0.3), main.t0 + len * 0.6], links = new Map(); let hub = false;
-  for (const h of main.holds || []) { if (!near.some(t => h.t0 <= t && h.t1 >= t)) continue; if (h.center || h.b == null) { hub = true; continue; }
-    const i = ids.indexOf(h.a), j = ids.indexOf(h.b); if (i < 0 || j < 0) continue; const key = [i, j].sort().join(); links.set(key, (links.get(key) || 0) + 1); }
-  return { fig: main.fig, steps: ks.map(k => k.fig), beats: t1 - t0, t0, t1, who, hub, links: [...links].map(([k, m]) => [...k.split(',').map(Number), m]) };
+// ----- Signs for moves -----
+// Every move has a sign, like a road sign: one bold white shape on its family's colour, and a few plain words that say
+// what the shape shows. Seen from above with the band at the top: squares are larks, circles are robins, a nose is
+// the way someone faces, thin lines are joined hands, and arrows are where people go. (A fainter arrow is the same
+// thing done by the others.) A sign turns the way the move really turns, left or right: tests/editor-browser.js
+// compares every arrow with the engine's own motion, so a new sign has to agree with the dance.
+const smooth = pts => {   // a curve through "x,y x,y …"
+  const P = pts.split(' ').map(p => p.split(',').map(Number)); if (P.length < 3) return P;
+  const out = []; for (let i = 0; i < P.length - 1; i++) { const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)];
+    for (let j = 0; j < 10; j++) { const t = j / 10, f = k => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3); out.push([f(0), f(1)]); } }
+  out.push(P[P.length - 1]); return out;
+};
+const ring = (x, y, r, a0, a1, ry = r) => Array.from({ length: 33 }, (_, i) => { const a = (a0 + (a1 - a0) * i / 32) * Math.PI / 180; return [x + r * Math.cos(a), y + ry * Math.sin(a)]; });   // degrees, clockwise from the right
+function signMaker(mirror) {
+  const f1 = v => +v.toFixed(1), M = ([x, y]) => (mirror === 'x' ? [100 - x, y] : mirror === 'y' ? [x, 100 - y] : [x, y]), ang = a => (mirror === 'x' ? 180 - a : mirror === 'y' ? -a : a);
+  const s = { back: '', front: '', paths: [] }, add = (t, faint) => (faint ? `<g opacity=".45">${t}</g>` : t);
+  const head = (p, q, z) => { const a = Math.atan2(p[1] - q[1], p[0] - q[0]), at = (r, d) => `${f1(p[0] + r * Math.cos(a + d))} ${f1(p[1] + r * Math.sin(a + d))}`; return `<path d="M${at(z, 0)}L${at(z, 2.25)}L${at(z, -2.25)}Z" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>`; };
+  // An arrow along a curve ("x,y x,y …") or a ring. o: f faint, w how thick, both a head at each end, plain no head, free not a path to check.
+  s.go = (p, o = {}) => { const P = (typeof p === 'string' ? smooth(p) : p).map(M), n = P.length - 1, w = o.w || 8, z = o.z || w * 1.55, k = Math.max(0, n - 3), j = Math.min(n, 3);
+    s.back += add(`<path d="M${P.map(q => `${f1(q[0])} ${f1(q[1])}`).join('L')}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>` + (o.plain ? '' : head(P[n], P[k], z)) + (o.both ? head(P[0], P[j], z) : ''), o.f);
+    if (!o.free && !o.both && !o.plain) s.paths.push(P); return s; };
+  // A dancer: l, r, or o (anyone). a: the way they face, in degrees (0 right, 90 down); f faint.
+  s.at = (k, x, y, a = null, o = {}) => { const [X, Y] = M([x, y]), r = o.r || 9; let t = k === 'l' ? `<rect x="${f1(X - r * 0.92)}" y="${f1(Y - r * 0.92)}" width="${f1(r * 1.84)}" height="${f1(r * 1.84)}" rx="${f1(r * 0.25)}"/>` : `<circle cx="${f1(X)}" cy="${f1(Y)}" r="${r}"/>`;
+    if (a != null) { const d = ang(a) * Math.PI / 180, at = (q, e) => `${f1(X + q * Math.cos(d + e))} ${f1(Y + q * Math.sin(d + e))}`; t += `<path d="M${at(r * 1.85, 0)}L${at(r * 0.98, 0.5)}L${at(r * 0.98, -0.5)}Z"/>`; }
+    s.front += add(`<g fill="currentColor">${t}</g>`, o.f); return s; };
+  s.hands = (x, y, u, v, w = 4) => { const [a, b] = M([x, y]), [c, d] = M([u, v]); s.back += `<path d="M${f1(a)} ${f1(b)}L${f1(c)} ${f1(d)}" stroke="currentColor" stroke-width="${w}" stroke-linecap="round"/>`; return s; };
+  s.raw = t => { s.back += t; return s; };
+  s.spin = (x, y, cw = true) => s.go(ring(x, y, 8.5, cw ? -60 : 60, cw ? 190 : -190), { w: 4.5, z: 7.5, free: true });
+  return s;
 }
-// moveArt: the picture (an SVG's text) and where each dancer is in it at every moment, to bring it to life.
-function moveArt(tr) {
-  const B = 100, f1 = v => v.toFixed(1), n = tr.who[0].x.length - 1, m = tr.who.length, swing = tr.fig === 'swing' && m === 2, TAU = 2 * Math.PI, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-  const step = swing && tr.steps.includes('balance');
-  let R = 9.5, view = null, paths;
-  if (swing) {   // (a swing is really many turns on one spot: drawn as the whirl it feels like)
-    paths = tr.who.map((d, i) => { const N = 60, turns = 1.3, P = Array.from({ length: N + 1 }, (_, j) => { const u = j / N, a = (d.lark ? Math.PI : 0) - (1 - u) * turns * TAU, r = (step ? 32 : 39) - (step ? 21 : 27.5) * u ** 0.8; return [50 + r * Math.cos(a), 50 + r * Math.sin(a), 0]; }); P[N][2] = d.lark ? 0 : Math.PI; return { ...d, P, S: P, T: 1.3 }; });
-    if (tr.who[0].lark === tr.who[1].lark) paths[1].S.forEach((p, j) => { p[0] = 100 - paths[0].S[j][0]; p[1] = 100 - paths[0].S[j][1]; p[2] = Math.PI; });
-    R = step ? 9.5 : 10.5;
-  } else {
-    const cen = Array.from({ length: n + 1 }, (_, j) => [tr.who.reduce((a, d) => a + d.x[j], 0) / m, tr.who.reduce((a, d) => a + d.y[j], 0) / m]);
-    paths = tr.who.map(d => {
-      const P = d.x.map((x, j) => [x, d.y[j], d.a[j]]), wound = [0];
-      for (let j = 1; j <= n; j++) { const r = Math.hypot(P[j][0] - cen[j][0], P[j][1] - cen[j][1]); wound.push(wound[j - 1] + (r > 0.08 && m > 1 ? wrap(Math.atan2(P[j][1] - cen[j][1], P[j][0] - cen[j][0]) - Math.atan2(P[j - 1][1] - cen[j - 1][1], P[j - 1][0] - cen[j - 1][0])) : 0)); }
-      // (More than once round: a spiral, so each time round shows; more than one and a half: only the last of it.)
-      const T = Math.abs(wound[n]) / TAU; let from = 0;
-      if (T > 1.08 && m <= 4) { if (T > 1.95) while (from < n && Math.abs(wound[n] - wound[from]) > 1.6 * TAU) from++;
-        for (let j = 0; j <= n; j++) { const s = 0.42 + 0.72 * Math.max(0, (j - from) / (n - from)); P[j][0] = cen[j][0] + (P[j][0] - cen[j][0]) * s; P[j][1] = cen[j][1] + (P[j][1] - cen[j][1]) * s; } }
-      return { ...d, P, from, T };
-    });
-    const xs = paths.flatMap(d => d.P.slice(d.from).map(p => p[0])), ys = paths.flatMap(d => d.P.slice(d.from).map(p => p[1])), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
-    const still = paths.every(d => Math.max(...d.P.map(p => Math.hypot(p[0] - d.P[n][0], p[1] - d.P[n][1]))) < 0.5);
-    // (As big as it can be, and the dancers small enough not to cover each other.)
-    for (let round = 0; round < 3; round++) { const pad = still ? R * 2 + 4 : R + 6; view = Math.min((B - 2 * pad) / Math.max(x1 - x0, 1), (B - 2 * pad) / Math.max(y1 - y0, 1));
-      let near = Infinity; paths.forEach((d, i) => paths.forEach((e, j) => { if (j > i) near = Math.min(near, Math.hypot(d.P[n][0] - e.P[n][0], d.P[n][1] - e.P[n][1])); })); R = Math.max(5.2, Math.min(R, near * view * 0.47)); }
-    for (const d of paths) d.S = d.P.map(p => [50 + (p[0] - (x0 + x1) / 2) * view, 50 - (p[1] - (y0 + y1) / 2) * view, -p[2]]);
-  }
-  const reach = d => Math.max(...d.S.slice(d.from || 0).map(p => Math.hypot(p[0] - d.S[d.S.length - 1][0], p[1] - d.S[d.S.length - 1][1]))), home = d => { const p = d.S[d.from || 0], q = d.S[d.S.length - 1]; return Math.hypot(p[0] - q[0], p[1] - q[1]) < 3; };
-  const steps = !swing && paths.every(d => reach(d) < R * 1.7 && home(d));   // (only stepping in and out: a balance, setting)
-  let trails = '', tokens = '', marks = '';
-  const ribbon = (C, cls, w0, w1) => { let L = [], Q = [], at = 0; const D = C.map((p, j) => (j ? Math.hypot(p[0] - C[j - 1][0], p[1] - C[j - 1][1]) : 0)), all = D.reduce((a, b) => a + b, 0) || 1; let t = [1, 0];
-    C.forEach((p, j) => { at += D[j]; const a = C[Math.max(0, j - 1)], b = C[Math.min(C.length - 1, j + 1)], x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y); if (l > 0.05) t = [x / l, y / l]; const w = w0 + (w1 - w0) * (at / all) ** 0.85; L.push(`${f1(p[0] - t[1] * w)} ${f1(p[1] + t[0] * w)}`); Q.push(`${f1(p[0] + t[1] * w)} ${f1(p[1] - t[0] * w)}`); });
-    const e = C[C.length - 1]; return `<path class="${cls}" d="M${L.join('L')}A${f1(w1)} ${f1(w1)} 0 0 0 ${Q[Q.length - 1]}L${Q.reverse().join('L')}Z"/>`; };
-  for (const d of paths) {
-    const cls = d.lark ? 'lk' : 'rb', from = d.from || 0, S = d.S, N = S.length - 1;
-    const go = S.map((p, j) => (j ? Math.hypot(p[0] - S[j - 1][0], p[1] - S[j - 1][1]) : 0)), far = Math.max(...S.slice(from).map(p => Math.hypot(p[0] - S[N][0], p[1] - S[N][1])));
-    // Where the dancer turns back on their own path (forward and back), the two halves are drawn side by side.
-    const dir = S.map((_, j) => { for (let w = 2; w < 9; w++) { const a = S[Math.max(from, j - w)], b = S[Math.min(N, j + w)], x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y); if (l > 1.2) return [x / l, y / l]; } return null; });
-    let last = dir.find(Boolean) || [1, 0]; const D = dir.map(q => (last = q || last));
-    let turn = -1; for (let j = from + 4; j < N - 3; j++) { const a = D[Math.max(from, j - 5)], b = D[Math.min(N, j + 5)]; if (a[0] * b[0] + a[1] * b[1] < -0.9 && (go[j] < 0.35 * Math.max(...go))) { turn = j; break; } }
-    d.C = S.map(p => p.slice());
-    if (far > 7 && turn > 0 && !steps) {
-      let peak = turn, best = 0; for (let j = from; j <= N; j++) { const q = Math.hypot(S[j][0] - S[from][0], S[j][1] - S[from][1]); if (q > best) { best = q; peak = j; } }
-      const A = D[Math.max(from, Math.round((from + peak) / 2))], g = 2.9;
-      d.C = S.map((p, j) => { const s = Math.max(-1, Math.min(1, (peak - j) / 3)); return [p[0] - A[1] * g * s, p[1] + A[0] * g * s, p[2]]; });
-      const e = d.C[N], s0 = S[N]; e[0] = s0[0]; e[1] = s0[1];
-    }
-    const C = d.C.slice(from), spun = S.slice(from + 1).reduce((s, p, j) => s + wrap(p[2] - S[from + j][2]), 0), end = S[N];
-    if (far > 7 && !steps) { trails += ribbon(C, `${cls} tr`, 0.7, Math.min(5, R * 0.55)); if (Math.hypot(C[0][0] - end[0], C[0][1] - end[1]) > R) trails += `<circle class="${cls} st" cx="${f1(C[0][0])}" cy="${f1(C[0][1])}" r="2.7"/>`; }
-    else if (Math.abs(spun) > 1.7) {   // (turning on the spot: a curl round the dancer)
-      const a1 = end[2], sw = Math.sign(spun) * Math.min(5.2, Math.abs(spun)), K = 26; trails += ribbon(Array.from({ length: K + 1 }, (_, j) => { const a = a1 - sw * (1 - j / K), r = R * (1.62 + 0.25 * (1 - j / K)); return [end[0] + r * Math.cos(a), end[1] + r * Math.sin(a)]; }), `${cls} tr`, 0.5, 2.6); }
-    else if (far > 0.3 && steps) {   // (a step in and out: a balance, setting)
-      let q = S[N], b = 0; for (const p of S) { const v = Math.hypot(p[0] - end[0], p[1] - end[1]); if (v > b) { b = v; q = p; } }
-      const x = (q[0] - end[0]) / b, y = (q[1] - end[1]) / b, at = s => `${f1(end[0] + x * s)} ${f1(end[1] + y * s)}`, side = (s, w) => `${f1(end[0] + x * s - y * w)} ${f1(end[1] + y * s + x * w)}`, p = R * 1.75, l = 9.5, h = 3.2;
-      marks += `<path class="${cls} go" d="M${at(p)}L${at(p + l)}M${side(p + h, h)}L${at(p)}L${side(p + h, -h)}M${side(p + l - h, h)}L${at(p + l)}L${side(p + l - h, -h)}"/>`; }
-  }
-  // Joined hands, where they end up: between two dancers, or all in the middle (a star).
-  const E = paths.map(d => d.S[d.S.length - 1]);
-  for (const [i, j, two] of swing || (steps && m === 2) ? [] : tr.links) { const x = E[j][0] - E[i][0], y = E[j][1] - E[i][1], l = Math.hypot(x, y) || 1; for (const o of two > 1 ? [-2.6, 2.6] : [0]) marks += `<path class="hd" d="M${f1(E[i][0] - y / l * o)} ${f1(E[i][1] + x / l * o)}L${f1(E[j][0] - y / l * o)} ${f1(E[j][1] + x / l * o)}"/>`; }
-  if (tr.hub) { const x = E.reduce((a, p) => a + p[0], 0) / m, y = E.reduce((a, p) => a + p[1], 0) / m; marks += `<path class="hd" d="${E.map(p => `M${f1(p[0])} ${f1(p[1])}L${f1(x)} ${f1(y)}`).join('')}"/><circle class="hub" cx="${f1(x)}" cy="${f1(y)}" r="3"/>`; }
-  if (step) for (const [x, c] of [[4.5, 'lk'], [84, 'rb']]) marks += `<path class="${c} go" d="M${x} 50h11.500M${x + 3.6} 46.400L${x} 50l3.600 3.600M${x + 7.9} 46.400l3.600 3.600l-3.600 3.600"/>`;
-  if (tr.fig === 'clap') marks += `<path class="hd" d="M50 41V33M50 59v8M41 50h-8M59 50h8M43.600 43.600l-5.600-5.600M56.400 43.600l5.600-5.600M43.600 56.400l-5.600 5.600M56.400 56.400l5.600 5.600"/>`;
-  paths.forEach((d, i) => { const p = E[i]; tokens += `<g class="${d.lark ? 'lk' : 'rb'} dn" transform="translate(${f1(p[0])} ${f1(p[1])}) rotate(${f1(p[2] * 180 / Math.PI)})">${d.lark ? `<rect x="${f1(-R * 0.9)}" y="${f1(-R * 0.9)}" width="${f1(R * 1.8)}" height="${f1(R * 1.8)}" rx="${f1(R * 0.36)}"/>` : `<circle r="${f1(R)}"/>`}<path class="ns" d="M${f1(R * 0.5)} ${f1(-R * 0.62)}L${f1(R * 1.6)} 0L${f1(R * 0.5)} ${f1(R * 0.62)}Z"/></g>`; });
-  return { svg: `<svg class="mart" viewBox="0 0 ${B} ${B}" aria-hidden="true">${trails}${marks}${tokens}</svg>`, beats: tr.beats, t0: tr.t0, t1: tr.t1, turns: swing ? Math.max(1, Math.round(tr.beats / 4)) : 0, at: paths.map(d => d.C) };
+const pairOf = m => (/^(lark|srn)/.test(m.who || '') ? ['l', 'l'] : /^robin/.test(m.who || '') ? ['r', 'r'] : ['l', 'r']);
+// Two people going round each other, clockwise: how far shows in how far the arrows go.
+const roundEach = (g, m, r = 38) => { const span = (m.amt || 1) <= 0.25 ? 62 : 118; g.go(ring(50, 50, r, -90 + 34, -90 + 34 + span)).go(ring(50, 50, r, 90 + 34, 90 + 34 + span)); return g; };
+// Everybody round a ring: one arrow, as far round as they go.
+const roundRing = (g, m, r = 43) => g.go(ring(50, 50, r, -215, -215 + Math.min(318, 360 * (m.amt || 1) - (m.amt >= 1 ? 42 : 0))));
+const fourAt = (g, o = {}) => { const d = o.d || 17; [['r', -1, -1], ['l', 1, -1], ['r', 1, 1], ['l', -1, 1]].forEach(([k, x, y]) => g.at(k, 50 + x * d, 50 + y * d, o.face ? Math.atan2(y * o.face, x * o.face) * 180 / Math.PI + (o.turn || 0) : null, { r: o.r || 8 })); return g; };
+const square4 = (g, d = 17) => g.hands(50 - d, 50 - d, 50 + d, 50 - d).hands(50 + d, 50 - d, 50 + d, 50 + d).hands(50 + d, 50 + d, 50 - d, 50 + d).hands(50 - d, 50 + d, 50 - d, 50 - d);
+const cross4 = (g, d = 17) => g.hands(50 - d, 50 - d, 50 + d, 50 + d).hands(50 + d, 50 - d, 50 - d, 50 + d);
+// Four in a wave, joined, facing up and down in turn.
+const wave4 = (g, y = 50, o = {}) => { g.hands(11, y, 89, y); (o.alt ? ['r', 'l', 'r', 'l'] : ['l', 'r', 'r', 'l']).forEach((k, i) => g.at(k, 11 + 26 * i, y, i % 2 ? 90 : -90, { r: 8, f: o.f && o.f.includes(i) })); return g; };
+const line4 = (g, y, a) => { g.hands(11, y, 89, y); ['l', 'r', 'l', 'r'].forEach((k, i) => g.at(k, 11 + 26 * i, y, a, { r: 8 })); return g; };
+const swingSign = (g, m, y = 50, r = 40) => { const [a, b] = pairOf(m), q = r / 40; g.at(a, 50 - 11 * q, y, null, { r: 10.5 * q }).at(b, 50 + 11 * q, y, null, { r: 10.5 * q }).go(ring(50, y, r, -165, -40)).go(ring(50, y, r, 15, 140)); return g; };
+const inOut = (g, a, b) => { g.go(a, { both: true, w: 7 }); if (b) g.go(b, { both: true, w: 7 }); return g; };
+const gnat = (g, m, joined = true) => { const [a, b] = pairOf(m); if (joined) g.hands(50, 24, 50, 36, 5).hands(50, 64, 50, 76, 5); return g.go('61,18 84,34 84,56 67,76').go('39,82 16,66 16,44 33,24').at(a, 50, 14).at(b, 50, 86).spin(50, 50); };
+const swapSide = (g, m, o = {}) => { const [a, b] = pairOf(m); g.at(a, 88, 50).at(b, 12, 50).go('22,40 50,27 77,36').go('78,60 50,73 23,64'); if (o.hands) g.hands(50, 40, 50, 60, 5); return g; };
+const coupleTurn = (g, m) => { const [a, b] = pairOf(m); return g.hands(44, 38, 44, 62).hands(56, 38, 56, 62).at(a, 50, 65, 180, { r: 10 }).at(b, 50, 35, 180, { r: 10 }).go(ring(50, 50, 40, 60, -55)).go(ring(50, 50, 40, 240, 125)); };
+// A chain, as the two who cross meet in the middle by the hand: each goes on past, and round the person on the far side.
+const chain = (g, mover, stander) => g.hands(50, 32, 50, 68, 4.5).at(mover, 50, 30).at(mover, 50, 70).at(stander, 81, 48, null, { r: 7.5 }).at(stander, 19, 52, null, { r: 7.5 }).go('63,30 65,48 69,65 81,72 96,56 91,24', { w: 7.5 }).go('37,70 35,52 31,35 19,28 4,44 9,76', { w: 7.5 });
+const overAndTurn = g => { [[24, 54, 24, 67], [76, 46, 76, 33]].forEach(q => g.hands(...q).at('l', q[0], q[1], null, { r: 6.5 }).at('r', q[2], q[3], null, { r: 6.5 })); return g.go('64,40 38,40 12,48 9,74 28,86').go('36,60 62,60 88,52 91,26 72,14'); };
+const SIGNS = {
+  // [words, what's drawn (for the right, or clockwise; a mirror image for the other), the side it's drawn for, which way it's mirrored]
+  'Allemande': ['hold hands, walk round', (g, m) => { const [a, b] = pairOf(m); roundEach(g.hands(50, 16, 50, 84, 5), m).at(a, 50, 14).at(b, 50, 86); }, 'R', 'x'],
+  'Balance and swing': ['step in and out, then spin', (g, m) => swingSign(inOut(g, '37,9 63,9'), m, 60, 32)],
+  'Swing': ['spin together, close hold', (g, m) => swingSign(g, m)],
+  'Shoulder round': ['circle each other, eye to eye', (g, m) => { const [a, b] = pairOf(m); roundEach(g, m, 42).at(a, 50, 25, 90, { r: 10 }).at(b, 50, 75, -90, { r: 10 }); }, 'R', 'x'],
+  'Arm turn': ['link elbows, walk round', (g, m) => { const [a, b] = pairOf(m); roundEach(g.hands(50, 32, 50, 68, 9), m, 41).at(a, 50, 29, null, { r: 10 }).at(b, 50, 71, null, { r: 10 }); }, 'R', 'x'],
+  'Two-hand turn': ['both hands, walk round', (g, m) => { const [a, b] = pairOf(m); roundEach(g.hands(44, 20, 44, 80).hands(56, 20, 56, 80), m, 40).at(a, 50, 17, null, { r: 10 }).at(b, 50, 83, null, { r: 10 }); }, 'R', 'x'],
+  'Hand turn': ['hold hands, walk round', (g, m) => SIGNS['Allemande'][1](g, m), 'R', 'x'],
+  'Bentley allemande': ['one walks round the other', (g, m) => { const [a, b] = pairOf(m); g.at(b, 56, 50, null, { r: 11 }).hands(20, 50, 56, 50).at(a, 15, 50).go(ring(56, 50, 32, -160, 130)); }, 'R', 'y'],
+  'Pull by': ['one hand, pull past', (g, m) => swapSide(g, m, { hands: true }), 'R', 'y'],
+  'Box the gnat': ['swap under joined right hands', (g, m) => gnat(g, m)],
+  'Pass through': ['walk past, shoulder to shoulder', (g, m) => swapSide(g, m), 'R', 'y'],
+  'Swat the flea': ['swap under joined left hands', (g, m) => { const q = signMaker('x'); gnat(q, m); Object.assign(g, { back: q.back, front: q.front, paths: q.paths }); }],
+  'California twirl': ['swap, turning under to face back', (g, m) => gnat(g, m, false)],
+  'Star through': ['swap under an arch', (g, m) => { swapSide(g, m).spin(50, 50, false); }],
+  'Roll away': ['one rolls across the other', (g, m) => { g.at('l', 50, 85).at('r', 50, 15).go('60,82 82,66 82,44 66,24').go('40,18 18,34 18,56 34,76').spin(50, 50, false); }],
+  'Half sashay': ['swap places side by side', g => { g.at('l', 50, 85).at('r', 50, 15).go('60,82 82,66 82,44 66,24').go('40,18 18,34 18,56 34,76'); }],
+  'Trade': ['swap places, turn back', (g, m) => { const [a, b] = pairOf(m); g.at(a, 16, 18).at(b, 84, 82).go('27,16 62,22 82,42 80,66').go('73,84 38,78 18,58 20,34'); }, 'R', 'x'],
+  'Arch and dive': ['one couple under the other', g => { g.hands(12, 80, 88, 80).at('l', 66, 16).at('r', 34, 16).at('l', 12, 80, null, { f: false }).at('r', 88, 80).go('34,28 34,64').go('66,28 66,64').go('12,68 12,24', { f: true }).go('88,68 88,24', { f: true }); }],
+  'Cross trails': ['pass across, then cross again', g => { g.at('l', 84, 22).at('r', 16, 22).go('74,20 44,18 14,48 20,72').go('26,24 52,34 64,52 74,74').at('l', 18, 90, null, { r: 6, f: true }).at('r', 82, 90, null, { r: 6, f: true }); }],
+  'Cross': ['walk past to the other side', (g, m) => swapSide(g, m), 'R', 'y'],
+  'Hole in the wall cross': ['meet, turn, back out to swap', (g, m) => SIGNS['Trade'][1](g, m)],
+  'Chevron': ['cross, then move along', g => { g.at('l', 14, 18).at('r', 86, 18, null, { f: true }).go('24,27 58,54 72,72 58,84 24,84'); }],
+  'Balance': ['step in, step back', (g, m) => { const [a, b] = pairOf(m); if (m.side) g.hands(16, 36, 84, 36, 5); inOut(g.at(a, 85, 36, null, { r: 11 }).at(b, 15, 36, null, { r: 11 }), '34,68 66,68'); }],
+  'Long lines': ['walk in, then back out', g => { g.hands(10, 24, 10, 76).hands(90, 24, 90, 76).at('r', 10, 22).at('l', 10, 78).at('l', 90, 22).at('r', 90, 78); [[24, 34], [76, 66]].forEach(([x, u]) => g.go(`${x},38 ${u},38`, { free: true, w: 7, z: 10 }).go(`${u + (x < 50 ? 4 : -4)},62 ${x + (x < 50 ? 4 : -4)},62`, { f: true, free: true, w: 7, z: 10 })); }],
+  'Short lines': ['walk in, then back out', g => { line4(g, 16, 90); line4(g, 84, -90); inOut(g, '50,38 50,62'); }],
+  'Back to back': ['round each other, back to back', (g, m) => { const [a, b] = pairOf(m); g.at(a, 32, 50, 180, { r: 10 }).at(b, 68, 50, 0, { r: 10 }).go(ring(50, 50, 40, -150, -35)).go(ring(50, 50, 40, 30, 145)); }],
+  'Siding': ['side by side, then back', (g, m) => { const [a, b] = pairOf(m); g.at(a, 8, 36).at(b, 92, 64).go('32,32 62,32', { both: true, w: 7 }).go('38,68 68,68', { both: true, w: 7 }); }, 'R', 'y'],
+  'Sharp siding': ['trade sides and come back', (g, m) => { const [a, b] = pairOf(m); g.at(a, 12, 36).at(b, 88, 64).go('30,36 82,36', { both: true }).go('18,64 70,64', { both: true }); }],
+  'Up a double': ['up together, then back', g => { g.hands(34, 84, 66, 84).at('l', 32, 84, -90).at('r', 68, 84, -90).go('34,60 34,20', { both: true }).go('66,60 66,20', { both: true }); }],
+  'Fall back': ['back away from each other', g => { g.at('l', 38, 24, 0).at('l', 38, 76, 0).at('r', 62, 24, 180).at('r', 62, 76, 180).go('26,24 12,24').go('26,76 12,76').go('74,24 88,24').go('74,76 88,76'); }],
+  'Return': ['come back to place', g => { [['l', 40, 26, -1], ['l', 40, 74, -1], ['r', 60, 26, 1], ['r', 60, 74, 1]].forEach(([k, x, y, d]) => g.at(k, x, y, null, { r: 8 }).go(`${x + d * 34},${y} ${x + d * 25},${y}`, { free: true, w: 7, z: 10 })); }],
+  'Adjust': ['a small step into place', (g, m) => { const [a] = pairOf(m), d = { F: [0, -1, 0], B: [0, 1], L: [-1, 0], R: [1, 0] }[m.go || 'F']; g.at(a, 50 - d[0] * 14, 50 - d[1] * 14, -90, { r: 13 }).go(`${50 + d[0] * (d[1] < 0 ? 16 : 10)},${50 + d[1] * 16} ${50 + d[0] * 28},${50 + d[1] * 28}`, { free: true }); }],
+  'Honour': ['bow to each other', (g, m) => { const [a, b] = pairOf(m); g.at(a, 24, 66, 0, { r: 12 }).at(b, 76, 66, 180, { r: 12 }).go('14,38 25,24 37,34', { free: true, w: 7, z: 10 }).go('86,38 75,24 63,34', { free: true, w: 7, z: 10 }); }],
+  'Clap': ['clap hands', g => { g.at('o', 50, 50, null, { r: 11 }); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.hands(50 + 24 * Math.cos(a), 50 + 24 * Math.sin(a), 50 + 38 * Math.cos(a), 50 + 38 * Math.sin(a), 7); } }],
+  'Forward and back': ['walk in, then back out', g => { g.hands(34, 13, 66, 13).hands(34, 87, 66, 87).at('l', 66, 13, 90).at('r', 34, 13, 90).at('r', 66, 87, -90).at('l', 34, 87, -90); inOut(g, '50,38 50,62'); }],
+  'Do-si-do': ['round each other, back to back', (g, m) => { const [a, b] = pairOf(m); roundEach(g, m, 41).at(a, 50, 65, 90, { r: 10 }).at(b, 50, 35, -90, { r: 10 }); }],
+  'Seesaw': ['a do-si-do by the left', (g, m) => { const [a, b] = pairOf(m), q = signMaker('x'); roundEach(q, m, 41).at(a, 50, 65, 90, { r: 10 }).at(b, 50, 35, -90, { r: 10 }); Object.assign(g, { back: q.back, front: q.front, paths: q.paths }); }],
+  'Mad robin': ['round each other, facing across', (g, m) => { const [a, b] = pairOf(m); roundEach(g, m, 41).at(a, 53, 33, 180, { r: 10 }).at(b, 53, 67, 180, { r: 10 }); }, 'R', 'y'],
+  'Set': ['step right, step left', (g, m) => { const [a, b] = pairOf(m); inOut(g.at(a, 72, 50, 180, { r: 10 }).at(b, 28, 50, 0, { r: 10 }), '28,18 28,18.1'.replace(/28,/g, '28,') && '14,20 42,20', '58,80 86,80'); }],
+  'Turn single cloverleaf': ['each turns out in a small loop', g => { [['l', 28, 30, 1], ['r', 72, 30, -1], ['l', 28, 72, -1], ['r', 72, 72, 1]].forEach(([k, x, y, d]) => g.at(k, x, y, null, { r: 6 }).go(ring(x, y, 17, d < 0 ? -200 : 20, d < 0 ? 60 : -240), { w: 5.5, free: true })); }],
+  'Turn single': ['turn round on your own', g => { g.at('o', 50, 50, -90, { r: 13 }).go(ring(50, 50, 36, -65, 215), { free: true }); }, 'R', 'x'],
+  'Balance the ring': ['ring steps in, then out', g => { square4(g, 32); fourAt(g, { d: 32, r: 9 }); [[-1, -1], [1, -1], [1, 1], [-1, 1]].forEach(([x, y]) => g.go(`${50 + 18 * x},${50 + 18 * y} ${50 + 14 * x},${50 + 14 * y}`, { free: true, w: 6 })); }],
+  'Cast across': ['between them, round and home', g => { g.at('r', 86, 32).at('r', 86, 68, null).at('l', 34, 26).at('l', 34, 74).go('75,40 40,44 14,38 16,14 40,9 72,16').go('75,60 40,56 14,62 16,86 40,91 72,84'); }],
+  'Circle': ['join hands and go round', (g, m) => { square4(g); fourAt(g); roundRing(g, m); }, 'L', 'x'],
+  'Single file around the set': ['follow each other round the set', (g, m) => { [['r', 34, 30, 0], ['l', 64, 30, 0], ['r', 66, 70, 180], ['l', 36, 70, 180]].forEach(q => g.at(...q, { r: 8 })); g.go(ring(50, 50, 45, -200, 100, 42)); }, 'L', 'x'],
+  'Single file promenade': ['follow each other round', (g, m) => { fourAt(g, { d: 16, r: 8, face: 1, turn: 90 }); roundRing(g, m); }, 'L', 'x'],
+  'Star': ['hands in the middle, go round', (g, m) => { cross4(g); fourAt(g); roundRing(g, m); }, 'R', 'x'],
+  'Facing star': ['a star, some going backward', (g, m) => { cross4(g); [['r', 33, 33, 135], ['l', 67, 33, 45], ['r', 67, 67, -45], ['l', 33, 67, 225]].forEach(q => g.at(...q, { r: 8 })); roundRing(g, m); }, 'R', 'x'],
+  'Box circulate': ['everyone moves on one place', (g, m) => { [['l', 16, 16], ['r', 84, 16], ['l', 84, 84], ['r', 16, 84]].forEach(q => g.at(...q)); g.go('72,16 34,16').go('28,84 66,84').go('16,28 16,66', { f: true }).go('84,72 84,34', { f: true }); }],
+  'Petronella': ['one place right, spinning', g => { [['r', 18, 18], ['l', 82, 18], ['r', 82, 82], ['l', 18, 82]].forEach(q => g.at(...q)); g.go('70,13 50,9 33,12').go('13,30 9,50 12,67').go('30,87 50,91 67,88').go('87,70 91,50 88,33').go(ring(50, 50, 15, -60, 200), { w: 6, free: true }); }],
+  'Poussette': ['couples push and pull round', (g, m) => { g.hands(34, 20, 66, 20).hands(34, 28, 66, 28).hands(34, 72, 66, 72).hands(34, 80, 66, 80).at('l', 70, 24, null, { r: 10 }).at('r', 30, 24, null, { r: 10 }).at('l', 30, 76, null, { r: 10 }).at('r', 70, 76, null, { r: 10 }).go('84,30 92,50 85,66').go('16,70 8,50 15,34'); }, 'R', 'x'],
+  'Couples do-si-do': ['two couples, back to back', (g, m) => { g.hands(40, 36, 60, 36).hands(40, 64, 60, 64).at('l', 61, 36, -90, { r: 8 }).at('r', 39, 36, -90, { r: 8 }).at('l', 39, 64, 90, { r: 8 }).at('r', 61, 64, 90, { r: 8 }); roundEach(g, m, 43); }],
+  'Half draw poussette': ['couples curve round to swap', (g, m) => { g.hands(38, 36, 62, 36, 5).hands(38, 64, 62, 64, 5).at('r', 36, 36).at('l', 64, 36).at('l', 36, 64).at('r', 64, 64); roundEach(g, { amt: 1 }, 43); }, 'R', 'x'],
+  'Broken circle': ['circle with an open side', (g, m) => { const d = 17; g.hands(33, 33, 33, 67).hands(33, 67, 67, 67).hands(67, 67, 67, 33); fourAt(g); roundRing(g, m); }, 'L', 'x'],
+  'Star promenade': ['couples round a joined middle', (g, m) => { g.hands(50, 18, 50, 82).at('l', 50, 39).at('l', 50, 61).at('r', 50, 17).at('r', 50, 83).go(ring(50, 50, 40, -115, -230)).go(ring(50, 50, 40, 65, -50)); }],
+  'Weathervane': ['a line turns like a wheel', (g, m) => SIGNS['Star promenade'][1](g, m)],
+  'Courtesy turn': ['turn as a couple, side by side', (g, m) => coupleTurn(g, m)],
+  'Turn as a couple': ['turn round, side by side', (g, m) => coupleTurn(g, m)],
+  'English gate': ['one couple swings the other', g => { [[25, 1], [75, -1]].forEach(([x, d], i) => { g.hands(x, 40, x, 60).at(i ? 'r' : 'l', x, 38, null, { r: 7 }).at(i ? 'r' : 'l', x, 62, null, { r: 7 }).go(ring(x, 50, 21, d > 0 ? -50 : 230, d > 0 ? 50 : 130), { w: 6, free: true }).go(ring(x, 50, 21, d > 0 ? 130 : 50, d > 0 ? 230 : -50), { w: 6, free: true }); }); }],
+  'Gate': ['swing round like a gate', (g, m) => { const [a, b] = pairOf(m); g.hands(50, 52, 50, 16, 6).at(b, 50, 56, 180, { r: 11 }).at(a, 50, 16, 180).go(ring(50, 56, 40, -112, -250)); }, 'L', 'x'],
+  'Butterfly whirl': ['arms round, whirl forward', (g, m) => coupleTurn(g, m)],
+  'Dixie twirl': ['ends cross and turn the line', g => { g.hands(13, 50, 87, 50); ['l', 'r', 'l', 'r'].forEach((k, i) => g.at(k, 13 + 24.6 * i, 50, null, { r: 8 })); g.go('88,63 76,80 50,87 24,80 13,68').go('12,37 24,20 50,13 76,20 87,32'); }],
+  'Turn alone': ['turn to face the other way', g => { g.at('o', 50, 58, -90, { r: 14 }).go(ring(50, 58, 36, 165, 372), { free: true }); }],
+  'Orbit': ['go round outside the others', (g, m) => { const k = pairOf(m)[0], o = k === 'l' ? 'r' : 'l'; g.at(o, 42, 50, null, { r: 7, f: true }).at(o, 58, 50, null, { r: 7, f: true }).at(k, 50, 11).at(k, 50, 89); roundEach(g, { amt: 1 }, 40); }, 'R', 'x'],
+  'Robins chain': ['cross right hands, round a lark', g => chain(g, 'r', 'l')],
+  'Larks chain': ['cross left hands, round a robin', g => { const q = signMaker('x'); chain(q, 'l', 'r'); Object.assign(g, { back: q.back, front: q.front, paths: q.paths }); }],
+  'Right and left through': ['pass across, turn as a couple', g => overAndTurn(g)],
+  'Flutterwheel': ['two turn, and collect the others', (g, m) => { g.hands(40, 60, 60, 40, 6).at('r', 36, 64).at('r', 64, 36).go(ring(50, 50, 41, 60, 200)).go(ring(50, 50, 41, 240, 380)).at('l', 79, 77, null, { r: 8 }).at('l', 21, 23, null, { r: 8 }); }],
+  'Square through': ['pull across, then along', (g, m) => { const n = Math.max(2, Math.min(4, m.amt || 2)), P = ['72,16 20,16', '16,28 16,80', '28,84 80,84', '84,72 84,34']; for (let i = 0; i < n; i++) g.go(P[i], i === n - 1 ? { free: true } : { plain: true }); g.at('l', 85, 16).at('r', 50, 38, null, { r: 6, f: true }).at('l', 50, 62, null, { r: 6, f: true }); }],
+  'Rights and lefts': ['pull past, all round the square', (g, m) => { const n = Math.max(2, Math.min(4, m.amt || 4)), P = ['28,16 80,16', '84,28 84,80', '72,84 20,84', '16,72 16,34']; for (let i = 0; i < n; i++) g.go(P[i], i === n - 1 ? { free: true } : { plain: true }); g.at('l', 15, 16).at('r', 50, 38, null, { r: 6, f: true }).at('l', 50, 62, null, { r: 6, f: true }); }],
+  'Half open ladies chain': ['robins cross, open turn', g => { const q = signMaker('y'); chain(q, 'r', 'l'); Object.assign(g, { back: q.back, front: q.front, paths: q.paths }); }],
+  'Give and take': ['bring someone to your side', (g, m) => { const [k] = pairOf(m), o = k === 'l' ? 'r' : 'l'; g.at(k, 86, 26, null).at(k, 14, 74, null).at(o, 14, 26).at(o, 86, 74).go('26,26 66,26').go('74,74 34,74'); }],
+  'Hey for four': ['weave past each person', (g, m) => { const [a] = pairOf(m), o = a === 'l' ? 'r' : 'l'; g.at(a, 7, 27).at(o, 28, 40, null, { r: 7.5 }).at(a, 51, 60, null, { r: 7.5 }).at(o, 75, 40, null, { r: 7.5 }).go('7,42 13,64 27,74 40,52 51,26 63,48 75,74 91,66 95,42 85,20', { w: 7.5 }); }, 'R', 'y'],
+  'Hey for three': ['three weave a figure eight', g => { g.at('o', 50, 27, null, { r: 7 }).at('o', 50, 73, null, { r: 7 }).go(Array.from({ length: 70 }, (_, i) => { const t = 0.12 + i / 69 * 5.75; return [50 - 25 * Math.sin(2 * t), 50 - 44 * Math.cos(t)]; }), { free: true }); }, 'R', 'x'],
+  'Dolphin hey': ['a couple weaves as one', g => { g.at('o', 43, 40, null, { r: 7.5 }).at('o', 72, 60, null, { r: 7.5 }).hands(8, 36, 20, 26).at('l', 7, 37, null, { r: 8 }).at('r', 20, 25, null, { r: 8 }).go('20,42 27,64 41,74 57,50 71,26 92,40 93,66 79,82', { w: 7.5, free: true }); }],
+  'Crossover mirror hey': ['cross, then weave down the sides', g => { g.at('l', 14, 12).at('r', 86, 12).at('o', 24, 62, null, { r: 7 }).at('o', 76, 62, null, { r: 7 }).go('24,16 64,30 90,52 84,74 68,88', { free: true }).go('76,16 36,30 10,52 16,74 32,88', { f: true, free: true }); }],
+  'Hey for three on the side': ['cross over and weave in', g => { g.at('l', 13, 22).at('r', 72, 34, null, { r: 8 }).at('r', 72, 72, null, { r: 8 }).go('25,20 60,14 88,22 88,42 72,53 56,66 62,88 82,90', { free: true }); }],
+  'Double figure eight': ['both couples weave an eight', g => { g.at('l', 26, 26, null, { r: 7 }).at('r', 74, 26, null, { r: 7 }).at('l', 26, 74, null, { r: 7 }).at('r', 74, 74, null, { r: 7 }).go('60,40 84,48 92,24 74,9 58,22 42,78 26,91 8,76 16,52 38,42', { free: true }); }],
+  'Figure eight': ['cross, and round the other two', g => { g.at('l', 80, 14).at('r', 20, 14).at('l', 30, 64, null).at('r', 70, 64).go('70,20 52,42 48,72 32,84 12,72 12,48 18,32').go('30,20 48,42 52,72 68,84 88,72 88,48 82,32', { f: true }); }],
+  'Slice': ['slant in to new neighbors, back out', g => { g.at('l', 86, 14).at('l', 14, 86).go('78,24 60,38 60,60 80,78').go('22,76 40,62 40,40 20,22'); }, 'L', 'y'],
+  'Lead down': ['down the middle', g => { g.at('l', 74, 14).at('r', 26, 14).at('l', 12, 60, null, { r: 7, f: true }).at('r', 88, 60, null, { r: 7, f: true }).go('66,22 59,36 59,82').go('34,22 41,36 41,82'); }],
+  'Down the outside': ['round and down the outside', g => { g.at('l', 68, 16).at('r', 32, 16).at('l', 38, 62, null, { r: 7, f: true }).at('r', 62, 62, null, { r: 7, f: true }).go('79,20 88,36 88,82').go('21,20 12,36 12,82'); }],
+  'Down the hall': ['a line of four walks down', g => { line4(g, 18, 90); g.go('24,40 24,80').go('76,40 76,80').go('50,40 50,80'); }],
+  'Up the hall': ['the line walks back up', g => { line4(g, 82, -90); g.go('24,60 24,20').go('76,60 76,20').go('50,60 50,20'); }],
+  'Cast off': ['round the outside, down a place', g => { g.at('l', 66, 18).at('r', 34, 18).at('l', 40, 68, null, { r: 7, f: true }).at('r', 60, 68, null, { r: 7, f: true }).go('76,20 91,38 88,64 76,80').go('24,20 9,38 12,64 24,80'); }],
+  'Long cast': ['the long way round, down a place', g => { g.at('l', 34, 28).at('r', 66, 28).at('l', 40, 68, null, { r: 7, f: true }).at('r', 60, 68, null, { r: 7, f: true }).go('66,14 82,12 93,34 90,62 76,80').go('34,14 18,12 7,34 10,62 24,80'); }],
+  'Cast down': ['round the outside, down a place', (g, m) => SIGNS['Cast off'][1](g, m)],
+  'Shift': ['slide along to someone new', g => { g.hands(76, 18, 76, 34).at('l', 76, 16, 180).at('r', 24, 84, 0).go('76,34 76,80').go('24,66 24,20'); }, 'L', 'y'],
+  'Veer': ['slant past to someone new', g => { g.at('l', 82, 18, 180).at('r', 18, 82, 0).go('74,30 56,54').go('26,70 44,46'); }, 'L', 'y'],
+  'Promenade': ['couples walk round together', g => { [[50, 13, 180], [50, 87, 0]].forEach(([x, y, a]) => g); g.hands(50, 32, 50, 62).at('l', 50, 36, 180, { r: 9 }).at('r', 50, 62, 180, { r: 9 }).go(ring(50, 50, 42, 20, -110)).go(ring(50, 50, 42, 200, 70)); }],
+  'Grand right and left': ['pass hand to hand, both ways', g => { g.at('r', 50, 6, null, { r: 8 }).at('l', 50, 26, null, { r: 8 }).go(ring(50, 50, 44, -70, 190)).go(ring(50, 50, 24, -125, -350), { w: 7 }); }],
+  'Next square': ['through to the next square', g => { g.raw('<rect x="24" y="4" width="52" height="38" rx="6" fill="none" stroke="currentColor" stroke-width="4"/><rect x="24" y="58" width="52" height="38" rx="6" fill="none" stroke="currentColor" stroke-width="4"/>').go('38,20 38,74').go('62,80 62,26'); }],
+  'Promenade across': ['couples walk across and turn', g => overAndTurn(g)],
+  'Contra corners': ['partner, corner, partner, corner', g => { g.hands(40, 50, 60, 50, 6).at('l', 38, 50).at('r', 62, 50).at('o', 23, 21, null, { r: 7, f: true }).at('o', 77, 79, null, { r: 7, f: true }).go('42,36 40,14 22,5 6,20 18,37', { free: true, w: 7 }).go('58,64 60,86 78,95 94,80 82,63', { free: true, w: 7 }); }],
+  'Form an alternating wave of four': ['join in a wave, every other way', g => wave4(g, 50, { alt: true })],
+  'Form a wave of four': ['join in a wave, every other way', g => wave4(g)],
+  'Short wavy lines': ['join in a wave, every other way', g => wave4(g)],
+  'Form long waves': ['long lines, facing in and out', g => { [[16, 0], [84, 1]].forEach(([x, i]) => { g.hands(x, 14, x, 86); [14, 38, 62, 86].forEach((y, j) => g.at((i + j) % 2 ? 'l' : 'r', x, y, (i + j) % 2 ? (i ? 0 : 180) : (i ? 180 : 0), { r: 7 })); }); }],
+  'Pass the ocean': ['pass across into a wave', g => { wave4(g, 72); g.go('20,24 50,14 78,24', { free: true, w: 7 }).go('80,44 50,52 22,42', { free: true, w: 7 }); }],
+  'Pass the sea': ['pass by the left into a wave', g => { wave4(g, 72); g.go('80,24 50,14 22,24', { free: true, w: 7 }).go('20,44 50,52 78,42', { free: true, w: 7 }); }],
+  'Balance the wave': ['step forward, step back', g => { g.hands(11, 50, 89, 50); ['l', 'r', 'r', 'l'].forEach((k, i) => { const x = 11 + 26 * i, d = i % 2 ? 1 : -1; g.at(k, x, 50, null, { r: 8 }).go(`${x},${50 + d * 18} ${x},${50 + d * 31}`, { free: true, w: 6 }); }); }],
+  'Trade the wave': ['hand turns swap the wave', g => { wave4(g); g.go('88,63 74,84 50,86 38,68').go('12,37 26,16 50,14 62,32'); }],
+  'Slide': ['slide past the next person', g => { g.hands(11, 50, 89, 50); ['l', 'r', 'r', 'l'].forEach((k, i) => g.at(k, 11 + 26 * i, 50, null, { r: 8 })); g.go('88,64 76,76 66,66', { w: 7 }).go('36,64 24,76 14,66', { w: 7 }).go('12,36 24,24 34,34', { w: 7 }).go('64,36 76,24 86,34', { w: 7 }); }, 'R', 'x'],
+  'Walk forward on a diagonal': ['slant forward to a new wave', g => { g.at('l', 11, 50).at('r', 37, 50).at('r', 63, 50).at('l', 89, 50).go('20,40 34,16').go('72,40 86,16').go('80,60 66,84').go('28,60 14,84'); }, 'R', 'x'],
+  'Long wave in the middle': ['walk in to a line in the middle', (g, m) => { const [k] = pairOf(m), o = k === 'l' ? 'r' : 'l'; g.hands(50, 14, 50, 86).at(k, 12, 28).at(k, 88, 72).at(o, 90, 28, null, { r: 7, f: true }).at(o, 10, 72, null, { r: 7, f: true }).go('24,28 38,28').go('76,72 62,72'); }],
+  'Swing through': ['turn by the right, then the left', g => { g.hands(11, 50, 89, 50); ['l', 'r', 'r', 'l'].forEach((k, i) => g.at(k, 11 + 26 * i, 50, null, { r: 8 })); g.go('89,64 76,84 62,66', { free: true }).go('11,36 24,16 38,34', { free: true }); }],
+  'Spin the top': ['turn, then the middle keeps turning', g => { g.hands(50, 38, 50, 62).at('l', 50, 36, null, { r: 8 }).at('l', 50, 64, null, { r: 8 }).at('r', 12, 50, null, { r: 8 }).at('r', 88, 50, null, { r: 8 }).go(ring(50, 50, 26, 50, -50), { w: 6 }).go(ring(50, 50, 26, 230, 130), { w: 6 }).go(ring(50, 50, 40, 195, 262), { w: 6 }).go(ring(50, 50, 40, 15, 82), { w: 6 }); }],
+  'Circulate': ['everyone moves on one place', g => { [['r', 16, 26], ['l', 84, 26], ['r', 84, 74], ['l', 16, 74]].forEach(q => g.at(...q)); g.go('28,26 66,26').go('72,74 34,74').go('92,36 99,50 93,62', { f: true, w: 7 }).go('8,64 1,50 7,38', { f: true, w: 7 }); }],
+  'Walk and dodge': ['some walk across, some sidestep', g => { [['r', 16, 16], ['l', 84, 16], ['r', 84, 84], ['l', 16, 84]].forEach(q => g.at(...q)); g.go('28,16 66,16').go('72,84 34,84').go('84,28 84,66', { f: true }).go('16,72 16,34', { f: true }); }],
+  'Scoot back': ['half turn in the middle and back', g => { g.hands(42, 50, 58, 50, 5).at('r', 36, 50).at('r', 64, 50).go(ring(50, 50, 27, 200, 325), { w: 7 }).go(ring(50, 50, 27, 20, 145), { w: 7 }).at('l', 88, 14, null, { r: 7 }).at('l', 12, 86, null, { r: 7 }).go('95,26 99,50 93,72', { f: true, w: 6 }).go('5,74 1,50 7,28', { f: true, w: 6 }); }],
+};
+// The sign for a move, as it's set up; the words that go with it. (The mirror image for the other hand, or the other way.)
+function signOf(def, m = def && def.d) {
+  const e = def && SIGNS[def.label], g = signMaker(e && e[2] && m.side && m.side !== 'handy' && m.side !== e[2] ? e[3] : null);
+  if (e) e[1](g, m); else g.at('o', 26, 50, null, { r: 7 }).at('o', 50, 50, null, { r: 7 }).at('o', 74, 50, null, { r: 7 });
+  return { svg: `<svg class="sign" viewBox="-3 -3 106 106" aria-hidden="true">${g.back}${g.front}</svg>`, paths: g.paths, words: e ? roleWords(e[0]) : '' };
 }
 
-// Bring a picture to life: put its dancers where they are `u` (0 to 1) of the way through the move.
-function poseArt(svg, art, u) {
-  svg.querySelectorAll('.dn').forEach((g, i) => { const C = art.at[i]; if (!C) return; let p;
-    if (art.turns) { const e = C[C.length - 1], a = Math.atan2(e[1] - 50, e[0] - 50) - (1 - u) * art.turns * 2 * Math.PI, r = Math.hypot(e[0] - 50, e[1] - 50); p = [50 + r * Math.cos(a), 50 + r * Math.sin(a), a + Math.PI]; }
-    else { const x = Math.max(0, Math.min(1, u)) * (C.length - 1), j = Math.min(C.length - 2, Math.floor(x)), s = x - j, A = C[j], B = C[j + 1]; p = [A[0] + (B[0] - A[0]) * s, A[1] + (B[1] - A[1]) * s, A[2] + Math.atan2(Math.sin(B[2] - A[2]), Math.cos(B[2] - A[2])) * s]; }
-    g.setAttribute('transform', `translate(${p[0].toFixed(1)} ${p[1].toFixed(1)}) rotate(${(p[2] * 180 / Math.PI).toFixed(1)})`); });
-  svg.classList.toggle('alive', u < 1);
-}
-// The picture of a move from the list, as it's set up; null if it can't be drawn. (About 4 thousandths of a second each, once.)
-const artKept = new Map(), artKey = (def, m = def.d, beats = usualFor(def, m)) => `${def.label}|${JSON.stringify(m)}|${beats}`;
-function artFor(def, m = def.d, beats = usualFor(def, m)) {
-  if (!def || !def.fig) return null;
-  const key = artKey(def, m, beats); if (artKept.has(key)) return artKept.get(key);
-  let art = null;
-  try { const c = Contra.compile(Contra.parseDance(previewText(def, m, beats).text), { lines: 1, sets: def.square === 'Grid Square' ? 2 : 1, passes: 1, loop: false }), tr = moveTrace(c, c.calls[c.calls.length - 1].src); art = tr && moveArt(tr); } catch (e) { /* no picture: the category's sign shows instead */ }
-  if (artKept.size > 600) artKept.clear();
-  artKept.set(key, art); return art;
-}
-// Pictures wanted in the move list are drawn a few at a time, once the editor is open, so the page never waits for them.
-const artQueue = []; let artTimer = 0;
-function wantArt(el, def) { artQueue.push([el, def]); drawArts(); }
-function drawArts() {
-  if (artTimer || !artQueue.length || !document.body.classList.contains('mode-edit')) return;
-  artTimer = setTimeout(() => { const t = performance.now(); while (artQueue.length && performance.now() - t < 14) { const [el, def] = artQueue.shift(); if (!el.isConnected) continue; const art = artFor(def); el.innerHTML = art ? art.svg : icon(def.cat); } artTimer = 0; drawArts(); }, 0);
+// The words on a move's block: what it is, large, and the rest of its line (which hand, how far, with whom) small under it.
+// Nothing is left out. A move with nothing more to say gets its sign's words, if there's room.
+function wordsOf(k, def) {
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+  let t = roleWords(k.text || '').replace(/\s*⁋\s*$/, '').replace(/\b(\d) ?(?:&|and) ?(\d\/\d)/g, '$1$2').replace(/(\d?)(1\/4|1\/2|3\/4)\b/g, (x, n, f) => n + { '1/4': '¼', '1/2': '½', '3/4': '¾' }[f]).trim(), more = '';
+  const lead = /^((?:on|in|from|with|as)\b[^,]*),\s*(.+)$/i.exec(t);
+  if (lead && !/^go\b/i.test(lead[2])) { t = lead[2]; more = lead[1]; }
+  const far = def && (def.amount === 'turns' || def.amount === 'places') && /^(.*\S)\s+(\d?[¼½¾]|1|2|once|twice)$/i.exec(t);
+  if (far) { t = far[1]; const n = far[2].toLowerCase(); more = `${n === '1' || n === 'once' ? 'once' : n === '2' || n === 'twice' ? 'twice' : n.length > 1 ? n + ' times' : n} round${more ? ', ' + more : ''}`; }
+  else { const at = t.slice(4).search(/[,;:]\s|\s[-–]\s|\s[([]|\s(?:with|to|for|into|by the|across|around|while|along|until|starting|in a|in the)\s/i); if (at >= 0) { more = [t.slice(at + 4).replace(/^[\s,;:–-]+/, ''), more].filter(Boolean).join(', '); t = t.slice(0, at + 4); } }
+  more = more.replace(/^\((RH|LH)\)$/, (x, h) => (h === 'RH' ? 'right hands' : 'left hands')).replace(/^\(([^()]*)\)$/, '$1');
+  return { name: cap(t.trim()), more: cap(more.trim()) };
 }
 
 // ----- Moves and their modifiers -----
@@ -10301,11 +10371,10 @@ function ensureParts(d) {
   d.parts.sort((a, b) => PART_NAMES_2.indexOf(a.name) - PART_NAMES_2.indexOf(b.name));
 }
 
-const rowArts = new Map(), alive = { el: null, art: null, t: 0 };
 function renderRows() {
   const rows = $('rows'), d = state.doc, c = state.c;
   rows.innerHTML = '';
-  let flat = 0; rowArts.clear(); alive.el = null;
+  let flat = 0;
   const to = state.sel ? null : d.parts[state.addTo], room = to && to.calls.reduce((n, k) => n + k.beats, 0) < 16;
   $('poolNow').hidden = !room; $('poolNow').textContent = room ? `Adding to ${to.name}: choose a move below.` : '';
   d.parts.forEach((part, pi) => {
@@ -10325,10 +10394,10 @@ function renderRows() {
       b.dataset.part = pi; b.dataset.index = ci; b.dataset.flat = src;
       b.style.left = `calc(${(at / scale) * 100}% + 1px)`; b.style.width = `calc(${(k.beats / scale) * 100}% - 2px)`;
       b.title = `${roleWords(k.text)} (${k.beats} beats)`;
-      let art = null; try { const tr = moveTrace(c, src); art = tr && moveArt(tr); } catch (e) { /* the family's sign instead */ }
-      if (art) rowArts.set(src, art);
-      b.innerHTML = `<span class="in"><span class="pic">${art ? art.svg : icon(move ? move.cat : 0)}<span class="len">${k.beats}</span></span><span class="name"></span></span><span class="grip" aria-hidden="true"></span>`;
-      b.querySelector('.name').textContent = roleWords(k.text);
+      const sign = signOf(move, move ? readMods(move, k) : null), say = wordsOf(k, move);
+      b.innerHTML = `<span class="in"><span class="pic">${sign.svg}</span><span class="words"><span class="name"></span><span class="${say.more ? 'more' : 'says'}"></span></span><span class="short"></span></span><span class="len">${k.beats}</span><span class="grip" aria-hidden="true"></span>`;
+      b.querySelector('.name').textContent = say.name; b.querySelector('.words').lastChild.textContent = say.more || sign.words; b.querySelector('.short').textContent = move ? roleWords(move.label) : say.name;
+      
       // (A move with parts: a faint line where each part begins, and its parts in the tooltip.)
       if (k.subs) {
         let s = 0;
@@ -10367,15 +10436,15 @@ function moveMatches(def, query) {
 const poolOpen = new Set();
 function renderPool() {
   const pool = $('pool'), query = $('poolSearch').value.trim();
-  pool.innerHTML = ''; artQueue.length = 0; let later = [];   // (the chips made so far, waiting for their pictures)
-  const flush = () => { for (const [el, def] of later) wantArt(el, def); later = []; };
+  pool.innerHTML = '';
   const chipFor = (def, cls = '') => {
     const chip = document.createElement('button'); chip.type = 'button';
     chip.className = 'chip' + (def.fig ? '' : ' soon') + cls;
     chip.title = def.fig ? `${roleWords(def.label)}: click to set it up, or drag into a part` : `${def.label}: not animated yet. You can still place it; dancers stand still during it.`;
-    chip.innerHTML = `<span class="stage">${icon(def.cat)}</span><span class="cname">${roleWords(def.label)}</span><small>${usualFor(def)}</small>`;
+    const sign = signOf(def);
+    chip.innerHTML = `<span class="sg">${sign.svg}</span><span class="cwords"><span class="cname">${roleWords(def.label)}</span><span class="says">${sign.words}</span></span><small>${usualFor(def)}</small>`;
     chip.dataset.label = def.label;
-    if (artKept.has(artKey(def))) { const art = artFor(def); if (art) chip.firstChild.innerHTML = art.svg; } else if (def.fig) later.push([chip.firstChild, def]);
+
     chip.addEventListener('pointerdown', e => startDrag(e, 'pool', { def, el: chip }));
     return chip;
   };
@@ -10383,7 +10452,7 @@ function renderPool() {
     const group = document.createElement('div'); group.className = 'pgroup common';
     group.innerHTML = `<div class="ghead">★ <span>Most common</span></div><div class="chips"></div>`;
     for (const label of COMMON) { const def = POOL.find(d => d.label === label); if (def) group.querySelector('.chips').appendChild(chipFor(def, ` cat${def.cat}`)); }
-    pool.appendChild(group); flush();
+    pool.appendChild(group);
   }
   let found = 0;
   for (const cat of CATEGORIES) {
@@ -10393,26 +10462,13 @@ function renderPool() {
     // (The groups stay folded, so the list starts short, unless searching or opened.)
     const group = document.createElement('details'); group.className = `pgroup cat${cat.id}`; group.open = !!query || poolOpen.has(cat.id);
     group.addEventListener('toggle', () => { if (query) return; if (group.open) poolOpen.add(cat.id); else poolOpen.delete(cat.id); });
-    group.innerHTML = `<summary><span class="cpic">${icon(cat.id)}</span><span>${cat.name}</span><small>${query ? moves.length + ' found' : `${all.length} moves`}</small></summary><div class="chips"></div>`;
+    group.innerHTML = `<summary><span class="cpic">${signOf(POOL.find(d => d.label === CAT_MOVE[cat.id])).svg}</span><span>${cat.name}</span><small>${query ? moves.length + ' found' : `${all.length} moves`}</small></summary><div class="chips"></div>`;
     for (const def of moves) group.querySelector('.chips').appendChild(chipFor(def));
-    pool.appendChild(group); const mine = later; later = [];   // (a folded group's pictures wait until it's opened)
-    wantArt(group.querySelector('.cpic'), POOL.find(d => d.label === CAT_MOVE[cat.id]));
-    const show = () => { for (const [el, def] of mine.splice(0)) wantArt(el, def); }; if (group.open) show(); else group.addEventListener('toggle', show);
+    pool.appendChild(group);
+
+
   }
   if (query && !found) pool.innerHTML = `<p class="hint">No moves match “${query.replace(/[<&]/g, '')}”. Try one word, like “chain”, “hey” or “turn”.</p>`;
-}
-
-// Point at a move in the list (or reach it with the keyboard) and its picture dances.
-{
-  const show = { el: null, art: null, t: 0 };
-  const stop = () => { if (show.el && show.art) { const g = show.el.querySelector('.mart'); if (g) poseArt(g, show.art, 1); } show.el = null; };
-  const go = e => { const chip = e.target.closest && e.target.closest('.chip'); if (chip === show.el) return; stop(); if (!chip || calm.matches) return;
-    const def = POOL.find(d => d.label === chip.dataset.label), art = def && artFor(def); if (!art || !chip.querySelector('.mart')) return;
-    Object.assign(show, { el: chip, art, t: performance.now() });
-    const step = now => { if (show.el !== chip || !chip.isConnected) return; const g = chip.querySelector('.mart'), beat = (now - show.t) / 1000 * 3.2; if (g) poseArt(g, art, Math.min(1, (beat % (art.beats + 2)) / art.beats)); requestAnimationFrame(step); };
-    requestAnimationFrame(step); };
-  $('pool').addEventListener('pointerover', e => { if (e.pointerType !== 'touch') go(e); }); $('pool').addEventListener('pointerleave', stop);
-  $('pool').addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) go(e); }); $('pool').addEventListener('focusout', stop);
 }
 
 // ----- Dragging: move a figure, resize it by its right edge, or bring one in from the pool -----
@@ -10445,8 +10501,8 @@ function onDragMove(e) {
   }
   if (!drag.ghost) {
     drag.ghost = document.createElement('div'); drag.ghost.className = 'ghost';
-    const k = drag.kind === 'pool' ? null : state.doc.parts[drag.part].calls[drag.index], def = k ? moveOf(k) : drag.def, art = k ? rowArts.get(+drag.el.dataset.flat) : artFor(def);
-    if (art) { drag.ghost.innerHTML = art.svg; drag.ghost.className = `ghost art cat${def ? def.cat : 0}`; }
+    const k = drag.kind === 'pool' ? null : state.doc.parts[drag.part].calls[drag.index], def = k ? moveOf(k) : drag.def, sign = signOf(def, k && def ? readMods(def, k) : undefined);
+    drag.ghost.innerHTML = sign.svg; drag.ghost.className = `ghost art cat${def ? def.cat : 0}`;
     drag.ghost.append(k ? roleWords(k.text) : roleWords(def.label));
     document.body.appendChild(drag.ghost);
     if (drag.kind === 'move') drag.el.classList.add('dragging');
@@ -10676,7 +10732,7 @@ function openExplorer(def, m, beats) {
   const pv = previewOf(def, m, beats), cat = CATEGORIES.find(c => c.id === def.cat);
   ex.pv = pv; ex.t = pv ? pv.t0 : 0; ex.playing = true;
   $('exTitle').textContent = def.label;
-  { const art = artFor(def, m, beats); $('exIcon').innerHTML = art ? art.svg : icon(def.cat); } $('exHead').className = `exhead cat${def.cat}`;
+  $('exIcon').innerHTML = signOf(def, m).svg; $('exHead').className = `exhead cat${def.cat}`;
   $('exCat').textContent = cat ? cat.name : '';
   $('exDesc').textContent = roleWords(DESCRIPTIONS[def.label] || '');
   const facts = [['Line', `(${beats}) ${sayMove(def, m)}`]];
@@ -10753,7 +10809,7 @@ function renderBuilder() {
   if (box.hidden) return;
   const cat = def ? def.cat : 0, partName = k ? state.doc.parts[sel.part].name : '';
   // (‹ › flip to the move before or after this one in the list, without closing the card.)
-  let html = `<div class="bhandle" id="bHandle" aria-hidden="true"></div><div class="bhead cat${cat}">${(def && (artFor(def, m, beats) || {}).svg) || icon(cat)}<strong>${def ? def.label : k && k.subs ? 'A move with parts' : k && k.with ? 'At the same time' : 'Unknown figure'}</strong>${k ? `<span class="small">in ${partName}</span>` : ''}
+  let html = `<div class="bhandle" id="bHandle" aria-hidden="true"></div><div class="bhead cat${cat}">${def ? signOf(def, m).svg : icon(cat)}<strong>${def ? def.label : k && k.subs ? 'A move with parts' : k && k.with ? 'At the same time' : 'Unknown figure'}</strong>${k ? `<span class="small">in ${partName}</span>` : ''}
     ${!k && def ? '<span class="bnav"><button type="button" id="bPrevMove" aria-label="Previous move in the list" title="Previous move">‹</button><button type="button" id="bNextMove" aria-label="Next move in the list" title="Next move">›</button></span>' : ''}
     ${def ? '<button type="button" class="bexplore" id="bExplore" title="A closer look at this move">⤢ Explore</button>' : ''}<button type="button" class="bclose" id="bClose" aria-label="Close">✕</button></div>
     <div class="bsub" id="bLine"></div>`;
@@ -11678,12 +11734,7 @@ function updateReadout() {
   if (document.body.classList.contains('mode-call')) callerView.update();
   $('passStrip').querySelectorAll('.pbox').forEach((el, j) => { el.classList.toggle('cur', j === p); if (j === p && state.passShown !== p) el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
   state.passShown = p;
-  let on = null; for (const el of $('rows').querySelectorAll('.fblk')) { const is = +el.dataset.flat === k.src; el.classList.toggle('active', is); if (is) on = el; }
-  // (The move being danced comes alive in its block: its dancers go along their paths, in time.)
-  if (alive.el && alive.el !== on) { const g = alive.el.querySelector('.mart'); if (g) poseArt(g, alive.art, 1); }
-  const art = rowArts.get(k.src); alive.el = on && art ? on : null; alive.art = art;
-  // (Twenty times a second is plenty for a picture this small, and leaves an older phone its time for the floor.)
-  if (alive.el && (!state.playing || performance.now() - alive.t > 48)) { alive.t = performance.now(); poseArt(on.querySelector('.mart'), art, (local - art.t0) / (art.t1 - art.t0)); }
+  for (const el of $('rows').querySelectorAll('.fblk')) el.classList.toggle('active', +el.dataset.flat === k.src);
   const pi = c.parts.indexOf(part);
   $('rows').querySelectorAll('.prow').forEach((row, j) => row.classList.toggle('current', j === pi));
   $('rows').querySelectorAll('.ptrack').forEach((tr, j) => {
@@ -12136,7 +12187,6 @@ function setMode(m, remember = true) {
   if (!MODES[m]) m = 'watch';
   for (const [k, id] of Object.entries(MODES)) { document.body.classList.toggle('mode-' + k, k === m); $(id).setAttribute('aria-pressed', String(k === m)); }
   if (remember) store('contra.mode', m);
-  if (m === 'edit') drawArts();
   if (m === 'call' && state.doc) callerView.build();
   if (m !== 'edit' && STACKED.matches && remember) window.scrollTo(0, 0);   // back to the floor, or the card, from the editor below
   if (m === 'edit' && STACKED.matches && remember) requestAnimationFrame(() => document.querySelector('.side').scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -12174,7 +12224,7 @@ const TOUR = [
   [null, 'Welcome!', 'This simulator shows folk dances (contras, English country dances, squares, and more) from above, so you can watch one, call it, build your own, and check that it works. Here is a quick tour of the basics.'],
   ['#floor', 'The dance floor', () => `You're looking down on the hall, with the band at the top. Each circle is a dancer: ${roleSet()[0].toLowerCase()} and ${roleSet()[1].toLowerCase()} in their own colours, numbered by couple. Tap a dancer to follow their couple through the dance.`],
   ['.tbar', 'Play the dance', 'Play starts the dance (or press the space bar). ◀ ▶ step one beat at a time (or use the arrow keys). Slow it down with Speed, and use Loop to repeat one part or one move while you learn it.'],
-  ['#rows', 'The dance, part by part', 'Each row is a part (A1, A2, B1, and B2) of 16 beats, with a picture of each move. Click a block to jump to that move.'],
+  ['#rows', 'The dance, part by part', 'Each row is a part (A1, A2, B1, and B2) of 16 beats, with a sign for each move. Click a block to jump to that move.'],
   ['#modeSeg', 'Watch, edit, or call', 'Watch shows just the floor. Edit puts the editor beside it. Call puts the dance card beside it, as a caller reads it, with the line being danced highlighted and the next call prompted a few beats ahead. It’s always the same dance.'],
   ['.dancecard', 'Change the dance', 'In the Editor, click a move in the list to see it danced, set it up, and add it to a part (or drag it into a row). Formation sets how the dancers line up. Text shows the dance written out.'],
   ['#dancesBtn', 'Dances', '♫ Dances (or the dance’s name) has all the dances: the featured ones, your own card box (search, sort, rate, and export your cards), and ways to add one: from a photo of a card, typed in, or from scratch. ☆ saves the dance on the floor to your card box.'],
