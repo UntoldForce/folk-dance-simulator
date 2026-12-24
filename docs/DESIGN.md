@@ -1580,5 +1580,7 @@ places given for Stats for nerds, Fun stuff and the build number, and the stars 
 - **Caller notes** (Nicole: "it needs to be clearer"): notes could be written on a card, but only in a small field at the side, and they showed
   nowhere else. They're now written on the open card itself, above the moves, and small cards show their first two lines there.
   They're saved while they're being written. Featured dances have none until ☆ puts them in the card box.
-- **Ratings on cards, a row each** (`simLine`): the name, the scale, the word. Three small scales in one sentence were hard to read. The
-  caller's own places are gold rings on the same scales as the simulator's blue dots, with "you: easy" in words, so it isn't only colour.
+- **Ratings on cards, on one line** (`simLine`): three names, three scales. (A row each was easier to read but took too much of the card; Nicole
+  asked for one line.) The caller's own places are gold rings on the same scales as the simulator's blue dots, and the line above says
+  "yours". The words are in the tooltips, and beside the scales on an open card. The scales to tap are one line each too (`.pickline`).
+- **Call shows the caller's notes** above the moves, for a dance that's on a card (`callerView.notes`). They scroll away as the dance plays.

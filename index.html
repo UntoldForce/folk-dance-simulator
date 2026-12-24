@@ -473,6 +473,7 @@ body.notools .app { grid-template-columns: minmax(0, 1fr); } body.notools .tools
 .icard.cvcard .iline { white-space: normal; border-radius: 4px; transition: background .2s; }
 .icard.cvcard .ilines { flex: none; overflow: visible; }   /* the card itself scrolls, so no line is cut off */
 .callpanel .icard.cvcard { min-height: 0; }
+.icard.full .inotes { display: block; -webkit-line-clamp: none; font-size: 0.8em; padding: 4px 10px 6px; } .icard .inotes[hidden] { display: none; } .icard .inotes b { display: block; font: 600 12px/1.4 var(--font-body); }
 .cvcard .iline.cur { background: rgba(255, 225, 90, .55); }
 .cvcard .iline.next { box-shadow: inset 4px 0 0 #6aa0d8; }
 .cvprompt { flex: 0 0 300px; display: flex; flex-direction: column; gap: 12px; }
@@ -673,13 +674,14 @@ body.notools .app { grid-template-columns: minmax(0, 1fr); } body.notools .tools
 .detailbody { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
 #detailCard { flex: 1 1 420px; min-width: 0; max-width: 640px; }
 #detailCard img { width: 100%; border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
-.detailside { flex: 0 1 280px; display: flex; flex-direction: column; gap: 6px; }
+.detailside { flex: 0 1 350px; display: flex; flex-direction: column; gap: 6px; }
 .detailside input { width: 100%; }
 .boxtools input[type=search], .detailside input { box-sizing: border-box; min-height: 34px; padding: 6px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--ink); font: 400 14px var(--font-body); } :is(.boxtools, .detailside) input::placeholder { color: var(--muted); opacity: 1; }
 @media (max-width: 640px) { .boxtools input[type=search], .detailside input { min-height: 44px; font-size: 16px; } }
-/* The caller's own rating: the same scale, to tap. */
+/* The caller's own rating: the same scale, to tap, on one line with its name. */
+.pickline { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 6px; align-items: center; font-size: 13px; white-space: nowrap; } .pickline > span { min-width: 6.9em; } .pickline .scalepick { display: grid; grid-template-columns: 3.5em minmax(0, 1fr) 3.6em; gap: 5px; } .pickline .scalepick > span:first-child { text-align: right; }
 .scalepick { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); } .scalepick .places { display: flex; background: linear-gradient(var(--rule), var(--rule)) center / calc(100% - 32px) 2px no-repeat; }
-.scalepick button { width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; } .scalepick button::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: var(--muted); }
+.scalepick button { flex: 1 1 0; min-width: 24px; height: 40px; min-height: 0; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; } .scalepick button::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: var(--muted); }
 .scalepick button:hover::before { background: var(--accent); } .scalepick button[aria-pressed="true"]::before { width: 20px; height: 20px; background: #d9a400; }
 /* An index card: cream paper, a red line under the heading, blue rules, a caller's handwriting. It stays paper-coloured in dark mode. */
 .icard { --rule-h: 25px; position: relative; background: #fffdf5; color: #232a33; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 6px 16px rgba(0,0,0,.12);
@@ -701,11 +703,14 @@ body.notools .app { grid-template-columns: minmax(0, 1fr); } body.notools .tools
 .icard .ibeats { color: #8a94a0; font-size: 0.8em; }
 .icard footer { display: flex; gap: 3px 10px; font: 500 12px var(--font-body); color: #5b6673; padding-top: 4px; flex-wrap: wrap; }
 .icard .itag { background: #eef2f7; border-radius: 999px; padding: 0 7px; }
-/* The ratings on a card: a row each, so the names, the scales and the words line up. The simulator's place is a blue dot; the caller's own, a gold ring. */
-.icard .isim { flex-basis: 100%; display: grid; grid-template-columns: auto minmax(44px, 110px) minmax(0, 1fr); column-gap: 10px; row-gap: 1px; align-items: center; line-height: 16px; }
-.icard .isim > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .icard .isim .iwhose { grid-column: 1 / -1; font-size: 11px; } .icard .isim b { font-weight: 600; color: #232a33; } .icard .isim .imine { color: #7d5c00; font-weight: 600; }
-.icard .scale { position: relative; overflow: visible; width: auto; height: 16px; gap: 0; color: #97a2ae; --at: #3f72a6; background-size: calc(100% - 14px) 2px; } .icard .scale i { position: relative; width: 14px; height: 14px; margin: 0; background: radial-gradient(circle, currentColor 2.5px, transparent 3px); }
-.icard .scale i.on { width: 14px; height: 14px; margin: 0; background: radial-gradient(circle, var(--at) 5px, transparent 5.6px); } .icard .scale i.mine { box-shadow: inset 0 0 0 2px #b98a00; } .icard .scale i.mine:not(.on) { background: #fffdf5; }
+/* The ratings on a card, all on one line. The simulator's place is a blue dot; the caller's own, a gold ring. (An open card has room for the words too.) */
+.icard .isim { flex: 1 1 100%; min-width: 0; display: flex; gap: 10px; align-items: center; line-height: 18px; white-space: nowrap; } .icard .isim .irate { flex: 1 1 auto; min-width: 0; display: flex; gap: 5px; align-items: center; }
+.icard .isim .scale { flex: 1 1 50px; min-width: 44px; max-width: 72px; } .icard .isim b { display: none; font-weight: 600; color: #232a33; } .icard .ikey { white-space: nowrap; } .icard .ikey:empty { display: none; }
+.icard .ikey i { display: inline-block; width: 11px; height: 11px; box-sizing: border-box; border: 2px solid #b98a00; border-radius: 50%; vertical-align: -1px; margin-right: 4px; }
+@media (min-width: 900px) { .icard.full .isim { gap: 24px; } .icard.full .isim b { display: inline; } .icard.full .isim .irate { flex: 0 1 auto; } .icard.full .isim .scale { flex: none; width: 72px; } }
+.icard .scale { width: auto; height: 18px; gap: 0; color: #97a2ae; background-size: 80% 2px; vertical-align: middle; } .icard .scale i { flex: 1 1 0; width: auto; min-width: 0; height: 18px; margin: 0; background: none; border-radius: 0; display: grid; place-items: center; }
+.icard .scale i::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex: none; } .icard .scale i.on { width: auto; height: 18px; margin: 0; background: none; } .icard .scale i.on::before { width: 11px; height: 11px; background: #3f72a6; }
+.icard .scale i.mine::before { width: 9px; height: 9px; background: #fffdf5; outline: 2.5px solid #b98a00; } .icard .scale i.on.mine::before { background: #3f72a6; }
 /* The caller's notes, above the moves: two lines of them on a small card, all of them (to write in) on an open one. */
 .icard .inotes { flex: none; margin: 4px 0 2px; padding: 0 8px; border-left: 3px solid #b98a00; background: #fbf1cb; color: #4a3a08; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
 #detailNotesBox { display: block; margin: 8px 0 6px; padding: 6px 10px 8px; border-left: 3px solid #b98a00; background: #fbf1cb; color: #4a3a08; } #detailNotesBox label { display: block; font: 600 13px/1.4 var(--font-body); }
@@ -1231,8 +1236,8 @@ body.cols .journey:not([hidden]) { flex: 1 1 auto; min-height: 0; } body.cols #j
       <div id="detailCard"><div class="inotes" id="detailNotesBox"><label for="detailNotes">Caller notes</label><textarea id="detailNotes" rows="1" placeholder="Write here: how to teach it, tunes, where you called it…"></textarea></div></div>
       <div class="detailside">
         <button type="button" id="detailDance" class="primary">Dance it</button>
-        <span class="blabel">Your difficulty</span><div class="scalepick" id="detailDiff" role="group" aria-label="Your difficulty"></div>
-        <span class="blabel">Your flow</span><div class="scalepick" id="detailFlow" role="group" aria-label="Your flow"></div>
+        <div class="pickline"><span>Your difficulty</span><div class="scalepick" id="detailDiff" role="group" aria-label="Your difficulty"></div></div>
+        <div class="pickline"><span>Your flow</span><div class="scalepick" id="detailFlow" role="group" aria-label="Your flow"></div></div>
         <label for="detailTags">Tags <span class="small">(commas between)</span></label><input type="text" id="detailTags" placeholder="e.g. easy, wedding, gender-free">
         <p class="small" id="detailLevel"></p>
         <p class="small" id="detailSim"></p>
@@ -1327,7 +1332,7 @@ body.cols .journey:not([hidden]) { flex: 1 1 auto; min-height: 0; } body.cols #j
   </details>
   <details><summary>Calling the dance (🎤 Call)</summary>
     <ul>
-      <li>The dance on a big index card, as a caller reads it: beside the floor in a wide window, and above it in a narrow one or on a phone (close Watch there to give the card the whole screen). The line being danced is highlighted, and the next one is marked; the card scrolls itself to keep up.</li>
+      <li>The dance on a big index card, as a caller reads it, with your Caller notes above the moves if it’s in your card box: beside the floor in a wide window, and above it in a narrow one or on a phone (close Watch there to give the card the whole screen). The line being danced is highlighted, and the next one is marked; the card scrolls itself to keep up.</li>
       <li>Above the card: <b>Now</b>, the move being danced, and <b>Call next</b>, the next move and how many beats until it starts. The Call next box lights up in the last few beats, when a caller gives the call.</li>
       <li>Play, step, and set the speed as when watching (the space bar plays and pauses too). Set the tempo under ♪ Music to match your band.</li>
     </ul>
@@ -1393,7 +1398,7 @@ body.cols .journey:not([hidden]) { flex: 1 1 auto; min-height: 0; } body.cols #j
       <li>Your own dances, each on its own index card, kept on this device and separate from the featured dances.</li>
       <li><b>Adding cards</b>: ☆ beside the dance's name at the top, or <i>Add the dance on the floor</i>; <i>Save to my card box</i> in ＋ Add a dance, which keeps the photo of your card too; or <i>Import…</i> a text file of dances (one or many, separated by a line of =====).</li>
       <li><b>Finding cards</b>: search titles, choreographers, moves, tags, and notes; sort by title, choreographer, type of dance, your own difficulty or flow, how hard the progression is, or the simulator's own difficulty, flow or speed; or show just one type of dance, choreographer, or tag.</li>
-      <li><b>The simulator's ratings</b>: each card also shows the simulator's own difficulty, flow and speed, worked out in the background as cards are added. Each is a mark on a scale: easy to hard, choppy to smooth, relaxed to fast. The simulator's place is a blue dot, with its word beside it. Your own difficulty and flow are yours to set, and show on the same scales as a gold ring (“you: easy”). The featured dances show the simulator's ratings too.</li>
+      <li><b>The simulator's ratings</b>: each card also shows the simulator's own difficulty, flow and speed, worked out in the background as cards are added. Each is a mark on a scale: easy to hard, choppy to smooth, relaxed to fast. The simulator's place is a blue dot. Your own difficulty and flow are yours to set, and show on the same scales as a gold ring. Open the card, or point at a scale, for the words. The featured dances show the simulator's ratings too.</li>
       <li><b>On a card</b>: tap it to see it full size (and the photo, if it has one), write your <b>Caller notes</b> above the moves (the small cards show the first two lines), rate its difficulty and flow, add tags, <i>Dance it</i> on the floor, export it, or delete it. A dance you open from the box and change is saved back onto its card.</li>
       <li><b>Your cards are kept only on this device</b>, in this browser: nobody else can see them, and nothing is sent anywhere. But clearing the browser’s data, or losing the device, loses them, so back them up now and then.</li>
       <li><b>Backing up by email</b>: in My card box, tap <i>email a backup to yourself</i>. On a phone your share sheet opens with the backup file: choose Mail and send it to yourself. On a computer the file is saved and a new email opens: attach the file and send it. <i>Email this card</i> on a card sends just that one, to yourself or to a friend.</li>
@@ -10035,13 +10040,14 @@ const RATINGS = [['difficulty', 'Difficulty', ['very easy', 'easy', 'moderate', 
 // Where a dance sits on a rating's scale: five places on a line and a mark on one of them, not a count of stars, because
 // more isn't better (Nicole): some nights want an easy dance, or a restful one.
 const scaleHtml = (k, n) => { const q = RATINGS.find(x => x[0] === k); return `<span class="scale" role="img" aria-label="${q[2][n - 1]}: ${n} on a scale from 1, ${q[2][0]}, to 5, ${q[2][4]}">${[1, 2, 3, 4, 5].map(i => `<i${i === n ? ' class="on"' : ''}></i>`).join('')}</span>`; };
-// The ratings on a card, a row each: the simulator's place on the scale (a blue dot) and its word, and the caller's own
-// Difficulty and Flow, if they've given them (a gold ring, and "you: easy").
+// The ratings on a card, on one line: the simulator's place on each scale (a blue dot), and the caller's own Difficulty and
+// Flow, if they've given them (a gold ring). What the ring means, and a rough guess, are said on the line above.
 function simLine(el, sim, c = {}) {
-  const mine = k => k === 'speed' || !c[k] ? 0 : Math.min(5, Math.max(1, Math.round(c[k]))), rows = RATINGS.filter(([k]) => sim || mine(k));
-  el.innerHTML = rows.length ? `<span class="iwhose">${!sim ? 'Your ratings' : sim.guess ? 'The simulator’s ratings (a rough guess)' : 'The simulator’s ratings'}</span>` + rows.map(([k, name, words]) => { const at = sim ? sim[k] : 0, me = mine(k);
-    return `<span>${name}</span><span class="scale" aria-hidden="true">${[1, 2, 3, 4, 5].map(i => `<i class="${[i === at && 'on', i === me && 'mine'].filter(Boolean).join(' ')}"></i>`).join('')}</span><span>${at ? `<b>${words[at - 1]}</b>` : ''}${me ? `${at ? ' · ' : ''}<span class="imine">you: ${words[me - 1]}</span>` : ''}</span>`; }).join('') : '';
-  el.title = sim ? 'Checks, at the top of the page, says why the simulator rates it this way' : '';
+  const mine = k => k === 'speed' || !c[k] ? 0 : Math.min(5, Math.max(1, Math.round(c[k])));
+  el.innerHTML = RATINGS.filter(([k]) => sim || mine(k)).map(([k, name, words]) => { const at = sim ? sim[k] : 0, me = mine(k), says = [at ? words[at - 1] : '', me ? `you: ${words[me - 1]}` : ''].filter(Boolean).join(', ');
+    return `<span class="irate" title="${name}: ${says}">${name}<span class="scale" role="img" aria-label="${says}">${[1, 2, 3, 4, 5].map(i => `<i class="${[i === at && 'on', i === me && 'mine'].filter(Boolean).join(' ')}"></i>`).join('')}</span>${at ? `<b>${words[at - 1]}</b>` : ''}</span>`; }).join('');
+  const key = el.parentElement && el.parentElement.querySelector('.ikey');
+  if (key) key.innerHTML = (mine('difficulty') || mine('flow') ? '<i></i>yours' : '') + (sim && sim.guess ? `${mine('difficulty') || mine('flow') ? ' · ' : ''}ratings: a rough guess` : '');
 }
 // The featured dances, on index cards like the card box's: tap one to dance it. Their simulator stars are worked out
 // in the background (as the card box's are) and remembered on this device.
@@ -10217,10 +10223,11 @@ const cardBox = (() => {
     const foot = document.createElement('footer'); foot.setAttribute('role', 'presentation');
     const bs = document.createElement('span'); bs.className = 'ibits'; bs.textContent = c.photo ? '📷' : '';
     const lv = document.createElement('span'); lv.className = 'ilevel'; lv.textContent = c.level ? `Progression: ${c.level}` : '';
-    const sm = document.createElement('span'); sm.className = 'isim'; simLine(sm, c.sim, c);
-    foot.append(bs, lv);
+    const sm = document.createElement('span'); sm.className = 'isim';
+    const ky = document.createElement('span'); ky.className = 'ikey';
+    foot.append(bs, lv, ky);
     for (const t of c.tags) { const sp = document.createElement('span'); sp.className = 'itag'; sp.textContent = t; foot.appendChild(sp); }
-    foot.append(sm);
+    foot.append(sm); simLine(sm, c.sim, c);
     // (The caller's notes, above the moves. On an open card openCard puts the box to write them in there.)
     const says = !full && (c.notes || '').trim(), nt = document.createElement('div'); nt.className = 'inotes'; nt.textContent = says || '';
     el.append(head, ...(says ? [nt] : []), body, foot);
@@ -10242,7 +10249,7 @@ const cardBox = (() => {
   // The simulator's own stars (Ratings: Difficulty, Flow, Speed), worked out with the progression; cards not yet
   // rated go last.
   const simBy = (k, dir) => (a, b) => (a.sim ? dir * a.sim[k] : 9) - (b.sim ? dir * b.sim[k] : 9) || a.title.localeCompare(b.title);
-  const simText = c => c.sim ? `${c.sim.guess ? 'The simulator can’t follow all of this dance. Its rough guess' : 'The simulator rates it'}: ${RATINGS.map(([k, name, words]) => `${name.toLowerCase()} ${words[c.sim[k] - 1]}`).join(', ')}.`
+  const simText = c => c.sim ? `${c.sim.guess ? 'The simulator can’t follow all of this dance. Its rough guess' : 'Simulator'}: ${RATINGS.map(([k, , words]) => words[c.sim[k] - 1]).join(', ')} speed`
     : c.simV === SIM_V && c.levelFor === c.text ? 'The simulator can’t rate this dance yet.' : 'The simulator’s ratings: working them out…';
   function fillSelect(id, label, values, nice = v => v) {
     const sel = $(id), was = sel.value;
@@ -10311,7 +10318,7 @@ const cardBox = (() => {
     const moves = holder.querySelector('.ilines'); if (moves) moves.before(notesBox); else holder.prepend(notesBox);
     $('detailPhoto').hidden = !c.photo; $('detailPhoto').textContent = showPhoto ? 'Show the card' : 'Show the photo';
     const save = async () => { c.updated = Date.now(); await store.put(c); };
-    let wait = 0; const keep = () => { clearTimeout(wait); if (cards.includes(c)) save(); };   // (notes are kept as they're written)
+    let wait = 0; const keep = () => { clearTimeout(wait); if (cards.includes(c)) save(); callerView.notes(); };   // (notes are kept as they're written)
     scale('detailDiff', 'difficulty', c.difficulty, v => { c.difficulty = v; save(); openCard(id); });
     scale('detailFlow', 'flow', c.flow, v => { c.flow = v; save(); openCard(id); });
     $('detailTags').value = c.tags.join(', '); $('detailNotes').value = c.notes || ''; growNotes(); requestAnimationFrame(growNotes);
@@ -10588,7 +10595,7 @@ function leaving() {
 const afterAsking = fn => (...a) => leaving().then(ok => { if (ok) fn(...a); });
 function showStar() {
   store('contra.card', state.cardId || '');
-  renderEdCard();
+  renderEdCard(); callerView.notes();
   const on = !!state.cardId;
   $('starSave').textContent = on ? '★' : '☆'; $('starSave').setAttribute('aria-pressed', String(on));
   $('starSave').title = on ? 'On a card in your card box: tap to save your changes onto it' : 'Save to my card box';
@@ -12411,7 +12418,12 @@ const detailView = (() => {
 })();
 
 const callerView = (() => {
-  let lines = [], last = '', stepsKey = '';
+  let lines = [], last = '', stepsKey = '', noted = null;
+  function notes() {
+    if (!noted) return;
+    const c = state.cardId && cardBox.cardOf(state.cardId), says = c && (c.notes || '').trim() || '';
+    noted.hidden = !says; noted.lastChild.textContent = says;
+  }
   const formName = key => { const o = $('formation').querySelector(`option[value="${key}"]`); return o ? o.textContent : key; };
   function build() {
     const d = state.doc, card = $('cvCard'); card.innerHTML = ''; lines = [];
@@ -12427,7 +12439,9 @@ const callerView = (() => {
       // (Step by step: the line's steps for each of the four, filled in by update() for the time through being danced.)
       if ($('detail').checked) { const st = document.createElement('details'); st.className = 'isteps'; st.innerHTML = '<summary>Step by step</summary><div></div>'; line.appendChild(st); lines[lines.length - 1].steps = st; }
     });
-    card.append(head, body); last = ''; stepsKey = '';
+    // (The caller's own notes, from the dance's card in the card box, above the moves.)
+    noted = document.createElement('div'); noted.className = 'inotes'; noted.innerHTML = '<b>Caller notes</b><span></span>';
+    card.append(head, noted, body); last = ''; stepsKey = ''; notes();
     update();
   }
   function update() {
@@ -12446,7 +12460,7 @@ const callerView = (() => {
     $('cvIn').textContent = i === lines.length - 1 ? `(next time through) in ${left} beat${left === 1 ? '' : 's'}` : `in ${left} beat${left === 1 ? '' : 's'}`;
     $('cvNextBox').classList.toggle('soon', soon);
     // (Scroll the card itself, never the page: the switch and the play bar stay where they are.)
-    if (moved) { const card = $('cvCard'); card.scrollTo({ top: Math.max(0, cur.el.offsetTop - (cur.steps ? 12 : card.clientHeight / 2 - cur.el.offsetHeight / 2)), behavior: state.playing ? 'smooth' : 'auto' }); }
+    if (moved) { const card = $('cvCard'); card.scrollTo({ top: !state.playing && !pass && !i ? 0 : Math.max(0, cur.el.offsetTop - (cur.steps ? 12 : card.clientHeight / 2 - cur.el.offsetHeight / 2)), behavior: state.playing ? 'smooth' : 'auto' }); }
   }
   // Each line's steps, for the followed dancer and the others of their hands-four, this time through; the line being
   // danced is opened, the one before closed (unless opened by hand).
@@ -12470,7 +12484,7 @@ const callerView = (() => {
     if (cur !== fillSteps.cur) { const was = lines[fillSteps.cur]; if (was && was.steps && was.steps.dataset.auto) { was.steps.open = false; delete was.steps.dataset.auto; }
       const ln = lines[cur]; if (ln && ln.steps && !ln.steps.open) { ln.steps.open = true; ln.steps.dataset.auto = '1'; } fillSteps.cur = cur; }
   }
-  return { build, update };
+  return { notes, build, update };
 })();
 
 // ---------- On a phone (Christine's first visit): watch first, everything else in one menu ----------
