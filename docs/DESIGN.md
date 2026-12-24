@@ -1587,3 +1587,18 @@ A fourth way to use the page, after Watch, Edit and Call: a lesson for every mov
 - **In our own words**, in the voice of a friendly teacher: what to do, where you end, and one thing a teacher would add. No one's pronouns are assumed.
 - **It must agree with the dance.** The test looks at every hand a lesson mentions and checks the simulator uses that hand. Writing the lessons found two holds that
   were wrong: a larks chain (now a true mirror image: right hands joined, the robin's left hand at the lark's back) and a flutterwheel (the robin brings the lark back with the free left hand).
+
+## Feet (December 2026, Ryan)
+Dancers glided. Now they step: "I want the engine to add in feet so that movement is more natural."
+
+- **A foot on the floor doesn't move.** That's the whole difference between walking and gliding. It's put down on the beat, the body passes over it, and it's picked up when
+  the other foot has the weight.
+- **The dance leads and the feet follow.** The steps are worked out from where each dancer's body goes (`poseAt`). A foot landing at beat T goes under where the body will be halfway to
+  the next step, so it reaches further ahead the faster the dancer moves. No move had to change, and nothing that checks or rates a dance looks at the feet.
+- **Right and left in turn, one step a beat.** From a standstill, the right foot goes on the odd-numbered beats. Very fast stretches take two light steps a beat. Going sideways, as in
+  a circle, the hips and toes turn toward the way they're going.
+- **Some moves have a step of their own**: a swing is buzz-stepped (right foot on the beat near the middle, left pushing round between beats), a balance is step, touch, step, touch, and
+  setting is right-left-right, left-right-left.
+- **Standing still is standing still**: feet that are where they belong don't shuffle.
+- Seen from above: two shoes in a lighter or darker shade of the dancer's color, a little bigger and with a shadow while they're in the air; the body is drawn a little smaller so they show. ☰ Menu ›
+  Dancers › Feet turns them off.

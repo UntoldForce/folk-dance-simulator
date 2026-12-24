@@ -1185,6 +1185,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <details class="more"><summary>What each kind of dancer knows</summary><p class="hint">How well the dancers read the progression. Clueless dancers take hands with whoever is nearest and stand still when out at the end; beginners look for new neighbors and switch sides at the end; intermediate dancers watch the set to see where to stand, wait out of the way and step in just before they're needed; experienced dancers also know a triple minor's double wait; experts also know double and triple progressions.</p></details>
       <label class="opt" for="flow"><span class="otext"><b>Smooth flow</b><small>Dancers carry on from one move into the next, as people do, instead of stopping dead between moves (a balance keeps its snap)</small></span><input id="flow" type="checkbox" checked></label>
       <label class="opt" for="swingRate"><span class="otext"><b>Swings turn once every</b></span><select id="swingRate"><option value="2">2 beats</option><option value="3">3 beats</option><option value="4" selected>4 beats</option><option value="5">5 beats</option><option value="6">6 beats</option></select></label>
+      <label class="opt" for="feet"><span class="otext"><b>Feet</b><small>Dancers step on the beat, instead of gliding: a walk, a buzz step in a swing, a balance</small></span><input id="feet" type="checkbox" checked></label>
       <label class="opt" for="fives"><span class="otext"><b>High fives</b><small>At the ends of the lines, when they go forward and back</small></span><input id="fives" type="checkbox" checked></label>
       <label class="opt" for="puzzled"><span class="otext"><b>Confused dancers say so</b><small>“?” when they’re lost, “oof!” when they bump</small></span><input id="puzzled" type="checkbox" checked></label>
     </section>
@@ -1377,6 +1378,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li><b>Speed</b> slows the dance down to learn it, or speeds it up; 1× plays at the tempo set in ☰ Menu › Music (108 beats a minute, a comfortable contra pace, unless you change it), and the menu shows each speed's beats a minute. <b>Loop</b> repeats the whole dance, one time through, one part, or just the move you're on.</li>
       <li>The line over the floor says where you are (<i>A1 · beat 5 of 16</i>) and what's being danced.</li>
       <li><b>Hands</b> shows who is holding hands with whom.</li>
+      <li><b>Feet</b>: dancers step on the beat. A foot goes down and stays put while the body moves over it, right and left in turn; a swing is buzz-stepped, and a balance goes step, touch, step, touch. (Prefer plain shapes? Turn it off in ☰ Menu › Dancers.)</li>
       <li><b>High fives</b>: when lines go forward and back, the dancers at the ends high five the person they meet, as real dancers do (you can turn it off in ☰ Menu › Dancers).</li>
       <li><b>♪ The music menu</b>, beside Speed, has three choices: no music, the beat only (bass and chords, good for calling over), or the melody and the beat. The tunes are old dance tunes from the 1700s, one at a time or as a medley. Choose the tune, and set the tempo, in Settings. A longer dance, like 40 Years of Penguin Pam, gets a longer tune by itself.</li>
     </ul>
@@ -7824,6 +7826,115 @@ const Contra = (() => {
     }
     return out;
   }
+  // ---------- Feet (December 2026, Ryan) ----------
+  // Dancers walk: a foot is put down on the beat and stays exactly where it is, while the body passes over it and the
+  // other foot swings through to the next place. Everything comes from where the body goes (poseAt), so the dance itself
+  // is unchanged. A foot that lands at beat T carries the weight until the next one lands, so it goes under where the
+  // body will be halfway through that time: the feet reach ahead just as far as the dancer is moving fast.
+  //   Walking: one step a beat, right and left in turn. Very fast (over FEET.fast metres in a beat): two, a light run.
+  //   Swings: a buzz step. The right foot comes down on every beat close to the middle of the pair, and the left pushes
+  //     round on every half beat.
+  //   Balances: step on the right, touch the left beside it, step on the left, touch the right beside it.
+  //   Setting: right, left, right; left, right, left ("1 and 2, 3 and 4").
+  // Feet that are where they should be stay put. Standing dancers begin with the right foot on an odd-numbered beat.
+  const FEET = { half: 0.1, fast: 0.8, near: 0.075, turn: 0.4, twist: 0.6, toe: 0.95 };
+  const BALANCES = /^(balance|balanceRing|balanceWave)$/;
+  // Where a foot (side -1 left, 1 right) belongs under the body at time t: to that side of the way they're walking. The
+  // hips turn part of the way toward it when they go sideways, as in a circle; the toes no more than FEET.toe.
+  function footHome(c, id, side, t) {
+    const T = Math.max(0, Math.min(c.total, t)), p = poseAt(c, id, T), h = 0.3, a = poseAt(c, id, Math.max(0, T - h)), b = poseAt(c, id, Math.min(c.total, T + h));
+    const vx = (b.x - a.x) / (2 * h), vy = (b.y - a.y) / (2 * h), speed = Math.hypot(vx, vy), face = p.a || 0;
+    let rel = speed > 0.02 ? wrap(Math.atan2(vy, vx) - face) : 0;
+    if (Math.cos(rel) < -0.35) rel = wrap(rel + Math.PI);   // (walking backward: the feet still point the way they face)
+    const g = clamp01((speed - 0.12) / 0.3), way = face + rel * g, toe = face + Math.max(-FEET.toe, Math.min(FEET.toe, rel)) * g;
+    return { x: p.x + side * FEET.half * Math.sin(way), y: p.y - side * FEET.half * Math.cos(way), a: toe };
+  }
+  // In a swing: the right foot near the middle of the pair, the left out behind it, both along the way round.
+  function footSwing(c, id, mate, side, t) {
+    const p = poseAt(c, id, t), q = poseAt(c, mate, t), m = { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }, d = Math.max(0.05, dist(m, p)), ox = (p.x - m.x) / d, oy = (p.y - m.y) / d;
+    const r = side > 0 ? 0.13 : Math.max(0.3, d + 0.08), toe = Math.atan2(-ox, oy);   // (clockwise round the middle)
+    const lag = side > 0 ? 0 : 0.1;
+    return { x: m.x + ox * r - Math.cos(toe) * lag, y: m.y + oy * r - Math.sin(toe) * lag, a: toe };
+  }
+  // Every step one dancer takes in the dance: for each foot, when it lifts (t0), when it lands (t1), from (a) and to (b).
+  // Worked out as far as it's asked for (`until`), so that changing a dance doesn't wait for steps nobody has seen yet.
+  function stepsOf(c, id, until = Infinity) {
+    c.feet = c.feet || {}; const plan = c.feet[id] || (c.feet[id] = stepPlan(c, id));
+    if (plan.done < until && plan.done < c.total) plan.more(Math.min(c.total, until + 8));
+    return plan;
+  }
+  function stepPlan(c, id) {
+    const S = [-1, 1], at = {}, out = { L: [], R: [], done: 0 }, key = { '-1': 'L', 1: 'R' }, landed = { '-1': -9, 1: -9 };
+    for (const s of S) at[s] = footHome(c, id, s, 0);
+    out.start = { L: at[-1], R: at[1] };
+    let last = -1, still = 9;   // the foot that stepped last, and how many beats nobody has stepped
+    // One step: foot s lands at T, to carry the weight for `len` beats (a touch goes beside the other foot, lightly).
+    const put = (s, T, len, to, touch) => {
+      const f = at[s], off = dist(f, to), turned = Math.abs(wrap(to.a - f.a));
+      if (off < FEET.near && turned < FEET.turn) return false;
+      // It lifts once the other foot has the weight, and not before it has carried its own.
+      const from = Math.max(landed[s] + 0.12, landed[-s] + Math.min(0.12, len * 0.2), T - 0.85);
+      out[key[s]].push({ t0: Math.min(from, T - 0.12), t1: T, a: f, b: to, touch: !!touch }); at[s] = to; landed[s] = T; return true;
+    };
+    const walk = (T, len) => {
+      const s = still >= 2 ? (Math.round(T) % 2 === 0 ? 1 : -1) : -last;
+      if (put(s, T, len, footHome(c, id, s, T + len / 2))) { last = s; still = 0; return; }
+      // (That foot is fine where it is: perhaps the other one has been left behind.)
+      if (put(-s, T, len, footHome(c, id, -s, T + len / 2))) { last = -s; still = 0; return; }
+      still += len;
+    };
+    const far = (a, b) => dist(poseAt(c, id, Math.max(0, a)), poseAt(c, id, Math.min(c.total, b)));
+    let T = 0, i = 0;
+    out.more = to => { for (; i < c.calls.length && T < to; i++) {
+      const k = c.calls[i]; if (!(k.t1 > k.t0) || k.t1 <= T + 1e-6) continue;
+      const mate = k.fig === 'swing' && (k.holds || []).map(h => (h.a === id ? h.b : h.b === id ? h.a : null)).find(Boolean);
+      const moves = BALANCES.test(k.fig) || k.fig === 'set' ? Math.max(far(k.t0, k.t0 + 1), far(k.t0, k.t0 + 2), far(k.t0, k.t0 + 0.5)) : 0;
+      if (moves > 0.04 && moves < 0.5) {
+        for (let b = k.t0; b < k.t1 - 0.5; b += 4) {
+          if (k.fig === 'set') for (const [dt, s] of [[0, 1], [0.5, -1], [1, 1], [2, -1], [2.5, 1], [3, -1]]) { const q = footHome(c, id, s, b + dt + 0.5); put(s, b + dt, 0.5, q); }
+          else for (const [dt, s] of [[0, 1], [1, -1], [2, -1], [3, 1]]) {
+            if (b + dt >= k.t1) break;
+            put(s, b + dt, 1, footHome(c, id, s, dt < 2 ? b + 2 : Math.min(k.t1, b + 4)), dt % 2 === 1); }
+        }
+        T = k.t1; last = -1; still = 0; continue;   // (the right foot only touched: it goes next)
+      }
+      for (T = Math.max(T, k.t0); T < k.t1 - 1e-6;) {
+        const next = Math.min(k.t1, Math.floor(T + 1e-6) + 1), len = next - T;
+        const pair = mate ? dist(poseAt(c, id, T + len / 2), poseAt(c, mate, T + len / 2)) : 9;
+        if (mate && pair < 0.75 && T > k.t0 + 0.5 && T < k.t1 - 1 && len > 0.9) {
+          put(1, T, 0.5, footSwing(c, id, mate, 1, T + 0.3)); put(-1, T + 0.5, 0.5, footSwing(c, id, mate, -1, T + 0.8)); last = -1; still = 0;
+        } else if (len > 0.9 && far(T, next) > FEET.fast) { walk(T, 0.5); walk(T + 0.5, 0.5); }
+        else if (len > 0.3) walk(T, len);
+        T = next;
+      }
+    }
+      if (i >= c.calls.length && out.done < c.total) { for (const s of S) put(s, c.total, 0.5, footHome(c, id, s, c.total)); T = c.total; }
+      out.done = T;
+    };
+    return out;
+  }
+  // Both feet at time t: where, which way the toes point, how high (0 on the floor, 1 the top of the step), and `land`,
+  // the beat it was last put down. Also `weight`: -1 all on the left foot, 1 all on the right.
+  function feetAt(c, id, t) {
+    const st = stepsOf(c, id, t), out = {}, p = poseAt(c, id, t);
+    for (const k of ['L', 'R']) {
+      const list = st[k]; let lo = 0, hi = list.length;   // the last step that has begun
+      while (lo < hi) { const m = (lo + hi) >> 1; if (list[m].t0 <= t) lo = m + 1; else hi = m; }
+      const q = list[lo - 1];
+      if (!q) out[k] = { ...st.start[k], up: 0, land: -9 };
+      else if (t >= q.t1) out[k] = { ...q.b, up: 0, land: q.t1, touch: q.touch };
+      else {
+        const u = (t - q.t0) / (q.t1 - q.t0), e = mj(u), len = dist(q.a, q.b);
+        // (A long step goes round the standing foot, not through it.)
+        out[k] = { x: lerp(q.a.x, q.b.x, e), y: lerp(q.a.y, q.b.y, e), a: q.a.a + wrap(q.b.a - q.a.a) * e, up: Math.sin(Math.PI * u) * Math.min(1, 0.45 + len * 0.6), land: q.t1, swing: u };
+      }
+      // A foot on the floor turns on its ball as the body turns over it.
+      if (p.a != null) { const tw = wrap(out[k].a - p.a), most = FEET.toe + FEET.twist; if (Math.abs(tw) > most) out[k].a = p.a + Math.sign(tw) * most; }
+    }
+    out.weight = out.R.up > 0 ? -1 : out.L.up > 0 ? 1 : out.R.land > out.L.land ? 0.4 : -0.4;
+    return out;
+  }
+
   // High fives (Ryan: "as real dancers do", and it's traditional). When two lines go forward and back, the dancers at the
   // ends of the lines have a hand free on the outside, and high five the person they meet there: at the ends of long
   // lines, and of short lines that face each other (four facing four, a Tempest). Found from where the plan has everyone
@@ -8652,14 +8763,14 @@ const Contra = (() => {
   // Several dances in one piece of text, one after another, separated by a line of ===== (or more).
   const splitDances = text => text.split(/^\s*={5,}\s*$/m).map(t => t.trim()).filter(Boolean);
 
-  return { DEFAULTS, FORMATIONS, FIGURE_INFO, beatsFor, usualBeats, SETUP, LEVEL_NAMES, progressionLevel, parseDance, fromCard, expandShorthand, serialize, callText, packDance, unpackDance, qrCode, SHARE_WORDS, compile, poseAt, planAt, handsAt, highFives, callIndexAt, meetings, relations, progressesIn, rate, rateDance, rateMeasures, handClash, MOVE_SKILL, STAR_AT, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
+  return { DEFAULTS, FORMATIONS, FIGURE_INFO, beatsFor, usualBeats, SETUP, LEVEL_NAMES, progressionLevel, parseDance, fromCard, expandShorthand, serialize, callText, packDance, unpackDance, qrCode, SHARE_WORDS, compile, poseAt, planAt, handsAt, feetAt, stepsOf, highFives, callIndexAt, meetings, relations, progressesIn, rate, rateDance, rateMeasures, handClash, MOVE_SKILL, STAR_AT, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
 })();
 </script>
 
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 79, date: '2026-12-24', commit: '' };
+const BUILD = { number: 80, date: '2026-12-24', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -11664,6 +11775,7 @@ let tokens = {};
 function readTokens() {
   const cs = getComputedStyle(document.documentElement);
   for (const k of ['floor', 'ink', 'muted', 'rule', 'accent', 'lark', 'robin', 'panel', 'warn', 'bad']) tokens[k] = cs.getPropertyValue('--' + k).trim();
+  for (const k of ['lark', 'robin']) { const a = rgb(tokens[k]), b = rgb(tokens.ink); tokens[k + 'Shoe'] = `rgb(${a.map((v, i) => Math.round(v * 0.5 + b[i] * 0.5)).join(',')})`; }   // (their shoes: the role's colour, nearer the ink's)
 }
 
 const rgb = hex => { const h = hex.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
@@ -11902,7 +12014,10 @@ function drawDancers(g, v, c, t, o) {   // (`o.hats`: see drawHat; `o.fives`: hi
     }
   }
 
-  const rad = Math.max(5, 0.19 * v.s);
+  // Their feet, under them (Contra.feetAt). The body is drawn a little smaller, so the shoes show as they step.
+  const feet = $('feet').checked && !o.noFeet && v.s > 22, rad = Math.max(5, (feet ? 0.168 : 0.19) * v.s);
+  if (feet) for (const d of c.dancers) drawFeet(g, v, Contra.feetAt(c, d.id, t), d.role === 'lark', focus && d.couple !== focus ? 0.35 : 1);
+  g.globalAlpha = 1;
   for (const d of c.dancers) {
     const p = Contra.poseAt(c, d.id, t), x = v.X(p.x), y = v.Y(p.y), col = d.role === 'lark' ? tokens.lark : tokens.robin;
     g.globalAlpha = focus && d.couple !== focus ? 0.35 : 1;
@@ -11966,6 +12081,21 @@ function drawDancers(g, v, c, t, o) {   // (`o.hats`: see drawHat; `o.fives`: hi
   }
   g.globalAlpha = 1;
   if (o.puzzled) drawPuzzled(g, v, c, t, rad, focus);
+}
+
+// Two shoes from above: round toes, a narrower waist, the heel. A foot in the air is a little bigger (nearer to you) and
+// casts a shadow; one that's down is flat on the floor.
+let shoePath = null;
+function drawFeet(g, v, F, lark, dim) {
+  shoePath = shoePath || new Path2D('M.15 0C.15 .05 .1 .056 .04 .052C0 .049 -.03 .036 -.07 .04C-.115 .042 -.125 .02 -.125 0C-.125 -.02 -.115 -.042 -.07 -.04C-.03 -.036 0 -.049 .04 -.052C.1 -.056 .15 -.05 .15 0Z');
+  const col = lark ? tokens.larkShoe : tokens.robinShoe;
+  for (const k of ['L', 'R']) {
+    const f = F[k], z = v.s * (1.08 + 0.16 * f.up), x = v.X(f.x), y = v.Y(f.y);
+    if (f.up > 0.05) { g.save(); g.globalAlpha = 0.28 * dim; g.translate(x + 0.03 * f.up * v.s, y + 0.045 * f.up * v.s); g.rotate(-f.a); g.scale(v.s * 1.08, v.s * 1.08); g.fillStyle = '#000000'; g.fill(shoePath); g.restore(); }
+    g.save(); g.globalAlpha = dim; g.translate(x, y); g.rotate(-f.a); g.scale(z, z); g.fillStyle = col; g.fill(shoePath);
+    if (v.s > 45) { g.strokeStyle = tokens.floor; g.lineWidth = 1.2 / z; g.stroke(shoePath); }
+    g.restore();
+  }
 }
 
 // A hat, seen from above like the dancer: the brim across the back of the head, clear of their number, and the point
@@ -12631,7 +12761,7 @@ const holidays = d => d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() 
 $('hats').value = holidays(new Date()) ? 'mixed' : 'none'; $('pet').checked = holidays(new Date());
 $('funNote').textContent = holidays(new Date()) ? 'Hats and the pet are out for the holidays, through January 3. Turn them off, or on for good, whenever you like: your choice is remembered on this device.' : 'What you choose here is remembered on this device.';
 // Remember the settings on this device.
-for (const id of ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience', 'flow', 'trailLen', 'speed', 'loop', 'music', 'melody', 'tune', 'puzzled', 'fours', 'whoTags', 'detail', 'autoSave', 'fives', 'hats', 'pet', 'skyMove', 'washMoves', 'colorMoves']) {
+for (const id of ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience', 'flow', 'trailLen', 'speed', 'loop', 'music', 'melody', 'tune', 'puzzled', 'fours', 'whoTags', 'detail', 'autoSave', 'fives', 'feet', 'hats', 'pet', 'skyMove', 'washMoves', 'colorMoves']) {
   const el = $(id), v = recall('contra.set.' + id), box = el.type === 'checkbox';
   if (v != null) { if (box) el.checked = v === 'on'; else el.value = v; }
   el.addEventListener('change', () => store('contra.set.' + id, box ? (el.checked ? 'on' : 'off') : el.value));
