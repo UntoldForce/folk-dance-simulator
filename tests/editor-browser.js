@@ -464,12 +464,16 @@ let PAGE;
     'Stats for nerds shows the followed couple\'s speed, status and graphs beside the floor');
   // As the dance plays, the panel's sections keep their height, so what you're reading stays where it is (Ryan), and nothing is cut
   // off (but a very long move name, which ends in "…": it's in full above the floor).
-  const still = await p.evaluate(() => { const was = { text: $('danceText').value, t: state.t, id: state.highlight }, out = [];
+  const steady = () => p.evaluate(() => { const was = { text: $('danceText').value, t: state.t, id: state.highlight }, out = [];
     for (const ex of [5, 3]) for (const who of [0, null]) { loadDance(EXAMPLES[ex]); state.highlight = who === null ? null : state.c.couples[who].id; const tall = {};
       for (let t = 0; t < state.c.perPass * 2; t += 3) { state.t = t; renderNerds(); for (const id of ['nerdNow', 'nerdStatus', 'nerdKin', 'nerdFun', 'nerdEngine']) (tall[id] = tall[id] || new Set()).add($(id).offsetHeight);
         for (const e of document.querySelectorAll('.nerds .fix > span')) if (!e.matches('#nerdNow .two') && (e.scrollHeight > e.clientHeight + 3 || e.scrollWidth > e.clientWidth + 1)) out.push(`cut off: ${e.textContent}`); }
       for (const [id, h] of Object.entries(tall)) if (h.size > 1) out.push(`${id}: ${[...h].join(', ')}`); }
     $('danceText').value = was.text; build(); commit(true); state.t = was.t; state.highlight = was.id; draw(); nerdsTick(true); return out; });
+  const still = await steady();
+  // (Again with lettering a good deal wider than ours, as on a device without our font.)
+  await p.evaluate(() => { const s = document.createElement('style'); s.id = 'wideType'; s.textContent = '.nerds .fix > span { letter-spacing: .06em; }'; document.head.append(s); });
+  still.push(...(await steady()).map(x => `in wide lettering, ${x}`)); await p.evaluate(() => $('wideType').remove());
   check(!still.length, `Stats for nerds stays put as the dance plays${still.length ? ': ' + [...new Set(still)].slice(0, 4).join('; ') : ''}`);
   await p.evaluate(() => { state.highlight = null; draw(); nerdsTick(true); });
   check(await p.evaluate(() => /whole floor/.test($('nerdWho').textContent) && $('nerdStatus').querySelectorAll('.ntiles > div').length === 9 && NERD.strip.length === state.c.couples.length && /holding hands/i.test(NERD.snap && 'holding hands') && NERD.snap.floor.sofar.walked > 0),
