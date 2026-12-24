@@ -1628,6 +1628,16 @@ crouching. Arms swing a little against the step, or reach for the hand they hold
 other. Joined hands are at waist height, or as `HOLD_UP` says for the move; they go up when somebody passes under or between, and
 never higher than both can reach.
 
+**Bodies have weight** (`motionOf`; Ryan: "many of the moves are very jerky"). The engine is exact: a hand is held from this
+moment, a hip is as high as this foot allows. Drawn just like that, people twitch. So each dancer is worked out eight times a beat
+(`rowsAt`: where they are, facing, leaning, looking, how high the hips are, where each hand is) and what's drawn is a weighted
+average of the moments around it, over a time that suits each part (`WIDE`): short for where they are, so they're still on the
+beat, longer for hands and heads. Feet are never averaged: they stay where they're put down. A hand going from one hold to the next
+goes straight there without dropping. Knees and elbows give a little instead of locking, and the elbow has a rule for which way to
+point that holds for any arm. A foot in the air turns with the body, and one on the floor remembers which way round it has been
+turned. Everybody's steps are planned at different moments, so that no one picture has to wait for all of them. The browser
+test measures how suddenly each part of the body changes its speed, over every move, and fails if it goes up.
+
 **What people look like** (`outfit`): the shirt is the role's colour, and nothing else goes with a role. Skirts, trousers, hair,
 beards, skin, height and build are shared out to everyone, and the same dancer always looks the same.
 
