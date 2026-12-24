@@ -78,6 +78,13 @@
   // The graphics card can forget everything (a phone put away): it comes back.
   check(await q.evaluate(async () => { const x = floor3.cv.getContext('webgl').getExtension('WEBGL_lose_context'); x.loseContext(); await new Promise(r => setTimeout(r, 200)); x.restoreContext(); await new Promise(r => setTimeout(r, 400)); floor3.key = ''; floor3.redraw(); return floor3.on && !floor3.cv.getContext('webgl').isContextLost(); }), 'It survives the graphics card starting again'); l = await look(q); check(l.lark > 0.002, 'and draws the dancers again');
 
+  // The bodies: every part is sound, every haircut goes under a hat without coming through it, and both roles share every cut, build and beard.
+  const bodies = await q.evaluate(() => { const G = bodyMesh(), bad = [], v = G.v, points = name => { const [from, n] = G.parts[name], out = []; for (let i = from; i < from + n; i++) out.push(G.i[i] * POINT); return out; };
+    if (v.some(x => !Number.isFinite(x))) bad.push('numbers'); if (G.points > 65535) bad.push('too many points'); for (let i = 0; i < v.length; i += POINT) if (Math.abs(Math.hypot(v[i + 3], v[i + 4], v[i + 5]) - 1) > 0.02 || v[i + 8] < 0 || v[i + 8] > 1) { bad.push('point ' + i / POINT); break; }
+    HAIRCUTS.forEach((cut, c) => { for (const k of ['', 'hat']) if (!G.parts['hair' + c + k] || G.parts['hair' + c + k][1] < 300) bad.push(cut.name + k); for (const i of points('hair' + c + 'hat')) if (v[i + 2] > 0.215 || (v[i + 2] > 0.18 && Math.hypot(v[i], v[i + 1]) > 0.118)) { bad.push(cut.name + ' comes through a hat'); break; } });
+    const seen = [true, false].map(lark => { const s = new Set(); for (let i = 1; i < 400; i++) { const l = outfit(i, lark); s.add('cut' + l.cut).add('build' + l.build).add('beard' + l.beard).add('shoe' + l.shoe); } return [...s].sort().join(); }); if (seen[0] !== seen[1]) bad.push('the roles differ'); return bad; });
+  check(!bodies.length, 'Bodies, haircuts and hats are sound, and shared by both roles' + (bodies.length ? ': ' + bodies.slice(0, 6).join(', ') : ''));
+
   // Learn has it too.
   await q.click('#modeLearn'); await q.evaluate(() => { learn.open('Swing'); }); await q.waitForTimeout(400); l = await look(q, 'learn'); check(l.lark > 0.004 && l.robin > 0.004, 'A lesson is danced in 3D too');
   await q.click('#learn3d'); check(!(await on(q)).on && await q.evaluate(() => learn.view().el.hidden), 'and its button turns 3D off everywhere'); await q.click('#learn3d'); await q.click('#modeWatch');
