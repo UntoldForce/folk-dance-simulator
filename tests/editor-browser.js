@@ -459,7 +459,7 @@ let PAGE;
   await p.evaluate(() => { $('nerdsBtn').click(); state.highlight = state.c.couples[1].id; state.t = state.c.perPass + 9.5; draw(); nerdsTick(true); });
   const nerd = await p.evaluate(() => ({ open: !$('nerds').hidden && $('nerdsBtn').getAttribute('aria-pressed') === 'true', who: $('nerdWho').textContent,
     speed: [...$('nerdKin').querySelectorAll('.ngrid > span')].find(e => /speed \(m\/s\)/.test(e.textContent)), now: $('nerdStatus').textContent,
-    graph: $('nerdGraph').width > 0, snap: NERD.snap, fl: $('floor').getBoundingClientRect().left - $('nerds').getBoundingClientRect().right }));
+    graph: $('nerdGraph').width > 0, snap: NERD.snap, fl: Math.max($('floor').getBoundingClientRect().left - $('nerds').getBoundingClientRect().right, $('nerds').getBoundingClientRect().left - $('floor').getBoundingClientRect().right) }));
   check(nerd.open && /couple/.test(nerd.who) && nerd.speed && /dancing with.*left hand.*right hand.*trouble/s.test(nerd.now) && nerd.graph && nerd.snap && nerd.snap.couple.dancers.every(d => isFinite(d.speed) && isFinite(d.acc) && isFinite(d.w)) && nerd.fl >= 0,
     'Stats for nerds shows the followed couple\'s speed, status and graphs beside the floor');
   // As the dance plays, the panel's sections keep their height, so what you're reading stays where it is (Ryan), and nothing is cut
@@ -847,6 +847,13 @@ let PAGE;
     check(await q.isHidden('.side') && await q.isVisible('#floor') && (await q.locator('#rows').boundingBox()).width > w0 + 200, 'computer: ✎ Edit again closes the editor and gives its room back');
     // (Checked in storage, not by reloading: this test browser sometimes loses a local file's storage on a quick reload.)
     check(await q.evaluate(() => recall('contra.windows') === 'watch'), 'which windows are open is remembered on this device');
+    // Side by side, the floor is only as wide as its set: the key keeps clear of the dancers, and zoomed in, it's dragged across too.
+    const clear = await q.evaluate(() => { const v = view(), k = document.querySelector('.topright').getBoundingClientRect(), f = $('floor').getBoundingClientRect(); return document.body.classList.contains('cols') && v.Y(state.c.bounds.minY) + f.top <= k.top + 1; });
+    check(clear, 'computer: the key and the hint are below the dancers, not on them');
+    const across = await q.evaluate(() => { setZoom(2); const b = state.c.bounds, x0 = view().X(b.minX); return { x0, over: view().X(b.maxX) - x0 > $('floor').getBoundingClientRect().width }; });
+    { const f = await q.locator('#floor').boundingBox(), y = f.y + f.height / 2, x = f.x + f.width / 2; await q.mouse.move(x, y); await q.mouse.down(); await q.mouse.move(x + 60, y, { steps: 4 }); await q.mouse.up(); }
+    const x1 = await q.evaluate(() => { const x = view().X(state.c.bounds.minX); setZoom(1); return x; });
+    check(!across.over || Math.abs(x1 - across.x0) > 20, `computer: zoomed in, the floor can be dragged across (moved ${Math.round(x1 - across.x0)} px)`);
     await q.click('#modeEdit');
     check((await q.locator('#pool details.pgroup[open]').count()) === 0 && await q.isVisible('#pool .pgroup.common'), 'the move list starts folded: the most common moves, the groups closed');
     await q.fill('#poolSearch', 'chain'); await q.waitForTimeout(100);

@@ -221,6 +221,7 @@ label.small { font-size: 13px; color: var(--muted); display: inline-flex; align-
 .fblk.short .in { flex-direction: column; justify-content: flex-start; gap: 1px; padding: var(--top, 3px) 1px 0; } .fblk.short .words { width: 100%; } .fblk.short .name { -webkit-line-clamp: 2; text-align: center; line-height: 1.06; text-wrap: balance; }
 .fblk.short .pic { height: calc(var(--pw) * 0.612); display: grid; place-items: center; } .fblk.short .sign:not(.wide) { width: auto; height: calc(var(--pw) * 0.612); }
 .rows.narrow { --edge: 3px; } .rows.narrow .fblk { border-radius: 7px; } .rows.narrow .fblk .in { gap: 6px; padding: 0 2px 0 4px; } .rows.narrow .fblk.brief .in { gap: 3px; padding: 0 1px 0 2px; } .rows.narrow .fblk.short .in { gap: 1px; padding: var(--top, 2px) 0 0; }
+.rows .fblk.stack .name { -webkit-line-clamp: 3; } .fblk.stack .more { text-align: center; }
 .rows.tight .fblk .name { overflow-wrap: anywhere; }
 @container (max-width: 33px) { .fblk .words { display: none; } .fblk .pic { width: 100%; } }
 /* The room left in a part: tap it, then a move. */
@@ -232,7 +233,7 @@ label.small { font-size: 13px; color: var(--muted); display: inline-flex; align-
 .fblk.sel { box-shadow: 0 0 0 2.5px var(--ink); }
 .fblk.flag { box-shadow: inset 0 0 0 1.5px var(--warn); }
 .fblk.active.flag { box-shadow: 0 0 0 2px var(--accent), inset 0 0 0 1.5px var(--warn); } .fblk.sel.flag { box-shadow: 0 0 0 2.5px var(--ink), inset 0 0 0 1.5px var(--warn); }
-.fblk .grip { position: absolute; top: 0; right: 0; bottom: 0; width: 9px; cursor: ew-resize; } .fblk .grip::after { content: ""; position: absolute; top: 32%; bottom: 32%; right: 3px; width: 2.5px; border-radius: 2px; background: var(--ink); opacity: 0; } .fblk:hover .grip::after, .fblk.sel .grip::after { opacity: 0.7; } body:not(.mode-edit) .fblk .grip::after, .fblk.short .grip::after { display: none; }
+.fblk .grip { position: absolute; top: 0; right: 0; bottom: 0; width: 9px; cursor: ew-resize; } .fblk .grip::after { content: ""; position: absolute; top: 32%; bottom: 32%; right: 3px; width: 2.5px; border-radius: 2px; background: var(--ink); opacity: 0; } .fblk:hover .grip::after, .fblk.sel .grip::after { opacity: 0.7; } body:not(.mode-edit) .fblk .grip::after, .fblk.short:not(.stack) .grip::after { display: none; }
 .fblk.dragging { opacity: 0.35; }
 .pcursor { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--accent); pointer-events: none; }
 .dropmark { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -2px; background: var(--accent); border-radius: 2px; pointer-events: none; }
@@ -540,7 +541,7 @@ body.notools .app { grid-template-columns: minmax(0, 1fr); } body.notools .tools
 /* What changes as the dance plays keeps its place: every line has a fixed height (one line, or two with .two), so nothing below moves (Ryan). */
 .nerds .fix > span { height: 1.65em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .nerds .fix > span.two { height: 3.3em; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
-.nerds .fix > .h { height: auto; } .nerds .nkv.fix { grid-template-columns: 7.5em minmax(0, 1fr); }
+.nerds .fix > .h { height: auto; } .nerds .nkv.fix { grid-template-columns: 6.7em minmax(0, 1fr); }
 .nerds .fix .none { color: #93a59f; } .nerds .fix .out { color: #ffd27a; } .nerds .fix .warn { color: #ff9a80; font-weight: 700; } .nerds .fix .good { color: #8fe3c0; }
 .nerds .bar { height: 6px; border-radius: 3px; background: #ffffff1a; overflow: hidden; margin-top: 10px; }
 .nerds .bar i { display: block; height: 100%; background: #8fe3c0; }
@@ -807,11 +808,11 @@ body.cols .ptrack, body.cols.mode-edit .ptrack { height: auto; }
 body.cols .journey:not([hidden]) { flex: 1 1 auto; min-height: 0; } body.cols #journeyCanvas { flex: 1 1 178px; min-height: 120px; max-height: 420px; height: auto; }
 /* (What was just saved is said under the top bar, so the page doesn't move.) */
 @media (min-width: 641px) { #saveNote:not(:empty) { position: fixed; top: 50px; left: 50%; transform: translateX(-50%); z-index: 40; padding: 8px 16px; border-radius: 999px; background: var(--ink); color: var(--panel); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); } }
-/* (The words over the floor have its whole width; the key and the hint go to the foot, between the pet and the zoom.) */
+/* (Side by side, the words over the floor have its whole width; the key and the hint go to the foot, between the pet and the zoom.) */
 @media (min-width: 641px) {
-  .floorwrap .now { max-width: calc(100% - 24px); }
-  .topright { top: auto; bottom: 14px; right: auto; left: 50%; transform: translateX(-50%); align-items: center; width: max-content; max-width: calc(100% - 150px); flex-direction: column-reverse; gap: 2px; pointer-events: none; } .topright #followBox { pointer-events: auto; }
-  .followHint { text-align: center; }
+  body.cols .floorwrap .now { max-width: calc(100% - 24px); }
+  body.cols .topright { top: auto; bottom: 14px; right: auto; left: 50%; transform: translateX(-50%); align-items: center; width: max-content; max-width: calc(100% - 150px); flex-direction: column-reverse; gap: 2px; pointer-events: none; } .topright #followBox { pointer-events: auto; }
+  body.cols .followHint { text-align: center; }
 }
 @media (max-width: 640px) { .timeline { margin: 0 -12px; padding: 8px 4px 8px 5px; } .prow { grid-template-columns: 24px minmax(0, 1fr); gap: 4px; } .prow .plabel:not(.over) small { display: none; } .prow .plabel small { font-size: 9px; } .rulerrow .plabel { font-size: 0; } .ruler .num { font-size: 9.5px; } }
 .pcursor { top: -3px; bottom: -3px; z-index: 2; }
@@ -10662,12 +10663,15 @@ function whoLetter(w) {
 let fitted = '';
 function fitRows() {
   const rows = $('rows'), track = rows.querySelector('.ptrack'), w = track ? track.clientWidth : 0; if (!w) return;
-  const blocks = [...rows.querySelectorAll('.fblk')], tall = track.clientHeight, key = [w, tall, ...blocks.map(b => b.style.width + b.textContent)].join('|'); if (key === fitted) return; fitted = key;
-  const narrow = w < 560 || (w < 660 && tall < 62), set = (k, on) => rows.classList.toggle(k, on), size = z => rows.style.setProperty('--fs', z + 'px');
+  const blocks = [...rows.querySelectorAll('.fblk')], tall = track.clientHeight, narrow = w < 560 || (w < 660 && tall < 62);
+  // (In a narrow column with tall rows, a 4-beat move has its picture on top too, which leaves its name the whole width.)
+  for (const b of blocks) if (b.classList.contains('brief') && (b.classList.contains('stack') || !b.classList.contains('short'))) for (const k of ['stack', 'short']) b.classList.toggle(k, narrow && tall > 84);
+  const key = [w, tall, ...blocks.map(b => b.style.width + b.textContent)].join('|'); if (key === fitted) return; fitted = key;
+  const set = (k, on) => rows.classList.toggle(k, on), size = z => rows.style.setProperty('--fs', z + 'px');
   const picture = f => rows.style.setProperty('--pw', `${f * Math.min(tall > 104 ? 84 : tall > 84 ? 70 : narrow ? 47 : tall > 70 ? 57 : tall > 60 ? 50 : 44, w / 8 - 4)}px`);
   set('narrow', narrow); set('tight', false); rows.style.setProperty('--top', '1px');
   const fits = b => { const q = b.querySelector('.words'), n = q.firstChild; return !q.clientWidth || (n.scrollWidth <= n.clientWidth && n.scrollHeight <= n.clientHeight + 1 && q.offsetHeight <= b.clientHeight - (b.classList.contains('short') ? b.querySelector('.pic').offsetHeight + 2 : 0)); };
-  for (const [brief, f] of narrow ? [[true, 1], [true, 0.82]] : [[false, 1], [true, 1]]) { set('brief', brief); picture(f); for (let z = (narrow ? 11 : tall > 60 ? 14.5 : 13.5) + (tall > 84 ? 2 : 0); z >= (narrow ? (f < 1 ? 8 : 9) : brief ? 11 : 12.5); z -= 0.5) { size(z); if (blocks.every(fits)) return level(); } }
+  for (const [brief, f] of narrow ? [[true, 1], [true, 0.82], [true, 0.68]] : [[false, 1], [true, 1], [true, 0.82], [true, 0.68]]) { set('brief', brief); picture(f); for (let z = (narrow ? 11 : tall > 60 ? 14.5 : 13.5) + (tall > 84 ? 2 : 0); z >= (narrow ? (f < 1 ? 8 : 9) : brief ? 11 : 12.5); z -= 0.5) { size(z); if (blocks.every(fits)) return level(); } }
   set('tight', true); level();
   // (The pictures of the short moves all sit at one height, whether their names take one line or two.)
   function level() { const h = Math.max(0, ...blocks.filter(b => b.classList.contains('short')).map(b => b.querySelector('.words').offsetHeight + b.querySelector('.pic').offsetHeight + 1)); rows.style.setProperty('--top', `${Math.max(1, Math.floor((tall - 5 - h) / 2))}px`); }
@@ -11662,7 +11666,7 @@ function view(cv = canvas, b = state.c.bounds, pad) {
   // (In a short window, keep the strip with the move's name and the band's label clear of a couple waiting at the top.)
   const strip = Math.min(80, r.height / 4);
   if (titled && pad.t * s < strip) { s = Math.min(s, (r.height - strip) / (H - pad.t)); H += strip / s - pad.t; pad.t = strip / s; }
-  const foot = titled && cv === canvas && r.height > 420 ? 98 : 0;   // (room at the foot for the key, the pet and the zoom)
+  const foot = titled && cv === canvas && r.height > 420 && document.body.classList.contains('cols') ? 98 : 0;   // (room at the foot for the key, the pet and the zoom)
   if (foot && pad.b * s < foot) {
     const tall = b.maxY - b.minY, head = 92; s = Math.min(s, (r.height - head - foot) / tall);
     pad.t = Math.min(pad.t, Math.max(head, r.height - foot - tall * s) / s); H = tall + pad.t + foot / s;
