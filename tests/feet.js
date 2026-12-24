@@ -25,6 +25,10 @@ for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.txt'))) {
       if (i && q.t1 - all[i - 1].t1 < 1.01 && !all[i - 1].touch) { worst.pairs++; if (all[i - 1].k === q.k) worst.same++; } });
   }
 }
+// Watched from the start, a little at a time, the steps are the same as when they're all worked out at once.
+{ const text = fs.readFileSync(path.join(dir, fs.readdirSync(dir).filter(f => f.endsWith('.txt'))[0]), 'utf8'), a = dance(text), b = dance(text); let off = 0, when = '';
+  for (const d of a.dancers.slice(0, 4)) { Contra.stepsOf(b, d.id); for (let t = 0; t <= a.total; t += 0.125) { const p = Contra.feetAt(a, d.id, t), q = Contra.feetAt(b, d.id, t); for (const k of ['L', 'R']) { const e = Math.hypot(p[k].x - q[k].x, p[k].y - q[k].y); if (e > off) { off = e; when = `${d.id} beat ${t}`; } } } }
+  check(off < 1e-6, `the steps are the same watched from the start as worked out at once (${off.toFixed(3)} m apart ${when})`); }
 const pc = (a, b) => `${(100 * a / b).toFixed(2)}%`;
 check(worst.slide === 0, `a foot on the floor never slides (${worst.slide.toFixed(3)} m ${where.slide || ''})`);
 check(worst.reach < 1.05 && worst.far / worst.n / 2 < 0.02, `legs stay under their dancers: at most ${worst.reach.toFixed(2)} m from the middle (${where.reach}), over 0.65 m ${pc(worst.far, worst.n * 2)} of the time`);
