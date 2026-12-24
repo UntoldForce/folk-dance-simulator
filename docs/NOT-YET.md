@@ -15,6 +15,10 @@ correctly and have no bumps, hand problems or moves that don't make sense.
   the outsides, followed by twos, threes, fours"). The simulator has no "top couple" or "bottom of the set" yet.
 - **Squares built from a longways card** ("heads go around two to form lines at the sides"). Square dances work for
   the moves in the move list, but forming lines from a square is not built.
+- **Some square figures**: Texas star, wagon wheel, four leaf clover, dip and dive along a line of six, bend the line,
+  "go around one" (or two) into lines of four, and split the sides. Each needs lines or stars the square can't hold yet.
+- **Some English figures**: the sheepskin hey, a hey for three across the set in a longer set, and "dance around each
+  other" (which says too little to know who goes where).
 
 ## Not working yet (contras the simulator should learn)
 - **Sicilian circles with moves along the set or between circles.** Which Side is Up? and Jennifer's Whirlpool (with

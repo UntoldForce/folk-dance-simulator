@@ -7,7 +7,7 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const sandbox = {}; vm.createContext(sandbox);
 vm.runInContext(html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1] + '\nthis.Contra = Contra;', sandbox);
 const { Contra } = sandbox;
-const { FIGS, ENGLISH, LEADINS, TRIPLET, SQUARE } = require('./cases');
+const { FIGS, ENGLISH, LEADINS, TRIPLET, SQUARE, VISITING } = require('./cases');
 const BODY = 0.38, NUDGE = 0.3, verbose = process.argv.includes('-v');
 
 // The closest any two dancers come between beats t0 and t1, and who and when.
@@ -39,6 +39,7 @@ for (const [beats, t] of FIGS.filter(([b, t]) => ENGLISH.test(t)))
 for (const [form, lead, beats, t] of LEADINS) add('[lead-in] ' + t, `FormationBase: ${form}\nA1\n${lead}\n(${beats}) ${t}`, { lines: 1, sets: 3, passes: 1 }, lead.split('\n').length);
 for (const [beats, t] of TRIPLET) add('[triplet] ' + t, `FormationBase: Triplet - Proper\nA1\n(8) In long lines, go forward and back\n(${beats}) ${t}`, { lines: 1, sets: 1, passes: 1 }, 1);
 for (const [beats, t] of SQUARE) add('[square] ' + t, `FormationBase: Square\nA1\n(8) Heads forward and back\n(${beats}) ${t}`, { lines: 1, sets: 1, passes: 1 }, 1);
+for (const [beats, t] of VISITING) add('[visiting] ' + t, `FormationBase: Square\nA1\n(8) Heads lead to the right\n(${beats}) ${t}`, { lines: 1, sets: 1, passes: 1 }, 1);
 // Each test dance at two sizes (a ring's size, and which couples meet, depend on how many there are).
 for (const f of fs.readdirSync(path.join(__dirname, '..', 'dances'))) for (const [lines, sets] of [[2, 3], [1, 4]])
   add(`[dance] ${f} (${lines} line${lines > 1 ? 's' : ''}, ${sets} sets)`, fs.readFileSync(path.join(__dirname, '..', 'dances', f), 'utf8'), { lines, sets }, null);
@@ -48,10 +49,11 @@ for (const k of cases) {
   const c = Contra.compile(Contra.parseDance(k.text), k.opts);
   const t0 = k.window == null ? 0 : c.calls[k.window].t0, t1 = k.window == null ? c.total : c.calls[k.window].t1;
   const b = closest(c, t0, t1), ok = b.d >= BODY;
-  // How far dancers had to ease aside to make room (a large nudge means the move itself needs fixing).
+  // How far dancers had to ease aside to make room (a large nudge means the move itself needs fixing). Measured on the
+  // plan: how much a move flows in from the one before isn't stepping aside.
   const raw = Contra.compile(Contra.parseDance(k.text), { ...k.opts, room: false });
   let nudge = 0;
-  for (let t = t0; t <= t1 + 1e-9; t += 0.1) for (const d of c.dancers) { const p = Contra.poseAt(c, d.id, t), q = Contra.poseAt(raw, d.id, t); nudge = Math.max(nudge, Math.hypot(p.x - q.x, p.y - q.y)); }
+  for (let t = t0; t <= t1 + 1e-9; t += 0.1) for (const d of c.dancers) { const p = Contra.planAt(c, d.id, t), q = Contra.planAt(raw, d.id, t); nudge = Math.max(nudge, Math.hypot(p.x - q.x, p.y - q.y)); }
   // (Whole test dances combine figures freely, so only the moves on their own are held to this.)
   if (nudge > NUDGE && k.window != null) { failures++; console.log(`FAIL  ${k.label.padEnd(58)} dancers had to step ${nudge.toFixed(2)} m aside to make room`); }
   if (!ok) failures++;

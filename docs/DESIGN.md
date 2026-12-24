@@ -1602,3 +1602,13 @@ Dancers glided. Now they step: "I want the engine to add in feet so that movemen
 - **Standing still is standing still**: feet that are where they belong don't shuffle.
 - Seen from above: two shoes in a lighter or darker shade of the dancer's color, a little bigger and with a shadow while they're in the air; the body is drawn a little smaller so they show. ☰ Menu ›
   Dancers › Feet turns them off.
+
+## English and squares (December 2026, Ryan)
+The English and square moves were gone through again against the manuals (docs/REVIEW.md, "English country and square dance moves"). What was decided:
+- **Visiting.** In a traditional square, one or two couples go out to another and the four of them dance. Which couples are out isn't written down anywhere: it's worked out from where people
+  stand (`visitsOf`), so any figure for four works for them, and the couples at home stand and watch.
+- **The same words mean different things in different sets.** A promenade in a proper set is round the other couple; a star promenade in a square is a promenade; first corners start a hey in a
+  proper set. The formation decides (`entryOf`).
+- **A move that needs a square stands still anywhere else**, and Checks says to choose Square. It must never stop the page: `tests/run.js` runs every square figure in every kind of formation.
+- **Rip and snort works in contras too**, as a ring of four, because dances borrow it.
+- Long paths are written as places and times (`route`), which reads like a caller's description: by beat 4 you're under the arch, by beat 9 you're outside the corner.

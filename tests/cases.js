@@ -19,11 +19,15 @@ const FIGS = [
   [4, 'Neighbor left hand turn 1/2'], [8, 'Partner Bentley allemande right'], [8, 'Neighbor back to back'],
   [8, 'Partner half draw poussette clockwise'], [16, 'Rights and lefts, 4 changes'], [8, 'First corners do-si-do'], [8, 'Half open ladies chain'], [8, 'First corners chevron, crossing by the right'], [16, 'Ones dolphin hey across the set'], [4, 'Turn single cloverleaf'], [4, 'Turn single up'], [8, 'Robins lead between and cast across'], [8, 'Ones long cast down'],
   [8, 'First lark crosses for a hey for three with the robins'], [16, 'Double figure eight, 2s cross up as 1s cast down'],
+  // English moves added in December 2026 (from the English country dance manuals; docs/REVIEW.md).
+  [8, 'Fall back and come forward'], [8, 'Neighbors lead out and back'], [8, 'Ones lead through and cast back'], [8, 'Ones lead down the middle and back'], [16, 'Partners waltz around'],
+  [8, 'Ones half double figure eight'], [4, 'Set advancing'], [8, 'Basket swing'], [8, 'Rights and lefts, 2 changes'],
 ];
 // English figures, run again in a proper set.
-const ENGLISH = /(?<!'s )side|siding|double|fall back|honour|hole in the wall|hand turn|turn by|bentley|back to back|draw poussette|rights and lefts|corners|chevron|dolphin|cast|hey for three|turn single/i;
+const ENGLISH = /(?<!'s )side|waltz|lead through|lead out|middle and back|come forward|changes|advancing|siding|double|fall back|honour|hole in the wall|hand turn|turn by|bentley|back to back|draw poussette|rights and lefts|corners|chevron|dolphin|cast|hey for three|turn single/i;
 // Moves that need a particular lead-in: [formation, lead-in, beats, figure].
 const LEADINS = [
+  ['Duple Minor - Proper', '(8) Up a double and back', 8, 'Partners half promenade'],
   ['Triple Minor - Proper', '(4) Ones cast off', 16, 'Ones turn contra corners'],
   ['Duple Minor - Improper', '(8) Partner swing', 8, 'Partner promenade across the set'],
   ['Duple Minor - Becket CCW', '(8) Partner swing', 8, 'Partners promenade counterclockwise around the set one place to meet new neighbors'],
@@ -62,9 +66,17 @@ const LEADINS = [
   ['Duple Minor - Improper', '(4) Long lines forward', 8, 'Neighbor do-si-do 1 & 1/4; form long waves (NR, women face in)'],
 ];
 // Hey for three, in a three-couple set.
-const TRIPLET = [[8, 'Hey for three on the sides, right shoulders to start'], [8, 'Half hey for three on the sides'], [16, 'Ones crossover mirror hey']];
+const TRIPLET = [[8, 'Hey for three on the sides, right shoulders to start'], [8, 'Half hey for three on the sides'], [16, 'Ones crossover mirror hey'],
+  [8, 'Ones cast to the bottom'], [12, 'Six changes of a circular hey']];
 // Square figures, in a square, after the heads go forward and back.
 const SQUARE = [[16, 'Promenade home'], [8, 'Grand right and left'], [16, 'Grand right and left all the way'], [8, 'Heads pass through to the next square'],
   [8, 'Corner allemande left 1'], [8, 'Partner swing'], [8, 'Heads ladies chain'], [8, 'Sides right and left through'], [8, 'Circle left 1/2'],
-  [8, 'Larks star right 1'], [8, 'Sides forward and back']];
-module.exports = { FIGS, ENGLISH, LEADINS, TRIPLET, SQUARE };
+  [8, 'Larks star right 1'], [8, 'Sides forward and back'],
+  // Traditional western and southern square figures (December 2026; docs/REVIEW.md says where each is described).
+  [16, 'Rip and snort'], [16, 'Couple 3 rip and snort'], [32, 'Grand square'], [16, 'Half grand square'], [16, 'Sides face, grand square'], [8, 'Weave the ring'], [8, 'Four ladies chain'], [10, 'Four ladies chain 3/4'],
+  [4, 'Heads lead to the right'], [4, 'Sides lead to the right'], [12, 'Couple one split the ring'], [12, 'Heads split the ring'], [8, 'Heads promenade halfway around the outside'], [16, 'Heads promenade all the way around the outside'],
+  [8, 'Basket swing'], [8, 'Heads opposite do-si-do'], [8, 'Heads square through 4'], [8, 'Heads star right 1']];
+// Figures for a couple out visiting another, in a square, after the heads lead to the right.
+const VISITING = [[8, 'Heads take a little peek'], [8, 'Heads around that couple'], [8, 'Heads through that couple'], [8, 'Heads dive for the oyster'], [16, 'Heads birdie in the cage'], [16, 'Heads chase the rabbit'], [16, 'Heads lady round the lady'],
+  [8, 'Circle four'], [8, 'Star right'], [4, 'Heads on to the next'], [4, 'Heads go home']];
+module.exports = { FIGS, ENGLISH, LEADINS, TRIPLET, SQUARE, VISITING };

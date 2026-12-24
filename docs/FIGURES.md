@@ -226,3 +226,15 @@ placed in a dance; dancers stand still during them and the checks show a caution
 | Arch and dive | Two couples facing | 4 | Couples trade places; the archers (twos unless said) spread a little and pass over, the divers draw in and pass under | Couples facing away | built |
 | Cross trails | Hands-four | 4 | Pass the one across by the right shoulder, then the one along the set by the left; end diagonally across | Hands-four, facing in | built |
 | Long wave in the middle | Contra lines | 4 | The larks, robins or everyone step into one line down the center of the set, neighbors in the line facing opposite walls, hands joined all along it (Ryan); others in the middle back out to their side and face in | A long wave down the center | built |
+| Rip and snort | Square (or a ring of four) | 16 (8 for four) | Hands joined all round; the named couple (one, unless said) lead under the opposite couple's arch, let go of each other, and go lark left, robin right round the outside, each drawing a line of three | Home, in a ring | built |
+| Grand square | Square | 32 (half: 16) | The edges of a quarter of the square, four beats a side; heads forward first, then all in reverse | Home | built |
+| Four ladies chain | Square | 8 (¾: 10) | A right-hand star half (or ¾) round, then a courtesy turn | Robins across (or one on); larks home | built |
+| Lead to the right | Square, named couples | 4 | Round the inside to face the next couple; "on to the next", "go home" | Visiting | built |
+| Peek, around that couple, lady round the lady, chase the rabbit, dive for the oyster, birdie in the cage | A visiting couple and the couple they face | 8 or 16 | See REVIEW.md, English country and square dance moves | Facing the same couple | built |
+| Split the ring | Square, named couple(s) | 12 | Down the middle, between the couple opposite, part, and round the outside | Home | built |
+| Basket swing | Four or eight | 8 | Close in, arms round, buzz step to the left | A ring at home | built |
+| Lead out and back (English) | Neighbors | 8 | Backs to the set, out, turn in, back | Home | built |
+| Lead through and cast back (English) | Active couple | 8 | Between the other two, part, back up the outside | Home | built |
+| Cast to the bottom (English) | Active couple, three-couple set | 8 | Down the outside past everyone; the others move up | Last place | built |
+| Circular hey for three couples (English) | Three-couple set | 2 a change | Tops face across, the rest up and down; right and left by turns all the way round | Six changes: home | built |
+| Dance-round, half promenade (English) | Two couples | 16, 8 | Round the other couple counter-clockwise, turning clockwise in a ballroom hold, or side by side | Home, or places traded | built |

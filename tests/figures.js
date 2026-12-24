@@ -7,7 +7,7 @@ const sandbox = {}; vm.createContext(sandbox);
 vm.runInContext(html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1] + '\nthis.Contra = Contra;', sandbox);
 const { Contra } = sandbox;
 
-const { FIGS: BASE, ENGLISH, LEADINS, TRIPLET, SQUARE } = require('./cases');
+const { FIGS: BASE, ENGLISH, LEADINS, TRIPLET, SQUARE, VISITING } = require('./cases');
 const FIGS = BASE.slice();
 const wrap = a => ((a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
 let failures = 0;
@@ -85,14 +85,14 @@ for (const [beats, text] of TRIPLET) {
       peak = Math.max(peak, Math.hypot(p.x - prev.x, p.y - prev.y) / 0.01); moved = Math.max(moved, Math.hypot(p.x - c.start[d.id].x, p.y - c.start[d.id].y)); prev = p;
     }
   }
-  const ok = /heyThree|crossoverMirrorHey/.test(call.fig) && !nan && peak < 5 && moved > 0.5 && !logic(c);
+  const ok = /heyThree|crossoverMirrorHey|toBottom|circularHey/.test(c.calls[1].fig) && !nan && peak < 5 && moved > 0.5 && !logic(c);
   if (!ok) failures++;
   FIGS.push([beats, text]);
   rows.push(`${ok ? 'PASS' : 'FAIL'}  ${('[triplet] ' + text).padEnd(42)} ${String(call.fig).padEnd(17)} peak ${peak.toFixed(2)} m/s${logic(c)}`);
 }
 
-for (const [beats, text] of SQUARE) {
-  const dance = Contra.parseDance(`FormationBase: Square\nA1\n(8) Heads forward and back\n(${beats}) ${text}`);
+for (const [beats, text, lead] of [...SQUARE, ...VISITING.map(q => [...q, 'Heads lead to the right'])]) {
+  const dance = Contra.parseDance(`FormationBase: Square\nA1\n(8) ${lead || 'Heads forward and back'}\n(${beats}) ${text}`);
   const call = dance.parts[0].calls[1];
   const c = Contra.compile(dance, { lines: 1, sets: 1, passes: 1 });
   let peak = 0, spin = 0, nan = false, off = false;
@@ -112,5 +112,5 @@ for (const [beats, text] of SQUARE) {
   rows.push(`${ok ? 'PASS' : 'FAIL'}  ${('[square] ' + text).padEnd(42)} ${String(call.fig).padEnd(17)} peak ${peak.toFixed(2)} m/s, turning up to ${Math.round(spin)}°/s${nan ? ', NaN' : ''}${off ? ', leaves the floor' : ''}${logic(c)}`);
 }
 console.log(rows.join('\n'));
-console.log(failures ? `\n${failures} figure(s) failed` : `\nAll ${FIGS.length + SQUARE.length} figures run`);
+console.log(failures ? `\n${failures} figure(s) failed` : `\nAll ${FIGS.length + SQUARE.length + VISITING.length} figures run`);
 process.exit(failures ? 1 : 0);

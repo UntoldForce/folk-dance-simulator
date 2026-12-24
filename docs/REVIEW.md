@@ -180,6 +180,42 @@ turned up:
 Still to look at: the flutterwheel is danced as a right-hand turn after the star, where many callers teach an
 arm-around pick-up (as in a star promenade); Becket dances with 2nd and 3rd neighbors in turn; same-role shadows.
 
+## English country and square dance moves (December 2026, Ryan)
+
+Ryan found the English and square moves outdated or not working, "Rip and snort" among them. Every line of an English
+card and of a traditional square that turned up in the sources below was run through the simulator, to see whether it was
+read, how fast it was danced, and whether everyone finished in the right place. All descriptions here are in our own words.
+
+Sources: **VG** [Village Green English Dancers' manual, 3rd edition](https://cdss.org/wp-content/uploads/resources/Village-Green-English-Dancers-dance-manual-3rd-Edition.pdf) (hosted by CDSS); **PL** [playforddances.com's
+glossary](https://playforddances.com/glossary/); **KR** [Kruskal's English dance terms](https://socalfolkdance.org/articles/english_dance_terms_kruskal.htm); **BS** [CDSS, Be Square! Calling Handbook](https://cdss.org/wp-content/uploads/resources/Be-Square-Calling-Handbook-a-southern-subset.pdf);
+**LI** [Litchman, Traditional square figures](https://www.unm.edu/~litchman/traditional_square_figures.htm); **HU** [Colin Hume, caller training](https://colinhume.com/session2.htm); **SH** the Square Dance
+History Project's films; **CL** CALLERLAB's definition of the grand square.
+
+| Move | Source | Before | Now |
+|---|---|---|---|
+| Rip and snort | BS, LI | not read | new: the ring goes under the opposite couple's arch, only the leading couple let go, round the outside to home. Any couple can lead. In a contra: a ring of four, one couple arching |
+| Grand square | CL, HU | not read | new: heads forward first (or "sides face"), three steps and a turn, then reversed |
+| Four ladies chain (½, ¾), four gents chain | BS, LI | an ordinary chain | new: a star of four in the middle and a courtesy turn |
+| Weave the ring | LI | not read | a grand right and left without hands |
+| Lead to the right, on to the next, go home | BS, LI | everyone stood still | new: couples visit, and circles, stars, swings and so on are then danced by the four who are together |
+| Take a little peek; around and through that couple | BS, SH | not read | new |
+| Lady round the lady; chase the rabbit | BS, LI | not read | new |
+| Dive for the oyster; birdie in the cage | BS, LI | not read | new |
+| Split the ring; separate round the outside | BS, LI | not read | new, for one couple or two |
+| Promenade the outside; star promenade in a square | BS | danced inside | behind the couples standing still; couples by number ("couples 1 and 3") |
+| Basket swing | BS | not read | new, for four or eight |
+| Opposites | BS, LI | read as partners | the one across the square; the usual one for heads or sides on their own |
+| Hey for four in a proper set | VG, KR | started with the wrong pair | first corners start |
+| Half and whole double figure eight | VG | half ended in the wrong place | both right |
+| Cast up; lead down and back; fall back and come forward | VG, KR | only half was danced | there and back |
+| Lead out and back; lead through and cast back | VG, KR | not read | new |
+| Set advancing, turn single back | VG, PL | on the spot | forward, and back to place |
+| Cast to the bottom; six changes of a circular hey | VG | one place; four dancers | the whole three-couple set |
+| Half and whole promenade; waltz around | VG, HU | off the set | round the other couple, in a proper set |
+| Hey for three, all by the same way round | VG, KR | mirror images only | "parallel" heys too |
+
+Not built, on purpose or not yet: see [NOT-YET.md](NOT-YET.md).
+
 ## Formations
 
 | Formation | Source | Verdict | Notes |
