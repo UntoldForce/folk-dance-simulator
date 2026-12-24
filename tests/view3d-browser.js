@@ -44,6 +44,26 @@
   const calm = { hips: 1.2, head: 6, hand: 12, elbow: 16, knee: 60 };
   check(Object.keys(calm).every(k => jolt[k] < calm[k]), `Bodies move evenly in every move (${Object.entries(jolt).map(([k, v]) => `${k} ${v.toFixed(1)}`).join(', ')}; at most ${Object.values(calm).join(', ')})`);
 
+  // Skirts: they fly out in a swing, for both roles, hang when nobody spins, trail behind and settle again.
+  const hems = await q.evaluate(() => {
+    const kept = WARDROBE.set; WARDROBE.set = 'twirl'; WARDROBE.v++; const out = {}, see = (label, from, to) => { const def = POOL.find(d => d.label === label), pv = previewOf(def, { ...def.d }, 8), o = { lark: [], robin: [], jump: 0, bad: 0 }, was = {};
+      for (let t = pv.t0 + from; t <= pv.t0 + to; t += 1 / 16) for (const f of figuresAt(pv.c, t)) { const h = f.hem, w = was[f.d.id]; if (!h || !isFinite(h.x + h.y + h.twist + h.fly)) { o.bad++; continue; } o[f.d.role].push(h.fly); if (w) o.jump = Math.max(o.jump, Math.hypot(h.x - w.x, h.y - w.y), Math.abs(h.fly - w.fly), Math.abs(h.twist - w.twist)); was[f.d.id] = h; } return { lark: Math.max(...o.lark), robin: Math.max(...o.robin), jump: o.jump, bad: o.bad }; };
+    out.swing = see('Swing', 3, 6); out.lines = see('Long lines', 2, 7); WARDROBE.set = kept; WARDROBE.v++; return out; });
+  check(!hems.swing.bad && hems.swing.lark > 0.35 && hems.swing.robin > 0.35 && hems.lines.lark < 0.12 && hems.lines.robin < 0.12, `Skirts fly out in a swing for both roles (${hems.swing.lark.toFixed(2)}, ${hems.swing.robin.toFixed(2)}) and hang in long lines (${hems.lines.lark.toFixed(2)})`);
+  check(hems.swing.jump < 0.2 && hems.lines.jump < 0.2, `and never jump (${hems.swing.jump.toFixed(2)}, ${hems.lines.jump.toFixed(2)})`);
+
+  // Choosing clothes: for everyone, a role, or one dancer; the last choice wins; it's kept, and nonsense isn't.
+  { const c = await page(); await c.evaluate(() => { localStorage.setItem('contra.clothes', '{"set":"nope","lark":{"kind":"armour","top":"url(x)"},"one":{"<b>":{"kind":"gown"}}}'); }); await c.reload(); await c.waitForTimeout(500);
+    check(await c.evaluate(() => WARDROBE.set === 'mix' && !Object.keys(WARDROBE.lark).length && !Object.keys(WARDROBE.one).length), 'Clothes that make no sense are left on the rail');
+    await c.evaluate(() => $('menuClothes').click()); const worn = () => c.evaluate(() => { const D = state.c.dancers, by = r => [...new Set(D.filter(d => d.role === r).map(d => wearing(d).kind))].join(); return { lark: by('lark'), robin: by('robin'), one: wearing(D[0]).kind + wearing(D[0]).top, on: $('view3d').checked }; });
+    check((await worn()).on && await c.isVisible('#clothesDialog'), 'Clothes opens its window, with the 3D view on');
+    await c.click('#clKind [data-v="gown"]'); let w = await worn(); check(w.lark === 'gown' && w.robin === 'gown', 'Long dresses for everyone, both roles');
+    await c.click('#clWho [data-v="lark"]'); await c.click('#clKind [data-v="skirt"]'); w = await worn(); check(w.lark === 'skirt' && w.robin === 'gown', 'then skirts for the larks');
+    await c.evaluate(() => { const o = $('clOne'); o.value = state.c.dancers[0].id; o.onchange(); }); await c.click('#clKind [data-v="shorts"]'); await c.click('#clTop [aria-label="Red"]'); w = await worn(); check(w.one === 'shorts#c23b3b' && w.lark.split(',').length === 2, 'and red-topped shorts for just one');
+    await c.reload(); await c.waitForTimeout(500); w = await worn(); check(w.one === 'shorts#c23b3b' && w.robin === 'gown', 'They’re still wearing it next time');
+    await c.evaluate(() => $('menuClothes').click()); await c.click('#clWho [data-v="all"]'); await c.click('#clKind [data-v="trousers"]'); w = await worn(); check(w.lark === 'trousers' && w.robin === 'trousers' && w.one === 'trousers#c23b3b', 'Something for everyone replaces what was chosen before, and only that');
+    await c.click('#clUndo'); check(await c.evaluate(() => !Object.keys(WARDROBE.one).length && !Object.keys(WARDROBE.lark).length), 'and it can all be undone'); await c.context().close(); }
+
   // The viewpoints.
   for (const v of ['caller', 'above', 'eyes', 'hall']) { await q.click(`.floorwrap .v3views [data-view="${v}"]`); await q.waitForTimeout(200); l = await look(q); check(l.lark + l.robin > 0.004 && !l.err, `The "${v}" view shows dancers`); if (v === 'eyes') check(await q.evaluate(() => state.highlight != null), 'Looking through a dancer’s eyes follows that dancer'); }
   // Turning, coming closer, and tapping a dancer.

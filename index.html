@@ -660,6 +660,7 @@ body.mode-learn #learn { display: grid; grid-template-columns: var(--learnL, 232
 .b3d[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink, #fff); } .zoomctl .b3d { font-size: 14px; } .lfloor > .b3d { position: absolute; right: 8px; top: 8px; z-index: 4; width: 40px; height: 40px; padding: 0; border-radius: 50%; font: 600 14px/1 var(--font-body); } .lfloor > .b3d:not([aria-pressed="true"]) { background: var(--panel); }
 /* The 3D view, over the floor (or the lesson's floor). */
 .v3 { position: absolute; inset: 0; background: var(--floor); } .v3 canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } .v3gl { cursor: grab; touch-action: none; } .v3gl:active { cursor: grabbing; } .v3ink { pointer-events: none; }
+#clothesBtn, #learnClothes { display: none; align-items: center; justify-content: center; } .in3d #clothesBtn, .in3d #learnClothes { display: inline-flex; } .lfloor > #learnClothes { top: 54px; background: var(--panel); }
 .v3views { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 3; flex-wrap: nowrap; background: var(--panel); } .v3views button { min-height: 34px; padding: 4px 11px; font-size: 13px; white-space: nowrap; }
 @media (max-width: 640px) { .v3views { bottom: 6px; } .v3views button { padding: 4px 8px; font-size: 12px; min-height: 38px; } }
 @media (min-width: 1000px) { .floorwrap.nerding:not(.nerd-free) .v3 { left: calc(var(--nerdW, 490px) + 10px); } }
@@ -798,6 +799,12 @@ body.mode-learn #learn { display: grid; grid-template-columns: var(--learnL, 232
 .refs::backdrop { background: rgba(10, 16, 14, 0.45); }
 #leaveDialog { width: min(440px, 92vw); }
 .askbox { width: min(520px, 94vw); }
+.clkinds { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; } .clkinds button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; font-size: 12px; line-height: 1.2; } .clkinds svg { width: 34px; height: 40px; }
+.clkinds button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink, var(--panel)); }
+.swatches { display: flex; flex-wrap: wrap; gap: 6px; } .swatches button { width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1px solid var(--muted); background: var(--sw); } .swatches button.role { background: linear-gradient(135deg, var(--sw) 50%, var(--sw2) 50%); } .swatches button[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
+#clothesDialog { position: fixed; width: min(380px, 94vw); margin: 0; inset: 76px 14px auto auto; max-height: calc(100vh - 90px); z-index: 40; } #clWho select { flex: 1 0 100%; padding: 6px 8px; font-size: 14px; } #clothesDialog .off { display: none; }
+/* (On a phone, along the bottom, so the dancers can be seen above it.) */
+@media (max-width: 760px) { #clothesDialog { inset: auto 0 0 0; width: 100%; max-width: none; max-height: 46vh; padding: 10px 14px; border-radius: 14px 14px 0 0; } #clothesDialog .clkinds button { font-size: 11.5px; } }
 .askbox > label:not(.check) { display: block; font-weight: 600; font-size: 14px; margin: 10px 0 4px; }
 .askbox input[type=text], .askbox textarea, .askbox select { width: 100%; box-sizing: border-box; }
 .askbox textarea, .askbox select { font-size: 16px; }
@@ -988,7 +995,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <div class="card lmain" id="learnMain">
     <div class="lhead" id="learnHead"><button type="button" id="learnBack" class="menuback" aria-label="Back to the moves" title="Back to the moves">‹</button><span id="learnSign"></span><div><h2 id="learnTitle"></h2><span class="small" id="learnSay"></span></div></div>
     <div class="lopts" id="learnOpts"></div>
-    <div class="lfloor" id="learnFloor"><canvas id="learnCanvas" aria-label="The move, danced. Tap a dancer to be them."></canvas><button type="button" id="learn3d" class="b3d" aria-pressed="false" aria-label="3D view" title="See the move in 3D">3D</button></div>
+    <div class="lfloor" id="learnFloor"><canvas id="learnCanvas" aria-label="The move, danced. Tap a dancer to be them."></canvas><button type="button" id="learn3d" class="b3d" aria-pressed="false" aria-label="3D view" title="See the move in 3D">3D</button><button type="button" id="learnClothes" class="b3d" data-ic="clothes" aria-label="Clothes" title="Choose what the dancers wear"></button></div>
     <div class="lctl"><button type="button" id="learnPlay" class="primary">Pause</button><input id="learnScrub" type="range" min="0" max="8" step="0.01" value="0" aria-label="Position in the move"><span class="small" id="learnBeat"></span>
       <select id="learnSpeed" aria-label="Speed"><option value="0.25">¼×</option><option value="0.5" selected>½×</option><option value="0.75">¾×</option><option value="1">1×</option></select></div>
   </div>
@@ -1022,7 +1029,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
         <details class="nsec"><summary>Physics settings (P)</summary><div id="nerdParams"></div></details>
       </aside>
       <div class="petbox" id="petBox" hidden><button type="button" id="petBtn"></button><div class="petsay" id="petSay" role="status" hidden></div></div>
-      <div class="zoomctl" role="group" aria-label="Zoom the floor"><button type="button" id="view3dBtn" class="b3d" aria-pressed="false" aria-label="3D view" title="See the dance in 3D, with people dancing it">3D</button><button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in (then drag the floor to move along the set)">＋</button><button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out" disabled>−</button></div>
+      <div class="zoomctl" role="group" aria-label="Zoom the floor"><button type="button" id="clothesBtn" data-ic="clothes" aria-label="Clothes" title="Choose what the dancers wear"></button><button type="button" id="view3dBtn" class="b3d" aria-pressed="false" aria-label="3D view" title="See the dance in 3D, with people dancing it">3D</button><button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in (then drag the floor to move along the set)">＋</button><button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out" disabled>−</button></div>
       <div class="now"><span class="where" id="where">A1 · beat 1 of 16</span><span class="what" id="what"></span></div>
       <div class="topright">
         <div class="legend"><span><i class="sw lark"></i><span id="larkName">Larks</span></span><span><i class="sw robin"></i><span id="robinName">Robins</span></span></div>
@@ -1186,6 +1193,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <label class="opt" for="trailLen"><span class="otext"><b>Trail</b><small>Where the followed couple has just been: <span id="trailVal">3 beats</span></small></span><input id="trailLen" type="range" min="0" max="8" step="0.5" value="3"></label>
     </section>
     <section data-for="dancers" aria-label="Dancers">
+      <div class="opt"><span class="otext"><b>Clothes</b><small>What everyone wears in the 3D view: trousers, skirts, dresses and colours, for all or one at a time</small></span><button type="button" id="menuClothes">Choose</button></div>
       <label class="opt" for="roleNames"><span class="otext"><b>Role names</b></span><select id="roleNames"><option value="larks">Larks / Robins</option><option value="gents">Gents / Ladies</option><option value="men">Men / Women</option></select></label>
       <p class="hint" id="genderNote" hidden>Many dance communities now call gender-free, with Larks and Robins, so anyone can dance either role. Give it a try!</p>
       <label class="opt wide" for="experience"><span class="otext"><b>Experience: <span id="expVal">Expert 100%</span></b><small>How well the dancers read the progression</small></span><span class="xprow"><span class="small">Clueless</span><input id="experience" type="range" min="0" max="100" step="25" value="100" aria-describedby="expVal"><span class="small">Expert</span></span></label>
@@ -1353,6 +1361,23 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <details class="small"><summary>What gets sent</summary><pre id="fbAll"></pre></details>
   <div class="row"><a id="fbSend" class="filebtn primary" target="_blank" rel="noopener">Continue</a><button type="button" id="fbCopy">Copy it instead</button><span class="small" id="fbNote" role="status"></span></div>
   <p class="small" id="fbHow"></p>
+</dialog>
+<dialog id="clothesDialog" class="refs askbox" aria-labelledby="clothesTitle">
+  <div class="refshead"><h2 id="clothesTitle">Clothes</h2><button type="button" id="clothesClose" aria-label="Close">✕</button></div>
+  <label for="clSet">The whole hall</label>
+  <select id="clSet"></select>
+  <label id="clWhoL">Change it for</label>
+  <div class="seg" id="clWho" role="group" aria-labelledby="clWhoL"></div>
+  <p class="small" id="clSay" role="status"></p>
+  <label id="clKindL">Wearing</label>
+  <div class="clkinds" id="clKind" role="group" aria-labelledby="clKindL"></div>
+  <label id="clSleevesL">Sleeves</label>
+  <div class="seg" id="clSleeves" role="group" aria-labelledby="clSleevesL"></div>
+  <label id="clTopL">Top</label>
+  <div class="swatches" id="clTop" role="group" aria-labelledby="clTopL"></div>
+  <label id="clBottomL">Skirt or trousers</label>
+  <div class="swatches" id="clBottom" role="group" aria-labelledby="clBottomL"></div>
+  <div class="row"><button type="button" id="clUndo">Undo these choices</button></div>
 </dialog>
 <dialog id="leaveDialog" class="refs" aria-labelledby="leaveTitle">
   <div class="refshead"><h2 id="leaveTitle">Keep your changes?</h2><button type="button" id="leaveX" aria-label="Close">✕</button></div>
@@ -9295,7 +9320,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 85, date: '2026-12-24', commit: '' };
+const BUILD = { number: 86, date: '2026-12-24', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -9426,6 +9451,7 @@ const state = { c: null, t: 0, playing: false, highlight: null, last: 0 };
 // data-ic="name". (The moves have pictures of their own: SIGNS.)
 const RING = 'M10 17.5a7.5 7.500 0 1 0 0-15 7.500 7.500 0 0 0 0 15Z';
 const UI_ICONS = {
+  clothes: 'M7.300 3 3 5.300l1.300 3.500L6 8.200V17h8V8.200l1.700.6L17 5.300 12.700 3a2.700 2.700 0 0 1-5.400 0Z',
   menu: 'M3.500 5.500h13M3.500 10h13M3.500 14.500h13', watch: 'M6.500 4v12l9.500-6z', edit: 'M3.500 16.500l.8-3.600L13.600 3.600a1.600 1.600 0 0 1 2.300 0l.5.5a1.600 1.600 0 0 1 0 2.300L7.100 15.700z',
   call: 'M10 12.500a2.700 2.700 0 0 0 2.700-2.700V5.200a2.700 2.700 0 0 0-5.400 0v4.600A2.700 2.700 0 0 0 10 12.500ZM5 9.500a5 5 0 0 0 10 0M10 14.500v3', learn: 'M10 5.500C8 4 5.500 3.700 3 4v11.500c2.500-.3 5 0 7 1.500 2-1.500 4.500-1.800 7-1.500V4c-2.500-.3-5 0-7 1.500ZM10 5.500V17',
   dances: 'M6 6.500h11v9.500H6zM3 13V3.500h11M9 10h5M9 13h3', checks: RING + 'M6.800 10.200l2.200 2.200 4.300-4.700', share: 'M10 12.500V2.800M6.500 6 10 2.500 13.500 6M6 9H4.500v8h11V9H14',
@@ -13487,29 +13513,28 @@ document.addEventListener('keydown', e => {
 // drawn on it for each dancer by the graphics card (WebGL, which every browser has: nothing to download, no library).
 // `make3D(host)` puts one in an element; the floor and Learn each have their own. Metres; x across, y up the hall, z up.
 const BONE = { hips: 0, chest: 1, head: 2, L: { arm: 3, fore: 4, thigh: 5, shin: 6, foot: 7 }, R: { arm: 8, fore: 9, thigh: 10, shin: 11, foot: 12 } }, BONES = 13;
-const CLOTH = { skin: 0, top: 1, bottom: 2, leg: 3, shoe: 4, hair: 5, eye: 6, mouth: 7, hat: 8, brim: 9, wood: 10, metal: 11 };
+const CLOTH = { skin: 0, top: 1, bottom: 2, leg: 3, shoe: 4, hair: 5, eye: 6, mouth: 7, hat: 8, brim: 9, wood: 10, metal: 11, sleeve: 12, fore: 13, thigh: 14 };
 const BODY = { hip: 0.872, hipSide: 0.085, thigh: 0.41, shin: 0.41, ankle: 0.075, waist: 0.1, shoulder: 0.355, shoulderSide: 0.172, neck: 0.485, arm: 0.28, fore: 0.31, top: 1.76 };
 
-// Shapes: rings of points joined up, with smooth shading. Each point belongs to one bone and one part of the clothes; `flare`
-// is how far it's thrown out by a spin (only the hem of a skirt).
+// Shapes: rings of points joined up, with smooth shading. Each point belongs to one bone and one part of the clothes.
 function meshKit() {
   const V = [], I = [], parts = {};
-  const loft = (bone, mat, rings, seg = 14, along = 'z') => {   // rings: [height, front-back radius, side radius, centre x, centre y, flare]
-    const at = V.length / 9, P = [];
-    rings.forEach(([z, rx, ry, cx = 0, cy = 0, fl = 0, folds = 0]) => { for (let i = 0; i < seg; i++) { const a = i / seg * 2 * Math.PI, k = 1 + folds * Math.cos(a * 7); P.push([cx + rx * k * Math.cos(a), cy + ry * k * Math.sin(a), z, fl]); } });
+  const loft = (bone, mat, rings, seg = 14, along = 'z') => {   // rings: [height, front-back radius, side radius, centre x, centre y]
+    const at = V.length / 8, P = [];
+    rings.forEach(([z, rx, ry, cx = 0, cy = 0]) => { for (let i = 0; i < seg; i++) { const a = i / seg * 2 * Math.PI; P.push([cx + rx * Math.cos(a), cy + ry * Math.sin(a), z]); } });
     const N = P.map(() => [0, 0, 0]), tri = [];
     for (let r = 0; r + 1 < rings.length; r++) for (let i = 0; i < seg; i++) { const a = r * seg + i, b = r * seg + (i + 1) % seg; tri.push([a, b, b + seg], [a, b + seg, a + seg]); }
     for (const [a, b, c] of tri) { const u = P[b].map((v, i) => v - P[a][i]), w = P[c].map((v, i) => v - P[a][i]), n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]]; for (const q of [a, b, c]) for (let i = 0; i < 3; i++) N[q][i] += n[i]; }
     // (Rings from the bottom up face outward; from the top down they'd be inside out, so they're turned round.)
     const flip = rings[rings.length - 1][0] < rings[0][0] ? -1 : 1, turn = p => (along === 'x' ? [p[2], p[1], -p[0]] : p);
-    P.forEach((p, i) => { const n = N[i].map(v => v * flip), l = Math.hypot(...n) || 1, q = turn(p), m = turn(n.map(v => v / l)); V.push(q[0], q[1], q[2], m[0], m[1], m[2], bone, mat, p[3]); });
+    P.forEach((p, i) => { const n = N[i].map(v => v * flip), l = Math.hypot(...n) || 1, q = turn(p), m = turn(n.map(v => v / l)); V.push(q[0], q[1], q[2], m[0], m[1], m[2], bone, mat); });
     for (const [a, b, c] of tri) I.push(...(flip > 0 ? [at + a, at + b, at + c] : [at + a, at + c, at + b]));
   };
   const ball = (bone, mat, [x, y, z], [rx, ry, rz], seg = 12, n = 7) => loft(bone, mat, Array.from({ length: n + 1 }, (_, i) => { const a = Math.PI * (i / n - 0.5), c = Math.max(0.001, Math.cos(a)); return [z + rz * Math.sin(a), rx * c, ry * c, x, y]; }), seg);
   // A limb hanging from its joint: round at both ends, so a bent elbow or knee has no gap.
   const limb = (bone, mat, len, r0, r1, bulge = 0) => loft(bone, mat, [[r0 * 0.98, 0.002, 0.002], [r0 * 0.7, r0 * 0.72, r0 * 0.72], [0, r0, r0], [-len * 0.35, lerp3(r0, r1, 0.3) + bulge, lerp3(r0, r1, 0.3) + bulge], [-len * 0.7, lerp3(r0, r1, 0.7) + bulge * 0.4, lerp3(r0, r1, 0.7) + bulge * 0.4], [-len, r1, r1], [-len - r1 * 0.7, r1 * 0.72, r1 * 0.72], [-len - r1 * 0.98, 0.002, 0.002]], 10);
-  const box = (bone, mat, [x, y, z], [a, b, c]) => { for (const [ax, s] of [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]]) { const at = V.length / 9, n = [0, 0, 0]; n[ax] = s; const h = [a, b, c], o = [x, y, z], u = (ax + 1) % 3, w = (ax + 2) % 3;
-    for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = o.slice(); p[ax] += s * h[ax]; p[u] += i * h[u]; p[w] += j * h[w]; V.push(...p, ...n, bone, mat, 0); } I.push(...(s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).map(k => at + k)); } };
+  const box = (bone, mat, [x, y, z], [a, b, c]) => { for (const [ax, s] of [[0, 1], [0, -1], [1, 1], [1, -1], [2, 1], [2, -1]]) { const at = V.length / 8, n = [0, 0, 0]; n[ax] = s; const h = [a, b, c], o = [x, y, z], u = (ax + 1) % 3, w = (ax + 2) % 3;
+    for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = o.slice(); p[ax] += s * h[ax]; p[u] += i * h[u]; p[w] += j * h[w]; V.push(...p, ...n, bone, mat); } I.push(...(s > 0 ? [0, 1, 2, 0, 2, 3] : [0, 2, 1, 0, 3, 2]).map(k => at + k)); } };
   const part = (name, make) => { const from = I.length; make(); parts[name] = [from, I.length - from]; };
   return { V, I, parts, loft, ball, limb, box, part };
 }
@@ -13520,25 +13545,25 @@ function bodyMesh() {
   if (bodyMade) return bodyMade;
   const k = meshKit(), { loft, ball, limb, box, part } = k, B = BONE, C = CLOTH;
   part('body', () => {
-    loft(B.hips, C.bottom, [[-0.1, 0.002, 0.002], [-0.085, 0.075, 0.115], [-0.03, 0.105, 0.148], [0.03, 0.102, 0.145], [0.09, 0.082, 0.12], [0.13, 0.05, 0.09]], 16);
-    // (The shirt hangs over the trousers, so there's a clean hem however they bend.)
-    loft(B.chest, C.top, [[-0.105, 0.1, 0.14], [-0.1, 0.116, 0.16], [-0.06, 0.11, 0.154], [0.03, 0.097, 0.137], [0.13, 0.1, 0.143], [0.24, 0.108, 0.155], [0.32, 0.1, 0.176], [0.365, 0.084, 0.166], [0.395, 0.066, 0.115], [0.42, 0.054, 0.064], [0.43, 0.048, 0.054]], 18);
+    loft(B.hips, C.bottom, [[-0.1, 0.002, 0.002], [-0.085, 0.075, 0.115], [-0.03, 0.105, 0.148], [0.03, 0.102, 0.145], [0.09, 0.09, 0.128], [0.13, 0.05, 0.09]], 16);
     loft(B.chest, C.skin, [[0.38, 0.05, 0.054], [0.45, 0.045, 0.046], [0.55, 0.045, 0.044]], 12);
     ball(B.head, C.skin, [0, 0, 0.12], [0.094, 0.077, 0.117], 16, 10); ball(B.head, C.skin, [0.094, 0, 0.108], [0.016, 0.011, 0.02], 8, 5);
     for (const s of [-1, 1]) { ball(B.head, C.eye, [0.084, s * 0.03, 0.135], [0.009, 0.0095, 0.012], 8, 5); ball(B.head, C.skin, [-0.004, s * 0.077, 0.115], [0.017, 0.009, 0.025], 8, 5); }
     loft(B.head, C.mouth, [[0.058, 0.002, 0.004, 0.084], [0.062, 0.006, 0.02, 0.08], [0.067, 0.004, 0.024, 0.081]], 8);
-    for (const [s, h] of [[1, B.L], [-1, B.R]]) {
-      limb(h.thigh, C.bottom, BODY.thigh, 0.076, 0.054, 0.004); limb(h.shin, C.leg, BODY.shin, 0.053, 0.036, 0.007);
+    for (const h of [B.L, B.R]) {
+      limb(h.thigh, C.thigh, BODY.thigh, 0.073, 0.054, 0.004); limb(h.shin, C.leg, BODY.shin, 0.053, 0.036, 0.007);
       // (A shoe: a flat sole, a round toe.)
       loft(h.foot, C.shoe, [[-0.085, 0.002, 0.002, 0.04], [-0.075, 0.03, 0.03, 0.04], [-0.04, 0.036, 0.037, 0.034], [0.03, 0.034, 0.038, 0.036], [0.09, 0.027, 0.046, 0.045], [0.14, 0.02, 0.041, 0.052], [0.168, 0.01, 0.02, 0.06], [0.172, 0.001, 0.002, 0.062]].map(([x, h2, w, z]) => [x, h2, w, -z]), 10, 'x');
     }
   });
+  // A shirt worn out, over the trousers, or tucked in: under a skirt, or as the top of a dress.
+  const chest = low => loft(B.chest, C.top, [...low, [0.13, 0.1, 0.143], [0.24, 0.108, 0.155], [0.32, 0.1, 0.176], [0.365, 0.084, 0.166], [0.395, 0.066, 0.115], [0.42, 0.054, 0.064], [0.43, 0.048, 0.054]], 18);
+  part('out', () => chest([[-0.095, 0.108, 0.155], [-0.092, 0.13, 0.183], [-0.05, 0.114, 0.163], [0.03, 0.099, 0.14]])); part('in', () => chest([[-0.06, 0.09, 0.13], [-0.02, 0.099, 0.139], [0.04, 0.095, 0.134]]));
+  part('shorts', () => { for (const h of [B.L, B.R]) loft(h.thigh, C.bottom, [[-0.36, 0.07, 0.07], [-0.358, 0.082, 0.082], [-0.15, 0.083, 0.081], [0, 0.078, 0.077]], 12); });
   part('arms', () => { for (const h of [B.L, B.R]) {
-      limb(h.arm, C.top, BODY.arm, 0.052, 0.041, 0.002);
-      limb(h.fore, C.skin, 0.235, 0.036, 0.026, 0.002); ball(h.fore, C.skin, [0.004, 0, -0.292], [0.026, 0.016, 0.052], 8, 6); ball(h.fore, C.skin, [0.028, 0, -0.265], [0.01, 0.01, 0.026], 6, 4);
+      limb(h.arm, C.sleeve, BODY.arm, 0.052, 0.041, 0.002);
+      limb(h.fore, C.fore, 0.235, 0.036, 0.026, 0.002); ball(h.fore, C.skin, [0.004, 0, -0.292], [0.026, 0.016, 0.052], 8, 6); ball(h.fore, C.skin, [0.028, 0, -0.265], [0.01, 0.01, 0.026], 6, 4);
     } });
-  // Skirts have folds, and fly out in a spin. Anyone might wear one.
-  part('skirt', () => loft(B.hips, C.bottom, [[-0.47, 0.265, 0.285, 0, 0, 1, 0.05], [-0.45, 0.262, 0.282, 0, 0, 0.95, 0.05], [-0.33, 0.222, 0.244, 0, 0, 0.62, 0.04], [-0.18, 0.176, 0.2, 0, 0, 0.3, 0.025], [-0.06, 0.128, 0.166, 0, 0, 0.08, 0.01], [-0.01, 0.104, 0.146], [0.06, 0.07, 0.11]], 42));
   const cap = () => ball(B.head, C.hair, [-0.014, 0, 0.148], [0.1, 0.087, 0.107], 16, 9);
   part('hair0', cap);
   part('hair1', () => { cap(); ball(B.head, C.hair, [-0.035, 0, 0.085], [0.083, 0.099, 0.125], 14, 8); });
@@ -13601,10 +13626,40 @@ function figure(M, q) {
 // How high joined hands are held (metres), by figure; and the figures where somebody goes under them.
 const HOLD_UP = { allemande: 1.2, handTurn: 1.2, bentleyAllemande: 1.2, star: 1.18, facingStar: 1.18, grandChain: 1.12, swing: 1.2, coupleRound: 1.12, twoHandTurn: 1.02, balanceWave: 1.24, formWave: 1.24, wave: 1.24, tradeWave: 1.24, spinTop: 1.24, swingThrough: 1.24, armTurn: 1.08 };
 const HANDS_OVER = /^(californiaTwirl|starThrough|boxTheGnat|swatTheFlea|ripSnort|archDive|dixieTwirl|halfSashay|rollAway|twirl|petronella)$/, EYES_ON = /^(swing|allemande|handTurn|bentleyAllemande|twoHandTurn|armTurn|balance|courtesyTurn|coupleRound|butterflyWhirl)$/;
-// What people wear: always the same for the same dancer. Anyone may have a skirt, any hair, and be any shade; the shirt is
-// the role's colour.
-const SKINS = ['#f2cdb0', '#e2ab85', '#c98a5f', '#a5693f', '#7c4a2b', '#573320'], HAIRS = ['#2a1d16', '#5a3a22', '#8d5a2b', '#c9a15a', '#9a9a9a', '#1b1b1f', '#a4452a'], PANTS = ['#33415c', '#4b3b52', '#2f4a45', '#5c4630', '#2b2f38', '#6a5a7a', '#7a3f3f', '#3f6277'];
-function outfit(i, lark) { const r = n => ((i * 7919 + (lark ? 0 : 4099) + n * 104729) * 2654435761 >>> 0) / 4294967296; return { skin: SKINS[Math.floor(r(1) * 6)], hair: HAIRS[Math.floor(r(2) * 7)], pants: PANTS[Math.floor(r(3) * 8)], cut: Math.floor(r(4) * 6), skirt: r(5) < 0.45, s: 0.94 + 0.1 * r(6), girth: 0.93 + 0.18 * r(7) }; }
+// ----- Clothes -----
+// Who somebody is (skin, hair, height, build) is always the same for the same dancer. What they wear is up to whoever's watching:
+// a set for the whole hall, then anything different for a role, or for one dancer (`WARDROBE`, kept on this device). Any
+// role can wear anything. Tops and dresses are the role's colour unless another is chosen; numbers and tags show the role as well.
+const SKINS = ['#f2cdb0', '#e2ab85', '#c98a5f', '#a5693f', '#7c4a2b', '#573320'], HAIRS = ['#2a1d16', '#5a3a22', '#8d5a2b', '#c9a15a', '#9a9a9a', '#1b1b1f', '#a4452a'], PANTS = ['#33415c', '#4b3b52', '#2f4a45', '#5c4630', '#2b2f38', '#6a5a7a', '#7a3f3f', '#3f6277'], SKIRTS = ['#7a2f4b', '#2f6f73', '#a8552e', '#4c5fa3', '#6f7f35', '#7c4a94', '#b5822b', '#33415c'];
+// What there is to wear. Skirts and the skirts of dresses: how long the cloth is from the hips (metres), how much it slants out, and
+// how easily it flies.
+const KINDS = [['trousers', 'Trousers'], ['shorts', 'Shorts'], ['skirt', 'Knee skirt'], ['long', 'Long skirt'], ['dress', 'Knee dress'], ['gown', 'Long dress']], SLEEVES = [['none', 'Sleeveless'], ['short', 'Short'], ['full', 'Long']];
+const DRAPE = { skirt: [0.43, 0.36, 1], long: [0.7, 0.23, 0.68], dress: [0.45, 0.36, 1], gown: [0.72, 0.24, 0.66] };
+const WEAR_COLORS = [['role', 'Role colour'], ['#f3efe6', 'White'], ['#24262d', 'Black'], ['#8b8f98', 'Grey'], ['#33415c', 'Navy'], ['#2f7fc1', 'Blue'], ['#2f8f86', 'Teal'], ['#4f8a3c', 'Green'], ['#e0b63a', 'Yellow'], ['#d9772f', 'Orange'], ['#c23b3b', 'Red'], ['#d76a9b', 'Pink'], ['#7c4a94', 'Purple'], ['#6b4a2f', 'Brown']];
+const CLOTHES_SETS = [
+  ['mix', 'A bit of everything', r => ({ kind: KINDS[[0, 0, 0, 0, 1, 2, 2, 3, 4, 5][Math.floor(r(5) * 10)]][0], sleeves: SLEEVES[[1, 1, 2, 0][Math.floor(r(8) * 4)]][0] })],
+  ['twirl', 'Skirts and dresses for all', r => ({ kind: KINDS[2 + Math.floor(r(5) * 4)][0], sleeves: SLEEVES[[1, 1, 2, 0][Math.floor(r(8) * 4)]][0] })],
+  ['trousers', 'Trousers and shirts', r => ({ kind: 'trousers', sleeves: r(8) < 0.6 ? 'short' : 'full' })],
+  ['ball', 'Long dresses for all', r => ({ kind: 'gown', sleeves: r(8) < 0.5 ? 'none' : 'full' })]];
+const dice = (i, lark) => n => ((i * 7919 + (lark ? 0 : 4099) + n * 104729) * 2654435761 >>> 0) / 4294967296;
+// WARDROBE: the set, and what's been chosen on top of it: `lark`, `robin`, and `one` by the dancer's id. Each is some of { kind, sleeves, top, bottom }.
+const WARDROBE = { set: 'mix', lark: {}, robin: {}, one: {}, v: 0 };
+function outfit(i, lark, more) {
+  const r = dice(i, lark), base = { skin: SKINS[Math.floor(r(1) * 6)], hair: HAIRS[Math.floor(r(2) * 7)], cut: Math.floor(r(4) * 6), s: 0.94 + 0.1 * r(6), girth: 0.93 + 0.18 * r(7) }, set = (CLOTHES_SETS.find(z => z[0] === WARDROBE.set) || CLOTHES_SETS[0])[2](r), w = { ...set, ...more };
+  return { ...base, ...w, top: w.top || 'role', bottom: w.bottom || (DRAPE[w.kind] ? SKIRTS : PANTS)[Math.floor(r(3) * 8)] };
+}
+const wearing = d => { const lark = d.role === 'lark'; return outfit(d.num + 40 * (d.line || 0), lark, { ...WARDROBE[lark ? 'lark' : 'robin'], ...WARDROBE.one[d.id] }); };
+// What to draw for an outfit: the parts of the body, their colours, and the skirt if there is one. `M` is the dancer's bones, `f` their figure.
+function garments(L, role, M, f, hat = ['#000000', '#000000']) {
+  const hex = s => rgb(s === 'role' ? role : s).map(v => v / 255), skin = hex(L.skin), top = hex(L.top), dress = L.kind === 'dress' || L.kind === 'gown', bottom = dress ? top : hex(L.bottom), drape = DRAPE[L.kind], bare = drape || L.kind === 'shorts', shoe = (dress || drape ? bottom : top).map(v => v * 0.4 + 0.05);
+  const C = new Float32Array([skin, top, bottom, bare ? skin : bottom, shoe, hex(L.hair), [0.09, 0.08, 0.1], [0.62, 0.25, 0.25], hex(hat[0]), hex(hat[1]), [0.5, 0.3, 0.16], [0.6, 0.62, 0.66], L.sleeves === 'none' ? skin : top, L.sleeves === 'full' ? top : skin, bottom].flat());
+  const out = { M, C, parts: ['body', 'arms', drape ? 'in' : 'out', ...(L.kind === 'shorts' ? ['shorts'] : [])] }; if (!drape || !M) return out;
+  // The skirt works in the hips' own directions: where the knees and ankles are, and where the hem is being drawn to.
+  const k = f.s * f.girth, into = b => { const v = [0, 1, 2].map(r => M[b * 12 + r * 4 + 3] - M[r * 4 + 3]); return [0, 1, 2].map(n => (v[0] * M[n] + v[1] * M[4 + n] + v[2] * M[8 + n]) / (n < 2 ? k * k : f.s * f.s)); }, h = f.hem || { x: 0, y: 0, twist: 0, fly: 0 }, w = f.a + f.hipTurn, c = Math.cos(w), s = Math.sin(w);
+  out.skirt = { color: bottom, cut: drape, hem: [(h.x * c + h.y * s) / k, (-h.x * s + h.y * c) / k, h.twist, h.fly * drape[2]], legs: [BONE.L.shin, BONE.L.foot, BONE.R.shin, BONE.R.foot].flatMap(into) };
+  return out;
+}
+
 
 // ----- Everybody, moving -----
 // How high the hips ride over two feet: as high as both legs allow, though never a crouch, a little lower for a long stride.
@@ -13654,9 +13709,10 @@ function rowsAt(c, t, o, sizes) {
 // a fast one. Hands that go from one hold to the next go straight there, without dropping to the side.
 const GRID = 8, KEPT = 128, WIDE = new Float64Array(CH.n).fill(0.55); WIDE[CH.x] = WIDE[CH.y] = 0.4; WIDE[CH.a] = 0.5; WIDE[CH.leanX] = WIDE[CH.leanY] = WIDE[CH.gaze] = 1; WIDE[CH.hz] = 0.6; WIDE[CH.hip] = 0.6; WIDE[CH.swing] = WIDE[CH.sway] = 0.6; WIDE[CH.L + 4] = WIDE[CH.R + 4] = 0.2;
 const motions = new WeakMap();
+const SWISH = (() => { const lag = [], spin = [], w0 = 4.4, z = 0.3, w = w0 * Math.sqrt(1 - z * z); for (let k = 0; k <= 26; k++) { const t = k / GRID; lag.push(Math.exp(-z * w0 * t) * Math.sin(w * t)); spin.push(t * Math.exp(-t / 0.3)); } return Object.fromEntries(Object.entries({ lag, spin }).map(([n, v]) => { const s = v.reduce((a, b) => a + b, 0); return [n, v.map(q => q / s)]; })); })();
 function motionOf(c, o) {
   let m = motions.get(c); if (m && m.fives === (o.fives !== false)) return m;
-  const sizes = Object.fromEntries(c.dancers.map(d => [d.id, outfit(d.num + 40 * (d.line || 0), d.role === 'lark').s])), raw = new Map(), full = new Map();
+  const sizes = Object.fromEntries(c.dancers.map(d => [d.id, wearing(d).s])), raw = new Map(), full = new Map();
   const keep = (map, j, make) => { let v = map.get(j); if (!v) { v = make(); map.set(j, v); if (map.size > KEPT) map.delete(map.keys().next().value); } return v; };
   const rawAt = j => keep(raw, j, () => rowsAt(c, j / GRID, o, sizes));
   // A hand on its way from one hold to another, less than a beat apart: straight across, moving along with the dancer.
@@ -13670,25 +13726,29 @@ function motionOf(c, o) {
     return c.dancers.map((_, i) => { const out = new Float64Array(CH.n); for (const n of only) { const { W } = kernel[WIDE[n] * GRID]; let v = 0;
       if (n === CH.a) { let a = near[0][i][n], was = a; for (let k = 0; k < W.length; k++) { const b = near[k][i][n]; a += turn3(b - was); was = b; v += W[k] * a; } } else for (let k = 0; k < W.length; k++) v += W[k] * near[k][i][n];
       out[n] = v; } return out; }); };
-  m = { at, sizes, fives: o.fives !== false }; motions.set(c, m); return m;
+  // Skirts: the hem is a weight on the end of the cloth, so it follows where the hips have been. It trails behind when they set off or
+  // turn, swishes past when they stop (SWISH.lag), and flies out by how fast they've been spinning (SWISH.spin).
+  const paths = new Map(), hems = new Map(), path = j => keep(paths, j, () => { const t = Math.max(0, Math.min(c.total, j / GRID)); return c.dancers.map(d => Contra.poseAt(c, d.id, t)); });
+  const hemAt = j => keep(hems, j, () => { const P = SWISH.lag.map((_, k) => path(j - k)); return c.dancers.map((_, i) => { let x = 0, y = 0, a = 0, spin = 0, back = 0; for (let k = 0; k < P.length; k++) { const p = P[k][i], step = k ? turn3((P[k - 1][i].a || 0) - (p.a || 0)) : 0; back -= step; x += SWISH.lag[k] * p.x; y += SWISH.lag[k] * p.y; a += SWISH.lag[k] * back; spin += SWISH.spin[k] * (step * GRID) ** 2; } return [x, y, (P[0][i].a || 0) + a, spin]; }); });
+  const hem = (t, i, x, y, a) => { const u = t * GRID, j = Math.floor(u), f = u - j, W = [(1 - f) ** 3 / 6, (3 * f ** 3 - 6 * f * f + 4) / 6, (-3 * f ** 3 + 3 * f * f + 3 * f + 1) / 6, f ** 3 / 6], out = [0, 0, 0, 0];
+    W.forEach((w, k) => { const q = hemAt(j - 1 + k)[i]; out[0] += w * (q[0] - x); out[1] += w * (q[1] - y); out[2] += w * turn3(q[2] - a); out[3] += w * q[3]; }); const l = Math.hypot(out[0], out[1]) || 1, m = 0.24 * Math.tanh(l / 0.24) / l; return { x: out[0] * m, y: out[1] * m, twist: 0.9 * Math.tanh(out[2] / 0.9), fly: Math.atan(0.17 * out[3]) }; };
+  m = { at, hem, sizes, fives: o.fives !== false }; motions.set(c, m); return m;
 }
 
 // Every dancer's figure at time t.
 function figuresAt(c, t, o = {}) {
-  const T = Math.max(0, Math.min(c.total, t)), M = motionOf(c, o), now = M.at(T), before = M.at(T - 0.5, [CH.a]), after = M.at(T + 0.2, [CH.a]);
+  const T = Math.max(0, Math.min(c.total, t)), M = motionOf(c, o), now = M.at(T);
   return c.dancers.map((d, i) => {
-    const R = now[i], lark = d.role === 'lark', look = outfit(d.num + 40 * (d.line || 0), lark), hand = h => ({ x: R[h], y: R[h + 1], z: R[h + 2], w: Math.min(1, R[h + 3]), five: R[h + 4] });
-    return { d, i, lark, look, feet: Contra.feetAt(c, d.id, T), hands: { L: hand(CH.L), R: hand(CH.R) }, x: R[CH.x], y: R[CH.y], a: R[CH.a], s: look.s, girth: look.girth, lean: [R[CH.leanX], R[CH.leanY]], look0: R[CH.gaze], swing: R[CH.swing], hz: R[CH.hz], hipTurn: R[CH.hip], sway: R[CH.sway], spin: turn3(after[i][CH.a] - before[i][CH.a]) / 0.7 };
+    const R = now[i], lark = d.role === 'lark', look = wearing(d), hand = h => ({ x: R[h], y: R[h + 1], z: R[h + 2], w: Math.min(1, R[h + 3]), five: R[h + 4] });
+    return { d, i, lark, look, feet: Contra.feetAt(c, d.id, T), hands: { L: hand(CH.L), R: hand(CH.R) }, x: R[CH.x], y: R[CH.y], a: R[CH.a], s: look.s, girth: look.girth, lean: [R[CH.leanX], R[CH.leanY]], look0: R[CH.gaze], swing: R[CH.swing], hz: R[CH.hz], hipTurn: R[CH.hip], sway: R[CH.sway], hem: DRAPE[look.kind] ? M.hem(T, i, R[CH.x], R[CH.y], R[CH.a]) : null };
   });
 }
 
 // ----- Drawing it -----
 const SHADERS = {
-  body: [`attribute vec3 p; attribute vec3 n; attribute vec3 m;
-uniform vec4 B[39]; uniform mat4 VP; uniform vec3 C[12]; uniform vec3 fly; uniform vec2 mode; varying vec3 col; varying vec3 nn; varying vec3 wp;
-void main() { vec3 q = p; float w = m.z;
-  float an = w * fly.y, c = cos(an), s = sin(an); q.xy = mat2(c, s, -s, c) * q.xy * (1.0 + 0.85 * fly.x * w * w); q.z += 0.3 * fly.x * w * w;
-  int i = int(m.x * 3.0 + 0.5); vec4 r0 = B[i], r1 = B[i + 1], r2 = B[i + 2], h = vec4(q, 1.0);
+  body: [`attribute vec3 p; attribute vec3 n; attribute vec2 m;
+uniform vec4 B[39]; uniform mat4 VP; uniform vec3 C[15]; uniform vec2 mode; varying vec3 col; varying vec3 nn; varying vec3 wp;
+void main() { int i = int(m.x * 3.0 + 0.5); vec4 r0 = B[i], r1 = B[i + 1], r2 = B[i + 2], h = vec4(p, 1.0);
   wp = vec3(dot(r0, h), dot(r1, h), dot(r2, h)); nn = vec3(dot(r0.xyz, n), dot(r1.xyz, n), dot(r2.xyz, n)); col = C[int(m.y + 0.5)];
   if (mode.x > 0.5) wp = vec3(wp.xy - vec2(0.42, 0.3) * wp.z, 0.004); wp.z *= mode.y; nn.z *= mode.y; gl_Position = VP * vec4(wp, 1.0); }`,
   `precision mediump float; varying vec3 col; varying vec3 nn; varying vec3 wp; uniform vec4 fade; uniform vec3 eye; uniform vec2 mode2;
@@ -13696,6 +13756,22 @@ void main() { if (mode2.x > 0.5) { gl_FragColor = vec4(0.0, 0.0, 0.0, mode2.y); 
   vec3 n = normalize(nn), v = normalize(eye - wp); if (dot(n, v) < 0.0) n = -n;
   float sun = max(dot(n, normalize(vec3(0.42, 0.3, 1.0))), 0.0), sky = 0.5 + 0.5 * n.z, rim = pow(1.0 - max(dot(n, v), 0.0), 3.0);
   vec3 c = col * (0.36 + 0.28 * sky + 0.5 * sun) + vec3(0.10) * rim; gl_FragColor = vec4(mix(c, fade.rgb, fade.a), 1.0); }`],
+  // A skirt: cloth from the waist (g.y = 0) to the hem (1), all the way round (g.x). It hangs from the hips at a slant, leans out as it
+  // flies, is drawn after the hem, and always goes round the legs inside it. Its shading is worked out from its shape as it is now.
+  cloth: [`attribute vec2 g; uniform vec4 B[3]; uniform mat4 VP; uniform vec3 C; uniform vec2 mode; uniform vec3 cut; uniform vec4 hem; uniform vec3 leg[4]; uniform float t; varying vec3 col; varying vec3 nn; varying vec3 wp;
+vec3 round1(vec3 p, vec2 d, vec3 J, vec3 K, vec3 A, float u) {
+  float a = clamp((J.z - p.z) / max(0.06, J.z - K.z), 0.0, 1.0), b = clamp((K.z - p.z) / max(0.06, K.z - A.z), 0.0, 1.0);
+  float need = max(dot(mix(mix(J.xy, K.xy, a), A.xy, b), d) + 0.095 - 0.035 * b, p.z < K.z ? dot(K.xy, d) + 0.075 - 0.3 * (K.z - p.z) : -1.0), w = need - dot(p.xy, d);
+  p.xy += d * 0.5 * (w + sqrt(w * w + 0.0008)) * smoothstep(0.0, 0.06, u); return p; }
+vec3 at(float a, float v) {
+  vec2 d = vec2(cos(a), sin(a)); if (v < 0.16) { float k = v / 0.16; return vec3(mix(vec2(0.108, 0.15), vec2(0.13, 0.17), sin(k * 1.571)) * d, mix(0.1, -0.045, k)); }
+  float u = (v - 0.16) / 0.84, s = u * cut.x, a1 = a + hem.z * u, f = cos(a * 9.0), th = cut.y + hem.w * (0.35 + 0.5 * u); d = vec2(cos(a1), sin(a1));
+  vec3 p = vec3((vec2(0.13, 0.17) + s * sin(th) * (1.0 + 0.13 * u * f)) * d, -0.045 - s * cos(th));
+  p.z += hem.w * u * u * (0.045 * sin(a * 3.0 + t) + 0.02 * f); p.xy += hem.xy * pow(u, 1.3); d = normalize(p.xy);
+  p = round1(p, d, vec3(0.0, 0.085, 0.0), leg[0], leg[1], u); return round1(p, d, vec3(0.0, -0.085, 0.0), leg[2], leg[3], u); }
+void main() { vec3 p = at(g.x, g.y), n = cross(at(g.x, g.y + 0.02) - at(g.x, g.y - 0.02), at(g.x + 0.05, g.y) - at(g.x - 0.05, g.y)); vec4 h = vec4(p, 1.0);
+  wp = vec3(dot(B[0], h), dot(B[1], h), max(dot(B[2], h), 0.02)); nn = normalize(vec3(dot(B[0].xyz, n), dot(B[1].xyz, n), dot(B[2].xyz, n))); col = C * (1.0 + 0.1 * g.y * cos(g.x * 9.0));
+  if (mode.x > 0.5) wp = vec3(wp.xy - vec2(0.42, 0.3) * wp.z, 0.004); wp.z *= mode.y; nn.z *= mode.y; gl_Position = VP * vec4(wp, 1.0); }`, null],
   // The hall's floor: boards, a little different from one another, fading into the page's floor colour at the edges.
   floor: [`attribute vec2 p; uniform mat4 VP; uniform vec4 box; varying vec2 q; void main() { q = mix(box.xy, box.zw, p); gl_Position = VP * vec4(q, 0.0, 1.0); }`,
   `precision mediump float; varying vec2 q; uniform vec3 wood; uniform vec3 back; uniform vec4 set; uniform float gloss;
@@ -13705,6 +13781,9 @@ void main() { float w = 0.14, i = floor(q.x / w), y = q.y / 2.2 + r(vec2(i, 3.0)
   vec3 c = wood * tone * (0.8 + 0.2 * gx * gy); vec2 d = max(max(set.xy - q, q - set.zw), 0.0); float f = 1.0 - smoothstep(0.2, 3.2, length(d)); gl_FragColor = vec4(mix(back, c, f), mix(1.0, gloss, f)); }`],
   flat: [`attribute vec3 p; attribute vec4 c; uniform mat4 VP; varying vec4 k; void main() { k = c; gl_Position = VP * vec4(p, 1.0); }`, `precision mediump float; varying vec4 k; void main() { gl_FragColor = k; }`],
 };
+SHADERS.cloth[1] = SHADERS.body[1];
+// The cloth's own points: how far round, and how far down.
+function clothMesh(round = 54, down = 13) { const v = [], i = []; for (let r = 0; r <= down; r++) for (let k = 0; k < round; k++) { v.push(k / round * 2 * Math.PI, r < 3 ? r * 0.08 : 0.16 + 0.84 * (r - 2) / (down - 2)); if (r < down) { const a = r * round + k, b = r * round + (k + 1) % round; i.push(a, a + round, b + round, a, b + round, b); } } return { v: new Float32Array(v), i: new Uint16Array(i) }; }
 const V3_VIEWS = [['hall', 'Hall', 'From the side of the hall'], ['caller', 'Caller', 'From the stage, where the caller stands'], ['above', 'Above', 'Nearly straight down'], ['eyes', 'Dancer', 'Through the eyes of the dancer you follow']];
 
 function make3D(host, o = {}) {
@@ -13719,8 +13798,8 @@ function make3D(host, o = {}) {
     gl.linkProgram(p); const u = {}, a = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[n] = gl.getUniformLocation(p, n); } for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES); i++) { const n = gl.getActiveAttrib(p, i).name; a[n] = gl.getAttribLocation(p, n); } return { p, u, a }; };
   function start() {
     gl = gl || cv.getContext('webgl', { antialias: true, alpha: false, stencil: true, powerPreference: 'low-power' }); if (!gl) return false;
-    const mesh = bodyMesh(), buf = (kind, data) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); if (data) gl.bufferData(kind, data, gl.STATIC_DRAW); return b; };
-    G = { body: compile(SHADERS.body), floor: compile(SHADERS.floor), flat: compile(SHADERS.flat), v: buf(gl.ARRAY_BUFFER, mesh.v), i: buf(gl.ELEMENT_ARRAY_BUFFER, mesh.i), quad: buf(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1])), strip: buf(gl.ARRAY_BUFFER), parts: mesh.parts };
+    const mesh = bodyMesh(), skirt = clothMesh(), buf = (kind, data) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); if (data) gl.bufferData(kind, data, gl.STATIC_DRAW); return b; };
+    G = { body: compile(SHADERS.body), floor: compile(SHADERS.floor), flat: compile(SHADERS.flat), v: buf(gl.ARRAY_BUFFER, mesh.v), i: buf(gl.ELEMENT_ARRAY_BUFFER, mesh.i), quad: buf(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1])), strip: buf(gl.ARRAY_BUFFER), parts: mesh.parts, cloth: compile(SHADERS.cloth), cv: buf(gl.ARRAY_BUFFER, skirt.v), ci: buf(gl.ELEMENT_ARRAY_BUFFER, skirt.i), cn: skirt.i.length };
     return true;
   }
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); G = null; }); cv.addEventListener('webglcontextrestored', () => { try { start(); } catch (e) { me.show(false); } });
@@ -13753,7 +13832,7 @@ function make3D(host, o = {}) {
     // On a slow machine, the reflections and the finest detail go first.
     const now = performance.now(), gap = now - me.last; me.last = now; if (gap < 400) me.slow = me.slow * 0.96 + (gap > 42 ? 0.04 : 0); if (me.slow > 0.75) me.low = true;
     const box = el.getBoundingClientRect(), w = Math.max(2, box.width), h = Math.max(2, box.height), dpr = Math.min(me.low ? 1 : 2, window.devicePixelRatio || 1), W = Math.round(w * dpr), Hh = Math.round(h * dpr); if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; }
-    const key = [t, W, Hh, me.view, me.yaw, me.tip, me.zoom, JSON.stringify(q), JSON.stringify(tokens)].join('|'); if (key === me.key && me.c === c && me.settled) return; me.key = key; me.c = c;
+    const key = [t, W, Hh, WARDROBE.v, me.view, me.yaw, me.tip, me.zoom, JSON.stringify(q), JSON.stringify(tokens)].join('|'); if (key === me.key && me.c === c && me.settled) return; me.key = key; me.c = c;
     const F = figuresAt(c, t, q), goal = aim(c, t, q, F, w, h); let A = goal;
     if (me.cam && me.cam.view === me.view + (goal.who ? goal.who.d.id : '') && me.view !== 'eyes' && gap < 400) { const k = Math.min(1, gap / 130); A = { ...goal, eye: me.cam.eye.map((v, i) => lerp3(v, goal.eye[i], k)), at: me.cam.at.map((v, i) => lerp3(v, goal.at[i], k)) }; }
     me.settled = [0, 1, 2].every(i => Math.abs(A.eye[i] - goal.eye[i]) + Math.abs(A.at[i] - goal.at[i]) < 0.004);
@@ -13763,16 +13842,19 @@ function make3D(host, o = {}) {
     gl.viewport(0, 0, W, Hh); gl.clearColor(...floor, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthFunc(gl.LESS);
     // Everybody's bones, once.
     const people = F.map(f => { const M = f.M || new Float32Array(BONES * 12), hd = figure(M, { ...f, look: f.look0 }); return { ...f, M, hd }; }), hat = q.hats && q.hats !== 'none';
-    const cloth = f => { const L = f.look, base = hex(f.lark ? tokens.lark : tokens.robin), bottom = hex(L.pants), kind = !hat ? '' : q.hats === 'mixed' ? (((f.d.num >> 1) + (f.lark ? 0 : 1)) % 2 ? 'santa' : 'elf') : q.hats, hc = { santa: ['#d8232f', '#ffffff'], elf: ['#1f9a4c', '#d8232f'], party: [['#8a5cf0', '#f0569b', '#2fb0d8', '#f2a52b'][f.d.num % 4], '#ffd24a'] }[kind] || ['#000000', '#000000'];
-      return new Float32Array([hex(L.skin), base, bottom, L.skirt ? hex(L.skin) : bottom, base.map((v, i) => v * 0.45 + 0.05), hex(L.hair), [0.09, 0.08, 0.1], [0.62, 0.25, 0.25], hex(hc[0]), hex(hc[1]), [0.5, 0.3, 0.16], [0.6, 0.62, 0.66]].flat()); };
-    const cast = people.map(f => ({ M: f.M, C: cloth(f), parts: ['body', 'arms', ...(f.look.skirt ? ['skirt'] : []), 'hair' + (hat ? [0, 1, 3, 3, '4hat', 5][f.look.cut] : f.look.cut), ...(hat ? ['hat'] : [])], fly: [ease3((Math.abs(f.spin) - 0.5) / 2.4), -0.16 * Math.max(-2.5, Math.min(2.5, f.spin)), 0], dim: q.focus && f.d.couple !== q.focus && me.view !== 'eyes' ? 0.45 : 0, hide: goal.who && f.d.id === goal.who.d.id }));
+    const cast = people.map(f => { const L = f.look, kind = !hat ? '' : q.hats === 'mixed' ? (((f.d.num >> 1) + (f.lark ? 0 : 1)) % 2 ? 'santa' : 'elf') : q.hats, hc = { santa: ['#d8232f', '#ffffff'], elf: ['#1f9a4c', '#d8232f'], party: [['#8a5cf0', '#f0569b', '#2fb0d8', '#f2a52b'][f.d.num % 4], '#ffd24a'] }[kind];
+      return { ...garments(L, f.lark ? tokens.lark : tokens.robin, f.M, f, hc), hair: 'hair' + (hat ? [0, 1, 3, 3, '4hat', 5][L.cut] : L.cut), more: hat ? ['hat'] : [], dim: q.focus && f.d.couple !== q.focus && me.view !== 'eyes' ? 0.45 : 0, hide: goal.who && f.d.id === goal.who.d.id }; });
     if (stage) cast.push(...band(b, t));
-    const P = G.body, bind = () => { gl.useProgram(P.p); gl.bindBuffer(gl.ARRAY_BUFFER, G.v); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G.i); for (const [n, at] of [['p', 0], ['n', 12], ['m', 24]]) { gl.enableVertexAttribArray(P.a[n]); gl.vertexAttribPointer(P.a[n], 3, gl.FLOAT, false, 36, at); } gl.uniformMatrix4fv(P.u.VP, false, VP); gl.uniform3fv(P.u.eye, A.eye); };
-    const all = (shadow, mirror) => { bind(); gl.uniform2f(P.u.mode, shadow ? 1 : 0, mirror ? -1 : 1); gl.uniform2f(P.u.mode2, shadow ? 1 : 0, dark ? 0.42 : 0.24);
-      for (const k of cast) { if (shadow && k.still) continue; gl.uniform4fv(P.u.B, k.M); gl.uniform3fv(P.u.C, k.C); gl.uniform3fv(P.u.fly, k.fly); gl.uniform4f(P.u.fade, ...floor, k.dim); for (const n of k.hide && !shadow && !mirror ? ['arms'] : k.parts) gl.drawElements(gl.TRIANGLES, G.parts[n][1], gl.UNSIGNED_SHORT, G.parts[n][0] * 2); } };
+    const P = G.body, Q2 = G.cloth, use = (p, v, ix, size, list) => { gl.useProgram(p.p); gl.bindBuffer(gl.ARRAY_BUFFER, v); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ix); for (const n in p.a) { gl.enableVertexAttribArray(p.a[n]); } for (const [n, k, at] of list) gl.vertexAttribPointer(p.a[n], k, gl.FLOAT, false, size, at); gl.uniformMatrix4fv(p.u.VP, false, VP); gl.uniform3fv(p.u.eye, A.eye); };
+    const all = (shadow, mirror) => { const set = p => { gl.uniform2f(p.u.mode, shadow ? 1 : 0, mirror ? -1 : 1); gl.uniform2f(p.u.mode2, shadow ? 1 : 0, dark ? 0.42 : 0.24); }, only = k => k.hide && !shadow && !mirror;
+      use(P, G.v, G.i, 32, [['p', 3, 0], ['n', 3, 12], ['m', 2, 24]]); set(P);
+      for (const k of cast) { if (shadow && k.still) continue; gl.uniform4fv(P.u.B, k.M); gl.uniform3fv(P.u.C, k.C); gl.uniform4f(P.u.fade, ...floor, k.dim); for (const n of only(k) ? ['arms'] : [...k.parts, ...(k.hair ? [k.hair] : []), ...k.more]) gl.drawElements(gl.TRIANGLES, G.parts[n][1], gl.UNSIGNED_SHORT, G.parts[n][0] * 2); }
+      for (const n in P.a) gl.disableVertexAttribArray(P.a[n]); use(Q2, G.cv, G.ci, 8, [['g', 2, 0]]); set(Q2); gl.uniform1f(Q2.u.t, t % 100);
+      for (const k of cast) { const s = k.skirt; if (!s || shadow && k.still || only(k)) continue; gl.uniform4fv(Q2.u.B, k.M.subarray(0, 12)); gl.uniform3fv(Q2.u.C, s.color); gl.uniform3fv(Q2.u.cut, s.cut); gl.uniform4fv(Q2.u.hem, s.hem); gl.uniform3fv(Q2.u.leg, s.legs); gl.uniform4f(Q2.u.fade, ...floor, k.dim); gl.drawElements(gl.TRIANGLES, G.cn, gl.UNSIGNED_SHORT, 0); }
+      for (const n in Q2.a) gl.disableVertexAttribArray(Q2.a[n]); };
     const shiny = !me.low && me.view !== 'above'; if (shiny) all(false, true);
     // The floor, over the reflections: a little see-through where it's polished.
-    { const Q = G.floor, m = 5, wood = [0.56, 0.38, 0.23].map((v, i) => lerp3(v * (dark ? 0.55 : 1.35), floor[i], dark ? 0.35 : 0.25)); gl.useProgram(Q.p); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); gl.depthFunc(gl.ALWAYS); gl.bindBuffer(gl.ARRAY_BUFFER, G.quad); for (const n of ['n', 'm']) gl.disableVertexAttribArray(P.a[n]);
+    { const Q = G.floor, m = 5, wood = [0.56, 0.38, 0.23].map((v, i) => lerp3(v * (dark ? 0.55 : 1.35), floor[i], dark ? 0.35 : 0.25)); gl.useProgram(Q.p); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); gl.depthFunc(gl.ALWAYS); gl.bindBuffer(gl.ARRAY_BUFFER, G.quad);
       gl.enableVertexAttribArray(Q.a.p); gl.vertexAttribPointer(Q.a.p, 2, gl.FLOAT, false, 0, 0); gl.uniformMatrix4fv(Q.u.VP, false, VP); gl.uniform4f(Q.u.box, b.minX - m, b.minY - m, b.maxX + m, b.maxY + m + 2); gl.uniform4f(Q.u.set, b.minX - 1, b.minY - 1, b.maxX + 1, b.maxY + 1); gl.uniform3fv(Q.u.wood, wood); gl.uniform3fv(Q.u.back, floor); gl.uniform1f(Q.u.gloss, shiny ? 0.86 : 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.depthFunc(gl.LESS); }
     trails(c, t, q, VP, hex, F);
     // (Each spot of floor is darkened once, however many arms and legs shade it.)
@@ -13801,17 +13883,16 @@ function make3D(host, o = {}) {
   }
   // The band and the caller, on their stage at the top of the hall, keeping time.
   function band(b, t) {
-    const cx = (b.minX + b.maxX) / 2, y = b.maxY + 2.6, z = 0.32, hex = s => rgb(s).map(v => v / 255), out = [], still = M => { const m = new Float32Array(BONES * 12); m.set(M); return m; };
-    out.push({ M: still([0, 2.1, 0, cx, 1, 0, 0, y + 0.1, 0, 0, 1, z]), C: colours(outfit(3, true), '#7a5230'), parts: ['stage'], fly: [0, 0, 0], dim: 0, still: true });
+    const cx = (b.minX + b.maxX) / 2, y = b.maxY + 2.6, z = 0.32, hex = s => rgb(s).map(v => v / 255), out = [], still = M => { const m = new Float32Array(BONES * 12); m.set(M); return m; }, plain = { C: garments(outfit(3, true), '#7a5230').C, more: [], dim: 0, still: true };
+    out.push({ M: still([0, 2.1, 0, cx, 1, 0, 0, y + 0.1, 0, 0, 1, z]), ...plain, parts: ['stage'] });
     const beat = Math.sin(Math.PI * t), bob = k => ({ L: { x: 0, y: 0, a: 0, up: 0 }, R: { x: 0, y: 0, a: 0, up: Math.max(0, Math.sin(2 * Math.PI * (t + k))) * 0.45 } });
     [[-1.15, 5, '#c9a15a', ['fiddle', 'bow'], a => ({ L: { f: 0.47, s: 0.2, z: 1.36 }, R: { f: 0.3 + 0.05 * beat, s: -0.16 - 0.16 * beat, z: 1.36 - 0.05 * beat } })], [0, 11, '#5fa88a', ['mic'], () => ({ L: { f: 0.24, s: 0.12, z: 1.28 }, R: { f: 0.2, s: -0.3, z: 1.05 + 0.05 * beat } })], [1.15, 8, '#a06cc0', ['guitar'], () => ({ L: { f: 0.2, s: 0.5, z: 1.13 }, R: { f: 0.24, s: -0.08, z: 0.98 + 0.07 * beat } })]].forEach(([dx, n, shirt, more, hold], i) => {
       if (i === 1 && me.view === 'caller') return;   // (from the caller's place, you're the caller)
       const L = outfit(n * 13, i % 2 === 0), x = cx + dx, a = -Math.PI / 2 - dx * 0.12, X = [Math.cos(a), Math.sin(a)], Y = [-Math.sin(a), Math.cos(a)], at = (f, s) => ({ x: x + X[0] * f + Y[0] * s, y: y + X[1] * f + Y[1] * s }), feet = bob(i * 0.5), M = new Float32Array(BONES * 12), hands = {}, H = hold();
       for (const h of ['L', 'R']) { Object.assign(feet[h], at(0.04, h === 'L' ? 0.11 : -0.11), { a: a + (h === 'L' ? 0.2 : -0.2) }); hands[h] = { ...at(H[h].f, H[h].s), z: H[h].z * L.s, w: 1 }; }
-      figure(M, { x, y, a, z, s: L.s, girth: L.girth, feet, hands, look: i ? 0 : 0.35, swing: 0, hz: hipsOver(x, y, a, L.s, feet), hipTurn: 0, sway: 0 }); if (more[0] === 'mic') { const m = still([X[0], Y[0], 0, x, X[1], Y[1], 0, y, 0, 0, L.s, z]); out.push({ M: m, C: colours(L, shirt), parts: ['mic'], fly: [0, 0, 0], dim: 0, still: true }); }
-      out.push({ M, C: colours(L, shirt), parts: ['body', 'arms', ...(L.skirt ? ['skirt'] : []), 'hair' + L.cut, ...more.filter(p => p !== 'mic')], fly: [0, 0, 0], dim: 0, still: true }); });
+      figure(M, { x, y, a, z, s: L.s, girth: L.girth, feet, hands, look: i ? 0 : 0.35, swing: 0, hz: hipsOver(x, y, a, L.s, feet), hipTurn: 0, sway: 0 }); if (more[0] === 'mic') { const m = still([X[0], Y[0], 0, x, X[1], Y[1], 0, y, 0, 0, L.s, z]); out.push({ M: m, ...plain, parts: ['mic'] }); }
+      out.push({ ...garments(L, shirt, M, { a, hipTurn: 0, s: L.s, girth: L.girth }), hair: 'hair' + L.cut, more: more.filter(p => p !== 'mic'), dim: 0, still: true }); });
     return out;
-    function colours(L, shirt) { const p = hex(L.pants); return new Float32Array([hex(L.skin), hex(shirt), p, L.skirt ? hex(L.skin) : p, [0.15, 0.12, 0.12], hex(L.hair), [0.09, 0.08, 0.1], [0.62, 0.25, 0.25], [0, 0, 0], [0, 0, 0], [0.5, 0.3, 0.16], [0.6, 0.62, 0.66]].flat()); }
   }
 
   // Drag to go round it; the wheel, or two fingers, to come closer; tap a dancer to follow them.
@@ -14117,13 +14198,13 @@ const learn = (() => {
   // In 3D: made the first time a lesson is looked at that way.
   let three = null, in3D = false;
   const show3D = on => { in3D = on; if (three) three.show(on); };
-  const make = () => { three = make3D($('learnFloor'), { stage: false, keep: 'contra.view3d.learn', onPick: id => { const d = id && me.pv.c.dancers.find(z => z.id === id); if (d) be(d); } }); three.show(true); return three; };
+  const make = () => { three = make3D($('learnFloor'), { stage: false, keep: 'contra.view3d.learn', onPick: id => { if (clothes.pick(id)) return; const d = id && me.pv.c.dancers.find(z => z.id === id); if (d) be(d); } }); three.show(true); return three; };
   addEventListener('keydown', e => {
     if (!document.body.classList.contains('mode-learn') || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || document.querySelector('dialog[open]') || !$('tour').hidden) return;
     if (e.key === ' ') { if (e.target.tagName !== 'BUTTON') { e.preventDefault(); $('learnPlay').click(); } }
     else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); play(false); me.t = Math.max(0, Math.min(me.pv.beats, Math.round(me.t) + (e.key === 'ArrowRight' ? 1 : -1))); }
   });
-  return { open: (label, m) => { setMode('learn'); open(label, m); }, enter, tick, me, steps, show3D, view: () => three };
+  return { open: (label, m) => { setMode('learn'); open(label, m); }, enter, tick, me, steps, show3D, view: () => three, redress: () => { if (three) three.redraw(); } };
 })();
 // ----- Windows (December 2026, Ryan) -----
 // Every panel and window can be moved by its title, resized by any edge or corner, and closed with its ✕; double-click the
@@ -14243,7 +14324,7 @@ function makeWindow(el, o) {
 function openBeside(id) { const d = $(id); if (d.open) d.close(); if (PHONE.matches) d.showModal(); else d.show(); }
 
 for (const [id, title] of [['menu', 'the menu'], ['dances', 'Check many dances'], ['checksDialog', 'Checks'], ['shareDialog', 'Share this dance'],
-  ['feedbackDialog', 'Send feedback'], ['helpDialog', 'Help'], ['refsDialog', 'References and thanks'], ['leaveDialog', 'this question']]) makeWindow($(id), { name: id, title, head: $(id).querySelector('.refshead') });
+  ['clothesDialog', 'Clothes'], ['feedbackDialog', 'Send feedback'], ['helpDialog', 'Help'], ['refsDialog', 'References and thanks'], ['leaveDialog', 'this question']]) makeWindow($(id), { name: id, title, head: $(id).querySelector('.refshead') });
 makeWindow($('cardBox'), { name: 'cardBox', title: 'Dances', head: $('cardBox').querySelector('.boxhead'), min: [340, 260] });
 makeWindow($('explorer'), { name: 'explorer', title: 'the move', head: $('exHead'), min: [340, 260] });
 const sideFree = on => { const k = document.body.classList.contains('mode-call') ? 'callerView' : 'side'; document.body.classList.toggle('side-free', !!(WINS[k] && WINS[k].el.classList.contains('win-free'))); };
@@ -14333,15 +14414,56 @@ $('zoomIn').onclick = () => floor3.on ? floor3.nearer(1.35) : setZoom(state.zoom
 $('zoomOut').onclick = () => floor3.on ? floor3.nearer(1 / 1.35) : setZoom(state.zoom <= 2 ? 1 : state.zoom - 1);
 setZoom(state.zoom);
 // ----- 3D on the floor and in Learn: one setting (☰ Menu › Dance floor), and a button on each -----
-var floor3 = make3D(canvas.parentElement, { before: $('nerds'), keep: 'contra.view3d.from', onPick: id => followDancer(id && state.c.dancers.find(d => d.id === id)),
+var floor3 = make3D(canvas.parentElement, { before: $('nerds'), keep: 'contra.view3d.from', onPick: id => (clothes.pick(id) ? null : followDancer(id && state.c.dancers.find(d => d.id === id))),
   // (Through someone's eyes: somebody has to be followed.)
   onView: v => { if (v === 'eyes' && state.c && !state.highlight && floor3 && floor3.on) followDancer(state.c.dancers[Math.floor(state.c.dancers.length / 2)]); } });
 const show3D = () => {
   const on = $('view3d').checked, ok = floor3.show(on); learn.show3D(on && ok);
   if (!ok) { $('view3d').checked = false; $('view3dNote').textContent = 'This browser or device can’t draw 3D, so the floor stays as it is'; }
   for (const id of ['view3dBtn', 'learn3d']) { $(id).setAttribute('aria-pressed', String($('view3d').checked)); if (!ok) { $(id).disabled = true; $(id).title = $('view3dNote').textContent; } }
-  canvas.parentElement.classList.toggle('in3d', $('view3d').checked); setZoom(state.zoom);
+  canvas.parentElement.classList.toggle('in3d', $('view3d').checked); $('learnFloor').classList.toggle('in3d', $('view3d').checked); setZoom(state.zoom);
 };
+// ----- Choosing clothes (the Clothes window) -----
+// The last choice wins: something chosen for everyone, or for a role, replaces what was chosen before for the dancers in it.
+const clothes = (() => {
+  const KEY = 'contra.clothes', PARTS = ['kind', 'sleeves', 'top', 'bottom'], OK = { kind: KINDS.map(k => k[0]), sleeves: SLEEVES.map(k => k[0]), top: WEAR_COLORS.map(k => k[0]), bottom: WEAR_COLORS.map(k => k[0]) }, me = { who: 'all', open: false };
+  const clean = o => Object.fromEntries(PARTS.filter(k => o && OK[k].includes(o[k])).map(k => [k, o[k]]));
+  try { const w = JSON.parse(recall(KEY) || '{}'); if (CLOTHES_SETS.some(s => s[0] === w.set)) WARDROBE.set = w.set; WARDROBE.lark = clean(w.lark); WARDROBE.robin = clean(w.robin); for (const [id, o] of Object.entries(w.one || {}).slice(0, 200)) if (/^[\d.]+[LR]$/.test(id)) WARDROBE.one[id] = clean(o); } catch (e) { /* nothing kept, or not ours */ }
+  const floor = () => (document.body.classList.contains('mode-learn') ? learn.me.pv && learn.me.pv.c : state.c) || state.c, find = id => floor().dancers.find(d => d.id === id);
+  const people = () => (me.who === 'all' ? floor().dancers : me.who === 'lark' || me.who === 'robin' ? floor().dancers.filter(d => d.role === me.who) : [find(me.who)].filter(Boolean));
+  const homes = () => (me.who === 'all' ? [WARDROBE.lark, WARDROBE.robin] : WARDROBE[me.who] && me.who !== 'set' ? [WARDROBE[me.who]] : [WARDROBE.one[me.who] || (WARDROBE.one[me.who] = {})]);
+  const inside = id => me.who === 'all' || id === me.who || (me.who === 'lark' && /L$/.test(id)) || (me.who === 'robin' && /R$/.test(id));
+  const done = () => { WARDROBE.v++; for (const id in WARDROBE.one) if (!Object.keys(WARDROBE.one[id]).length) delete WARDROBE.one[id]; const { set, lark, robin, one } = WARDROBE; store(KEY, JSON.stringify({ set, lark, robin, one })); render(); floor3.redraw(); learn.redress(); };
+  const choose = (part, v) => { for (const id in WARDROBE.one) if (inside(id)) delete WARDROBE.one[id][part]; for (const o of homes()) o[part] = v; done(); };
+  // Small pictures of what there is to wear.
+  const PIC = { trousers: 'M11 4h12l1.500 34h-6L17 15l-1.500 23h-6z', shorts: 'M11 6h12l3 17h-7.500L17 15l-1.500 8H8z', skirt: 'M12 5h10l7 20q-3 2.500-6 0t-6 0-6 0-6 0z', long: 'M12 3h10l7 34q-3 2-6 0t-6 0-6 0-6 0z', dress: 'M12.500 3l2 3h5l2-3 1.500 1-1 11 6 13q-2.800 2.500-5.500 0t-5.500 0-5.500 0-5.500 0l6-13-1-11z', gown: 'M12.500 2l2 3h5l2-3 1.500 1-1 10 7 25q-3 2-6 0t-6 0-6 0-6 0l7-25-1-10z' };
+  const fill = (id, list, make, pick) => { const box = $(id); if (!box.children.length) for (const it of list) { const b = document.createElement('button'); b.type = 'button'; b.dataset.v = it[0]; make(b, it); b.onclick = () => pick(it[0]); box.append(b); } return box; };
+  const press = (box, v) => { for (const b of box.children) if (b.dataset.v) b.setAttribute('aria-pressed', String(b.dataset.v === v)); };
+  function render() {
+    if (!$('clothesDialog').open) return;
+    const set = $('clSet'); if (!set.options.length) { for (const [v, name] of CLOTHES_SETS) set.add(new Option(name, v)); set.onchange = () => { Object.assign(WARDROBE, { set: set.value, lark: {}, robin: {}, one: {} }); done(); }; } set.value = WARDROBE.set;
+    const who = fill('clWho', [['all', 'Everyone'], ['lark', 'Larks'], ['robin', 'Robins']], (b, it) => { b.textContent = it[1]; }, v => { me.who = v; render(); });
+    who.children[1].textContent = roleWords('Larks'); who.children[2].textContent = roleWords('Robins');
+    let one = who.querySelector('select'); if (!one) { one = document.createElement('select'); one.id = 'clOne'; one.setAttribute('aria-label', 'One dancer'); one.onchange = () => { me.who = one.value || 'all'; render(); }; who.append(one); }
+    const c = floor(), lines = new Set(c.dancers.map(d => d.line || 0)).size > 1, key = c.dancers.map(d => d.id).join() + roleWords('Lark'); if (one.dataset.key !== key) { one.dataset.key = key; one.innerHTML = ''; one.add(new Option('One dancer…', '')); for (const d of [...c.dancers].sort((a, b) => (a.line || 0) - (b.line || 0) || a.num - b.num || (a.role > b.role ? 1 : -1))) one.add(new Option(`${roleWords(d.role === 'lark' ? 'Lark' : 'Robin')} ${d.num}${lines ? `, line ${(d.line || 0) + 1}` : ''}`, d.id)); }
+    if (!['all', 'lark', 'robin'].includes(me.who) && !find(me.who)) me.who = 'all';
+    press(who, me.who); one.value = find(me.who) ? me.who : ''; one.classList.toggle('on', !!find(me.who));
+    $('clSay').textContent = find(me.who) ? 'Tap another dancer to dress them.' : 'Or tap a dancer to dress just that one.';
+    // What they have on now; nothing is marked where they differ.
+    const on = people().map(wearing), same = part => (on.length && on.every(o => o[part] === on[0][part]) ? on[0][part] : ''), dress = on.length && on.every(o => o.kind === 'dress' || o.kind === 'gown');
+    press(fill('clKind', KINDS, (b, it) => { b.innerHTML = `<svg viewBox="0 0 34 40" aria-hidden="true"><path d="${PIC[it[0]]}" fill="currentColor"/></svg>`; b.append(it[1]); }, v => choose('kind', v)), same('kind'));
+    press(fill('clSleeves', SLEEVES, (b, it) => { b.textContent = it[1]; }, v => choose('sleeves', v)), same('sleeves'));
+    for (const [id, part] of [['clTop', 'top'], ['clBottom', 'bottom']]) { const box = fill(id, WEAR_COLORS, (b, it) => { b.title = it[1]; b.setAttribute('aria-label', it[1]); if (it[0] !== 'role') b.style.setProperty('--sw', it[0]); else b.className = 'role'; }, v => choose(part, v)); press(box, same(part));
+      const L = me.who === 'robin' || (find(me.who) || {}).role === 'robin' ? tokens.robin : tokens.lark; box.children[0].style.setProperty('--sw', L); box.children[0].style.setProperty('--sw2', me.who === 'all' ? tokens.robin : L); }
+    $('clTopL').textContent = dress ? 'Dress' : 'Top'; for (const id of ['clBottomL', 'clBottom']) $(id).classList.toggle('off', !!dress);
+    $('clUndo').disabled = !(homes().some(o => Object.keys(o).length) || Object.entries(WARDROBE.one).some(([id, o]) => inside(id) && Object.keys(o).length));
+  }
+  $('clUndo').onclick = () => { for (const o of homes()) for (const k of PARTS) delete o[k]; for (const id in WARDROBE.one) if (inside(id)) delete WARDROBE.one[id]; done(); };
+  me.show = () => { if (!$('view3d').checked && !$('view3d').disabled) { $('view3d').checked = true; $('view3d').dispatchEvent(new Event('change')); } if ($('menu').open) $('menu').close(); if (!$('clothesDialog').open) $('clothesDialog').show(); render(); };
+  me.pick = id => { if (!$('clothesDialog').open) return false; if (id) { me.who = id; render(); } return true; };
+  me.render = render; $('clothesClose').onclick = () => $('clothesDialog').close(); for (const id of ['clothesBtn', 'learnClothes', 'menuClothes']) $(id).onclick = me.show;
+  return me;
+})();
 $('view3d').addEventListener('change', show3D);
 for (const id of ['view3dBtn', 'learn3d']) $(id).onclick = () => { $('view3d').checked = !$('view3d').checked; $('view3d').dispatchEvent(new Event('change')); };
 show3D();

@@ -1638,8 +1638,20 @@ point that holds for any arm. A foot in the air turns with the body, and one on 
 turned. Everybody's steps are planned at different moments, so that no one picture has to wait for all of them. The browser
 test measures how suddenly each part of the body changes its speed, over every move, and fails if it goes up.
 
-**What people look like** (`outfit`): the shirt is the role's colour, and nothing else goes with a role. Skirts, trousers, hair,
-beards, skin, height and build are shared out to everyone, and the same dancer always looks the same.
+**What people look like** (`outfit`): skin, hair, beards, height and build are shared out to everyone, whatever their role, and the
+same dancer always looks the same.
+
+**Clothes** (`WARDROBE`, `wearing`, the Clothes window; Ryan: "either individually or as a set", with skirts and dresses "for both
+roles"). A set for the whole hall, then anything different for everyone, a role, or one dancer (tap them while the window is
+open). The last choice wins, for just the part that was chosen. Any role can wear anything, and no set gives the roles different
+things. Tops and dresses are the role's colour unless another is picked; the numbers over heads show the role as well. Kept on the
+device, for the floor and Learn.
+
+**Skirts** are a shape of their own (`SHADERS.cloth`), not part of the body. From the hips, the cloth hangs at a slant (`DRAPE`: how
+long, how wide, how easily it flies). Its hem is a weight that follows the hips (`SWISH`, `hem` in `motionOf`): it trails when they set
+off, winds round behind a turn, swishes past when they stop, and flies out by how fast they've been spinning, as a real one does. It
+always goes round the knees and ankles inside it, and never through the floor. All of it is worked out from where the dancer has just been, so
+the same moment looks the same however you got to it: playing, dragging the slider or stepping back.
 
 **The hall**: boards, soft shadows, a polished floor's reflections, and a fiddler, a caller and a guitarist on a stage at the top,
 keeping time with the dance. Colours come from the theme.
