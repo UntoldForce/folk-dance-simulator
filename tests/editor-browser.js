@@ -336,7 +336,7 @@ let PAGE;
   const tmp = require('os').tmpdir(), broken = 'Broken Reel\nA1\n(8) Frobnicate the robins\n(8) Neighbors swing';
   fs.writeFileSync(path.join(tmp, 'two.txt'), `${files[0]}\n\n=====\n\n${broken}`);
   fs.writeFileSync(path.join(tmp, 'one.txt'), fs.readFileSync(path.join(__dirname, '..', 'dances', '111.txt'), 'utf8').replace(/^.*/, 'Second Broken\nA1\n(8) Wibble\n\n=====\n\n$&'));
-  await viaMenu(p, 'settingsOpen'); await p.click('#bulkOpen');
+  await viaMenu(p, 'settingsOpen'); await p.click('.sgroup[data-k="advanced"] summary'); await p.click('#bulkOpen');
   check(await p.isVisible('#dances') && !(await p.isVisible('#settings')), 'Settings › Check many dances… opens its panel');
   await p.setInputFiles('#bulkFile', [path.join(tmp, 'two.txt'), path.join(tmp, 'one.txt')]);
   await p.waitForFunction(() => bulk.items.length === 4 && !bulk.queue.length);
@@ -501,28 +501,38 @@ let PAGE;
     check(await p.evaluate(() => state.highlight === null && [...document.querySelectorAll('.isteps')].some(d => /Select a dancer/.test(d.textContent))), 'and in Call mode the card\'s steps say to tap a dancer, without following anyone');
     await p.evaluate(() => $('modeEdit').click()); await tog(false); await p.waitForTimeout(200);
   }
-  check(await p.evaluate(() => [...document.querySelectorAll('[data-build]')].length >= 2 && [...document.querySelectorAll('[data-build]')].every(e => /^Build \d+ · \d+ [A-Z][a-z]+ \d{4}/.test(e.textContent))), 'the Menu and Help show the build number and date');
+  check(await p.evaluate(() => [...document.querySelectorAll('[data-build]')].length === 1 && [...document.querySelectorAll('[data-build]')].every(e => e.closest('#helpDialog') && /^Build \d+ · \d+ [A-Z][a-z]+ \d{4}/.test(e.textContent))), 'Help shows the build number and date (and the Menu doesn\'t)');
 
-  // Workspace: nothing scrolls on a computer screen; the timeline sits right under the floor.
+  // Workspace: nothing scrolls on a computer screen; the windows stand side by side, each the full height (Nicole).
   await p.evaluate(() => { $('danceText').value = EXAMPLES[0]; state.sel = null; build(); commit(true); }); await p.waitForTimeout(200);
   for (const [w, h] of [[1440, 900], [1366, 768], [1920, 1080]]) {
     await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(150);
-    const lay = await p.evaluate(() => ({ sh: document.documentElement.scrollHeight, sw: document.documentElement.scrollWidth, fl: $('floor').getBoundingClientRect(), tl: document.querySelector('.timeline').getBoundingClientRect() }));
-    check(lay.sh <= h && lay.sw <= w && lay.tl.bottom <= h && lay.tl.top >= lay.fl.bottom && lay.tl.top - lay.fl.bottom < 20 && lay.fl.height > 250,
-      `${w}×${h}: no scrolling, timeline right under the floor (floor ${Math.round(lay.fl.height)} px tall)`);
+    for (const open of [['watch'], ['watch', 'edit'], ['watch', 'call'], ['watch', 'edit', 'call'], ['edit'], ['call']]) {
+      await p.evaluate(o => showWindows(o), open); await p.waitForTimeout(120);
+      const lay = await p.evaluate(() => { const box = q => { const e = document.querySelector(q), r = e.getBoundingClientRect(); return r.width ? { l: r.left, r: r.right, t: r.top, b: r.bottom } : null; };
+        return { sh: document.documentElement.scrollHeight, sw: document.documentElement.scrollWidth, watch: box('.floorwrap'), dance: box('.timeline'), edit: box('.side'), call: box('#callerView'), set: Math.round((state.c.bounds.maxY - state.c.bounds.minY) * view().s) }; });
+      const shown = ['watch', 'dance', 'edit', 'call'].filter(k => lay[k]).map(k => lay[k]), right = ['watch', 'edit', 'call'].every(k => !!lay[k] === open.includes(k));
+      const apart = shown.every((a, i) => shown.every((q, k) => i === k || a.r <= q.l + 1 || q.r <= a.l + 1 || a.b <= q.t + 1 || q.b <= a.t + 1));
+      check(right && apart && lay.sh <= h && lay.sw <= w && shown.every(q => q.r <= w && q.b <= h) && (!lay.watch || (lay.watch.b - lay.watch.t > h - 100 && Math.abs(lay.watch.t - lay.dance.t) < 2)),
+        `${w}×${h}, ${open.join(' + ')}: no scrolling, side by side, nothing overlapping${lay.watch ? ` (the set is ${lay.set} px tall)` : ''}`);
+    }
   }
-  await p.setViewportSize({ width: 1440, height: 1100 });
+  await p.evaluate(() => setMode('edit')); await p.setViewportSize({ width: 1440, height: 1100 });
+  // Each button opens and closes its own window, and closing the last one brings Watch back.
+  { const now = () => p.evaluate(() => ['watch', 'edit', 'call'].filter(isOpen).join(' ')), got = [await now()];
+    for (const id of ['modeCall', 'modeWatch', 'modeEdit', 'modeCall', 'modeEdit', 'modeEdit', 'modeEdit']) { await p.click('#' + id); got.push(await now()); }
+    check(JSON.stringify(got) === JSON.stringify(['watch edit', 'watch edit call', 'edit call', 'call', 'watch', 'watch edit', 'watch', 'watch edit']) && await p.evaluate(() => recall('contra.windows') === 'watch edit'), `Watch, Edit and Call open and close on their own, and are remembered (${got.join(' → ')})`); }
   await viaMenu(p, 'settingsOpen'); await p.waitForTimeout(100);
   check(await p.locator('#settings').isVisible() && await p.locator('#lines').isVisible(), '☰ Menu › Settings opens a side panel with the floor settings');
   await p.keyboard.press('Escape');
   check(!(await p.locator('#settings').isVisible()), 'and Escape closes it');
   await p.click('#checksOpen'); await p.waitForTimeout(100);
   check(await p.locator('#checks li').count() > 0, 'Checks opens the list of checks');
-  // The simulator's ratings at the top of Checks (Ryan): Difficulty, Flow and Speed in stars, each opening to say why.
+  // The simulator's ratings at the top of Checks (Ryan): Difficulty, Flow and Speed on scales, each opening to say why.
   await p.waitForFunction(() => state.ratings !== undefined, null, { timeout: 15000 });
-  const rt = await p.evaluate(() => ({ rows: [...document.querySelectorAll('#ratings summary')].map(e => e.textContent), why: document.querySelectorAll('#ratings li').length }));
-  check(rt.rows.length === 3 && rt.rows.every(r => /^(Difficulty|Flow|Speed)[★☆]{5}\S/.test(r) && (r.match(/★/g) || []).length >= 1) && rt.why >= 3,
-    `Checks shows the ratings: ${rt.rows.join(' · ')}`);
+  const rt = await p.evaluate(() => ({ rows: [...document.querySelectorAll('#ratings summary')].map(e => `${e.querySelector('b').textContent}: ${[...e.querySelectorAll('small')].map(x => x.textContent).join('–')}, ${[...e.querySelectorAll('.scale i')].findIndex(x => x.className === 'on') + 1} of ${e.querySelectorAll('.scale i').length}`), why: document.querySelectorAll('#ratings li').length, stars: /[★☆]/.test($('ratings').textContent) }));
+  check(rt.rows.length === 3 && ['Difficulty: easy–hard', 'Flow: choppy–smooth', 'Speed: relaxed–fast'].every((x, i) => rt.rows[i].startsWith(x) && /, [1-5] of 5$/.test(rt.rows[i])) && rt.why >= 3 && !rt.stars,
+    `Checks shows the ratings as marks on scales: ${rt.rows.join(' · ')}`);
   // The dance at a glance: one tall button per moment, which goes there (two beats early) and plays.
   const gl = await p.evaluate(() => { const b = [...document.querySelectorAll('#ratings .rcol')], q = b[3], at = +q.dataset.t; q.click(); const out = { n: b.length, moves: state.ratings.map.length, ok: Math.abs(state.t - Math.max(0, at - 2)) < 0.5 && state.playing, label: q.getAttribute('aria-label') }; setPlaying(false); return out; });
   check(gl.n === gl.moves && gl.n > 4 && gl.ok && /Getting lost: .*Interruptions: .*Footwork: /.test(gl.label), `the dance at a glance: ${gl.n} moments, and tapping one goes there (${gl.label})`);
@@ -546,8 +556,19 @@ let PAGE;
 
   // Settings: music starts off; hands toggle; references open in a pop-up.
   check(await p.evaluate(() => !$('music').checked && $('melody').checked), 'music starts off, with the fiddle ready to join in');
-  await p.click('#hands'); await p.waitForTimeout(100); await p.click('#hands'); await p.waitForTimeout(100);
+  await viaMenu(p, 'settingsOpen'); await p.click('#hands'); await p.waitForTimeout(100); await p.click('#hands'); await p.waitForTimeout(100);
   check(await p.evaluate(() => $('hands').checked), 'the hands switch turns off and back on');
+  // Settings: the groups fold, the themes to start with, and it's remembered. The Menu is no wider than its box.
+  check(await p.isHidden('#looks') && await p.isVisible('#lines') && /Dark/.test(await p.textContent('.sgroup[data-k="themes"] summary')), 'Settings: the themes start folded away, saying which is on');
+  await p.click('.sgroup[data-k="themes"] summary'); await p.click('.sgroup[data-k="floor"] summary'); await p.waitForTimeout(80);
+  check(await p.isVisible('#looks') && await p.isHidden('#lines') && await p.evaluate(() => recall('contra.group.themes') === 'open' && recall('contra.group.floor') === 'closed'), 'every group folds and opens, and is remembered');
+  await p.click('.sgroup[data-k="floor"] summary'); await p.click('#settingsClose');
+  await p.click('#menuOpen'); const mw = await p.evaluate(() => ({ over: $('phoneMenu').scrollWidth - $('phoneMenu').clientWidth, twice: ['dancesOpen', 'checksOpen', 'shareBtn'].filter(x => document.querySelector(`#phoneMenu [data-go="${x}"]`)) }));
+  check(mw.over <= 0 && !mw.twice.length, `the Menu doesn't scroll sideways, and holds nothing the top bar already has (${JSON.stringify(mw)})`);
+  await p.click('#menuClose');
+  // Stats for nerds: every size the engine uses is named and has its unit.
+  { const ph = await p.evaluate(() => ({ missing: Object.keys(state.c.P).filter(k => !PHYSICS.some(([, l]) => l.some(q => q[0] === k))), extra: PHYSICS.flatMap(([, l]) => l.map(q => q[0])).filter(k => !(k in state.c.P)), html: physicsHtml(state.c.P).replace(/<[^>]+>/g, '|') }));
+    check(!ph.missing.length && !ph.extra.length && /Across the set, partner to partner\|+1\.2 m \|+\(3 ft 11 in\)/.test(ph.html), `Stats for nerds names every size and gives its unit (left out: ${ph.missing.concat(ph.extra).join(', ') || 'none'})`); }
   check(await p.evaluate(() => $('puzzled').checked && typeof drawPuzzled === 'function'), 'confused dancers say so, unless turned off in Settings');
   check(!(await p.locator('#refsDialog').isVisible()), 'references are hidden until asked for');
   await viaMenu(p, 'helpOpen'); await p.click('#helpRefs'); await p.waitForTimeout(150);
@@ -645,7 +666,7 @@ let PAGE;
     check(seen.every(Boolean), `calling on a phone (${dev}): the line being danced stays on screen all the way through (${seen.map(x => x ? 'seen' : 'hidden').join(', ')})`);
     if (dev === 'iPhone 13') {
       await q.evaluate(() => setMode('watch'));
-      await viaMenu(q, 'dancesOpen'); await q.click('#dtAdd'); await q.fill('#cardText', 'Phone Card\nA1 N swing\nA2 P swing\nB1 N swing\nB2 P swing'); await q.click('#cardSave');
+      await q.click('#dancesBtn'); await q.click('#dtAdd'); await q.fill('#cardText', 'Phone Card\nA1 N swing\nA2 P swing\nB1 N swing\nB2 P swing'); await q.click('#cardSave');
       await q.click('#dtBox'); await q.click('#dpBox .icard'); await q.waitForTimeout(200);
       const top = await q.evaluate(() => Math.round($('detailCard').getBoundingClientRect().top));
       check(top < 200, `on a phone, a card opened from the card box starts near the top of the screen (${top} px down)`);
@@ -688,7 +709,7 @@ let PAGE;
     check(await q.isHidden('#tour'), `${label}: Done closes the tour`);
     await q.reload(); await q.waitForTimeout(1200);
     check(await q.isHidden('#tour'), `${label}: the tour doesn't open again on the next visit`);
-    await q.click('#menuOpen'); check(await q.isVisible('#phoneMenu'), `${label}: the ☰ Menu opens, with everything else in it`); await q.click('#phoneMenu [data-go="helpOpen"]');
+    await q.click('#menuOpen'); check(await q.isVisible('#phoneMenu'), `${label}: the ☰ Menu opens, with the rest in it`); await q.click('#phoneMenu [data-go="helpOpen"]');
     check(await q.isVisible('#helpDialog') && (await q.locator('#helpDialog details').count()) >= 8, `${label}: Help opens the full guide`);
     await q.click('#helpTour'); await q.waitForTimeout(200);
     check(await q.isHidden('#helpDialog') && await q.isVisible('#tourCard'), `${label}: Help can show the tour again`);
@@ -729,7 +750,7 @@ let PAGE;
     check(dl.suggestedFilename() === '111.txt' && /Difficulty: 3/.test(exported) && /Flow: 5/.test(exported) && /Tags: classic, easy/.test(exported) && /Notes: Teach the allemande/.test(exported) && /\(8\) In long lines/.test(exported),
       'export one card: a text file with the dance, its ratings, tags and notes');
     await q.click('#detailBack'); await q.selectOption('#boxSort', 'diff'); await q.selectOption('#boxTag', 'easy'); await q.waitForTimeout(100);
-    check((await q.locator('#boxGrid .icard').count()) === 1 && /★★★/.test(await q.textContent('#boxGrid')), 'filter by tag; the card shows its ratings');
+    check((await q.locator('#boxGrid .icard').count()) === 1 && (await q.locator('#boxGrid .ibits .scale[aria-label^="moderate: 3 "]').count()) === 1 && (await q.locator('#boxGrid .ibits .scale[aria-label^="very smooth: 5 "]').count()) === 1, 'filter by tag; the card shows its ratings, as marks on scales');
     await q.selectOption('#boxTag', '');
     const [all] = await Promise.all([q.waitForEvent('download'), q.click('#boxExport')]);
     const allText = require('fs').readFileSync(await all.path(), 'utf8');
@@ -742,7 +763,7 @@ let PAGE;
     await r.click('#nowBtn'); await r.click('#dtAdd'); await r.setInputFiles('#boxImport', { name: 'box.txt', mimeType: 'text/plain', buffer: Buffer.from(allText) }); await r.waitForTimeout(500);
     check(/Imported 2 cards/.test(await r.textContent('#boxNote')) && (await r.locator('#boxGrid .icard').count()) === 2 && await r.isVisible('#dpBox'), 'import the exported file into another card box (from Add a dance): both cards, shown in My card box');
     await r.locator('#boxGrid .icard', { hasText: '111' }).click(); await r.waitForTimeout(200);
-    check((await r.inputValue('#detailTags')) === 'classic, easy' && (await r.inputValue('#detailNotes')) === 'Good first dance\nTeach the allemande' && (await r.locator('#detailDiff button[aria-pressed="true"]').count()) === 3,
+    check((await r.inputValue('#detailTags')) === 'classic, easy' && (await r.inputValue('#detailNotes')) === 'Good first dance\nTeach the allemande' && (await r.getAttribute('#detailDiff button[aria-pressed="true"]', 'aria-label')) === '3 of 5, moderate',
       'an imported card keeps its ratings, tags and notes');
     await r.click('#detailDance'); await r.waitForTimeout(400);
     check(!(await r.isVisible('#cardBox')) && (await r.evaluate(() => state.doc.title)) === '111' && (await r.textContent('#starSave')) === '★', '"Dance it" puts the card\'s dance on the floor, with ★ by its name');
@@ -801,12 +822,15 @@ let PAGE;
     await q.tap('#dancesBtn'); await q.waitForTimeout(200);
     check(await q.isVisible('#cardBox'), 'phone: ♫ Dances opens the dances'); await q.tap('#boxClose');
     await q.tap('#modeCall'); await q.waitForTimeout(300);
+    { const both = await q.evaluate(() => { const c = $('callerView').getBoundingClientRect(), f = document.querySelector('.floorwrap').getBoundingClientRect(), bar = $('playbar').getBoundingClientRect(); return { c: c.height, f: f.height, seen: c.bottom <= f.top + 1 && f.bottom <= bar.top + 1 }; });
+      check(both.seen && both.c > 200 && both.f > 190, `phone: 🎤 Call opens the card above the floor, both on the screen at once (card ${Math.round(both.c)} px, floor ${Math.round(both.f)} px)`); }
+    await q.tap('#modeWatch'); await q.waitForTimeout(200);
     const cv = await q.locator('#callerView').boundingBox();
-    check(await q.isVisible('#callerView') && await q.isHidden('#floor') && (await q.locator('#cvCard .iline.cur').count()) === 1 && cv.y + cv.height <= vh - 60, 'phone: 🎤 Call shows the dance card in place of the floor, on the screen above the play bar, with the current line highlighted');
+    check(await q.isVisible('#callerView') && await q.isHidden('#floor') && (await q.locator('#cvCard .iline.cur').count()) === 1 && cv.y + cv.height <= vh - 60, 'phone: with ▶ Watch closed, the card has the screen above the play bar, with the current line highlighted');
     for (let i = 0; i < 40; i++) await q.tap('#pbFwd');
     check(await q.evaluate(() => scrollY) === 0 && await q.isVisible('#modeSeg'), 'phone: as the dance moves on, the card scrolls, not the page');
-    await q.tap('#modeWatch'); await q.waitForTimeout(200);
-    check(await q.isVisible('#floor') && await q.isHidden('#callerView'), 'phone: ▶ Watch brings the floor back');
+    await q.tap('#modeCall'); await q.waitForTimeout(200);
+    check(await q.isVisible('#floor') && await q.isHidden('#callerView'), 'phone: closing the last window brings the floor back');
     await ctx.close();
   }
   {
@@ -818,18 +842,18 @@ let PAGE;
     check((await q.getAttribute('#modeWatch', 'aria-pressed')) === 'true' && await q.isHidden('.side'), 'computer: the page opens on Watch, as on a phone');
     await q.click('#modeEdit'); await q.waitForTimeout(200);
     check(await q.isVisible('.side'), 'computer: ✎ Edit puts the editor beside the floor');
-    const w0 = (await q.locator('#floor').boundingBox()).width;
-    await q.click('#modeWatch'); await q.waitForTimeout(200);
-    check(await q.isHidden('.side') && (await q.locator('#floor').boundingBox()).width > w0 + 200, 'computer: ▶ Watch hides the editor and gives the floor the width');
+    const w0 = (await q.locator('#rows').boundingBox()).width;
+    await q.click('#modeEdit'); await q.waitForTimeout(200);
+    check(await q.isHidden('.side') && await q.isVisible('#floor') && (await q.locator('#rows').boundingBox()).width > w0 + 200, 'computer: ✎ Edit again closes the editor and gives its room back');
     // (Checked in storage, not by reloading: this test browser sometimes loses a local file's storage on a quick reload.)
-    check(await q.evaluate(() => recall('contra.mode') === 'watch'), 'the switch is remembered on this device');
+    check(await q.evaluate(() => recall('contra.windows') === 'watch'), 'which windows are open is remembered on this device');
     await q.click('#modeEdit');
     check((await q.locator('#pool details.pgroup[open]').count()) === 0 && await q.isVisible('#pool .pgroup.common'), 'the move list starts folded: the most common moves, the groups closed');
     await q.fill('#poolSearch', 'chain'); await q.waitForTimeout(100);
     check((await q.locator('#pool details.pgroup[open]').count()) > 0, 'searching opens the groups with matches');
     await q.fill('#poolSearch', '');
     await q.evaluate(t => { $('danceText').value = t; build(); }, require('fs').readFileSync(path.join(__dirname, '..', 'dances', '111.txt'), 'utf8')); await q.waitForTimeout(200);
-    await q.click('#modeCall'); await q.waitForTimeout(300);
+    await q.click('#modeCall'); await q.click('#modeEdit'); await q.waitForTimeout(300);
     const lines = q.locator('#cvCard .iline');
     check(await q.isVisible('#callerView') && await q.isVisible('#floor') && await q.isHidden('.side') && (await lines.count()) === 12 && /111/.test(await q.textContent('#cvCard header')), 'Call: the dance on a card, every line');
     check(/In long lines/.test(await q.textContent('#cvNow')) && /Robins allemande/.test(await q.textContent('#cvNext')) && /in 8 beats/.test(await q.textContent('#cvIn')), `Call: now, and the next call with the beats until it (${await q.textContent('#cvIn')})`);
@@ -914,8 +938,8 @@ let PAGE;
     await q.click('#modeEdit'); await q.waitForTimeout(700);
     const side = await q.locator('.side').boundingBox(), seg = await q.locator('#modeSeg').boundingBox();
     check(side.y < 400 && seg.y >= 0 && seg.y < 40, `narrow window: ✎ Edit scrolls to the editor, the switch pinned at the top (editor at ${Math.round(side.y)}px, switch at ${Math.round(seg.y)}px)`);
-    await q.click('#modeWatch'); await q.waitForTimeout(300);
-    check(await q.evaluate(() => scrollY) < 5 && await q.isHidden('.side'), 'narrow window: ▶ Watch goes back up to the floor');
+    await q.click('#modeEdit'); await q.click('#modeWatch'); await q.click('#modeWatch'); await q.waitForTimeout(300);
+    check(await q.evaluate(() => scrollY) < 5 && await q.isVisible('#floor') && await q.isHidden('.side'), 'narrow window: opening ▶ Watch goes back up to the floor');
     await ctx.close();
   }
 
@@ -947,18 +971,18 @@ let PAGE;
     check(slowest < 1000 && rated < 200, `card box: while ${200 - rated} cards wait for their progression, a tapped card opens at once (slowest ${slowest} ms)`);
     await q.waitForFunction(() => [...document.querySelectorAll('#boxGrid .ilevel')].some(x => x.textContent), null, { timeout: 30000 }).catch(() => {});
     check(await q.evaluate(() => [...document.querySelectorAll('#boxGrid .ilevel')].some(x => /^Progression: /.test(x.textContent))), 'card box: progression shows on the cards as it is worked out');
-    // The simulator's own stars (Difficulty, Flow, Speed) arrive with the progression, and the box sorts by them.
+    // The simulator's own ratings (Difficulty, Flow, Speed) arrive with the progression, and the box sorts by them.
     await q.waitForFunction(() => [...document.querySelectorAll('#boxGrid .isim')].filter(x => x.textContent).length >= 3, null, { timeout: 60000 }).catch(() => {});
-    check(await q.evaluate(() => [...document.querySelectorAll('#boxGrid .isim')].some(x => /^Simulator: difficulty ★+ · flow ★+ · speed ★+$/.test(x.textContent))), 'card box: the simulator\'s difficulty, flow and speed stars show on the cards');
+    check(await q.evaluate(() => [...document.querySelectorAll('#boxGrid .isim')].some(x => /^Simulator: difficulty\s+· flow\s+· speed\s*$/.test(x.textContent) && x.querySelectorAll('.scale .on').length === 3)), 'card box: the simulator\'s difficulty, flow and speed show on the cards, each a mark on a scale');
     await q.selectOption('#boxSort', 'simDiff');
-    const diffs = await q.evaluate(() => [...document.querySelectorAll('#boxGrid .icard')].map(c => (c.querySelector('.isim').textContent.match(/difficulty (★+)/) || [, ''])[1].length).filter(Boolean));
+    const diffs = await q.evaluate(() => [...document.querySelectorAll('#boxGrid .icard')].map(c => [...c.querySelectorAll('.isim .scale:first-of-type i')].findIndex(x => x.className === 'on') + 1).filter(Boolean));
     check(diffs.length >= 3 && diffs.every((d, i) => !i || d >= diffs[i - 1]), `card box: sorts by the simulator's difficulty, easiest first (${diffs.slice(0, 8).join(' ')}…)`);
     await q.selectOption('#boxSort', 'added');
-    // The featured dances get the simulator's stars too.
+    // The featured dances get the simulator's ratings too.
     await q.evaluate(() => { if ($('cardBox').open) $('cardBox').close(); $('dancesOpen').click(); });
     await q.click('#dtFeatured');
     const feat = await q.waitForFunction(() => [...document.querySelectorAll('#exampleList .isim')].some(x => x.textContent), null, { timeout: 60000 }).then(() => true, () => false);
-    check(feat, 'featured dances show the simulator\'s stars');
+    check(feat, 'featured dances show the simulator\'s ratings');
     await ctx.close();
   }
 
@@ -987,7 +1011,7 @@ let PAGE;
       dot.remove();
       setLook('dark'); return out; });
     check(!faint.length, `every theme is easy to read (${faint.join('; ') || 'all of them'})`);
-    await q.click('#menuOpen'); await q.click('#phoneMenu [data-go="settingsOpen"]'); await q.click('#looks [data-id="snow"]'); await q.waitForTimeout(250);
+    await q.click('#menuOpen'); await q.click('#phoneMenu [data-go="settingsOpen"]'); await q.click('.sgroup[data-k="themes"] summary'); await q.click('#looks [data-id="snow"]'); await q.waitForTimeout(250);
     const snowy = () => q.evaluate(() => { const cv = $('sky'), d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > 0; return !cv.hidden && n > 200 ? cv.toDataURL().length + ':' + n : ''; });
     const s1 = await snowy(); await q.waitForTimeout(400); const s2 = await snowy();
     check(s1 && s2 && s1 !== s2, 'the snowy theme snows, behind the page');
@@ -1004,11 +1028,11 @@ let PAGE;
       await pg.clock.setSystemTime(new Date(when)); await pg.goto(PAGE + '?notour'); await pg.waitForTimeout(300); if (keep) await keep(pg); const v = await pg.evaluate(() => [$('hats').value, $('pet').checked, !$('petBox').hidden].join()); return [v, pg, cx]; };
     const [xmas, pg, cx] = await at('2026-12-24T12:00:00'), [jan, , cx2] = await at('2027-01-04T12:00:00'); await cx2.close();
     check(xmas === 'mixed,true,true' && jan === 'none,false,false', `at Christmas they're on (${xmas}), on January 4 they're off (${jan})`);
-    await pg.click('#menuOpen'); await pg.click('#phoneMenu [data-go="funOpen"]'); await pg.selectOption('#hats', 'none'); await pg.uncheck('#pet');
+    await pg.click('#menuOpen'); await pg.click('#phoneMenu [data-go="settingsOpen"]'); await pg.evaluate(() => { document.querySelector('.sgroup[data-k="fun"]').open = true; }); await pg.selectOption('#hats', 'none'); await pg.uncheck('#pet');
     check(await pg.isHidden('#petBox'), 'Fun stuff turns the pet off');
     await pg.reload(); await pg.waitForTimeout(300);
     check(await pg.evaluate(() => $('hats').value === 'none' && !$('pet').checked && $('petBox').hidden), 'and both stay off, holidays or not');
-    await pg.click('#menuOpen'); await pg.click('#phoneMenu [data-go="funOpen"]'); await pg.check('#pet'); await pg.click('#funClose');
+    await pg.click('#menuOpen'); await pg.click('#phoneMenu [data-go="settingsOpen"]'); await pg.evaluate(() => { document.querySelector('.sgroup[data-k="fun"]').open = true; }); await pg.check('#pet'); await pg.click('#settingsClose');
     check(/egg/i.test(await pg.getAttribute('#petBtn', 'aria-label')), 'turned back on, there is an egg');
     await pg.click('#petBtn'); await pg.waitForFunction(() => pet.me.out, null, { timeout: 5000 });
     const name = await pg.evaluate(() => pet.me.name);
@@ -1057,8 +1081,9 @@ let PAGE;
     check(code.px >= 200 && code.px / code.n >= 2.5 && code.got === code.want, `and a square code big enough for a phone's camera (${code.n - 8} dots across, ${Math.round(code.px)} px)`);
     check(code.mail.startsWith('mailto:') && code.mail.includes(link), 'and an email with the link in it');
     await q.click('#shareClose');
+    await q.click('#musicOpen'); check(await q.isVisible('#musicBox') && await q.isVisible('#tune') && await q.isVisible('#tempo'), '♪ Music, beside Play, opens the music, the tune and the tempo');
     await q.selectOption('#musicMode', 'full');
-    check(await q.evaluate(() => $('music').checked && $('melody').checked && $('musicSet').value === 'full' && recall('contra.set.music') === 'on'), 'the music menu: melody and beat turns the music on, in Settings too, and it is remembered');
+    check(await q.evaluate(() => $('music').checked && $('melody').checked && /Music: on/.test($('musicOpen').textContent) && recall('contra.set.music') === 'on'), 'the music menu: melody and beat turns the music on, its button says so, and it is remembered');
     const heard = async v => { await q.selectOption('#musicMode', v); return q.evaluate(() => { const n = { tone: 0, fiddle: 0 }, was = tone, wasF = fiddle; tone = () => { n.tone++; }; fiddle = () => { n.fiddle++; }; if ($('music').checked) for (let b = 0; b < 16; b++) playBeat(b, 0, 2); tone = was; fiddle = wasF; return [n.tone > 0, n.fiddle > 0, $('musicSet').value].join(); }); };
     check((await heard('beat')) === 'true,false,beat' && (await heard('off')) === 'false,false,off' && (await heard('full')) === 'true,true,full', 'beat only has no melody, no music has neither, and melody and beat has both');
     const made = await q.evaluate(() => { const out = []; const was = tone, wasF = fiddle; tone = (m, w, l) => { out.push(m); }; fiddle = (m, w, l) => { out.push(m); };
@@ -1099,6 +1124,20 @@ let PAGE;
     check(await r.evaluate(() => state.doc.title === 'Mine' && $('sharedBar').hidden), '"Back to my dance" brings it back');
     await r.goto(L1.slice(0, -4)); await r.waitForTimeout(300);
     check(/incomplete/.test(await r.textContent('#sharedText')) && await r.evaluate(() => state.doc.title === 'Mine'), 'a link cut short says so and changes nothing');
+    // Back up and restore (Nicole): the settings and the dances in one file, brought back on another device; a file from
+    // a stranger can only set what the page's own controls accept.
+    {
+      await q.evaluate(async () => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); await saveDance(); $('trailLen').value = '5'; $('trailLen').dispatchEvent(new Event('change')); $('lines').value = '3'; $('lines').dispatchEvent(new Event('change')); store('contra.set.lines', '3'); setLook('barn', true); $('backupOpen').click(); await cardBox.ready(); });
+      const n = await q.evaluate(() => cardBox.all().length), [dl] = await Promise.all([q.waitForEvent('download'), q.click('#bkSave')]), text = require('fs').readFileSync(await dl.path(), 'utf8');
+      await r.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); $('backupOpen').click(); });
+      const had = await r.evaluate(async () => { await cardBox.ready(); return cardBox.all().length; });
+      await r.setInputFiles('#bkFile', { name: 'back.txt', mimeType: 'text/plain', buffer: Buffer.from(text) }); await r.waitForFunction(() => $('bkNote').textContent);
+      const got = await r.evaluate(() => ({ cards: cardBox.all().length, trail: $('trailLen').value, lines: $('lines').value, look: document.documentElement.dataset.look, kept: recall('contra.set.trailLen') === '5' && recall('contra.look') === 'barn', on: new Set(state.c.dancers.map(d => d.line)).size, says: $('bkNote').textContent }));
+      check(n > 0 && got.cards > had && got.trail === '5' && got.lines === '3' && got.on === 3 && got.look === 'barn' && got.kept, `Back up and restore: ${n} card(s) and the settings go in one file and come back on another device (${JSON.stringify(got)})`);
+      const bad = await r.evaluate(() => { const was = JSON.stringify(mySettings()); const n = useSettings({ lines: '99', tempo: 'fast', tune: '<img>', flow: 'yes', theme: 'nope', constructor: 1, roleNames: '__proto__' }); return n === 0 && JSON.stringify(mySettings()) === was; });
+      check(bad, 'a backup with settings that make no sense changes nothing');
+      await r.evaluate(() => { setLook('dark', true); $('backupDialog').close(); });
+    }
     // Shared text comes from strangers: nothing in it may run.
     const X = '<img src=x onerror=window.pwned=1>';
     await r.evaluate(() => { state.base = $('danceText').value; store('contra.base', state.base); });

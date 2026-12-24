@@ -75,7 +75,7 @@ the words or make them smaller.
 - The usual choice should be right for most people, without looking in Settings.
 - One checkbox does one thing, and says what you get when it's **on**.
 - Remember it on the device: add the setting's `id` to the list that begins `for (const id of ['lines', 'sets', …`.
-- Put it with its kind: *Themes*, *The floor*, *Music*, *How it looks*, *How it's danced*, *Study the dance*.
+- Put it with its kind: *Themes*, *The floor*, *How it looks*, *How it's danced*, *Study the dance*, *Fun stuff*. (The music has its own window, opened from the play bar.) A new setting's id goes in `REMEMBERED`, which also puts it in people's backups.
 
 ## Everyone
 

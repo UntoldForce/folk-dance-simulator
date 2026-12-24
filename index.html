@@ -365,9 +365,13 @@ ul.checks { list-style: none; margin: 0; padding: 0; display: flex; flex-directi
 /* The simulator's ratings, at the top of Checks: a row per rating, opening to say why. */
 .ratings { margin: 0 0 12px; }
 .ratings details { border-bottom: 1px solid var(--line); }
-.ratings summary { display: grid; grid-template-columns: 6.5em auto minmax(0, 1fr); gap: 8px; align-items: baseline; padding: 6px 0; cursor: pointer; font-size: 14px; }
-.ratings .rstars { color: var(--accent); letter-spacing: 1px; font-size: 15px; white-space: nowrap; }
-.ratings .rword { color: var(--muted); font-size: 13px; }
+.ratings summary { display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 2px 8px; align-items: center; padding: 8px 0; cursor: pointer; font-size: 14px; }
+.ratings .rscale { display: grid; grid-template-columns: 3.8em minmax(90px, 150px) 3.8em; gap: 10px; align-items: center; color: var(--muted); } .ratings .rscale small { font-size: 12px; } .ratings .rscale small:first-child { text-align: right; }
+.ratings .rword { font-size: 13px; grid-column: 2; padding-left: calc(3.8em + 10px); }
+/* A scale: five places on a line, and a mark on one. */
+.scale { display: inline-flex; align-items: center; justify-content: space-between; gap: 5px; width: 58px; height: 12px; vertical-align: -1px; background: linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat; --at: var(--accent); }
+.scale i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; flex: none; } .scale i.on { width: 12px; height: 12px; margin: 0 -2px; background: var(--at); }
+.ratings .scale { width: 100%; height: 16px; } .ratings .scale i { width: 7px; height: 7px; } .ratings .scale i.on { width: 16px; height: 16px; }
 .ratings ul { margin: 0 0 8px; padding-left: 20px; font-size: 13px; }
 .ratings .rnote { font-size: 12px; color: var(--muted); margin: 6px 0 0; }
 .ratings.waiting { opacity: 0.55; }
@@ -446,15 +450,17 @@ ul.checks li.passed { color: var(--muted); }
 .cvcard .isteps .idancer > b { display: block; }
 .cvcard .isteps ol { margin: 2px 0 0; padding-left: 20px; }
 .cvcard .isteps .sh { color: #5b6470; font-size: 13px; }
-/* Watch · Edit · Call: three ways to use the dance on the floor. Watch is the floor alone; Call puts the dance card
-   beside it (below it on a small screen, instead of it on a phone); Edit puts the editor beside it. */
-.modeseg { flex-wrap: nowrap; gap: 0; border: 1px solid var(--rule); border-radius: 999px; padding: 2px; background: var(--panel); }
-.modeseg button { border: 0; border-radius: 999px; padding: 4px 12px; font: 600 13px var(--font-body); background: none; min-height: 0; box-shadow: none; white-space: nowrap; }
-.modeseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+/* Watch · Edit · Call: three windows onto the dance on the floor, each opened and closed by its own button (Nicole). */
+.modeseg { display: inline-flex; gap: 6px; }
+.modeseg button { border: 1px solid var(--rule); border-radius: 999px; padding: 5px 14px; font: 600 13px var(--font-body); background: var(--panel); color: var(--muted); min-height: 0; box-shadow: none; white-space: nowrap; }
+.modeseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 .callpanel { display: none; }
 body.mode-call .callpanel { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; min-height: 0; min-width: 0; overflow: hidden; }
-body:not(.mode-edit) .side { display: none; }
-body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
+body:not(.mode-edit) .side, body:not(.mode-watch) .floorwrap { display: none; }
+.dancecol { display: contents; }
+.tools { display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
+.tools > * { flex: 1 1 0; }
+body.notools .app { grid-template-columns: minmax(0, 1fr); } body.notools .tools { display: none; }
 .cvhead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .cvhead h2 { margin: 0; font: 600 18px var(--font-display); }
 .callpanel .cvbody { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
@@ -475,18 +481,20 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .cvnext.soon { background: #fff3c4; border-color: #e6b800; color: #2b2300; }
 .cvnext.soon small { color: #6b5600; }
 /* Where the page stacks in one column (a phone, or a narrow window such as Claude's side panel), the Watch · Edit · Call
-   switch stays on screen while the page scrolls: the top bar sticks with as little above the switch as it can
-   (--stickTop, set by fitFloor()). Call puts the card at the top, above the floor; Edit scrolls down to the editor. */
+   buttons stay on screen while the page scrolls: the top bar sticks with as little above them as it can (--stickTop, set
+   by fitFloor()). The card goes at the top, above the floor; the editor is under the dance, and Edit scrolls down to it. */
 @media (max-width: 1000px), (max-height: 560px) {
   .topbar { position: sticky; top: var(--stickTop, 0px); z-index: 25; background: color-mix(in srgb, var(--bg) 93%, transparent); margin: -20px -16px 10px !important; padding: 26px 16px 6px; }
   .side { scroll-margin-top: 64px; }
+  .tools, body.notools .tools { display: contents; }
   body.mode-call .callpanel { order: -1; height: min(560px, 75vh); }
 }
 /* On a phone the card gets the screen: the highlighted line is "now" (the play bar says it too), so only the next call
    has a box, a slim one above the card. */
 @media (max-width: 640px) {
-  body.mode-call .stage { display: none; }
   body.mode-call .callpanel { height: max(var(--floorCap, 60vh), 300px); overflow: hidden; padding: 8px 10px; gap: 6px; }
+  body.mode-call.mode-watch { --floorCap: var(--halfCap, 34vh); }   /* the card and the floor share the screen */
+  body.mode-call.mode-watch .callpanel { height: max(var(--halfCap, 34vh), 230px); } body.mode-call.mode-watch .floorwrap { min-height: 200px !important; }
   .callpanel .cvhead h2 { font-size: 15px; } .callpanel .cvbody { gap: 8px; }
   .callpanel .cvnow, .callpanel .cvhint { display: none; }
   .callpanel .cvnext { padding: 6px 10px; gap: 0; border-radius: 8px; }
@@ -494,7 +502,7 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
   .callpanel .icard.cvcard { overflow-y: auto !important; font-size: 20px; --rule-h: 30px; padding: 6px 12px 10px; }
   .icard.cvcard .ipart { width: 1.4em; }
 }
-@media (min-width: 641px) { .phoneonly, .checkdot, .playbar { display: none !important; } #phoneMenu { inset: 52px 16px auto auto; width: 340px; border-radius: 12px; padding: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.2); } }
+@media (min-width: 641px) { .phoneonly, .checkdot, .playbar { display: none !important; } #phoneMenu { inset: 52px 16px auto auto; width: 340px; border-radius: 12px; padding: 14px 16px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.2); } }
 #dancesOpen, #settingsOpen, #helpOpen, #refsOpen { display: none !important; }   /* pressed by the ☰ menu */
 .floorwrap.zoomed .legend { display: none; }   /* zoomed in, the key would sit on the dancers */
 /* Stats for nerds: a dark see-through panel over the floor, like a video player's. Its own colours in light and dark. */
@@ -506,6 +514,7 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
   .floorwrap.nerding .now { left: 512px; }
   .floorwrap.nerding .nerds { top: 0; left: 0; bottom: 0; max-height: none; width: 490px; border-radius: 9px 0 0 9px; box-shadow: none; }
 }
+.tools > .nerds { position: static; width: auto; max-height: none; box-shadow: none; min-height: 0; }
 .nerds .nhead { display: flex; align-items: center; gap: 8px; position: sticky; top: -14px; margin: -14px -18px 8px; padding: 12px 18px 10px; background: rgba(11, 16, 15, .97); border-bottom: 1px solid #ffffff1f; z-index: 1; }
 .nerds .nhead strong { font: 600 14px var(--font-body); color: #8fe3c0; white-space: nowrap; }
 .nerds .nwho { flex: 1 1 auto; color: #b6c4bf; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -515,6 +524,7 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .nerds .nsec:first-of-type { border-top: 0; }
 .nerds .nlab, .nerds summary { color: #8fe3c0; font: 600 13px var(--font-body); margin-bottom: 8px; cursor: default; }
 .nerds summary { cursor: pointer; }
+.nerds #nerdParams { font-family: var(--font-body); } .nerds #nerdParams .nlab { margin: 14px 0 4px; } .nerds .nabout { margin: 0; color: #b6c4bf; } .nerds #nerdParams .nkv { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
 .nerds .nmute { color: #93a59f; font-weight: 400; }
 .nerds .nkey { margin-top: 10px; color: #b6c4bf; font: 12.5px/1.6 var(--font-body); }
 .nerds .nkey .sws { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 8px; color: #e6efeb; }
@@ -588,8 +598,8 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1000px) { .floorwrap.nerding .petbox { left: 502px; } }
 .zoomctl button:disabled { opacity: .4; cursor: default; }
 .phoneonly { display: none; }
-.checkdot { width: 30px; height: 30px; border-radius: 50%; padding: 0; display: none; align-items: center; justify-content: center; }
-.checkdot span { width: 14px; height: 14px; border-radius: 50%; background: var(--ok); }
+.checkdot { border-radius: 999px; padding: 3px 10px; display: none; align-items: center; gap: 6px; font: 500 13px var(--font-body); min-height: 32px; }
+.checkdot span { width: 12px; height: 12px; border-radius: 50%; background: var(--ok); }
 .checkdot.warn span { background: var(--warn); } .checkdot.bad span { background: var(--bad); }
 .playbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; gap: 8px; align-items: center; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--rule); box-shadow: 0 -4px 16px rgba(0,0,0,.08); }
 .playbar button { min-width: 44px; min-height: 44px; font-size: 16px; }
@@ -601,9 +611,11 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .editbtn { width: 100%; padding: 12px; font: 600 16px var(--font-display); border-radius: 10px; }
 .sheet { position: fixed; inset: auto 0 0 0; margin: 0; width: 100%; max-width: 100%; border: 0; border-radius: 14px 14px 0 0; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); background: var(--panel); color: var(--ink); box-shadow: 0 -8px 30px rgba(0,0,0,.2); }
 .sheet::backdrop { background: rgba(10, 14, 20, .35); }
-.menulist { display: flex; flex-direction: column; gap: 6px; }
-.menulist button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 10px 14px; font: 600 16px var(--font-display); border-radius: 10px; }
-.menulist small { font: 400 13px var(--font-body); color: var(--muted); }
+.menulist { display: flex; flex-direction: column; gap: 2px; } .menulist hr { width: 100%; border: 0; border-top: 1px solid var(--rule); margin: 6px 0; }
+.menulist button { display: flex; align-items: center; gap: 12px; text-align: left; padding: 8px 10px; min-height: 48px; font: 600 15px var(--font-display); border: 0; border-radius: 8px; background: none; }
+.menulist button:hover, .menulist button:focus-visible { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.menulist i { flex: none; width: 24px; text-align: center; font: 400 18px/1 var(--font-body); color: var(--accent); } .menulist span { min-width: 0; }
+.menulist small { display: block; font: 400 13px/1.35 var(--font-body); color: var(--muted); }
 .buildstamp { color: var(--muted); font-variant-numeric: tabular-nums; margin: 12px 0 0; }
 @media (max-width: 640px) {
   .phoneonly { display: revert; }
@@ -614,7 +626,7 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
   .topbar .nowplaying { order: 3; flex: 1 1 100%; font-size: 15px; }
   .modeseg { order: 4; flex: 1 1 100%; } .modeseg button { flex: 1 1 0; padding: 6px 4px; font-size: 14px; }
   .tbtools { width: auto !important; margin-left: auto !important; flex-wrap: nowrap !important; }
-  .tbar > .grp:first-child { display: none; }
+  .tbar > .grp:first-child { display: none; } .tbar.second .viewseg { margin-left: 0; }
   .timeline:not(.more) .adv { display: none !important; }
   body { padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
   .floorwrap { height: min(128vw, var(--floorCap, 60vh)) !important; min-height: 260px !important; }   /* --floorCap: see fitFloor() */
@@ -633,7 +645,7 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .nowbtn { border: 0; background: none; padding: 2px 4px; margin: 0 -4px; font: inherit; color: inherit; cursor: pointer; border-radius: 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 0; box-shadow: none; }
 .nowbtn:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .nowbtn { flex: 0 1 auto; min-width: 0; }
-.danceschip { flex: none; margin-left: 6px; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 3px 12px; font: 600 13px var(--font-body); background: var(--panel); min-height: 0; box-shadow: none; cursor: pointer; white-space: nowrap; }
+.danceschip { flex: none; margin-left: 6px; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 6px 14px; font: 600 14px var(--font-body); background: var(--panel); min-height: 0; box-shadow: none; cursor: pointer; white-space: nowrap; }
 .danceschip:hover { background: var(--accent); color: var(--accent-ink); }
 .starsave { border: 0; background: none; padding: 0 4px; font-size: 20px; line-height: 1; color: var(--muted); cursor: pointer; min-height: 0; box-shadow: none; vertical-align: -2px; }
 .starsave[aria-pressed="true"] { color: #d9a400; }
@@ -662,9 +674,10 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .detailside { flex: 0 1 280px; display: flex; flex-direction: column; gap: 6px; }
 .detailside textarea, .detailside input { width: 100%; }
 .detailside textarea { height: auto; min-height: 96px; resize: vertical; }
-.stars { display: flex; gap: 2px; }
-.stars button { border: 0; background: none; padding: 0 2px; font-size: 24px; line-height: 1; color: var(--muted); cursor: pointer; }
-.stars button[aria-pressed="true"] { color: #d9a400; }
+/* The caller's own rating: the same scale, to tap. */
+.scalepick { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); } .scalepick .places { display: flex; background: linear-gradient(var(--rule), var(--rule)) center / calc(100% - 32px) 2px no-repeat; }
+.scalepick button { width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; background: none; display: grid; place-items: center; cursor: pointer; } .scalepick button::before { content: ""; width: 11px; height: 11px; border-radius: 50%; background: var(--muted); }
+.scalepick button:hover::before { background: var(--accent); } .scalepick button[aria-pressed="true"]::before { width: 20px; height: 20px; background: #d9a400; }
 /* An index card: cream paper, a red line under the heading, blue rules, a caller's handwriting. It stays paper-coloured in dark mode. */
 .icard { --rule-h: 25px; position: relative; background: #fffdf5; color: #232a33; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 6px 16px rgba(0,0,0,.12);
   font: 500 18px/var(--rule-h) "Caveat", "Segoe Print", "Bradley Hand", cursive; padding: 10px 16px 12px; cursor: pointer; text-align: left; border: 0; width: 100%; height: 220px; overflow: hidden; display: flex; flex-direction: column; }
@@ -685,10 +698,10 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .icard .ibeats { color: #8a94a0; font-size: 0.8em; }
 .icard footer { display: flex; gap: 10px; font: 500 12px var(--font-body); color: #5b6673; padding-top: 4px; flex-wrap: wrap; }
 .icard .itag { background: #eef2f7; border-radius: 999px; padding: 0 7px; }
-.icard .istar { color: #c99700; }
+.icard .scale { color: #97a2ae; --at: #b98a00; width: 40px; gap: 2px; } .icard .scale i { width: 4px; height: 4px; } .icard .scale i.on { width: 10px; height: 10px; } .icard .isim, .icard .ibits { white-space: nowrap; }
 .icard .ibits:empty, .icard .ilevel:empty, .icard .isim:empty { display: none; }
 .icard .isim { flex-basis: 100%; }
-.icard .isim .istar { color: #5d86b0; }
+.icard .isim .scale { --at: #3f72a6; }
 @media (max-width: 640px) { .icard.full { font-size: 20px; --rule-h: 30px; min-height: 0; } .icard.full header { flex-wrap: wrap; } .icard.full .ititle { white-space: normal; flex-basis: 100%; } .detailbody { gap: 14px; } .detailside { flex: 1 1 100%; }
   .boxhead h2, #boxCount { order: -2; } #boxClose { order: -1; margin-left: auto; } .boxhead .grow { display: none; } .box { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; padding: 12px; } .boxgrid { grid-template-columns: 1fr; } }
 .refs { width: min(760px, 94vw); max-height: 88vh; padding: 20px 24px; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 12px; }
@@ -698,6 +711,7 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .askbox > label:not(.check) { display: block; font-weight: 600; font-size: 14px; margin: 10px 0 4px; }
 .askbox input[type=text], .askbox textarea, .askbox select { width: 100%; box-sizing: border-box; }
 .askbox textarea, .askbox select { font-size: 16px; }
+.askbox h3 { font: 600 15px var(--font-display); margin: 18px 0 4px; } .askbox label.btnlink { cursor: pointer; }
 .askbox textarea { min-height: 110px; height: auto; resize: vertical; font-family: var(--font-body); }
 .askbox .row { margin: 12px 0; } .askbox .check { margin: 10px 0; display: flex; gap: 8px; align-items: center; }
 /* (Things to tap are at least 24 px tall, and the editor's folded groups 34 on a phone.) */
@@ -715,8 +729,9 @@ a.filebtn { text-decoration: none; }
 .sharedbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 12%, var(--panel)); font-size: 14px; line-height: 1.4; margin-bottom: 8px; }
 .sharedbar { position: relative; padding-right: 54px; } #sharedClose { position: absolute; top: 8px; right: 8px; min-width: 36px; }
 .sharedbar[hidden] { display: none; } .sharedbar > span:first-child { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; } .sharedbtns { display: flex; flex-wrap: wrap; gap: 6px; }
-@media (min-width: 641px) and (max-width: 1420px) { .tbar label[for="speed"], .tbar label[for="loop"] { display: none; } .tbar { column-gap: 9px !important; } #musicMode { width: 132px; } }   /* so the row still fits */
-#musicMode.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+@media (max-width: 1400px) { .nplabel { display: none; } }
+/* (On a computer the top bar stays one line: a long name is cut short, and the tooltip has it whole.) */
+@media (min-width: 1181px) { .topbar { flex-wrap: nowrap; } .topbar > * { flex: none; } .topbar > .nowplaying { flex: 0 1 auto; display: flex; align-items: center; } .nowplaying > * { flex: none; } .nowplaying > .nowbtn { flex: 0 1 auto; } }
 #leaveDialog p { margin: 8px 0 16px; line-height: 1.45; }
 #leaveDialog .row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .refshead { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
@@ -748,11 +763,11 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 .app { flex: 1 1 auto; min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
 .stage { min-height: 0; gap: 8px; }
 .floorwrap { flex: 1 1 auto; height: auto; min-height: 200px; }
-.side { position: static; max-height: none; height: 100%; overflow-y: auto; }
+.side { position: static; max-height: none; min-height: 0; overflow-y: auto; }
 .timeline { flex: none; padding: 8px 10px 10px; gap: 5px; }
 .tbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-bottom: 2px; }
 .tbar .grp { display: flex; align-items: center; gap: 6px; }
-.tbar #back, .tbar #fwd { min-width: 36px; }
+.tbar .passes { flex: 0 1 auto; min-width: 0; } .tbar #back, .tbar #fwd { min-width: 36px; }
 .passes { display: flex; gap: 4px; overflow-x: auto; padding: 4px 0 5px 62px; align-items: center; scrollbar-width: thin; }
 .passes .plead { font: 600 12px var(--font-display); color: var(--muted); margin: 0 6px 0 -62px; width: 56px; flex: none; }
 .pbox { position: relative; flex: none; min-width: 32px; padding: 3px 7px; border-radius: 6px; font: 500 12px var(--font-mono); background: var(--bg); }
@@ -772,10 +787,39 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 .ptrack { height: 58px; cursor: text; }
 @media (min-width: 641px) { body.mode-edit .ptrack { height: 74px; } }
 @media (max-height: 820px) and (min-width: 1001px) { .ptrack { height: 54px; } body.mode-edit .ptrack { height: 64px; } }
+/* On a computer everything stands side by side, each the full height of the window: the floor (as wide as its set needs,
+   --floorW from arrange()), the dance, then the editor, the caller's card and the stats, whichever are open (Nicole: a set
+   is tall and narrow, so a floor across the top left most of the screen empty). */
+body.cols .app { grid-template-columns: var(--cols); grid-template-rows: auto minmax(0, 1fr); gap: 0 10px; }
+body.cols .stage { display: contents; }
+body.cols .sharedbar { grid-column: 1 / -1; grid-row: 1; }
+body.cols .floorwrap { grid-row: 2; min-height: 0; }
+body.cols .dancecol { grid-row: 2; display: flex; flex-direction: column; gap: 10px; min-width: 0; min-height: 0; }
+body.cols .tools { grid-row: 2; }
+body.cols.notools .tools { display: none; }
+body.cols .timeline { flex: 1 1 auto; min-height: 0; padding: 10px 12px 12px; }
+body.cols .detailpanel { order: 2; }
+body.cols .dancecol > #followBox { order: 1; flex: none; max-height: 34vh; overflow-y: auto; border-radius: 10px; padding: 10px 14px; box-shadow: none; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 2px 20px; align-content: start; }
+body.cols .dancecol > #followBox[hidden] { display: none; } body.cols #followBox .fhead { grid-column: 1 / -1; } body.cols #followBox > :not(.fhead, #whoBox) { grid-column: 1; } body.cols #followBox #whoBox { grid-column: 2; grid-row: 2 / span 4; margin: 0; }
+body.cols .rows { flex: 1 1 auto; min-height: 0; overflow-y: auto; gap: 6px; padding: 2px; margin: -2px; }
+body.cols .rows .prow { flex: 1 1 0; min-height: 50px; max-height: 124px; } body.cols .rows.narrow .prow { max-height: 104px; }
+body.cols .ptrack, body.cols.mode-edit .ptrack { height: auto; }
+body.cols .journey:not([hidden]) { flex: 1 1 auto; min-height: 0; } body.cols #journeyCanvas { flex: 1 1 178px; min-height: 120px; max-height: 420px; height: auto; }
+/* (What was just saved is said under the top bar, so the page doesn't move.) */
+@media (min-width: 641px) { #saveNote:not(:empty) { position: fixed; top: 50px; left: 50%; transform: translateX(-50%); z-index: 40; padding: 8px 16px; border-radius: 999px; background: var(--ink); color: var(--panel); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25); } }
+/* (The words over the floor have its whole width; the key and the hint go to the foot, between the pet and the zoom.) */
+@media (min-width: 641px) {
+  .floorwrap .now { max-width: calc(100% - 24px); }
+  .topright { top: auto; bottom: 14px; right: auto; left: 50%; transform: translateX(-50%); align-items: center; width: max-content; max-width: calc(100% - 150px); flex-direction: column-reverse; gap: 2px; pointer-events: none; } .topright #followBox { pointer-events: auto; }
+  .followHint { text-align: center; }
+}
 @media (max-width: 640px) { .timeline { margin: 0 -12px; padding: 8px 4px 8px 5px; } .prow { grid-template-columns: 24px minmax(0, 1fr); gap: 4px; } .prow .plabel:not(.over) small { display: none; } .prow .plabel small { font-size: 9px; } .rulerrow .plabel { font-size: 0; } .ruler .num { font-size: 9.5px; } }
 .pcursor { top: -3px; bottom: -3px; z-index: 2; }
 .drawer { position: fixed; inset: 0 0 0 auto; margin: 0; height: 100%; max-height: 100%; width: min(380px, 94vw); border: 0; border-left: 1px solid var(--rule);
   padding: 16px 18px; background: var(--panel); color: var(--ink); box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12); overflow-y: auto; z-index: 30; }
+.sgroup { border-bottom: 1px solid var(--rule); } .sgroup > summary { cursor: pointer; padding: 12px 2px; font: 600 15px var(--font-display); min-height: 44px; display: flex; align-items: center; gap: 8px; list-style: none; }
+.sgroup > summary::-webkit-details-marker { display: none; } .sgroup > summary::after { content: ""; margin-left: auto; width: 8px; height: 8px; border: solid var(--muted); border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-3px, -3px); transition: transform 0.15s; flex: none; } .sgroup[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+.sgroup > summary small { font: 400 13px var(--font-body); color: var(--muted); } .sbody { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; align-items: center; padding: 2px 2px 16px; } .sbody > .looks { grid-column: 1 / -1; }
 .drawer fieldset { border: 1px solid var(--rule); border-radius: 8px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: center; margin: 0 0 12px; padding: 8px 12px 12px; }
 .drawer legend { font: 600 13px var(--font-display); padding: 0 4px; }
 .drawer label { font-size: 14px; }
@@ -783,6 +827,9 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 .drawer .inline { display: flex; align-items: center; gap: 8px; }
 .drawer .checks { margin: 0; }
 #refsOpen.pill { margin-left: 0; color: var(--accent); }
+.popbox { position: fixed; margin: 0; width: min(370px, calc(100vw - 24px)); padding: 12px 16px 16px; border: 1px solid var(--rule); border-radius: 12px; background: var(--panel); color: var(--ink); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3); z-index: 31; }
+.popbox h2 { margin: 0; font: 600 17px var(--font-display); } .popbox .refshead { align-items: center; }
+.popgrid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px 12px; align-items: center; font-size: 14px; } .popgrid select { min-width: 0; width: 100%; } .popgrid .hint { margin: 0; } .popgrid .hint:empty { display: none; }
 /* Small screens can't hold it all: the page scrolls, floor and timeline first, the editor below. */
 @media (max-width: 1000px), (max-height: 560px) {
   body { display: block; height: auto; overflow: visible; }
@@ -790,7 +837,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   .floorwrap { height: 52vh; flex: none; }
 }
 @media (max-width: 640px) {
-  .topbar h1 { font-size: 20px; }
+  .topbar h1 { font-size: clamp(15px, 4.3vw, 20px); } .topbar .pill, .topbar .checkdot { white-space: nowrap; }
   .tbtools { margin-left: 0; width: 100%; flex-wrap: wrap; gap: 6px; }
   .pill { padding: 3px 10px; }
   .now .what { font-size: 15px; }
@@ -820,7 +867,11 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 .bulkstep { display: inline-flex; align-items: center; gap: 2px; font: 500 13px var(--font-body); white-space: nowrap; }
 .bulkstep button { padding: 2px 9px; border-radius: 999px; }
 .drow { display: flex; gap: 4px; } .drow .dlist { flex: 1; } .drow .dx { margin-bottom: 4px; padding: 0 9px; color: var(--muted); }
-#nextEnd { margin-left: auto; }
+.tbar.second { gap: 6px 10px; } .tbar.second .viewseg { margin-left: auto; } #nextEnd { margin-left: auto; }
+/* (In a narrow column the menus speak for themselves, and the times through draw in, so each line of the bar stays one line.) */
+.timeline { container: bar / inline-size; } @container bar (max-width: 880px) { .tbar label { display: none !important; } .tbar { column-gap: 8px !important; } }
+@container bar (max-width: 620px) { .passes .pbox { min-width: 27px; padding: 3px 5px; } }
+.popbtn.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 
 .seg.viewseg { display: inline-flex; gap: 0; flex-wrap: nowrap; }
 .viewseg button { border-radius: 0; padding: 4px 11px; font-size: 13px; }
@@ -866,17 +917,18 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 <canvas id="sky" aria-hidden="true" hidden></canvas>
 <header class="topbar">
   <h1>Folk Dance Simulator</h1>
-  <span class="nowplaying"><button type="button" id="nowBtn" class="nowbtn" title="Choose another dance" aria-haspopup="dialog"><span class="nplabel">Now playing:</span> <b id="danceTitle">111</b></button><button type="button" id="starSave" class="starsave" aria-label="Save to my card box" title="Save to my card box">☆</button><button type="button" id="shareBtn" class="starsave sharebtn" title="Share this dance: a link that holds the whole dance" aria-label="Share this dance"><svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.500V2.800M6.500 6 10 2.500 13.500 6M6 9H4.500v8h11V9H14"/></svg></button><button type="button" id="dancesBtn" class="danceschip" aria-haspopup="dialog" title="All the dances: featured ones, your card box, and adding a dance">♫ Dances ▾</button><span class="small savenote" id="saveNote" role="status"></span></span>
-  <span class="seg modeseg" id="modeSeg" role="group" aria-label="What to do with the dance"><button type="button" id="modeWatch" aria-pressed="false">▶ Watch</button><button type="button" id="modeEdit" aria-pressed="false">✎ Edit</button><button type="button" id="modeCall" aria-pressed="false">🎤 Call</button></span>
+  <span class="nowplaying"><button type="button" id="nowBtn" class="nowbtn" title="Choose another dance" aria-haspopup="dialog"><span class="nplabel">Now playing:</span> <b id="danceTitle">111</b></button><button type="button" id="starSave" class="starsave" aria-label="Save to my card box" title="Save to my card box">☆</button><button type="button" id="shareBtn" class="starsave sharebtn" title="Share this dance: a link that holds the whole dance" aria-label="Share this dance"><svg viewBox="0 0 20 20" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.500V2.800M6.500 6 10 2.500 13.500 6M6 9H4.500v8h11V9H14"/></svg></button><button type="button" id="dancesBtn" class="danceschip" aria-haspopup="dialog" title="Featured dances, your card box, and adding a dance">♫ Choose a dance</button><span class="small savenote" id="saveNote" role="status"></span></span>
+  <span class="modeseg" id="modeSeg" role="group" aria-label="Show or hide"><button type="button" id="modeWatch" aria-pressed="false" title="Show or hide the dance floor">▶ Watch</button><button type="button" id="modeEdit" aria-pressed="false" title="Show or hide the editor">✎ Edit</button><button type="button" id="modeCall" aria-pressed="false" title="Show or hide the caller’s card">🎤 Call</button></span>
   <span class="tbtools">
     <span class="bulkstep" id="bulkStep" hidden><button type="button" id="bulkPrev" aria-label="Previous dance in the list">‹</button><span id="bulkPos"></span><button type="button" id="bulkNext" aria-label="Next dance in the list">›</button></span>
-    <button type="button" id="checkDot" class="phoneonly checkdot" aria-label="Checks"><span></span></button>
+    <button type="button" id="checkDot" class="phoneonly checkdot" title="Does the dance work?">Checks<span></span></button>
     <button type="button" id="dancesOpen" class="pill" aria-haspopup="dialog">♫ Dances</button>
     <button type="button" id="checksOpen" class="pill" aria-haspopup="dialog"><span>Checks</span><span class="lights" id="lights"></span></button>
     <button type="button" id="menuOpen" class="pill" aria-haspopup="dialog">☰ Menu</button>
     <button type="button" id="settingsOpen" class="pill" aria-haspopup="dialog">⚙ Settings</button>
     <button type="button" id="helpOpen" class="pill" aria-haspopup="dialog">? Help</button><button type="button" id="installOpen" hidden></button>
-    <button type="button" id="funOpen" class="pill" hidden>Fun stuff</button>
+    <button type="button" id="nerdsBtn" hidden aria-pressed="false" aria-controls="nerds" title="Everything the engine knows about the couple you follow (or the whole floor): speed, acceleration, turning, hands, status, graphs">Stats for nerds</button>
+    <button type="button" id="backupOpen" class="pill" hidden>Back up and restore</button>
     <button type="button" id="refsOpen" class="pill" hidden>References</button>
     <button type="button" id="feedbackOpen" class="pill" hidden>Feedback</button>
   </span>
@@ -896,7 +948,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
         <div class="nsec"><div class="nlab">Graphs of this time through the dance</div><canvas id="nerdGraph" aria-label="Graphs of speed, acceleration, turning and distance to partner through this time through"></canvas><div class="nkey" id="nerdKey"></div></div>
         <div id="nerdFun" class="nsec"></div>
         <details class="nsec" id="nerdEngineBox" open><summary>Engine</summary><div id="nerdEngine"></div></details>
-        <details class="nsec"><summary>Physics settings (P)</summary><div id="nerdParams"></div></details>
+        <details class="nsec"><summary>Sizes and distances it uses</summary><div id="nerdParams"></div></details>
       </aside>
       <div class="petbox" id="petBox" hidden><button type="button" id="petBtn"></button><div class="petsay" id="petSay" role="status" hidden></div></div>
       <div class="zoomctl" role="group" aria-label="Zoom the floor"><button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in (then drag the floor to move along the set)">＋</button><button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out" disabled>−</button></div>
@@ -916,6 +968,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       </div>
     </div>
 
+    <div class="dancecol">
     <section class="card detailpanel" id="detailPanel" hidden aria-label="Step by step">
       <div class="dphead"><h2 id="dpTitle">Step by step</h2><span class="small muted" id="dpWhere"></span></div>
       <p class="dphow" id="dpHow"></p>
@@ -933,18 +986,18 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
           <label class="small" for="speed">Speed</label>
           <select id="speed" aria-label="Speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="1.5">1½×</option><option value="2">2×</option></select>
         </div>
-        <select id="musicMode" class="musicmode" aria-label="Music" title="Music (choose the tune and the tempo in Settings)"><option value="off">♪ No music</option><option value="beat">♪ Beat only</option><option value="full">♪ Melody &amp; beat</option></select>
+        <button type="button" id="musicOpen" class="popbtn" aria-haspopup="dialog" aria-expanded="false" aria-controls="musicBox" title="Music, tune and tempo">♪ Music</button>
         <button type="button" id="tbMore" class="phoneonly" aria-expanded="false">More ▾</button>
         <div class="grp adv">
           <label class="small" for="loop">Loop</label>
           <select id="loop" aria-label="What to repeat"><option value="all">Whole dance</option><option value="pass">This time through</option><option value="part">This part</option><option value="figure">This figure</option></select>
         </div>
-        <label class="small adv"><input id="hands" type="checkbox" checked> Hands</label>
-        <span class="seg viewseg adv" role="group" aria-label="Timeline view"><button type="button" id="viewParts" aria-pressed="true">Parts</button><button type="button" id="viewJourney" aria-pressed="false">Journey</button></span>
         <button type="button" id="nextEnd" class="adv" title="Go to the next time a couple goes out at an end or comes back in">Next end effect ⏭</button>
-        <button type="button" id="nerdsBtn" class="adv" aria-pressed="false" aria-controls="nerds" title="Everything the engine knows about the couple you follow (or the whole floor): speed, acceleration, turning, hands, status, graphs">Stats for nerds</button>
       </div>
-      <div class="passes adv" id="passStrip" role="group" aria-label="Times through"></div>
+      <div class="tbar second adv">
+        <div class="passes" id="passStrip" role="group" aria-label="Times through"></div>
+        <span class="seg viewseg adv" role="group" aria-label="Timeline view"><button type="button" id="viewParts" aria-pressed="true">Parts</button><button type="button" id="viewJourney" aria-pressed="false">Journey</button></span>
+      </div>
       <div class="prow rulerrow"><div class="plabel small">Beat</div><div class="ruler" id="ruler" title="Drag along here to move through this part"></div></div>
       <div class="journey" id="journeyView" hidden>
         <canvas id="journeyCanvas" aria-label="Where each couple is along the line, through the whole dance. Click to go to that moment; click a line to follow that couple."></canvas>
@@ -952,8 +1005,10 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       </div>
       <div class="rows" id="rows" title="Drag a figure to move it, drag its right edge to change its length (Shift for single beats), click it to change who dances it. Click an empty space to jump there."></div>
     </div>
+    </div>
   </div>
 
+  <div class="tools" id="tools">
   <aside class="side">
     <section class="card dancecard">
       <div class="tabs"><span role="tablist" aria-label="Edit the dance" style="display: contents">
@@ -1016,75 +1071,71 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     </div>
     <p class="small cvhint">The highlighted line is being danced. Give the next call in the last few beats, when its box lights up.</p>
   </section>
+  </div>
 </div>
 
 
 
-<dialog id="settings" class="drawer" aria-labelledby="settingsTitle">
-  <div class="refshead"><h2 id="settingsTitle">Settings</h2><button type="button" id="settingsClose" aria-label="Close">✕</button></div>
-  <fieldset><legend>Themes</legend>
-    <div class="looks" id="looks" role="radiogroup" aria-label="Theme"></div>
-    <label class="check span2"><input id="skyMove" type="checkbox" checked> Let the background move (snow, leaves, northern lights…)</label>
-  </fieldset>
-  <fieldset><legend>The floor</legend>
-    <label for="lines">Lines</label><select id="lines"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
-    <label for="sets">Hands-fours in each line</label><select id="sets"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select>
-    <label for="passes">Times through</label><input id="passes" type="number" min="1" max="30" step="1" value="8">
-  </fieldset>
-  <fieldset><legend>Music</legend>
-    <label for="musicSet">Music</label><select id="musicSet" class="musicmode"><option value="off">No music</option><option value="beat">Beat only</option><option value="full">Melody and beat</option></select>
+<!-- Music, opened from the play bar (Nicole). -->
+<dialog id="musicBox" class="popbox" aria-labelledby="musicTitle">
+  <div class="refshead"><h2 id="musicTitle">Music</h2><button type="button" id="musicClose" aria-label="Close">✕</button></div>
+  <div class="popgrid">
+    <label for="musicMode">Music</label><select id="musicMode"><option value="off">No music</option><option value="beat">Beat only</option><option value="full">Melody and beat</option></select>
     <label for="tempo">Tempo (beats a minute)</label><input id="tempo" type="number" min="40" max="200" step="1" value="108">
     <label for="tune">Tune</label><select id="tune"></select>
     <p class="hint span2" id="tuneAbout"></p>
     <input id="music" type="checkbox" hidden><input id="melody" type="checkbox" checked hidden>
-  </fieldset>
-  <fieldset><legend>How it looks</legend>
+  </div>
+</dialog>
+
+<dialog id="settings" class="drawer" aria-labelledby="settingsTitle">
+  <div class="refshead"><h2 id="settingsTitle">Settings</h2><button type="button" id="settingsClose" aria-label="Close">✕</button></div>
+  <details class="sgroup" data-k="themes"><summary>Themes <small id="lookNow"></small></summary><div class="sbody">
+    <div class="looks" id="looks" role="radiogroup" aria-label="Theme"></div>
+    <label class="check span2"><input id="skyMove" type="checkbox" checked> Let the background move (snow, leaves, northern lights…)</label>
+  </div></details>
+  <details class="sgroup" data-k="floor" open><summary>The floor</summary><div class="sbody">
+    <label for="lines">Lines</label><select id="lines"><option>1</option><option selected>2</option><option>3</option><option>4</option></select>
+    <label for="sets">Hands-fours in each line</label><select id="sets"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select>
+    <label for="passes">Times through</label><input id="passes" type="number" min="1" max="30" step="1" value="8">
+  </div></details>
+  <details class="sgroup" data-k="looks" open><summary>How it looks</summary><div class="sbody">
     <label class="check"><input id="puzzled" type="checkbox" checked> Confused dancers say so (“?”, “oof!”)</label>
+    <label class="check"><input id="hands" type="checkbox" checked> Show joined hands</label>
     <label class="check"><input id="fours" type="checkbox" checked> Show the hands-fours (a faint shade round each group dancing together)</label>
     <label for="trailLen">Trail</label><span class="inline"><input id="trailLen" type="range" min="0" max="8" step="0.5" value="3" aria-describedby="trailVal"><span class="small" id="trailVal">3 beats</span></span>
     <label class="check"><input id="washMoves" type="checkbox" checked> A soft colour behind each move, one for each kind of move</label>
     <label class="check"><input id="colorMoves" type="checkbox" checked> Colours on the moves (without them, larks are still squares and robins circles)</label>
     <label for="roleNames">Role names</label><span class="inline"><select id="roleNames"><option value="larks">Larks / Robins</option><option value="gents">Gents / Ladies</option><option value="men">Men / Women</option></select>
       <span class="info" id="genderNote" hidden tabindex="0" role="note" aria-label="About gender-free calling">ⓘ<span class="tip">Many dance communities now call gender-free, with Larks and Robins, so anyone can dance either role. Give it a try!</span></span></span>
-  </fieldset>
-  <fieldset><legend>How it's danced</legend>
+  </div></details>
+  <details class="sgroup" data-k="danced" open><summary>How it's danced</summary><div class="sbody">
     <label for="experience" class="span2">Dancers' experience: <b id="expVal">Expert 100%</b>
       <span class="info" tabindex="0" role="note" aria-label="About dancers' experience">ⓘ<span class="tip">How well the dancers read the progression. Clueless dancers take hands with whoever is nearest and stand still when out at the end; beginners look for new neighbors and switch sides at the end; intermediate dancers watch the set to see where to stand, wait out of the way and step in just before they're needed; experienced dancers also know a triple minor's double wait; experts also know double and triple progressions.</span></span></label>
     <span class="span2 xprow"><span class="small">Clueless</span><input id="experience" type="range" min="0" max="100" step="25" value="100" aria-describedby="expVal"><span class="small">Expert</span></span>
     <label class="check span2"><input id="flow" type="checkbox" checked> Smooth flow: dancers carry on from one move into the next, as people do, instead of stopping dead between moves (a balance keeps its snap)</label>
     <label for="swingRate">Swings turn once every</label><select id="swingRate"><option value="2">2 beats</option><option value="3">3 beats</option><option value="4" selected>4 beats</option><option value="5">5 beats</option><option value="6">6 beats</option></select>
-  </fieldset>
-  <fieldset><legend>Study the dance</legend>
+  </div></details>
+  <details class="sgroup" data-k="study" open><summary>Study the dance</summary><div class="sbody">
     <p class="hint span2" style="margin:0">Extra help for learning a dance, or checking one closely. Both are off until you turn them on.</p>
     <label class="check span2"><input id="whoTags" type="checkbox"> Who’s who: label the followed dancer’s partner, neighbors (1st, 2nd, 3rd) and shadow on the floor</label>
     <label class="check span2"><input id="detail" type="checkbox"> Step by step: describe every move in full detail (each dancer’s right hand, left hand, steps, facing and who they’re with), under the floor and on the caller’s card</label>
-  </fieldset>
-  <fieldset><legend>My card box</legend>
-    <label class="check span2"><input id="autoSave" type="checkbox" checked> Save changes to a dance's card as you edit</label>
-  </fieldset>
-  <fieldset><legend>Advanced</legend>
-    <button type="button" id="bulkOpen" class="span2">Check many dances…</button>
-  </fieldset>
-  <p class="hint">Settings are remembered on this device.</p>
-</dialog>
-
-<dialog id="funDialog" class="drawer" aria-labelledby="funTitle">
-  <div class="refshead"><h2 id="funTitle">Fun stuff</h2><button type="button" id="funClose" aria-label="Close">✕</button></div>
-  <fieldset><legend>Hats</legend>
+  </div></details>
+  <details class="sgroup" data-k="fun"><summary>Fun stuff <small>hats, a pet, high fives</small></summary><div class="sbody">
     <label for="hats">Dancers wear</label><select id="hats"><option value="none">No hats</option><option value="mixed">Santa and elf hats</option><option value="santa">Santa hats</option><option value="elf">Elf hats</option><option value="party">Party hats</option></select>
-  </fieldset>
-  <fieldset><legend>Dance-floor pet</legend>
     <label class="check span2"><input id="pet" type="checkbox"> A pet in the corner of the floor</label>
     <p class="hint span2" id="petAbout" style="margin:0"></p>
     <button type="button" id="petNew" class="span2">Start again with a new egg</button>
-  </fieldset>
-  <fieldset><legend>High fives</legend>
     <label class="check span2"><input id="fives" type="checkbox" checked> High fives at the ends of the lines, when they go forward and back</label>
-  </fieldset>
-  <fieldset><legend>Themes</legend>
-    <button type="button" id="funThemes" class="span2">Choose a theme: snow, stardust, 80s…</button>
-  </fieldset>
-  <p class="hint" id="funNote"></p>
+    <p class="hint span2" id="funNote" style="margin:0"></p>
+  </div></details>
+  <details class="sgroup" data-k="box" open><summary>My card box</summary><div class="sbody">
+    <label class="check span2"><input id="autoSave" type="checkbox" checked> Save changes to a dance's card as you edit</label>
+  </div></details>
+  <details class="sgroup" data-k="advanced"><summary>Advanced</summary><div class="sbody">
+    <button type="button" id="bulkOpen" class="span2">Check many dances…</button>
+  </div></details>
+  <p class="hint">Settings are remembered on this device. To keep a copy, or take them to another device, use ☰ Menu › <button type="button" id="setBackup" class="textlink">Back up and restore</button>.</p>
 </dialog>
 
 <div id="cardScrim" hidden></div>
@@ -1122,18 +1173,15 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 <dialog id="phoneMenu" class="sheet" aria-label="Menu">
   <div class="refshead"><h2>Menu</h2><button type="button" id="menuClose" aria-label="Close">✕</button></div>
   <nav class="menulist">
-    <button type="button" data-go="dancesOpen">♫ Dances <small>featured dances, your card box, and adding a dance</small></button>
-    <button type="button" data-go="shareBtn">↥ Share this dance <small>a link, or a code for phones to scan</small></button>
-    <button type="button" data-go="checksOpen" id="menuChecks">✓ Checks <small id="menuChecksSum"></small></button>
-    <button type="button" data-go="settingsOpen">⚙ Settings <small>themes, floor, music, dancers</small></button>
-    <button type="button" data-go="funOpen">✨ Fun stuff <small>holiday hats, a pet for your dance floor, high fives</small></button>
-    <button type="button" data-go="nerdsBtn" id="menuNerds">∿ Stats for nerds <small>speeds, spin, hands, and what the engine is thinking</small></button>
-    <button type="button" data-go="helpOpen">? Help <small>how everything works, and the tour again</small></button>
-    <button type="button" data-go="installOpen" id="menuInstall" hidden>↓ Put it on this device <small>its own icon, and it works with no signal</small></button>
-    <button type="button" data-go="feedbackOpen">✉ Send feedback <small>something wrong, or an idea</small></button>
-    <button type="button" data-go="refsOpen">References and thanks</button>
+    <button type="button" data-go="settingsOpen"><i aria-hidden="true">⚙</i><span>Settings<small>themes, the floor, how it’s danced, hats and the pet</small></span></button>
+    <button type="button" data-go="backupOpen"><i aria-hidden="true">⇅</i><span>Back up and restore<small>save your dances and settings, or bring them back</small></span></button>
+    <button type="button" data-go="nerdsBtn" id="menuNerds"><i aria-hidden="true">∿</i><span>Stats for nerds<small>speeds, spin, hands, and what the engine is thinking</small></span></button>
+    <button type="button" data-go="installOpen" id="menuInstall" hidden><i aria-hidden="true">↓</i><span>Put it on this device<small>its own icon, and it works with no signal</small></span></button>
+    <hr>
+    <button type="button" data-go="helpOpen"><i aria-hidden="true">?</i><span>Help<small>how everything works, and the tour again</small></span></button>
+    <button type="button" data-go="feedbackOpen"><i aria-hidden="true">✉</i><span>Send feedback<small>something wrong, or an idea</small></span></button>
+    <button type="button" data-go="refsOpen"><i aria-hidden="true">♡</i><span>References and thanks</span></button>
   </nav>
-  <p class="small buildstamp"><span class="credit">Folk Dance Simulator by Ryan Gingo</span><br><span data-build></span></p>
 </dialog>
 
 <dialog id="cardBox" class="box" aria-labelledby="boxTitle">
@@ -1160,7 +1208,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <input type="search" id="boxSearch" placeholder="Search titles, choreographers, moves, tags, notes" aria-label="Search your cards">
     <label class="small">Sort <select id="boxSort">
       <option value="added">Newest first</option><option value="title">Title</option><option value="author">Choreographer</option>
-      <option value="form">Type of dance</option><option value="diff">Your difficulty (easiest first)</option><option value="flow">Flow (best first)</option>
+      <option value="form">Type of dance</option><option value="diff">Your difficulty (easiest first)</option><option value="flow">Your flow (smoothest first)</option>
       <option value="level">Progression (easiest first)</option>
       <option value="simDiff">Simulator: difficulty (easiest first)</option><option value="simFlow">Simulator: flow (smoothest first)</option><option value="simSpeed">Simulator: speed (most relaxed first)</option></select></label>
     <select id="boxForm" aria-label="Type of dance"></select><select id="boxWho" aria-label="Choreographer"></select><select id="boxTag" aria-label="Tag"></select>
@@ -1174,8 +1222,8 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <div id="detailCard"></div>
       <div class="detailside">
         <button type="button" id="detailDance" class="primary">Dance it</button>
-        <span class="blabel">Your difficulty</span><div class="stars" id="detailDiff" role="group" aria-label="Your difficulty"></div>
-        <span class="blabel">Flow</span><div class="stars" id="detailFlow" role="group" aria-label="Flow"></div>
+        <span class="blabel">Your difficulty</span><div class="scalepick" id="detailDiff" role="group" aria-label="Your difficulty"></div>
+        <span class="blabel">Your flow</span><div class="scalepick" id="detailFlow" role="group" aria-label="Your flow"></div>
         <label for="detailTags">Tags <span class="small">(commas between)</span></label><input type="text" id="detailTags" placeholder="e.g. easy, wedding, gender-free">
         <label for="detailNotes">Notes</label><textarea id="detailNotes" rows="4" placeholder="Teaching notes, tunes, where you called it…"></textarea>
         <p class="small" id="detailLevel"></p>
@@ -1217,7 +1265,19 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <input type="text" id="shareLink" readonly aria-label="The link">
   <div class="row"><button type="button" id="shareCopy" class="primary">Copy the link</button><button type="button" id="shareSend" hidden>Send…</button><a id="shareMail" class="btnlink" hidden>Email it</a><span class="small" id="shareNote" role="status"></span></div>
   <figure class="shareqr" id="shareQr" hidden><div id="shareDots"></div><figcaption><b>Together in one room?</b> Hold this up: anyone who points their phone’s camera at it gets the dance.</figcaption></figure>
-  <p class="small">The link is the dance: its title, choreographer, moves and beats are packed into the address itself. Nothing is stored on a website, and your own notes, tags and stars aren’t in it.</p>
+  <p class="small">The link is the dance: its title, choreographer, moves and beats are packed into the address itself. Nothing is stored on a website, and your own notes, tags and ratings aren’t in it.</p>
+</dialog>
+<dialog id="backupDialog" class="refs askbox" aria-labelledby="backupTitle">
+  <div class="refshead"><h2 id="backupTitle">Back up and restore</h2><button type="button" id="backupClose" aria-label="Close">✕</button></div>
+  <p>Your dances and settings are kept only on this device. Save them in a file to keep them safe, or to take them to another device.</p>
+  <h3>Save a file</h3>
+  <label class="check"><input type="checkbox" id="bkDances" checked> <span id="bkDancesSays">My dances</span></label>
+  <label class="check"><input type="checkbox" id="bkSettings" checked> My settings: theme, floor, music, how it’s danced, hats and the pet</label>
+  <div class="row"><button type="button" id="bkSave" class="primary">Save the file</button><button type="button" id="bkEmail">Email it to myself</button></div>
+  <h3>Bring them back</h3>
+  <p>Choose a file you saved here, or any text file of dances. Dances are added to the ones you have; settings replace the ones you have.</p>
+  <div class="row"><label class="btnlink" for="bkFile" tabindex="0">Choose a file…</label><input type="file" id="bkFile" accept=".txt,.json,text/plain,application/json" multiple hidden></div>
+  <p class="small" id="bkNote" role="status"></p>
 </dialog>
 <dialog id="feedbackDialog" class="refs askbox" aria-labelledby="feedbackTitle">
   <div class="refshead"><h2 id="feedbackTitle">Send feedback</h2><button type="button" id="feedbackClose" aria-label="Close">✕</button></div>
@@ -1241,53 +1301,53 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <p>Watch folk dances from above (contras, English country dances, squares, and more), call them, build your own, and check that they work. <button type="button" id="helpTour">Show the quick tour again</button> <button type="button" id="helpRefs">References and thanks</button></p>
   <details open><summary>How the page is laid out</summary>
     <ul>
-      <li><b>Now playing</b> at the top names the dance on the floor. <b>♫ Dances</b> beside it (or tapping the name) opens all the dances: the featured dances, your own card box, and ways to add a dance. <b>☆</b> beside it saves the dance to your card box (★ when it's there).</li>
-      <li>The switch beside it says what you're doing with the dance: <b>▶ Watch</b> shows the floor; <b>✎ Edit</b> shows the editor; <b>🎤 Call</b> shows the dance card as a caller reads it. It's always the same dance; you're just using it differently. The page remembers your choice on this device.</li>
-      <li>In a wide window, the card or the editor sits beside the floor. In a narrow one (a phone, or Claude's side panel on a computer), the page is one long column: <b>Call</b> puts the card at the top, <b>Edit</b> scrolls down to the editor, and the switch stays pinned at the top of the screen as you scroll.</li>
-      <li><b>Checks</b> (the lights, or the coloured dot on a phone) say whether the dance works, including whether every move makes sense: each hand does one job at a time, hands are used as the move is danced, the move is danced with the people it names, and nobody has to run or spin. <b>☰ Menu</b> has the rest: Dances, Checks, Settings, this Help, and the references and thanks.</li>
+      <li><b>Now playing</b> at the top names the dance on the floor. <b>♫ Choose a dance</b> beside it (or tapping the name) opens all the dances: the featured dances, your own card box, and ways to add a dance. <b>☆</b> beside it saves the dance to your card box (★ when it's there).</li>
+      <li>Three buttons open and close three windows onto the dance: <b>▶ Watch</b> is the floor, <b>✎ Edit</b> is the editor, and <b>🎤 Call</b> is the dance card as a caller reads it. Open one, two, or all three. It's always the same dance, and the page remembers which you had open on this device.</li>
+      <li>On a computer they stand side by side: the floor at the left, the dance (the play controls and its parts) beside it, then the editor and the card. On a phone, or in a narrow window, the page is one long column: the card at the top, then the floor, the dance, and the editor. The three buttons stay pinned at the top of the screen as you scroll.</li>
+      <li><b>Checks</b> (the lights, or the coloured dot on a phone) say whether the dance works, including whether every move makes sense: each hand does one job at a time, hands are used as the move is danced, the move is danced with the people it names, and nobody has to run or spin. <b>☰ Menu</b> has the rest: Settings, Back up and restore, Stats for nerds, this Help, feedback, and the references and thanks.</li>
     </ul>
   </details>
   <details><summary>Watching a dance (▶ Watch)</summary>
     <ul>
       <li><b>Play</b> starts and stops the dance (or press the space bar). <b>◀ ▶</b> step one beat back or forward (or the arrow keys).</li>
-      <li><b>Speed</b> slows the dance down to learn it, or speeds it up; 1× plays at the tempo set in Settings (108 beats a minute, a comfortable contra pace, unless you change it), and the menu shows each speed's beats a minute. <b>Loop</b> repeats the whole dance, one time through, one part, or just the move you're on.</li>
+      <li><b>Speed</b> slows the dance down to learn it, or speeds it up; 1× plays at the tempo set under ♪ Music (108 beats a minute, a comfortable contra pace, unless you change it), and the menu shows each speed's beats a minute. <b>Loop</b> repeats the whole dance, one time through, one part, or just the move you're on.</li>
       <li>The line over the floor says where you are (<i>A1 · beat 5 of 16</i>) and what's being danced.</li>
-      <li><b>Hands</b> shows who is holding hands with whom.</li>
-      <li><b>High fives</b>: when lines go forward and back, the dancers at the ends high five the person they meet, as real dancers do (you can turn it off in ☰ Menu › Fun stuff).</li>
-      <li><b>♪ The music menu</b>, beside Speed, has three choices: no music, the beat only (bass and chords, good for calling over), or the melody and the beat. The tunes are old dance tunes from the 1700s, one at a time or as a medley. Choose the tune, and set the tempo, in Settings. A longer dance, like 40 Years of Penguin Pam, gets a longer tune by itself.</li>
+      <li>Lines between dancers show who is holding hands (Settings › How it looks turns them off).</li>
+      <li><b>High fives</b>: when lines go forward and back, the dancers at the ends high five the person they meet, as real dancers do (you can turn it off in Settings › Fun stuff).</li>
+      <li><b>♪ Music</b>, beside Speed, opens the music: no music, the beat only (bass and chords, good for calling over), or the melody and the beat; the tune; and the tempo. The tunes are old dance tunes from the 1700s, one at a time or as a medley. A longer dance, like 40 Years of Penguin Pam, gets a longer tune by itself.</li>
     </ul>
   </details>
   <details><summary>Calling the dance (🎤 Call)</summary>
     <ul>
-      <li>The dance on a big index card, as a caller reads it: beside the floor in a wide window, above it in a narrow one, and in place of it on a phone. The line being danced is highlighted, and the next one is marked; the card scrolls itself to keep up.</li>
+      <li>The dance on a big index card, as a caller reads it: beside the floor in a wide window, and above it in a narrow one or on a phone (close Watch there to give the card the whole screen). The line being danced is highlighted, and the next one is marked; the card scrolls itself to keep up.</li>
       <li>Above the card: <b>Now</b>, the move being danced, and <b>Call next</b>, the next move and how many beats until it starts. The Call next box lights up in the last few beats, when a caller gives the call.</li>
-      <li>Play, step, and set the speed as when watching (the space bar plays and pauses too). Set the tempo in Settings to match your band.</li>
+      <li>Play, step, and set the speed as when watching (the space bar plays and pauses too). Set the tempo under ♪ Music to match your band.</li>
     </ul>
   </details>
   <details><summary>On a phone</summary>
     <ul>
       <li>The page opens on <b>▶ Watch</b>: the floor, the parts, and a play bar that stays at the bottom of the screen.</li>
       <li>The floor fits on the screen above the play bar. Scroll down for the parts.</li>
-      <li><b>✎ Edit</b> scrolls down to the editor, under the floor; <b>🎤 Call</b> shows the dance card in place of the floor. The Watch · Edit · Call switch stays pinned at the top of the screen as you scroll.</li>
-      <li>The coloured dot beside the menu sums up the checks: green is fine, amber is worth a look, and red is a problem. Tap it to see them.</li>
-      <li><b>More ▾</b> under the floor shows the extra playback controls (loop, hands, journey, and times through).</li>
+      <li><b>✎ Edit</b> opens the editor, under the dance, and scrolls down to it. <b>🎤 Call</b> opens the dance card above the floor; with ▶ Watch closed, the card gets the room.</li>
+      <li>The coloured dot on <b>Checks</b>, beside the menu, sums them up: green is fine, amber is worth a look, and red is a problem. Tap it to see them.</li>
+      <li><b>More ▾</b> under the floor shows the extra playback controls (loop, journey, and times through).</li>
     </ul>
   </details>
   <details><summary>The dance floor</summary>
     <ul>
       <li>You're looking down from above, with the band at the top of the hall. Each circle is a dancer, in the colours shown for larks and robins; the number is their couple.</li>
       <li><b>Tap or click a dancer</b> to follow their couple: the others fade, and a box shows where the couple is and, under <i>Every time through</i>, their whole journey. Tap them again (or ✕) to stop.</li>
-      <li><b>＋ and −</b> in the corner of the floor zoom in and out. Zoomed in, drag the floor up or down to move along the set; follow a couple and the view moves with them. − goes back to the whole set. The page remembers your zoom on this device.</li>
+      <li><b>＋ and −</b> in the corner of the floor zoom in and out. Zoomed in, drag the floor to move along the set (on a computer, across it too); follow a couple and the view moves with them. − goes back to the whole set. The page remembers your zoom on this device.</li>
       <li>In a dance that names neighbors along the set (“2nd neighbors”, “3rd neighbors”, as in 3, 33-33), the box also lists the couple’s 1st, 2nd, and 3rd neighbors this time through, and tags those dancers on the floor: blue tags for the lark’s neighbors, red for the robin’s.</li>
       <li>Couples at the ends of the line <b>wait out</b> and come back in, as on a real floor: they step just beyond the end of the set, out of the way, facing into it, and walk back in about 4 beats before the next couple reaches them. <b>Next end effect ⏭</b> jumps to the next time that happens.</li>
       <li>A dancer with a <b>“?”</b> doesn't know what to do: the move isn't one the simulator knows yet, or it can't work out who they dance it with. An <b>“oof!”</b> means two dancers bumped. (Turn these off in Settings.)</li>
       <li>A <b>trail</b> shows where each dancer has just been; change its length in Settings.</li>
       <li><b>Who’s who</b> (turn it on in Settings › Study the dance): while you follow a couple, small tags on the floor mark the followed dancer’s partner (P), neighbors (N1, N2, N3) and shadow (S), and a line under the follow box names them. Your 1st neighbor is the one you dance with now; your 2nd is the next one along. Tap the other dancer of the couple to see it from their side.</li>
       <li><b>Step by step</b> (turn it on in Settings › Study the dance): a panel under the floor describes, for the dancer you follow, their partner and their neighbors, exactly what each is doing right now: the step, what the right hand and the left hand are each doing, which way they face, and every step of the move with its beats. In 🎤 Call, each line of the card opens to show the same steps.</li>
-      <li><b>Stats for nerds</b> (under the timeline, or in the ☰ Menu) opens a panel of everything the simulator knows about the couple you're following: speed, acceleration, how fast they're spinning, the “g-force” of a swing, whose hands they hold, whether they're waiting out or looking for new neighbors, graphs of the whole time through, and what the engine decided about the dance. With nobody followed it describes the whole floor. <b>Copy JSON</b> copies it all, for a bug report.</li>
+      <li><b>Stats for nerds</b> (in the ☰ Menu) opens a panel of everything the simulator knows about the couple you're following: speed, acceleration, how fast they're spinning, the “g-force” of a swing, whose hands they hold, whether they're waiting out or looking for new neighbors, graphs of the whole time through, and what the engine decided about the dance. With nobody followed it describes the whole floor. At the foot, <i>Sizes and distances it uses</i> lists every size the simulator works with, in centimetres, metres, feet and inches: how far apart the lines stand, how close a swing is, how big a balance is. <b>Copy JSON</b> copies it all, for a bug report.</li>
     </ul>
   </details>
-  <details><summary>The timeline under the floor</summary>
+  <details><summary>The dance, part by part</summary>
     <ul>
       <li>One row for each part (A1, A2, B1, B2), each normally 16 beats, with each move as a block: its picture, its name and any details. A block is as wide as its beats, so a 4-beat move is the same width everywhere. Where room is short, who dances it is one letter (P for partner, N for neighbor, L for larks, R for robins). (A dance written out for two times through the tune has eight: 2A1 to 2B2 are the second time.) Click a block, or an empty spot, to go there; drag along the beat ruler to scrub through.</li>
       <li>The strip of <b>times through</b> picks which time through the dance you're watching: the dance progresses, so each time everyone is somewhere new.</li>
@@ -1296,7 +1356,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   </details>
   <details><summary>Building or changing a dance (✎ Edit, Editor tab)</summary>
     <ul>
-      <li><b>＋ New dance</b> starts an empty one. <b>Formation</b> (under the tabs) sets how the dancers line up (improper, Becket, proper, long or short waves, four facing four, squares, sets, and more) and the progression. You can also start a dance from <b>♫ Dances › ＋ Add a dance</b>.</li>
+      <li><b>＋ New dance</b> starts an empty one. <b>Formation</b> (under the tabs) sets how the dancers line up (improper, Becket, proper, long or short waves, four facing four, squares, sets, and more) and the progression. You can also start a dance from <b>♫ Choose a dance › ＋ Add a dance</b>.</li>
       <li>Your card box and the editor: <b>Open from my card box…</b> picks one of your dances to edit. The line under it says whether the dance is on a card and whether your changes are saved there: <b>Save to my card box</b> (or <b>Save changes to its card</b>), <b>Save as a new card</b> to keep both versions, and <b>Card details…</b> for its ratings, tags, and notes. Changes to a dance on a card are saved on it as you edit (you can turn that off in Settings), and before you open another dance, the page asks about changes that aren't saved anywhere.</li>
       <li>The <b>move list</b> has every move the simulator knows, by kind; search it with the box. Tap a move to see it danced and to set it up: who dances it, which hand, and how far. Then <b>Add</b> it to a part. On a computer you can also drag it straight into a part row.</li>
       <li>Each move has <b>its own picture</b>, seen from above with the band at the top. Squares are larks and circles are robins, in their colours, with a point for the way they face. Gray lines are joined hands. Arrows show where people go, in the colour of whoever is walking; a white arrow (black on a light theme) is everyone. A picture turns the way the move is set up: circle left and circle right are mirror images. The coloured edge shows the kind of move.</li>
@@ -1324,38 +1384,39 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <ul>
       <li>Your own dances, each on its own index card, kept on this device and separate from the featured dances.</li>
       <li><b>Adding cards</b>: ☆ beside the dance's name at the top, or <i>Add the dance on the floor</i>; <i>Save to my card box</i> in ＋ Add a dance, which keeps the photo of your card too; or <i>Import…</i> a text file of dances (one or many, separated by a line of =====).</li>
-      <li><b>Finding cards</b>: search titles, choreographers, moves, tags, and notes; sort by title, choreographer, type of dance, your difficulty, flow, how hard the progression is, or the simulator's own difficulty, flow or speed; or show just one type of dance, choreographer, or tag.</li>
-      <li><b>The simulator's stars</b>: each card also shows the simulator's own ratings (difficulty, flow and speed, in blue), worked out in the background as cards are added. Your own difficulty and flow stars (gold) are yours to set; the two sit side by side. The featured dances show the simulator's stars too.</li>
+      <li><b>Finding cards</b>: search titles, choreographers, moves, tags, and notes; sort by title, choreographer, type of dance, your own difficulty or flow, how hard the progression is, or the simulator's own difficulty, flow or speed; or show just one type of dance, choreographer, or tag.</li>
+      <li><b>The simulator's ratings</b>: each card also shows the simulator's own difficulty, flow and speed (in blue), worked out in the background as cards are added. Each is a mark on a scale: easy to hard, choppy to smooth, relaxed to fast. Your own difficulty and flow (gold) are yours to set; the two sit side by side. The featured dances show the simulator's ratings too.</li>
       <li><b>On a card</b>: tap it to see it full size (and the photo, if it has one), rate its difficulty and flow, add tags and notes, <i>Dance it</i> on the floor, export it, or delete it. A dance you open from the box and change is saved back onto its card.</li>
       <li><b>Your cards are kept only on this device</b>, in this browser: nobody else can see them, and nothing is sent anywhere. But clearing the browser’s data, or losing the device, loses them, so back them up now and then.</li>
       <li><b>Backing up by email</b>: in My card box, tap <i>email a backup to yourself</i>. On a phone your share sheet opens with the backup file: choose Mail and send it to yourself. On a computer the file is saved and a new email opens: attach the file and send it. <i>Email this card</i> on a card sends just that one, to yourself or to a friend.</li>
-      <li><b>Getting cards back</b> (or onto a new device): open the email, save the attached file, and use <i>Import…</i> in My card box (or <i>Import a file of cards…</i> in ＋ Add a dance). Your ratings, tags, and notes come back too. Photos of cards aren't in the backup.</li>
+      <li><b>Getting cards back</b> (or onto a new device): open the email, save the attached file, and choose it in ☰ Menu › <i>Back up and restore</i> (or <i>Import…</i> in My card box). Your ratings, tags, and notes come back too. Photos of cards aren't in the backup.</li>
+      <li><b>Your settings too</b>: ☰ Menu › <i>Back up and restore</i> saves your dances, your settings, or both in one file, and brings them back, here or on another device.</li>
       <li><b>Saving a file</b>: <i>Export all</i>, or <i>Save as a file</i> on a card, saves the text file without emailing it, in The Caller's Box layout: anyone can import it, or paste a dance into the Text tab.</li>
     </ul>
   </details>
   <details><summary>Featured dances, and checking many</summary>
     <ul>
       <li>The featured dances (Dances › Featured) come with the simulator: tap one to dance it.</li>
-      <li><b>Sharing a dance</b>: tap the arrow coming out of a box, beside its name (or <i>Share this dance</i> in the ☰ Menu, or <i>Share a link</i> on a card) for a link to send to anyone, and a square code: hold it up, and anyone who points their phone’s camera at it gets the dance (handy at a workshop, or for the band). The whole dance is packed into the link: nothing is stored on a website. Whoever opens it can watch it, change it, and save it to their own card box; their changes don't touch yours. To send many at once, export them from your card box.</li>
+      <li><b>Sharing a dance</b>: tap the arrow coming out of a box, beside its name (or <i>Share a link</i> on a card) for a link to send to anyone, and a square code: hold it up, and anyone who points their phone’s camera at it gets the dance (handy at a workshop, or for the band). The whole dance is packed into the link: nothing is stored on a website. Whoever opens it can watch it, change it, and save it to their own card box; their changes don't touch yours. To send many at once, export them from your card box.</li>
       <li><b>With no signal</b>: once you’ve opened the simulator’s website, it opens there again without the internet, so it works in a hall with no reception (your card box too). When there’s a signal you always get the newest version. To give it an icon of its own: on an iPhone or iPad, tap Safari’s Share button, then <i>Add to Home Screen</i>; on Android, or in Chrome or Edge on a computer, use <i>Put it on this device</i> in the ☰ Menu. (On an iPhone, the one on the home screen starts with an empty card box of its own: to bring your cards, back them up and import them there.)</li>
       <li><b>Check many dances</b> (Settings › Advanced), for testing the simulator: load text files or paste several dances (separated by a line of =====) and check them all at once. Open one, then step through the list with ‹ › at the top of the page.</li>
     </ul>
   </details>
   <details><summary>Does the dance work? (Checks)</summary>
     <ul>
-      <li>The lights on the <b>Checks</b> button (the coloured dot on a phone) sum it up: green is fine, amber is worth a look, and red is a problem. Checks is in the ☰ Menu too.</li>
+      <li>The lights on the <b>Checks</b> button (the coloured dot on a phone) sum it up: green is fine, amber is worth a look, and red is a problem.</li>
       <li>Open Checks to see each one: moves the simulator can't do yet, timing that seems short or long, dancers bumping or stretching to hold hands, and whether everyone progresses to the right place each time through.</li>
       <li><b>Progression difficulty</b> says how experienced the dancers must be for the progression to work: beginners and up, intermediate, experienced, or experts only. It's one ingredient of how hard a dance is.</li>
-      <li><b>Ratings</b>, at the top of Checks: the simulator's Difficulty, Flow and Speed, each 1 to 5 stars. Each answers a question. <i>Difficulty</i>: how experienced does the crowd need to be? (One star: anyone can join in. Three: a usual mixed evening. Five: experts.) <i>Flow</i>: does each move leave you ready for the next, with the right hand free and enough time? <i>Speed</i>: how hard will you work? Open one to see why, and tap a reason to go to that moment. The stars mean the same for every dance, and they describe a dance rather than judge it: plenty of favorites are hard, or stop and go, on purpose. If the simulator can't follow the whole dance, it says its stars are a rough guess. The same stars show on the cards in My card box and Featured.</li>
+      <li><b>Ratings</b>, at the top of Checks: the simulator's Difficulty, Flow and Speed, each a mark on a scale of five places. Each answers a question. <i>Difficulty</i>, from easy to hard: how experienced does the crowd need to be? (At the easy end, anyone can join in; in the middle, a usual mixed evening; at the hard end, experts.) <i>Flow</i>, from choppy to smooth: does each move leave you ready for the next, with the right hand free and enough time? <i>Speed</i>, from relaxed to fast: how hard will you work? Open one to see why, and tap a reason to go to that moment. The scales mean the same for every dance, and they describe a dance rather than judge it: further along isn't better, and plenty of favorites are hard, or stop and go, on purpose. If the simulator can't follow the whole dance, it says its ratings are a rough guess. The same scales show on the cards in My card box and Featured.</li>
       <li><b>The dance at a glance</b>, under the ratings: where a usual crowd might get lost, where the dance is interrupted, and where the footwork is, from A1 to B2. Tap a moment to go there.</li>
     </ul>
   </details>
   <details><summary>Settings</summary>
     <ul>
-      <li>How many lines and hands-fours are on the floor, and how many times through to dance.</li>
-      <li>Music and tempo; role names (Larks and Robins, Gents and Ladies, or Men and Women); how fast swings turn; trails; and confused dancers. Settings are remembered on this device.</li>
+      <li>Tap a heading to fold a group away or open it. How many lines and hands-fours are on the floor, and how many times through to dance.</li>
+      <li>Role names (Larks and Robins, Gents and Ladies, or Men and Women); how fast swings turn; trails; joined hands; and confused dancers. (Music and tempo are under ♪ Music, beside Play.) Settings are remembered on this device.</li>
       <li><b>Themes</b>: dark (the usual one), light, or matching your device, and some just for fun: a snowy holiday, northern lights, 80s neon, a barn dance, autumn leaves, under the sea, sunset, cotton candy, and high contrast, which is the easiest to read. Some have a gently moving background; you can stop it there too.</li>
-      <li><b>Fun stuff</b> (in the ☰ Menu): hats for the dancers, and an egg in the corner of the floor. Click it to hatch a pet, then click the pet to hear what it thinks of the dance. Both come out for the holidays, from December 1 to January 3, unless you choose otherwise.</li>
+      <li><b>Fun stuff</b>: hats for the dancers, and an egg in the corner of the floor. Click it to hatch a pet, then click the pet to hear what it thinks of the dance. Both come out for the holidays, from December 1 to January 3, unless you choose otherwise.</li>
       <li><b>Dancers' experience</b>: how well the dancers read the progression. <i>Clueless</i> dancers take hands with whoever is nearest and stand still when out at the end; <i>beginners</i> look for new neighbors and switch sides at the end; <i>intermediate</i> dancers watch the set to see where to stand, wait out of the way and step in just before they're needed; <i>experienced</i> dancers also know a triple minor's double wait at the top; <i>experts</i> also know double and triple progressions. Turn it down to see how a dance falls apart on a less experienced floor.</li>
       <li><b>Smooth flow</b> (on unless you turn it off): dancers carry on from one move into the next, starting the next move as they finish the last, without stopping dead in between, the way people dance. A balance keeps its snap, box the gnat and twirls keep their own beats, and nobody is brought closer to anyone or has their hands pulled apart by it. Turn it off to see each move danced on its own, starting and ending standing still.</li>
       <li><b>Advanced › Check many dances</b> is for testing the simulator on lots of dances at once (see above).</li>
@@ -8658,6 +8719,7 @@ function build() {
   const compileStart = performance.now();
   state.c = Contra.compile(dance, { lines: +$('lines').value, sets: +$('sets').value, passes, params: { swingBeatsPerTurn: +$('swingRate').value, experience: +$('experience').value / 100, flow: $('flow').checked ? 1 : 0 } });
   state.compileMs = performance.now() - compileStart;
+  arrange();   // (the floor is as wide as the set needs)
   if (state.c.stand) { $('progression').value = String(Math.min(5, dance.progression)); setupSummary(); }   // (counted from the dancing, where the card doesn't say)
   tuneAbout();   // (the tune has to be as long as the dance)
   $('formation').value = dance.formation;   // (a Becket that doesn't say which way can be found to go counter-clockwise)
@@ -8677,6 +8739,7 @@ function build() {
   $('lines').disabled = kind === 'sicilian'; $('lines').title = kind === 'sicilian' ? 'A Sicilian circle is one big circle of at least 12 couples.' : '';
   state.t = Math.min(state.t, state.c.total);
   $('danceTitle').textContent = dance.title ? `${dance.title}${dance.author ? ' by ' + dance.author : ''}` : 'Untitled dance';
+  $('nowBtn').title = $('danceTitle').textContent + ' (choose another dance)';
   showStar();
   renderRows();
   renderPasses();
@@ -8851,7 +8914,7 @@ function nerdSeries(c, couple, p) {
   return (c.nerd[key] = { t0, t1, rows, bps: bpsNow() });
 }
 function nerdsToggle(on = !NERD.open) {
-  NERD.open = on; $('nerds').hidden = !on; $('nerds').parentElement.classList.toggle('nerding', on); $('nerdsBtn').setAttribute('aria-pressed', String(on));
+  NERD.open = on; $('nerds').hidden = !on; arrange(); $('nerdsBtn').setAttribute('aria-pressed', String(on));
   NERD.last = 0; draw();
 }
 function nerdsTick(force) {
@@ -8869,6 +8932,28 @@ function progressesInText(c) {
       : lines ? 'not clear (the couples aren’t in a hands-four when new neighbors meet)' : `– (worked out for longways and Becket dances; this is a ${c.kind})`;
   }
   return c.pfText;
+}
+// The engine's sizes (Contra's DEFAULTS), said so a person can picture them (Nicole: "are all the numbers meters?"): the
+// setting's name, what it is, and what its number means: m (a length in metres), share (0 to 1), rad (an angle) or beats.
+const PHYSICS = [
+  ['How the set stands', [['partnerGap', 'Across the set, partner to partner', 'm'], ['neighborGap', 'Along the line, one dancer to the next', 'm'], ['lineSpacing', 'Between the middles of two lines', 'm'],
+    ['squareRadius', 'Middle of a square to each couple', 'm'], ['squareGap', 'Between back-to-back squares', 'm'], ['bodyGap', 'Closest two dancers’ middles ever come', 'm']]],
+  ['How far apart, move by move', [['handHold', 'Holding hands at arm’s length', 'm'], ['ringGap', 'Next to each other in a circle', 'm'], ['starRadius', 'Middle of a star to each dancer', 'm'], ['allemandeGap', 'In an allemande', 'm'],
+    ['shoulderGap', 'In a shoulder round', 'm'], ['dosidoGap', 'Back to back in a do-si-do', 'm'], ['swingRadius', 'Middle of a swing to each dancer', 'm'], ['coupleTuck', 'Middle of a courtesy turn to each dancer', 'm'],
+    ['gnatClose', 'Box the gnat, at its closest', 'm'], ['gnatReach', 'Box the gnat, at the end', 'm'], ['twirlLarkRadius', 'California twirl: how wide the lark walks round', 'm'], ['twirlRobinRadius', 'California twirl: how wide the robin turns', 'm']]],
+  ['How far a step goes', [['linesStep', 'Forward in long lines, each side', 'm'], ['balanceStep', 'A balance', 'm'], ['passOffset', 'Stepping aside to pass someone', 'm'], ['gnatArchTuck', 'Drawing in under a box the gnat’s arch', 'm'], ['hallWalk', 'Down the hall, in one go', 'm']]],
+  ['How they dance', [['swingBeatsPerTurn', 'One turn of a swing', 'beats'], ['allemandeLook', 'Most they turn away from each other in an allemande', 'rad'], ['experience', 'Dancers’ experience', 'share'], ['flow', 'Flow from move to move', 'share'],
+    ['flowCarry', 'Pace kept through the join of two moves', 'share']]],
+];
+const inUnits = (v, unit) => {
+  if (typeof v !== 'number') return nerdEsc(v);
+  if (unit === 'm') { const inches = Math.round(v / 0.0254), ft = Math.floor(inches / 12); return `${v < 1 ? `${Math.round(v * 100)} cm` : `${+v.toFixed(2)} m`} <span class="nmute">(${[ft ? `${ft} ft` : '', inches % 12 || !ft ? `${inches % 12} in` : ''].filter(Boolean).join(' ')})</span>`; }
+  return unit === 'share' ? `${Math.round(v * 100)}%` : unit === 'rad' ? `${Math.round(v * 180 / Math.PI)}°` : unit === 'beats' ? `${v} beats` : String(+v.toFixed(3));
+};
+function physicsHtml(P) {
+  const named = new Set(PHYSICS.flatMap(([, list]) => list.map(q => q[0]))), rest = Object.keys(P).filter(k => !named.has(k)).map(k => [k, k, '']);
+  return `<p class="nabout">Real distances, as if you measured the floor from above; a dancer counts from the middle of their body. (In Copy JSON they’re all in metres, angles in radians, and percentages from 0 to 1.)</p>`
+    + [...PHYSICS, ...(rest.length ? [['Others', rest]] : [])].map(([title, list]) => `<div class="nlab">${title}</div><div class="nkv">${list.filter(([k]) => k in P).map(([k, says, unit]) => `<span title="${k}">${roleWords(says)}</span><span>${inUnits(P[k], unit)}</span>`).join('')}</div>`).join('');
 }
 function renderNerds() {
   const c = state.c, t = state.t, b = bpsNow(), [Lw, Rw, l1, r1] = roleSet();
@@ -9043,7 +9128,7 @@ const now = ids.map((id, i) => statusOf(id, K[i])), line = (label, key, cls = ''
     ['moment found by engine', c.rescuedAt != null ? `yes: ${c.rescuedAt < 0 ? 'end of the time through' : nerdEsc(`after “${roleWords(flat[c.rescuedAt].text)}”`)}` : 'no (as written)'],
     ['progression check', chk ? `time ${p + 1}: ${chk.good}/${chk.total} in place${chk.off && chk.off.length ? ` · off: ${nerdEsc(chk.off.slice(0, 6).join(' '))}${chk.off.length > 6 ? '…' : ''}` : ''}` : '–'],
     ['whole dance', pr ? `${pr.firstBad < 0 ? 'progresses every time' : `breaks in time ${pr.firstBad + 1}`} (${pr.good}/${pr.total})` : '–'],
-    ['ratings', state.ratings ? (state.ratings.sure ? '' : 'rough guess: ') + RATINGS.map(([kk, name]) => `${name} ${state.ratings[kk].stars}★ (${nf(state.ratings[kk].score, 2)})`).join(' · ') : state.ratings === null ? 'can’t rate' : 'working them out…'],
+    ['ratings', state.ratings ? (state.ratings.sure ? '' : 'rough guess: ') + RATINGS.map(([kk, name]) => `${name} ${state.ratings[kk].stars} of 5 (${nf(state.ratings[kk].score, 2)})`).join(' · ') : state.ratings === null ? 'can’t rate' : 'working them out…'],
     ['rating measures', state.ratings ? nerdEsc(Object.entries(state.ratings.measures).map(([kk, v]) => `${kk} ${+v.toFixed(3)}`).join(' · ')) : '–'],
     ['difficulty', L === undefined ? 'working it out…' : L === null ? 'doesn’t progress even for experts' : `${nerdEsc(L.name)} (${Math.round(L.level * 100)}%)`],
     ['dancer brain', `${xp}% experience`],
@@ -9059,7 +9144,7 @@ const now = ids.map((id, i) => statusOf(id, K[i])), line = (label, key, cls = ''
   // (These change as the dance plays, so they always have room for two lines.)
   const live = new Set(['progression check', 'stage', 'this figure', 'compile']);
   $('nerdEngine').innerHTML = `<div class="nkv">${eng.map(([a, v]) => `<span>${a}</span><span${live.has(a) ? ' style="min-height:3.3em"' : ''}>${v}</span>`).join('')}</div>`;
-  $('nerdParams').innerHTML = `<div class="nkv">${Object.entries(c.P).map(([kk, v]) => `<span>${nerdEsc(kk)}</span><span>${nerdEsc(typeof v === 'number' ? +v.toFixed(3) : v)}</span>`).join('')}</div>`;
+  if (NERD.shownP !== c.P) { NERD.shownP = c.P; $('nerdParams').innerHTML = physicsHtml(c.P); }
   snap.build = { ...BUILD }; snap.engine = Object.fromEntries(eng.map(([a, v]) => [a, v.replace(/<[^>]+>/g, '')])); snap.P = c.P;
   NERD.snap = snap;
 }
@@ -9931,18 +10016,21 @@ B1
 B2
 (8) Partner balance
 (8) Partner swing`];
-// The ratings' names and the word for each number of stars (Checks, cards, Stats for nerds).
-// (Then what the stars mean in the hall, and the question the rating answers: for Checks.)
+// The ratings' names and the word for each of the five places on their scales (Checks, cards, Stats for nerds).
+// (Then what each means in the hall, the question the rating answers, and the words at the two ends: for Checks.)
 const RATINGS = [['difficulty', 'Difficulty', ['very easy', 'easy', 'moderate', 'hard', 'very hard'],
-    ['anyone can join in', 'fine with lots of new dancers', 'fine for a usual mixed evening', 'needs mostly experienced dancers', 'one for experts'], 'How experienced does the crowd need to be?'],
+    ['anyone can join in', 'fine with lots of new dancers', 'fine for a usual mixed evening', 'needs mostly experienced dancers', 'one for experts'], 'How experienced does the crowd need to be?', ['easy', 'hard']],
   ['flow', 'Flow', ['choppy', 'a bit choppy', 'fair', 'smooth', 'very smooth'],
-    ['many interruptions', 'quite a few interruptions', 'some interruptions', 'hardly interrupted', 'nothing gets in the way'], 'Does each move leave you ready for the next?'],
+    ['many interruptions', 'quite a few interruptions', 'some interruptions', 'hardly interrupted', 'nothing gets in the way'], 'Does each move leave you ready for the next?', ['choppy', 'smooth']],
   ['speed', 'Speed', ['relaxed', 'unhurried', 'usual', 'brisk', 'fast'],
-    ['restful', 'unhurried', 'a usual amount of dancing', 'lively', 'a workout'], 'How hard will you work?']];
-// The simulator's own stars on a card (the caller's own Difficulty and Flow are the gold ones): Difficulty, Flow, Speed.
+    ['restful', 'unhurried', 'a usual amount of dancing', 'lively', 'a workout'], 'How hard will you work?', ['relaxed', 'fast']]];
+// Where a dance sits on a rating's scale: five places on a line and a mark on one of them, not a count of stars, because
+// more isn't better (Nicole): some nights want an easy dance, or a restful one.
+const scaleHtml = (k, n) => { const q = RATINGS.find(x => x[0] === k); return `<span class="scale" role="img" aria-label="${q[2][n - 1]}: ${n} on a scale from 1, ${q[2][0]}, to 5, ${q[2][4]}">${[1, 2, 3, 4, 5].map(i => `<i${i === n ? ' class="on"' : ''}></i>`).join('')}</span>`; };
+// The simulator's own ratings on a card (the caller's own Difficulty and Flow are the gold ones): Difficulty, Flow, Speed.
 function simLine(el, sim) {
-  el.innerHTML = sim ? (sim.guess ? 'Simulator, a rough guess: ' : 'Simulator: ') + RATINGS.map(([k, name, words]) => `${name.toLowerCase()} <span class="istar" role="img" aria-label="${sim[k]} of 5 stars, ${words[sim[k] - 1]}">${'★'.repeat(sim[k])}</span>`).join(' · ') : '';
-  el.title = sim ? 'The simulator’s own ratings (Checks says why)' : '';
+  el.innerHTML = sim ? (sim.guess ? 'Simulator, a rough guess: ' : 'Simulator: ') + RATINGS.map(([k, name]) => `${name.toLowerCase()} ${scaleHtml(k, sim[k])}`).join(' · ') : '';
+  el.title = sim ? `The simulator’s own ratings: ${RATINGS.map(([k, name, words]) => `${name.toLowerCase()} ${words[sim[k] - 1]}`).join(', ')} (Checks says why)` : '';
 }
 // The featured dances, on index cards like the card box's: tap one to dance it. Their simulator stars are worked out
 // in the background (as the card box's are) and remembered on this device.
@@ -10083,20 +10171,20 @@ const cardBox = (() => {
     try {
       const file = new File([text], name, { type: 'text/plain' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: subject, text: `${what} from the Folk Dance Simulator. To bring them back, use Import… in the card box.` });
+        await navigator.share({ files: [file], title: subject, text: `${what} from the Folk Dance Simulator. To bring them back, use ☰ Menu › Back up and restore.` });
         return 'shared';
       }
     } catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; }
     const short = text.length < 1600;
     const saved = short ? 'saved' : await saveFile(name, text);
-    const body = short ? `${what} from the Folk Dance Simulator. To bring them back, copy everything below into a text file and use Import… in the card box (or paste a dance into the Text tab).\n\n${text}`
-      : `${what} from the Folk Dance Simulator.\n\nAttach the file "${name}" that was just saved (usually in your Downloads folder).\nTo bring the cards back, use Import… in the card box and choose that file.`;
+    const body = short ? `${what} from the Folk Dance Simulator. To bring them back, copy everything below into a text file and choose it in ☰ Menu › Back up and restore.\n\n${text}`
+      : `${what} from the Folk Dance Simulator.\n\nAttach the file "${name}" that was just saved (usually in your Downloads folder).\nTo bring them back, choose that file in ☰ Menu › Back up and restore.`;
     const a = document.createElement('a'); a.href = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`; a.target = '_blank'; a.rel = 'noopener';
     document.body.appendChild(a); a.click(); a.remove();
     return saved === 'saved' ? (short ? 'mailed' : 'mail-attach') : saved;
   }
   const emailNote = (r, name) => r === 'shared' ? 'Sent to your share sheet: choose Mail (or your email app) and send it to yourself.'
-    : r === 'mailed' ? 'A new email has opened with your cards in it: send it to yourself. (If nothing opened, use “Save as a file” and email the file.)'
+    : r === 'mailed' ? 'A new email has opened with your cards in it: send it to yourself. (If nothing opened, save the file and email that.)'
     : r === 'mail-attach' ? `Saved “${name}”, and a new email has opened: attach that file and send it to yourself. (If no email opened, attach the file in your email as usual.)`
     : r === 'cancelled' || r === 'declined' ? '' : 'Couldn’t start an email here: use Export all to save the file, then attach it to an email.';
   const slug = t => (t || 'dance').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60) || 'dance';
@@ -10116,7 +10204,7 @@ const cardBox = (() => {
       line.append(pl, tx, bt); body.appendChild(line);
     });
     const foot = document.createElement('footer'); foot.setAttribute('role', 'presentation');
-    const bits = [c.difficulty ? `Difficulty <span class="istar">${'★'.repeat(c.difficulty)}</span>` : '', c.flow ? `Flow <span class="istar">${'★'.repeat(c.flow)}</span>` : '',
+    const bits = [c.difficulty ? `Your difficulty ${scaleHtml('difficulty', Math.min(5, Math.max(1, Math.round(c.difficulty))))}` : '', c.flow ? `${c.difficulty ? 'flow' : 'Your flow'} ${scaleHtml('flow', Math.min(5, Math.max(1, Math.round(c.flow))))}` : '',
       c.photo ? '📷' : ''].filter(Boolean);
     const bs = document.createElement('span'); bs.className = 'ibits'; bs.innerHTML = bits.join(' · ');
     const lv = document.createElement('span'); lv.className = 'ilevel'; lv.textContent = c.level ? `Progression: ${c.level}` : '';
@@ -10142,7 +10230,7 @@ const cardBox = (() => {
   // The simulator's own stars (Ratings: Difficulty, Flow, Speed), worked out with the progression; cards not yet
   // rated go last.
   const simBy = (k, dir) => (a, b) => (a.sim ? dir * a.sim[k] : 9) - (b.sim ? dir * b.sim[k] : 9) || a.title.localeCompare(b.title);
-  const simText = c => c.sim ? `${c.sim.guess ? 'The simulator can’t follow all of this dance. Its rough guess' : 'The simulator rates it'}: ${RATINGS.map(([k, name, words]) => `${name} ${c.sim[k]} of 5 (${words[c.sim[k] - 1]})`).join(', ')}.`
+  const simText = c => c.sim ? `${c.sim.guess ? 'The simulator can’t follow all of this dance. Its rough guess' : 'The simulator rates it'}: ${RATINGS.map(([k, name, words]) => `${name.toLowerCase()} ${words[c.sim[k] - 1]}`).join(', ')}.`
     : c.simV === SIM_V && c.levelFor === c.text ? 'The simulator can’t rate this dance yet.' : 'The simulator’s ratings: working them out…';
   function fillSelect(id, label, values, nice = v => v) {
     const sel = $(id), was = sel.value;
@@ -10193,10 +10281,11 @@ const cardBox = (() => {
       leveling = false; queueLevels();
     });
   }
-  function stars(id, value, set) {
-    const box = $(id); box.innerHTML = '';
-    for (let i = 1; i <= 5; i++) { const b = document.createElement('button'); b.type = 'button'; b.textContent = i <= value ? '★' : '☆'; b.setAttribute('aria-pressed', String(i <= value)); b.setAttribute('aria-label', `${i} of 5`);
-      b.onclick = () => set(i === value ? 0 : i); box.appendChild(b); }
+  function scale(id, k, value, set) {
+    const box = $(id), q = RATINGS.find(x => x[0] === k), line = document.createElement('span'), end = i => { const e = document.createElement('span'); e.textContent = q[5][i]; return e; };
+    line.className = 'places'; box.replaceChildren(end(0), line, end(1));
+    for (let i = 1; i <= 5; i++) { const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', String(i === value)); b.setAttribute('aria-label', `${i} of 5, ${q[2][i - 1]}`); b.title = i === value ? `${q[2][i - 1]} (tap again to clear it)` : q[2][i - 1];
+      b.onclick = () => set(i === value ? 0 : i); line.appendChild(b); }
   }
   function openCard(id) {
     const c = cards.find(x => x.id === id); if (!c) return;
@@ -10206,8 +10295,8 @@ const cardBox = (() => {
     else holder.appendChild(cardEl(c, true));
     $('detailPhoto').hidden = !c.photo; $('detailPhoto').textContent = showPhoto ? 'Show the card' : 'Show the photo';
     const save = async () => { c.updated = Date.now(); await store.put(c); };
-    stars('detailDiff', c.difficulty, v => { c.difficulty = v; save(); openCard(id); });
-    stars('detailFlow', c.flow, v => { c.flow = v; save(); openCard(id); });
+    scale('detailDiff', 'difficulty', c.difficulty, v => { c.difficulty = v; save(); openCard(id); });
+    scale('detailFlow', 'flow', c.flow, v => { c.flow = v; save(); openCard(id); });
     $('detailTags').value = c.tags.join(', '); $('detailNotes').value = c.notes;
     $('detailTags').onchange = () => { c.tags = $('detailTags').value.split(',').map(t => t.trim()).filter(Boolean); save(); openCard(id); };
     $('detailNotes').onchange = () => { c.notes = $('detailNotes').value; save(); };
@@ -10236,6 +10325,19 @@ const cardBox = (() => {
     if (fresh.length) { cards.push(...fresh); await req('readwrite', st => { for (const c of fresh) st.put(c); }).catch(() => {}); lsSave(); }
     return { added: fresh.length, same };
   }
+  const allText = () => cards.slice().sort((a, b) => a.title.localeCompare(b.title)).map(toText).join('\n=====\n\n');
+  // Files of dances, or backups with settings in them (Back up and restore): the dances go in the box, the settings are set.
+  async function importFiles(files) {
+    let added = 0, same = 0, set = 0;
+    for (const f of files) {
+      let text = await f.text(), back = null;
+      if (/^\s*\{/.test(text)) try { back = JSON.parse(text); } catch (e) { back = null; }
+      if (back && back.what === BACKUP) { set += useSettings(back.settings); text = typeof back.dances === 'string' ? back.dances : ''; }
+      if (text.trim()) { const r = await importText(text); added += r.added; same += r.same; }
+    }
+    render(); showStar();
+    return [added || same || !set ? `Imported ${added} card${added === 1 ? '' : 's'}${same ? ` (${same} already in your box)` : ''}.` : '', set ? 'Your settings are back.' : ''].filter(Boolean).join(' ');
+  }
   // Dances, in three tabs: the featured dances, your own (the card box), and ways to add one. It opens where you were.
   const TABS = { featured: ['dtFeatured', 'dpFeatured'], box: ['dtBox', 'dpBox'], add: ['dtAdd', 'dpAdd'] };
   function showTab(name) {
@@ -10258,25 +10360,67 @@ const cardBox = (() => {
   $('boxAdd').onclick = async () => { $('boxNote').textContent = await saveFloor(); render(); showStar(); };
   $('boxExport').onclick = async () => {
     if (!cards.length) { $('boxNote').textContent = 'No cards to export yet.'; return; }
-    const r = await saveFile(`card-box-${new Date().toISOString().slice(0, 10)}.txt`, cards.slice().sort((a, b) => a.title.localeCompare(b.title)).map(toText).join('\n=====\n\n'));
+    const r = await saveFile(`card-box-${new Date().toISOString().slice(0, 10)}.txt`, allText());
     $('boxNote').textContent = r === 'saved' ? `Exported ${cards.length} cards in one text file: keep it as a backup, or send it to someone to import.` : r === 'declined' ? '' : 'Couldn’t export here.';
   };
   $('boxEmail').onclick = async () => {
     if (!cards.length) { $('boxNote').textContent = 'No cards to back up yet.'; return; }
     const name = `card-box-${new Date().toISOString().slice(0, 10)}.txt`;
-    $('boxNote').textContent = emailNote(await emailFile(name, cards.slice().sort((a, b) => a.title.localeCompare(b.title)).map(toText).join('\n=====\n\n'), `My card box backup (${cards.length} card${cards.length === 1 ? '' : 's'})`), name);
+    $('boxNote').textContent = emailNote(await emailFile(name, allText(), `My card box backup (${cards.length} card${cards.length === 1 ? '' : 's'})`), name);
   };
   $('boxImport').onchange = async e => {
     const files = [...e.target.files]; e.target.value = '';
-    let added = 0, same = 0;
-    for (const f of files) { const r = await importText(await f.text()); added += r.added; same += r.same; }
-    showTab('box'); $('boxNote').textContent = `Imported ${added} card${added === 1 ? '' : 's'}${same ? ` (${same} already in your box)` : ''}.`; render();
+    const says = await importFiles(files);
+    showTab('box'); $('boxNote').textContent = says; render();
   };
-  for (const l of document.querySelectorAll('label[for="boxImport"]')) l.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('boxImport').click(); } };
+  for (const l of document.querySelectorAll('label[for="boxImport"], label[for="bkFile"]')) l.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $(l.htmlFor).click(); } };
   // (The editor asks which card a dance is on, and opens a card's details: its ratings, tags and notes.)
   const show = async id => { await open('box'); if (cards.some(c => c.id === id)) openCard(id); };
-  return { open, show, ready: load, openCardId: () => openId, cardOf: id => cards.find(c => c.id === id), showTab, cardEl, has: id => cards.some(c => c.id === id), saveFloor, add: async (text, photo) => { await load(); const c = await add(fromText(text, photo ? { photo } : {})); return c; }, toText, fromText, importText, all: () => cards };
+  return { open, show, ready: load, openCardId: () => openId, cardOf: id => cards.find(c => c.id === id), showTab, cardEl, has: id => cards.some(c => c.id === id), saveFloor, add: async (text, photo) => { await load(); const c = await add(fromText(text, photo ? { photo } : {})); return c; }, toText, fromText, importText, importFiles, allText, saveFile, emailFile, emailNote, all: () => cards };
 })();
+
+// ---------- Back up and restore (Nicole: export the settings too): your dances, your settings, or both, in one file ----------
+// Dances alone are the card box's own text file, which anyone can read and import. With settings in it, the file is JSON:
+// { what, made, settings: { id: value }, dances: the same text }. A file can come from anyone, so only settings the page
+// knows are used, each only with a value its own control accepts.
+const BACKUP = 'Folk Dance Simulator backup';
+function mySettings() {
+  const out = {}; for (const id of [...REMEMBERED, 'hands', 'roleNames']) { const el = $(id); out[id] = el.type === 'checkbox' ? el.checked : el.value; }
+  return { ...out, theme: look };
+}
+function useSettings(set) {
+  if (!set || typeof set !== 'object') return 0;
+  let n = 0; const floor = ['lines', 'sets', 'passes', 'swingRate', 'flow', 'experience'];
+  for (const id of [...REMEMBERED, 'hands', 'roleNames']) {
+    if (!Object.hasOwn(set, id)) continue;
+    const el = $(id), v = set[id], was = el.value;
+    if (el.type === 'checkbox') { if (typeof v !== 'boolean') continue; el.checked = v; } else { el.value = String(v); if (el.value !== String(v) || !el.checkValidity()) { el.value = was; continue; } }
+    n++;
+    if (floor.includes(id)) { store('contra.set.' + id, el.type === 'checkbox' ? (v ? 'on' : 'off') : el.value); if (id === 'experience') el.dispatchEvent(new Event('input')); }   // (the floor is worked out once, below)
+    else { el.dispatchEvent(new Event('input')); el.dispatchEvent(new Event('change')); }
+  }
+  if (LOOKS.some(l => l[0] === set.theme)) { setLook(set.theme, true); n++; }
+  if (n) build();
+  return n;
+}
+{
+  const file = async () => {
+    await cardBox.ready();
+    const dances = $('bkDances').checked && cardBox.all().length ? cardBox.allText() : '', settings = $('bkSettings').checked, day = new Date().toISOString().slice(0, 10);
+    if (!dances && !settings) { $('bkNote').textContent = $('bkDances').checked ? 'Your card box is empty, so there are no dances to save yet.' : 'Choose what to save first.'; return null; }
+    return settings ? { name: `folk-dance-backup-${day}.txt`, text: JSON.stringify({ what: BACKUP, made: day, settings: mySettings(), dances }, null, 1) } : { name: `card-box-${day}.txt`, text: dances };
+  };
+  $('backupOpen').onclick = async () => {
+    $('bkNote').textContent = ''; $('backupDialog').showModal(); await cardBox.ready(); const n = cardBox.all().length;
+    $('bkDancesSays').textContent = n ? `My dances: the ${n === 1 ? 'one card' : n + ' cards'} in my card box, with my ratings, tags and notes (not photos)` : 'My dances (your card box is empty so far)';
+  };
+  $('setBackup').onclick = () => $('backupOpen').click();
+  $('backupClose').onclick = () => $('backupDialog').close();
+  $('backupDialog').onclick = e => { if (e.target === $('backupDialog')) $('backupDialog').close(); };
+  $('bkSave').onclick = async () => { const f = await file(); if (!f) return; const r = await cardBox.saveFile(f.name, f.text); $('bkNote').textContent = r === 'saved' ? `Saved “${f.name}” (usually in your Downloads folder).` : r === 'declined' ? '' : 'Couldn’t save a file here.'; };
+  $('bkEmail').onclick = async () => { const f = await file(); if (f) $('bkNote').textContent = cardBox.emailNote(await cardBox.emailFile(f.name, f.text, 'My backup'), f.name); };
+  $('bkFile').onchange = async e => { const files = [...e.target.files]; e.target.value = ''; if (files.length) $('bkNote').textContent = await cardBox.importFiles(files); };
+}
 
 // Checking many dances at once: load text files (or paste), each holding one dance or several separated by a line of
 // =====. Each is run through Contra.review, one at a time so the page stays responsive, and listed with what's wrong;
@@ -10519,11 +10663,11 @@ let fitted = '';
 function fitRows() {
   const rows = $('rows'), track = rows.querySelector('.ptrack'), w = track ? track.clientWidth : 0; if (!w) return;
   const blocks = [...rows.querySelectorAll('.fblk')], tall = track.clientHeight, key = [w, tall, ...blocks.map(b => b.style.width + b.textContent)].join('|'); if (key === fitted) return; fitted = key;
-  const narrow = w < 560, set = (k, on) => rows.classList.toggle(k, on), size = z => rows.style.setProperty('--fs', z + 'px');
-  const picture = f => rows.style.setProperty('--pw', `${f * Math.min(narrow ? 47 : tall > 70 ? 57 : tall > 60 ? 50 : 44, w / 8 - 4)}px`);
+  const narrow = w < 560 || (w < 660 && tall < 62), set = (k, on) => rows.classList.toggle(k, on), size = z => rows.style.setProperty('--fs', z + 'px');
+  const picture = f => rows.style.setProperty('--pw', `${f * Math.min(tall > 104 ? 84 : tall > 84 ? 70 : narrow ? 47 : tall > 70 ? 57 : tall > 60 ? 50 : 44, w / 8 - 4)}px`);
   set('narrow', narrow); set('tight', false); rows.style.setProperty('--top', '1px');
   const fits = b => { const q = b.querySelector('.words'), n = q.firstChild; return !q.clientWidth || (n.scrollWidth <= n.clientWidth && n.scrollHeight <= n.clientHeight + 1 && q.offsetHeight <= b.clientHeight - (b.classList.contains('short') ? b.querySelector('.pic').offsetHeight + 2 : 0)); };
-  for (const [brief, f] of narrow ? [[true, 1], [true, 0.82]] : [[false, 1], [true, 1]]) { set('brief', brief); picture(f); for (let z = narrow ? 11 : tall > 60 ? 14.5 : 13.5; z >= (narrow ? (f < 1 ? 8 : 9) : brief ? 11 : 12.5); z -= 0.5) { size(z); if (blocks.every(fits)) return level(); } }
+  for (const [brief, f] of narrow ? [[true, 1], [true, 0.82]] : [[false, 1], [true, 1]]) { set('brief', brief); picture(f); for (let z = (narrow ? 11 : tall > 60 ? 14.5 : 13.5) + (tall > 84 ? 2 : 0); z >= (narrow ? (f < 1 ? 8 : 9) : brief ? 11 : 12.5); z -= 0.5) { size(z); if (blocks.every(fits)) return level(); } }
   set('tight', true); level();
   // (The pictures of the short moves all sit at one height, whether their names take one line or two.)
   function level() { const h = Math.max(0, ...blocks.filter(b => b.classList.contains('short')).map(b => b.querySelector('.words').offsetHeight + b.querySelector('.pic').offsetHeight + 1)); rows.style.setProperty('--top', `${Math.max(1, Math.floor((tall - 5 - h) / 2))}px`); }
@@ -11098,9 +11242,8 @@ $('cardScrim').onpointerdown = () => { scrimDown = true; };
 $('cardScrim').onclick = () => { if (scrimDown) closeCard(); scrimDown = false; };
 $('poolHelpBtn').onclick = () => { const h = $('poolHelp'); h.hidden = !h.hidden; $('poolHelpBtn').setAttribute('aria-expanded', String(!h.hidden)); };
 
-// The ratings at the top of Checks: each with the question it answers, its stars, what they mean in the hall, and why.
+// The ratings at the top of Checks: each with the question it answers, its place on the scale, what that means in the hall, and why.
 // A reason about a moment in the dance is a button that goes there. Then the dance at a glance, moment by moment.
-const starText = n => '★'.repeat(n) + '☆'.repeat(5 - n);
 const MAP_ROWS = [['lost', 'Getting lost', q => q.lost / 0.6], ['rough', 'Interruptions', q => q.rough / 1], ['work', 'Footwork', q => (q.work - 0.2) / 0.9]];
 const mapHeight = v => Math.round(100 * Math.max(0, Math.min(1, v)));
 const inWords = v => (v < 12 ? 'very little' : v < 35 ? 'a little' : v < 65 ? 'some' : 'a lot');
@@ -11114,7 +11257,7 @@ function showRatings() {
   const why = w => (w.t == null ? `<li>${words(w.text)}</li>` : `<li><button type="button" class="rgo" data-t="${w.t}" title="Go to this moment">${words(w.text)}</button></li>`);
   const parts = r.map.filter((q, i) => !i || r.map[i - 1].part !== q.part);
   el.innerHTML = (r.sure ? '' : `<p class="rguess"><b>A rough guess:</b> ${words(r.doubt.join(' and '))}.</p>`)
-    + RATINGS.map(([k, name, , hall, asks]) => `<details data-k="${k}"${open.has(k) ? ' open' : ''}><summary><b>${name}</b><span class="rstars" role="img" aria-label="${r[k].stars} of 5 stars">${starText(r[k].stars)}</span><span class="rword">${hall[r[k].stars - 1]}</span></summary>
+    + RATINGS.map(([k, name, , hall, asks, ends]) => `<details data-k="${k}"${open.has(k) ? ' open' : ''}><summary><b>${name}</b><span class="rscale"><small>${ends[0]}</small>${scaleHtml(k, r[k].stars)}<small>${ends[1]}</small></span><span class="rword">${hall[r[k].stars - 1]}</span></summary>
     <p class="rask">${asks}</p><ul>${r[k].why.map(why).join('')}</ul></details>`).join('')
     + `<div class="rmap"><h3>The dance at a glance</h3>
       <div class="rmaprows"><div class="rlabels" aria-hidden="true">${MAP_ROWS.map(m => `<span>${m[1]}</span>`).join('')}</div>
@@ -11122,7 +11265,7 @@ function showRatings() {
       <span></span><div class="rparts" aria-hidden="true">${parts.map(q => `<span style="left:${100 * q.t / end}%">${nerdEsc(q.part || '')}</span>`).join('')}</div></div>
       <p class="rsay" id="ratingSay">Taller means more. Tap a moment to go there.</p></div>
     <p class="rfacts"><b>For the caller:</b> partner swing ${beats(f.partnerSwing)}, neighbor swing ${beats(f.neighborSwing)}; ${f.pieces} different pieces to teach; each dancer ${f.rest < 1 ? 'is never left standing' : `stands and waits about ${Math.round(f.rest)} beats`}.</p>
-    <p class="rnote">The stars describe a dance; they don’t say how good it is. Many favorites are hard, or stop and go, on purpose.</p>`;
+    <p class="rnote">The scales describe a dance; they don’t say how good it is. Many favorites are hard, or stop and go, on purpose.</p>`;
   const say = el.querySelector('#ratingSay'), usual = say.textContent;
   for (const b of el.querySelectorAll('.rcol')) { b.onpointerenter = b.onfocus = () => { say.textContent = b.dataset.say; }; b.onpointerleave = b.onblur = () => { say.textContent = usual; }; }
   // (Two beats early, to see it coming; on a phone, where Checks covers the floor, it closes.)
@@ -11175,7 +11318,7 @@ function showChecks() {
   // (On a phone, one dot for the checks: red if there's a problem, amber for cautions, else green.)
   $('checkDot').className = 'phoneonly checkdot ' + (count('bad') ? 'bad' : count('warn') ? 'warn' : 'ok');
   $('checkDot').setAttribute('aria-label', `Checks: ${count('bad')} problems, ${count('warn')} cautions`);
-  $('menuChecksSum').textContent = `${count('bad')} problem${count('bad') === 1 ? '' : 's'}, ${count('warn')} caution${count('warn') === 1 ? '' : 's'}`;
+  $('checksOpen').title = $('checkDot').title = `Does the dance work? ${count('bad')} problem${count('bad') === 1 ? '' : 's'}, ${count('warn')} caution${count('warn') === 1 ? '' : 's'}`;
   $('lights').innerHTML = [['bad', 'problem', 'problems'], ['warn', 'caution', 'cautions'], ['ok', 'passed', 'passed']]
     .map(([l, one, many]) => `<span class="light ${l}${count(l) ? '' : ' zero'}">${count(l)}<small>${count(l) === 1 ? one : many}</small></span>`).join('');
   $('checksOpen').setAttribute('aria-label', `Checks: ${count('bad')} problems, ${count('warn')} cautions, ${count('ok')} passed`);
@@ -11512,23 +11655,30 @@ const rgb = hex => { const h = hex.replace('#', ''); return [0, 2, 4].map(i => p
 
 // How metres on the floor map to pixels on a canvas: fit `b` (bounds in metres) with some room around it.
 function view(cv = canvas, b = state.c.bounds, pad) {
-  const r = cv.getBoundingClientRect(), titled = !pad && r.width >= 640;
-  pad = pad || { l: 0.8, r: 0.8, t: r.width < 640 ? 1.3 : 1.6, b: 0.7 };   // on a phone the play bar says where you are, so the floor keeps only the key at the top
+  const r = cv.getBoundingClientRect(), phone = PHONE.matches, titled = !pad && !phone;
+  pad = pad || { l: 0.8, r: 0.8, t: phone ? 1.3 : 1.6, b: 0.7 };   // on a phone the play bar says where you are, so the floor keeps only the key at the top
   const W = b.maxX - b.minX + pad.l + pad.r; let H = b.maxY - b.minY + pad.t + pad.b;
   let s = Math.min(r.width / W, r.height / H);
   // (In a short window, keep the strip with the move's name and the band's label clear of a couple waiting at the top.)
   const strip = Math.min(80, r.height / 4);
   if (titled && pad.t * s < strip) { s = Math.min(s, (r.height - strip) / (H - pad.t)); H += strip / s - pad.t; pad.t = strip / s; }
+  const foot = titled && cv === canvas && r.height > 420 ? 98 : 0;   // (room at the foot for the key, the pet and the zoom)
+  if (foot && pad.b * s < foot) {
+    const tall = b.maxY - b.minY, head = 92; s = Math.min(s, (r.height - head - foot) / tall);
+    pad.t = Math.min(pad.t, Math.max(head, r.height - foot - tall * s) / s); H = tall + pad.t + foot / s;
+  }
   let ox = (r.width - W * s) / 2 + pad.l * s, oy = (r.height - H * s) / 2 + pad.t * s;
   // Zoomed in (＋ on the floor): bigger dancers, up to the set filling the width, centred on the couple being followed or
   // wherever the floor was dragged to; the floor is dragged up and down to move along the set.
-  const room = Math.min(4, Math.max(1.25, r.width / W / s));   // how far ＋ can go on this screen
+  const room = Math.min(4, Math.max(phone ? 1.25 : 2, r.width / W / s));   // how far ＋ can go on this screen
   if (cv === canvas && state.zoom > 1) {
     s = Math.min(s * state.zoom, s * room);
     ox = (r.width - W * s) / 2 + pad.l * s;
     const half = r.height / 2 / s, lo = b.minY - pad.b + half, hi = b.maxY + pad.t - half;
     const cy = lo > hi ? (b.minY + b.maxY) / 2 : Math.max(lo, Math.min(hi, floorCentre(b)));
     oy = r.height / 2 - (b.maxY - cy) * s;
+    // (On a computer the floor is only as wide as the set, so zooming in goes past its sides: it's dragged across too.)
+    if (!phone && W * s > r.width) { const hw = r.width / 2 / s, cx = Math.max(b.minX - pad.l + hw, Math.min(b.maxX + pad.r - hw, floorCentre(b, 'x'))); ox = r.width / 2 - (cx - b.minX) * s; }
   }
   return { s, room, X: x => ox + (x - b.minX) * s, Y: y => oy + (b.maxY - y) * s, w: r.width, h: r.height };
 }
@@ -11574,7 +11724,7 @@ function drawSetting(g, v, c, t, P, fours = true) {
   g.fillStyle = tokens.muted; g.font = '600 11px "Instrument Sans", system-ui, sans-serif'; g.textAlign = 'center';
   // (Zoomed in, only while the top of the set is in view: otherwise it would sit on the dancers.)
   const bandY = v.Y(c.bounds.maxY + (v.w < 640 ? 0.85 : 1.3));
-  if (!(state.zoom > 1 && bandY < 34)) g.fillText('BAND  ↑  TOP OF THE HALL', v.w / 2, v.w < 640 ? Math.max(40, bandY) : Math.max(62, bandY));   // on a phone, just under the key
+  if (!(state.zoom > 1 && bandY < 34)) g.fillText('BAND  ↑  TOP OF THE HALL', v.w / 2, PHONE.matches ? Math.max(40, bandY) : Math.max(62, bandY));   // on a phone, just under the key
 
   // The temporary hands-fours: for each figure, the dancers it has dancing together (Contra.compile's `fours`: the
   // hands-four, or the four they make visiting the 2nd or 3rd neighbors, on a diagonal, in a wave across two
@@ -11911,15 +12061,29 @@ $('play').onclick = () => setPlaying(!state.playing);
 $('back').onclick = () => { setPlaying(false); seek(Math.ceil(state.t - 1e-6) - 1); };
 $('fwd').onclick = () => { setPlaying(false); seek(Math.floor(state.t + 1e-6) + 1); };
 $('music').addEventListener('change', () => { music.next = null; if ($('music').checked && state.playing) startAudio(); musicShow(); });
-// One choice for the music, beside Play and in Settings: none, only the beat (bass and chords), or the melody with it.
+// One choice for the music, in the window the ♪ button beside Play opens (with the tune and the tempo): none, only the beat (bass and chords), or the melody with it.
 // (Ryan: a music switch and a separate fiddle switch were confusing. Underneath they're still two settings, `music` and
 // `melody`, so what people had chosen before is kept.)
-const MUSIC_MODES = [...document.querySelectorAll('.musicmode')];
-const musicShow = () => { const v = !$('music').checked ? 'off' : $('melody').checked ? 'full' : 'beat'; for (const el of MUSIC_MODES) { el.value = v; el.classList.toggle('on', v !== 'off'); } };
-for (const el of MUSIC_MODES) el.addEventListener('change', () => {
-  const v = el.value; $('music').checked = v !== 'off'; if (v !== 'off') $('melody').checked = v === 'full';
+const musicShow = () => {
+  const v = !$('music').checked ? 'off' : $('melody').checked ? 'full' : 'beat'; $('musicMode').value = v;
+  $('musicOpen').classList.toggle('on', v !== 'off'); $('musicOpen').textContent = v === 'off' ? '♪ Music: off' : v === 'beat' ? '♪ Music: beat only' : '♪ Music: on';
+};
+$('musicMode').addEventListener('change', () => {
+  const v = $('musicMode').value; $('music').checked = v !== 'off'; if (v !== 'off') $('melody').checked = v === 'full';
   for (const id of ['melody', 'music']) $(id).dispatchEvent(new Event('change'));
 });
+// The music window opens at its button, over or under it, wherever there's room; a click anywhere else closes it.
+function musicBox(on) {
+  const box = $('musicBox'), btn = $('musicOpen'); if (on === box.open) return;
+  if (on) { box.show(); const b = btn.getBoundingClientRect(), w = box.offsetWidth, h = box.offsetHeight;
+    box.style.left = `${Math.max(12, Math.min(b.left, innerWidth - w - 12))}px`; box.style.top = `${b.bottom + 6 + h < innerHeight - 8 ? b.bottom + 6 : Math.max(8, b.top - h - 6)}px`; $('musicMode').focus(); }
+  else { box.close(); }
+  btn.setAttribute('aria-expanded', String(on));
+}
+$('musicOpen').onclick = () => musicBox(!$('musicBox').open);
+$('musicClose').onclick = () => { musicBox(false); $('musicOpen').focus(); };
+document.addEventListener('pointerdown', e => { if ($('musicBox').open && !$('musicBox').contains(e.target) && !$('musicOpen').contains(e.target)) musicBox(false); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('musicBox').open) { musicBox(false); $('musicOpen').focus(); } });
 {
   const group = (label, list) => { const g = document.createElement('optgroup'); g.label = label; g.append(...list.map(([v, n]) => new Option(n, v))); return g; }, names = size => TUNES.filter(t => tuneLength(t) === size).map(t => [t.id, t.name]);
   $('tune').replaceChildren(group('32 bars (AABB), for most dances', [...names(64), ['own', 'The simulator’s own reel']]), group('48 bars (AABBCC), for longer dances', names(96)), new Option('A medley: a new tune every other time through', 'medley'));
@@ -12294,22 +12458,55 @@ $('pbPlay').onclick = () => $('play').click();
 $('pbBack').onclick = () => $('back').click();
 $('pbFwd').onclick = () => $('fwd').click();
 $('tbMore').onclick = () => { const t = document.querySelector('.timeline'), on = t.classList.toggle('more'); $('tbMore').setAttribute('aria-expanded', String(on)); $('tbMore').textContent = on ? 'Less ▴' : 'More ▾'; };
-// Watch · Edit · Call: what you're doing with the dance on the floor. Remembered on this device; everyone
-// starts out watching (Ryan).
+// Watch · Edit · Call: three windows onto the dance on the floor (the floor, the editor, the caller's card), each opened
+// and closed by its own button, in any combination (Nicole; they used to be three ways to use the page, one at a time).
+// Remembered on this device; everyone starts out watching (Ryan). One is always open: closing the last brings Watch back.
 const MODES = { watch: 'modeWatch', edit: 'modeEdit', call: 'modeCall' };
 const STACKED = window.matchMedia('(max-width: 1000px), (max-height: 560px)');   // the page in one column (see the CSS)
-function setMode(m, remember = true) {
-  if (!MODES[m]) m = 'watch';
-  for (const [k, id] of Object.entries(MODES)) { document.body.classList.toggle('mode-' + k, k === m); $(id).setAttribute('aria-pressed', String(k === m)); }
-  if (remember) store('contra.mode', m);
-  if (m === 'call' && state.doc) callerView.build();
-  if (m !== 'edit' && STACKED.matches && remember) window.scrollTo(0, 0);   // back to the floor, or the card, from the editor below
-  if (m === 'edit' && STACKED.matches && remember) requestAnimationFrame(() => document.querySelector('.side').scrollIntoView({ behavior: 'smooth', block: 'start' }));
+const isOpen = k => document.body.classList.contains('mode-' + k);
+function showWindows(list, remember = true) {
+  const open = Object.keys(MODES).filter(k => list.includes(k)); if (!open.length) open.push('watch');
+  for (const [k, id] of Object.entries(MODES)) { document.body.classList.toggle('mode-' + k, open.includes(k)); $(id).setAttribute('aria-pressed', String(open.includes(k))); }
+  if (remember) store('contra.windows', open.join(' '));
+  if (open.includes('call') && state.doc) callerView.build();
+  arrange();
   requestAnimationFrame(() => { fitFloor(); if (state.c) draw(); });
 }
-const setEditing = on => setMode(on ? 'edit' : 'watch');
-for (const [k, id] of Object.entries(MODES)) $(id).onclick = () => setMode(k);
-setMode(recall('contra.mode') || 'watch', false);
+// Opens or closes one window. (Where the page is one column, it goes to the window just opened.)
+function toggleWindow(k, on = !isOpen(k)) {
+  showWindows(Object.keys(MODES).filter(q => (q === k ? on : isOpen(q))));
+  if (STACKED.matches && on) { if (k === 'edit') requestAnimationFrame(() => document.querySelector('.side').scrollIntoView({ behavior: 'smooth', block: 'start' })); else window.scrollTo(0, 0); }
+}
+// The windows that go with a way of using the page: watching is the floor alone; the editor or the card goes beside it (on
+// a phone, the card gets the screen to itself).
+function setMode(m, remember = true) { showWindows(m === 'edit' ? ['watch', 'edit'] : m === 'call' ? (PHONE.matches ? ['call'] : ['watch', 'call']) : ['watch'], remember); }
+for (const [k, id] of Object.entries(MODES)) $(id).onclick = () => toggleWindow(k);
+// How the windows share a computer screen: the floor is as wide as its set needs at the window's full height, the dance
+// gets the rest, and the editor and the card have a column of their own (one above the other, or side by side if there's
+// room). In a window too narrow for three columns, the floor goes over the dance, with the editor or card beside them.
+function arrange() {
+  const root = document.body, app = document.querySelector('.app'), side = ['edit', 'call'].filter(isOpen).length, nerds = NERD.open ? 1 : 0;
+  const cols = !STACKED.matches && (innerWidth >= 1180 || !(side + nerds)), watch = isOpen('watch');
+  const home = cols || !watch ? $('tools') : document.querySelector('.floorwrap');   // (the stats have a column too, or lie over the floor)
+  const box = $('followBox'), place = cols ? document.querySelector('.dancecol') : $('follow');   // (who you're following: under the dance, clear of the floor)
+  if (box.parentElement !== place) place.appendChild(box);
+  if ($('nerds').parentElement !== home) { if (home === $('tools')) home.appendChild($('nerds')); else home.insertBefore($('nerds'), $('petBox')); }
+  document.querySelector('.floorwrap').classList.toggle('nerding', NERD.open && home !== $('tools'));
+  const tools = side + (home === $('tools') ? nerds : 0);
+  root.classList.toggle('cols', cols); root.classList.toggle('notools', !tools);
+  if (!cols) return;
+  const W = app.clientWidth, H = app.clientHeight, gap = 10, abreast = tools > 1 && W >= 1660 ? tools : 1;
+  $('tools').style.flexDirection = abreast > 1 ? 'row' : '';
+  let toolW = tools ? Math.max(360, Math.min(430, W * 0.29)) * abreast + gap * (abreast - 1) : 0, floorW = 0;
+  if (watch) {
+    const b = state.c ? state.c.bounds : { minX: 0, maxX: 5, minY: 0, maxY: 6 }, shape = (b.maxX - b.minX + 1.6) / (b.maxY - b.minY) * (1 - 190 / H);   // (190: the words above the set, and the key under it)
+    floorW = Math.round(Math.max(320, Math.min(H * shape, (W - toolW) * (tools ? 0.5 : 0.56), W - toolW - gap * 2 - 420)));
+  }
+  if (tools && !watch) toolW = Math.round(Math.max(toolW, Math.min(W * 0.5, 720 * abreast)));   // (no floor: the card, or the editor, gets half)
+  root.style.setProperty('--cols', [watch && `${floorW}px`, 'minmax(0, 1fr)', tools && `${toolW}px`].filter(Boolean).join(' '));
+}
+window.addEventListener('resize', arrange);
+{ const was = recall('contra.windows'); if (was) showWindows(was.split(' '), false); else setMode(recall('contra.mode') || 'watch', false); }
 // On a phone the move card slides up from the bottom of the screen on its own, so it lives outside the editor: tapping a
 // move in the part rows opens it even while the editor is folded away (watching). Elsewhere it sits in the editor.
 // (A tap that opens the card is followed by the phone's own click where the finger was, which can land on the card that
@@ -12338,21 +12535,21 @@ for (const b of document.querySelectorAll('#phoneMenu [data-go]')) b.onclick = (
 const TOUR = [
   [null, 'Welcome!', 'This tool works for contras, English country dances, and more.\nUsing the overhead view and editor, you can import, build, watch, and call dances.\nHere’s a quick tour.'],
   ['#floor', 'The dance floor', () => `This is an overhead view of the hall, with the band at the top. Each circle is a dancer: ${roleSet()[0].toLowerCase()} and ${roleSet()[1].toLowerCase()} in their own colours, numbered by couple. Tap a dancer to follow their couple through the dance.`],
-  ['.tbar', 'Play the dance', 'Play (or space bar) starts the dance. ◀ ▶ (or arrow keys) step one beat at a time. Other settings such as speed and music can be set.'],
+  ['.tbar', 'Play the dance', 'Play (or space bar) starts the dance. ◀ ▶ (or arrow keys) step one beat at a time. Speed, music, and what to repeat are here too.'],
   ['#rows', 'The dance, part by part', 'Each row is a part (A1, A2, B1, and B2) of 16 beats, with a picture of each move. Click a block to jump to that move.'],
-  ['#modeSeg', 'Watch, edit, or call', 'Watch shows just the floor. Edit puts the editor beside it. Call puts the dance card beside it, as a caller reads it, with the line being danced highlighted and the next call prompted a few beats ahead. It’s always the same dance.'],
+  ['#modeSeg', 'Watch, edit, call', 'These open and close three windows: Watch is the floor, Edit is the editor, and Call is the dance card as a caller reads it, with the next call prompted a few beats ahead. Open any of them together. It’s always the same dance.'],
   ['.dancecard', 'Change the dance', 'In the Editor, click a move in the list to see it danced, set it up, and add it to a part (or drag it into a row). Formation sets how the dancers line up. Text shows the dance written out.'],
-  ['#dancesBtn', 'Dances', '♫ Dances (or the dance’s name) has all the dances: the featured ones, your own card box (search, sort, rate, and export your cards), and ways to add one: from a photo of a card, typed in, or from scratch. ☆ saves the dance on the floor to your card box.'],
+  ['#dancesBtn', 'Choose a dance', 'Here (or on the dance’s name) are all the dances: the featured ones, your own card box (search, sort, rate, and export your cards), and ways to add one: from a photo of a card, typed in, or from scratch. ☆ saves the dance on the floor to your card box.'],
   ['#checksOpen', 'Does it work?', 'These lights show whether the dance works: green is fine, amber is worth a look, and red is a problem, like dancers bumping or not progressing. Open Checks to see why.'],
-  ['#menuOpen', 'Everything else', 'The menu has the dances, the checks, the settings, and Help, which explains everything in more depth and can show this tour again. Enjoy the dance!'],
+  ['#menuOpen', 'Everything else', 'The menu has the settings, a way to back up your dances, and Help, which explains everything in more depth and can show this tour again. Enjoy the dance!'],
 ];
 // On a phone, a shorter tour: the floor, the play bar, and the menu with everything else.
 const TOUR_PHONE = [
   [null, 'Welcome!', 'This tool works for contras, English country dances, and more.\nUsing the overhead view and editor, you can import, build, watch, and call dances.\nHere’s a quick tour.'],
   ['#floor', 'The dance floor', () => `This is an overhead view of the hall, with the band at the top. ${roleSet()[0]} and ${roleSet()[1].toLowerCase()} in their own colours. Tap a dancer to follow their couple.`],
   ['#playbar', 'Play the dance', 'Play starts the dance. ◀ ▶ step one beat at a time. Other settings such as speed and music can be set. The bar says which part and move you’re on.'],
-  ['#modeSeg', 'Watch, edit, or call', 'Watch shows the floor. Edit lets you change the dance. Call shows the dance card as a caller reads it, prompting the next call. This switch stays at the top as you scroll.'],
-  ['#menuOpen', 'Everything else', '♫ Dances, beside the dance’s name, has the other dances and your own card box. The menu also has the checks, the settings, and Help. Enjoy!'],
+  ['#modeSeg', 'Watch, edit, call', 'These open and close three windows: Watch is the floor, Edit is the editor, further down, and Call is the dance card as a caller reads it, prompting the next call. They stay at the top as you scroll.'],
+  ['#menuOpen', 'Everything else', '♫ Choose a dance has the other dances and your own card box. Checks says whether the dance works. The menu has the settings and Help. Enjoy!'],
 ];
 const tour = { i: 0, el: null, steps: TOUR };
 function tourPlace() {
@@ -12425,16 +12622,16 @@ $('exClose').onclick = () => $('explorer').close();
 $('refsOpen').onclick = () => $('refsDialog').showModal();
 $('poolSearch').addEventListener('input', renderPool);
 // Settings and checks open as side panels without covering the floor; a second click on their button closes them.
-const DRAWERS = ['settings', 'checksDialog', 'dances', 'funDialog'];
-for (const [open, dlg, close] of [['settingsOpen', 'settings', 'settingsClose'], ['checksOpen', 'checksDialog', 'checksClose'], ['bulkOpen', 'dances', 'dancesClose'], ['funOpen', 'funDialog', 'funClose']]) {
+const DRAWERS = ['settings', 'checksDialog', 'dances'];
+for (const [open, dlg, close] of [['settingsOpen', 'settings', 'settingsClose'], ['checksOpen', 'checksDialog', 'checksClose'], ['bulkOpen', 'dances', 'dancesClose']]) {
   $(open).onclick = () => { if ($(dlg).open) { $(dlg).close(); return; } for (const d of DRAWERS) if ($(d).open) $(d).close(); $(dlg).show(); };
   $(close).onclick = () => $(dlg).close();
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') for (const d of DRAWERS) if ($(d).open) $(d).close(); });
 $('starSave').onclick = saveDance;
 $('dancesOpen').onclick = $('nowBtn').onclick = $('dancesBtn').onclick = () => cardBox.open();
-$('addNew').onclick = () => { $('cardBox').close(); $('newDance').click(); setEditing(true); $('tabEditor').click(); };
-$('addText').onclick = () => { $('cardBox').close(); setEditing(true); $('tabText').click(); $('danceText').focus(); };
+$('addNew').onclick = () => { $('cardBox').close(); $('newDance').click(); toggleWindow('edit', true); $('tabEditor').click(); };
+$('addText').onclick = () => { $('cardBox').close(); toggleWindow('edit', true); $('tabText').click(); $('danceText').focus(); };
 $('viewParts').onclick = () => setTimelineView(false);
 $('viewJourney').onclick = () => setTimelineView(true);
 $('journeyCanvas').addEventListener('pointerdown', journeyPointer);
@@ -12449,13 +12646,18 @@ $('ruler').addEventListener('pointerdown', e => scrubFrom(e, null));
 // On a phone, start with one line so the dancers aren't tiny (until a choice is remembered).
 if (window.innerWidth < 640 && recall('contra.set.lines') == null) $('lines').value = '1';
 // Hats and the pet come out for the holidays (Ryan): on from the start of December through January 3, unless someone has
-// chosen for themselves; the rest of the year they're off until turned on, in ☰ Menu › Fun stuff.
+// chosen for themselves; the rest of the year they're off until turned on, in Settings › Fun stuff.
 const holidays = d => d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 3);
 $('hats').value = holidays(new Date()) ? 'mixed' : 'none'; $('pet').checked = holidays(new Date());
 $('funNote').textContent = holidays(new Date()) ? 'Hats and the pet are out for the holidays, through January 3. Turn them off, or on for good, whenever you like: your choice is remembered on this device.' : 'What you choose here is remembered on this device.';
-$('funThemes').onclick = () => { $('settingsOpen').click(); $('settings').scrollTop = 0; $('looks').querySelector('[aria-checked="true"]').focus(); };
+// The groups in Settings fold (Nicole: the themes were a long scroll past); which are open is remembered.
+for (const g of document.querySelectorAll('#settings .sgroup')) {
+  const was = recall('contra.group.' + g.dataset.k); if (was) g.open = was === 'open';
+  g.addEventListener('toggle', () => store('contra.group.' + g.dataset.k, g.open ? 'open' : 'closed'));
+}
 // Remember the settings on this device.
-for (const id of ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience', 'flow', 'trailLen', 'speed', 'loop', 'music', 'melody', 'tune', 'puzzled', 'fours', 'whoTags', 'detail', 'autoSave', 'fives', 'hats', 'pet', 'skyMove', 'washMoves', 'colorMoves']) {
+const REMEMBERED = ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience', 'flow', 'trailLen', 'speed', 'loop', 'music', 'melody', 'tune', 'puzzled', 'fours', 'whoTags', 'detail', 'autoSave', 'fives', 'hats', 'pet', 'skyMove', 'washMoves', 'colorMoves'];
+for (const id of REMEMBERED) {
   const el = $(id), v = recall('contra.set.' + id), box = el.type === 'checkbox';
   if (v != null) { if (box) el.checked = v === 'on'; else el.value = v; }
   el.addEventListener('change', () => store('contra.set.' + id, box ? (el.checked ? 'on' : 'off') : el.value));
@@ -12558,12 +12760,13 @@ document.addEventListener('keydown', e => {
 });
 // ---------- Zooming the floor (Ryan): ＋ / − on the floor; drag it up and down to move along the set ----------
 state.zoom = Math.max(1, Math.min(4, +(recall('contra.zoom') || 1)));
-state.panY = null;   // where the floor was dragged to (metres along the set), or null to follow the couple being followed
-function floorCentre(b) {
-  if (state.panY != null) return state.panY;
+state.panX = null; state.panY = null;   // where the floor was dragged to (metres along the set), or null to follow the couple being followed
+function floorCentre(b, q = 'y') {
+  const pan = q === 'y' ? state.panY : state.panX;
+  if (pan != null) return pan;
   if (state.highlight && state.c) { const k = state.c.couples.find(q => q.id === state.highlight);
-    if (k) { const a = Contra.poseAt(state.c, k.lark, state.t), r = Contra.poseAt(state.c, k.robin, state.t); if (isFinite(a.y) && isFinite(r.y)) return (a.y + r.y) / 2; } }
-  return (b.minY + b.maxY) / 2;
+    if (k) { const a = Contra.poseAt(state.c, k.lark, state.t), r = Contra.poseAt(state.c, k.robin, state.t); if (isFinite(a[q]) && isFinite(r[q])) return (a[q] + r[q]) / 2; } }
+  return q === 'y' ? (b.minY + b.maxY) / 2 : (b.minX + b.maxX) / 2;
 }
 // How tall the floor may be on a phone: the screen, less what's above the floor and the play bar. Some apps show the page in a
 // frame as tall as the page itself, where "the window's height" grows with the floor; then the phone's own screen height
@@ -12574,6 +12777,7 @@ function fitFloor() {
     bar = $('playbar').offsetHeight || 0;
   const cap = Math.max(260, Math.round(tall - above - bar - 12));
   document.documentElement.style.setProperty('--floorCap', cap + 'px');
+  document.documentElement.style.setProperty('--halfCap', Math.floor((cap - 16) / 2) + 'px');   // (the caller's card and the floor, both open)
   // On a phone the top bar sticks with only the switch showing (see the CSS).
   const tb = document.querySelector('.topbar'), seg = $('modeSeg');
   const d = seg.getBoundingClientRect().top - tb.getBoundingClientRect().top;
@@ -12583,7 +12787,7 @@ fitFloor(); window.addEventListener('resize', fitFloor); window.addEventListener
 
 function setZoom(z) {
   state.zoom = Math.max(1, Math.min(4, z)); store('contra.zoom', String(state.zoom));
-  if (state.zoom === 1) state.panY = null;
+  if (state.zoom === 1) state.panX = state.panY = null;
   $('zoomOut').disabled = state.zoom === 1; $('zoomIn').disabled = state.zoom >= 4;   // (drawing greys ＋ out sooner if the screen has less room)
   canvas.style.touchAction = state.zoom > 1 ? 'none' : '';
   canvas.parentElement.classList.toggle('zoomed', state.zoom > 1);
@@ -12594,13 +12798,13 @@ $('zoomOut').onclick = () => setZoom(state.zoom <= 2 ? 1 : state.zoom - 1);
 setZoom(state.zoom);
 {
   let drag = null;
-  canvas.addEventListener('pointerdown', e => { if (state.zoom > 1) drag = { y: e.clientY, from: floorCentre(state.c.bounds), moved: false }; });
+  canvas.addEventListener('pointerdown', e => { if (state.zoom > 1) drag = { x: e.clientX, y: e.clientY, fromX: floorCentre(state.c.bounds, 'x'), from: floorCentre(state.c.bounds), moved: false }; });
   canvas.addEventListener('pointermove', e => {
     if (!drag) return;
-    const dy = e.clientY - drag.y;
-    if (!drag.moved && Math.abs(dy) < 6) return;
+    const dy = e.clientY - drag.y, dx = e.clientX - drag.x;
+    if (!drag.moved && Math.abs(dy) < 6 && (PHONE.matches || Math.abs(dx) < 6)) return;
     drag.moved = true;
-    state.panY = drag.from + dy / view(canvas, state.c.bounds).s;
+    const s = view(canvas, state.c.bounds).s; state.panY = drag.from + dy / s; if (!PHONE.matches) state.panX = drag.fromX - dx / s;
     draw();
   });
   const end = () => { if (drag && drag.moved) state.dragged = true; drag = null; };
@@ -12617,7 +12821,7 @@ canvas.addEventListener('click', e => {
   // (Tapping the other dancer of the couple being followed follows them instead; tapping the same dancer again stops.)
   if (best && best.couple === state.highlight && best.id !== state.focusId) state.focusId = best.id;
   else { state.highlight = best && best.couple !== state.highlight ? best.couple : null; state.focusId = state.highlight ? best.id : null; }
-  if (state.highlight) state.panY = null;   // (zoomed in, the floor follows the couple)
+  if (state.highlight) state.panX = state.panY = null;   // (zoomed in, the floor follows the couple)
   showJourney(); draw();
 });
 // ---------- Themes ----------
@@ -12631,7 +12835,7 @@ function setLook(id, keep) {
   const on = LOOKS.find(l => l[0] === id), root = document.documentElement;
   root.setAttribute('data-look', id !== 'auto' ? id : lightDevice.matches ? 'light' : 'dark');
   if (on[2]) root.setAttribute('data-sky', on[2]); else root.removeAttribute('data-sky');
-  $('sky').hidden = !on[2]; sky.kind = on[2] || null; sky.bits = null; readTokens();
+  $('lookNow').textContent = on[1]; $('sky').hidden = !on[2]; sky.kind = on[2] || null; sky.bits = null; readTokens();
   for (const b of $('looks').children) { b.setAttribute('aria-checked', String(b.dataset.id === id)); b.tabIndex = b.dataset.id === id ? 0 : -1; }
 }
 $('looks').innerHTML = LOOKS.map(([id, name]) => `<button type="button" role="radio" data-id="${id}"><span class="swatch" aria-hidden="true">${(id === 'auto' ? ['light', 'dark'] : [id]).map(l => `<span data-look="${l}"><i></i>${id === 'auto' ? '' : '<i></i>'}</span>`).join('')}</span>${name}</button>`).join('');

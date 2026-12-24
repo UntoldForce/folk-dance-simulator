@@ -1,13 +1,16 @@
 # The simulator's ratings
 
+On the page each rating is a mark on a scale of five places (easy to hard, choppy to smooth, relaxed to fast), because more isn't better.
+This page counts the places as stars, as the engine does: ★ is the first place, ★★★★★ the last.
+
 Ryan asked (December 2026) for the ratings to be rethought from the ground up. This page says what they stand for, how
 they work, how they were checked, and what they can't do. (The first version, and why it was replaced, is at the end.)
 
 ## Six principles
 1. **A rating answers a question somebody in the hall really asks.** Difficulty: *how experienced does the crowd need to
    be?* Flow: *does each move leave me ready for the next?* Speed: *how hard will I work?*
-2. **The stars mean something by themselves.** One star for Difficulty is "anyone can join in", whatever other dances
-   there are. Nothing is graded on a curve, so a dance's stars don't change because another dance was added, and good
+2. **The places on a scale mean something by themselves.** The first place on Difficulty's is "anyone can join in", whatever other dances
+   there are. Nothing is graded on a curve, so a dance's ratings don't change because another dance was added, and good
    dances are allowed to get good marks.
 3. **Every star can be traced to a moment.** The reasons name moves, and tapping one goes there. If the simulator can't
    point at the moment, it shouldn't be taking the star.

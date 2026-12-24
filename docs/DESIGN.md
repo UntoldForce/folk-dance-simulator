@@ -1548,3 +1548,31 @@ their rules, and how to add or fix one: [ICONS.md](ICONS.md).**
 - **Two settings** (Settings › How it looks), both on by default (Ryan): a soft colour behind each move, and colours on the moves at all.
   Without colour, larks are still square and robins round. The soft colour is as strong as it can be with dancers and words
   easy to read in every theme, which the browser test checks.
+
+## Windows side by side, a shorter Menu, scales (December 2026, Nicole)
+Nicole went through the page and listed what got in the way. This replaces parts of "One coherent layout", "Switch order", the
+places given for Stats for nerds, Fun stuff and the build number, and the stars in "Dance ratings".
+
+- **Watch, Edit and Call are three windows**, not three ways to use the page: each button opens and closes its own, in any
+  combination (`showWindows`, `toggleWindow`; remembered as `contra.windows`). One is always open; closing the last brings Watch
+  back. `setMode` still sets up the usual combination for a purpose (a shared link opens to watch).
+- **Side by side on a computer** (`arrange`, body class `cols`). A set is tall and narrow, so a floor across the top left most of
+  the screen empty. The floor is now a column the full height of the window and as wide as its set needs; the dance (play bar and parts)
+  is beside it; the editor, the card and the stats have a column of their own. At 1440 × 820 the dancers are drawn about twice the size.
+  The rows grow taller with the room, and their pictures with them. Under 1180 wide with a third window open, the floor goes over the
+  dance, as it used to. On a phone the card and the floor share the screen; with Watch closed the card has it all.
+- **Who you're following** is described under the dance, clear of the floor. The key and the hint are at the floor's foot.
+- **♫ Choose a dance** replaces the small ♫ Dances ▾: it says what it does.
+- **The play bar in two lines**: playing (play, speed, music, loop, next end effect), then where you are (times through, Parts or
+  Journey). Joined hands moved to Settings › How it looks, and Stats for nerds to the Menu.
+- **♪ Music** opens a small window with the music, the tune and the tempo (`#musicBox`). They're no longer in Settings.
+- **The ☰ Menu holds only what isn't already on the page**, so Dances, Checks and Share left it. The build number is in Help.
+- **Settings fold** (`.sgroup`, remembered as `contra.group.…`); Themes, Fun stuff and Advanced start folded. Fun stuff is a group there.
+- **Ratings are marks on a scale, not stars** (`scaleHtml`): easy to hard, choppy to smooth, relaxed to fast. Stars say more is
+  better, and it isn't. The caller's own difficulty and flow are the same scales, to tap. In the engine the five places are still
+  called `stars`, and cards and files still hold 1 to 5.
+- **Back up and restore** (☰ Menu; `mySettings`, `useSettings`): the dances, the settings, or both in one file. Dances alone are the
+  same text file as *Export all*. A file can come from anyone, so a setting is used only if its own control accepts the value.
+- **The sizes the engine uses, in plain words** (`PHYSICS`, `inUnits`; end of Stats for nerds). Nicole asked whether the numbers were
+  meters or ratios: nearly all are meters. Each now says what it measures, in centimetres or metres and in feet and inches; angles are in degrees
+  and shares in percent. The browser test fails if a new size in `DEFAULTS` isn't named there.
