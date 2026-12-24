@@ -1554,3 +1554,16 @@ A hey used to pass by whichever shoulder came naturally from where the starters 
 alike. Now the named shoulder is kept (`mirrored` in `heyPlan`), with the other one on the ends, and everyone still finishes in
 the same places, so nothing after the hey changes. When no shoulder is named, it's the natural one. A hey also always goes across
 the set, unless the starters stand one above the other: from the narrow square after a mad robin it used to run up and down the hall.
+
+## Windows (December 2026, Ryan)
+Every part of the page can be moved, resized and closed, and it all works one way (`makeWindow` in the page script):
+
+- **Move** a window by its title or its ⠿. The editor, the caller's card, the moves, Step by step and Stats for nerds belong in the page: moving one makes it float, and **⤺** (or a double-click on the title) docks it again.
+- **Resize** by any edge or corner. The bar between the floor and the moves makes the rows taller or shorter as the floor does the opposite,
+  and their pictures and names grow to match; pulled right down, it closes the moves and leaves the play buttons. The bar beside the editor sets
+  how wide it is. Watch, Edit and Call each keep their own sizes.
+- **Close** with ✕; Escape closes the window in front. Closing the editor or the caller's card goes back to Watch.
+- **Help and the references open beside the dance**, so the dance can be played while reading.
+- **On a phone** there's no room to float. The bar under the floor sets its height, and a window's title pulls it down (to see the dance behind it) or away.
+- Everything is remembered on the device and kept within reach on a smaller screen. Settings › Windows puts everything back. The keyboard can do all of it.
+

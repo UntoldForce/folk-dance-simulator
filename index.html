@@ -495,6 +495,50 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
   .icard.cvcard .ipart { width: 1.4em; }
 }
 @media (min-width: 641px) { .phoneonly, .checkdot, .playbar { display: none !important; } #phoneMenu { inset: 52px 16px auto auto; width: 340px; border-radius: 12px; padding: 12px; box-shadow: 0 10px 30px rgba(0,0,0,.2); } }
+/* Windows (December 2026, Ryan): every panel and window can be moved by its title, resized by its edges (or its corner) and
+   closed; bars between the floor, the moves and the editor share out the room. See "Windows" in the page script. */
+.app { position: relative; }
+.splitter { position: relative; z-index: 5; flex: none; touch-action: none; background: none; border: 0; padding: 0; min-height: 0; border-radius: 6px; }
+.splitter::after { content: ""; position: absolute; inset: 0; margin: auto; border-radius: 3px; background: var(--rule); transition: background .15s; }
+.splitter:hover::after, .splitter:focus-visible::after, .splitter.on::after { background: var(--accent); }
+.splitter:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#splitFloor { height: 14px; margin: -11px 0; cursor: ns-resize; } #splitFloor::after { width: 64px; height: 4px; }
+#splitSide { position: absolute; top: 0; bottom: 0; right: calc(var(--sideW, 430px) + 1px); width: 14px; cursor: ew-resize; } #splitSide::after { width: 4px; height: 64px; }
+body.mode-watch #splitSide, body.side-free #splitSide { display: none; }
+body:not(.mode-watch) .app { grid-template-columns: minmax(0, 1fr) var(--sideW, 430px); }
+body.side-free .app { grid-template-columns: minmax(0, 1fr) !important; }
+.wingrip { flex: none; cursor: grab; touch-action: none; background: none; border: 0; box-shadow: none; color: var(--muted); min-width: 26px; min-height: 26px; padding: 0; font-size: 15px; line-height: 1; border-radius: 6px; align-self: center; }
+.wingrip:hover { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.winx, .winback { flex: none; min-width: 30px; min-height: 28px; padding: 0 7px; font-size: 13px; line-height: 1; align-self: center; }
+.winback { color: var(--accent); }
+[data-win]:not(.win-free) .winback { display: none; }
+.nerds.win-free { background-color: rgba(11, 16, 15, .97); }
+.winhead { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.winhead button, .winhead a { cursor: pointer; } .winhead .wingrip { cursor: grab; }
+body.win-moving, body.win-moving * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.win-free { position: fixed !important; inset: auto !important; margin: 0 !important; max-width: none !important; max-height: none !important; border: 1px solid var(--rule) !important; border-radius: 12px !important; box-shadow: 0 12px 40px rgba(0, 0, 0, .28) !important; overflow: auto; }
+.win-free { left: var(--wx) !important; top: var(--wy) !important; width: var(--ww) !important; height: var(--wh) !important; }
+/* (The corner that says "pull here".) */
+@media (min-width: 641px) { .win-free, dialog[data-win] { background-image: linear-gradient(135deg, transparent 0 50%, var(--muted) 50% 56%, transparent 56% 68%, var(--muted) 68% 74%, transparent 74%); background-repeat: no-repeat; background-size: 14px 14px; background-position: right 2px bottom 2px; } }
+.cvhead .winback, .cvhead .winx:only-of-type { margin-left: auto; } .cvhead #cvWhere { flex: 1; }
+.side.win-free { background-color: var(--panel); padding: 0; } .side.win-free > section { border: 0; flex: 1 0 auto; }
+.timeline.win-free { overflow: auto; } .callpanel.win-free { display: flex; }
+.winbar { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.passrow { display: flex; align-items: center; gap: 8px; } .passrow .passes { flex: 1; min-width: 0; }
+.dancecard .tabs .tabtools { margin-left: auto; }
+.rows-shut .rows, .rows-shut .rulerrow, .rows-shut .passrow, .rows-shut #journeyView { display: none; }
+#rowsOpen { display: none; } .rows-shut #rowsOpen { display: inline-flex; }
+.ptrack { height: var(--rowH, 58px); }
+.rows.scrolls { overflow-y: auto; scrollbar-width: thin; }
+.help[open]:not(:modal), .refs[open]:not(:modal) { position: fixed; inset: 0; margin: auto; height: fit-content; z-index: 30; box-shadow: 0 12px 40px rgba(0, 0, 0, .28); }
+@media (max-width: 640px) {
+  .wingrip { min-width: 36px; min-height: 36px; } .winback { display: none; }
+  #splitFloor { height: 26px; margin: -13px 0 -11px; } #splitFloor::after { width: 74px; height: 5px; }
+  /* On a phone a window comes up from the bottom, and its title pulls it taller, shorter, or away. */
+  dialog.win-sheet { position: fixed !important; inset: auto 0 0 0 !important; width: 100% !important; max-width: 100% !important; height: var(--wh) !important; max-height: 100dvh !important; margin: 0 !important; border-radius: 14px 14px 0 0 !important; overflow: auto; }
+  .passrow .wingrip, .side .wingrip, .callpanel .wingrip { display: none; }
+}
+@media (max-width: 1000px), (max-height: 560px) { #splitSide { display: none; } body:not(.mode-watch) .app { grid-template-columns: minmax(0, 1fr); } }
 #dancesOpen, #settingsOpen, #helpOpen, #refsOpen { display: none !important; }   /* pressed by the ☰ menu */
 .floorwrap.zoomed .legend { display: none; }   /* zoomed in, the key would sit on the dancers */
 /* Stats for nerds: a dark see-through panel over the floor, like a video player's. Its own colours in light and dark. */
@@ -502,9 +546,9 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
   background: rgba(11, 16, 15, .9); color: #e6efeb; border-radius: 10px; padding: 14px 18px 18px; font: 12.5px/1.65 var(--font-mono); box-shadow: 0 6px 24px rgba(0,0,0,.25); }
 /* On a wide screen the panel gets its own column and the floor moves over. */
 @media (min-width: 1000px) {
-  .floorwrap.nerding #floor { margin-left: 500px; width: calc(100% - 500px); }
-  .floorwrap.nerding .now { left: 512px; }
-  .floorwrap.nerding .nerds { top: 0; left: 0; bottom: 0; max-height: none; width: 490px; border-radius: 9px 0 0 9px; box-shadow: none; }
+  .floorwrap.nerding:not(.nerd-free) #floor { margin-left: calc(var(--nerdW, 490px) + 10px); width: calc(100% - var(--nerdW, 490px) - 10px); }
+  .floorwrap.nerding:not(.nerd-free) .now { left: calc(var(--nerdW, 490px) + 22px); }
+  .floorwrap.nerding .nerds { top: 0; left: 0; bottom: 0; max-height: none; width: var(--nerdW, 490px); border-radius: 9px 0 0 9px; box-shadow: none; }
 }
 .nerds .nhead { display: flex; align-items: center; gap: 8px; position: sticky; top: -14px; margin: -14px -18px 8px; padding: 12px 18px 10px; background: rgba(11, 16, 15, .97); border-bottom: 1px solid #ffffff1f; z-index: 1; }
 .nerds .nhead strong { font: 600 14px var(--font-body); color: #8fe3c0; white-space: nowrap; }
@@ -585,7 +629,7 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 640px) { .petbox { left: 6px; bottom: 5px; } .petbox button { width: 58px; height: 66px; } .petbox .petsay { max-width: 180px; font-size: 13px; margin-bottom: 22px; } }
 @media (prefers-reduced-motion: reduce) { .petbox * { animation: none !important; } }
 @media (max-width: 999px) { .floorwrap.nerding .petbox { display: none; } }
-@media (min-width: 1000px) { .floorwrap.nerding .petbox { left: 502px; } }
+@media (min-width: 1000px) { .floorwrap.nerding:not(.nerd-free) .petbox { left: calc(var(--nerdW, 490px) + 12px); } }
 .zoomctl button:disabled { opacity: .4; cursor: default; }
 .phoneonly { display: none; }
 .checkdot { width: 30px; height: 30px; border-radius: 50%; padding: 0; display: none; align-items: center; justify-content: center; }
@@ -617,7 +661,7 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
   .tbar > .grp:first-child { display: none; }
   .timeline:not(.more) .adv { display: none !important; }
   body { padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
-  .floorwrap { height: min(128vw, var(--floorCap, 60vh)) !important; min-height: 260px !important; }   /* --floorCap: see fitFloor() */
+  .floorwrap { height: var(--floorH, min(128vw, var(--floorCap, 60vh))) !important; min-height: 180px !important; }   /* --floorCap: see fitFloor() */
   .floorwrap .now { display: none; }
   .topright { top: 8px !important; }
 }
@@ -747,7 +791,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 @media (max-width: 1440px) { .pill .light small { display: none; } }
 .app { flex: 1 1 auto; min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
 .stage { min-height: 0; gap: 8px; }
-.floorwrap { flex: 1 1 auto; height: auto; min-height: 200px; }
+.floorwrap { flex: 1 1 auto; height: auto; min-height: 160px; }
 .side { position: static; max-height: none; height: 100%; overflow-y: auto; }
 .timeline { flex: none; padding: 8px 10px 10px; gap: 5px; }
 .tbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-bottom: 2px; }
@@ -769,9 +813,9 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 .ruler .rhead { position: absolute; top: 0; bottom: -1px; width: 2px; margin-left: -1px; background: var(--accent); pointer-events: none; }
 .ruler .rhead::before { content: ""; position: absolute; top: 0; left: -5px; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 7px solid var(--accent); }
 .rows { display: flex; flex-direction: column; gap: 4px; }
-.ptrack { height: 58px; cursor: text; }
-@media (min-width: 641px) { body.mode-edit .ptrack { height: 74px; } }
-@media (max-height: 820px) and (min-width: 1001px) { .ptrack { height: 54px; } body.mode-edit .ptrack { height: 64px; } }
+.ptrack { cursor: text; }
+@media (min-width: 641px) { body.mode-edit .rows { --rowH: 74px; } }
+@media (max-height: 820px) and (min-width: 1001px) { .rows { --rowH: 54px; } body.mode-edit .rows { --rowH: 64px; } }
 @media (max-width: 640px) { .timeline { margin: 0 -12px; padding: 8px 4px 8px 5px; } .prow { grid-template-columns: 24px minmax(0, 1fr); gap: 4px; } .prow .plabel:not(.over) small { display: none; } .prow .plabel small { font-size: 9px; } .rulerrow .plabel { font-size: 0; } .ruler .num { font-size: 9.5px; } }
 .pcursor { top: -3px; bottom: -3px; z-index: 2; }
 .drawer { position: fixed; inset: 0 0 0 auto; margin: 0; height: 100%; max-height: 100%; width: min(380px, 94vw); border: 0; border-left: 1px solid var(--rule);
@@ -787,7 +831,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 @media (max-width: 1000px), (max-height: 560px) {
   body { display: block; height: auto; overflow: visible; }
   .side { height: auto; overflow: visible; }
-  .floorwrap { height: 52vh; flex: none; }
+  .floorwrap { height: var(--floorH, 52vh); flex: none; }
 }
 @media (max-width: 640px) {
   .topbar h1 { font-size: 20px; }
@@ -922,7 +966,8 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <div class="dpcards" id="dpCards"></div>
     </section>
 
-    <div class="card timeline">
+    <div id="splitFloor" class="splitter" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="The size of the dance floor: arrow keys, or drag" title="Drag up or down to share the room between the floor and the moves"></div>
+    <div class="card timeline" id="timeline">
       <div class="tbar">
         <div class="grp">
           <button id="back" title="Back one beat (←)" aria-label="Back one beat">◀</button>
@@ -942,9 +987,10 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
         <label class="small adv"><input id="hands" type="checkbox" checked> Hands</label>
         <span class="seg viewseg adv" role="group" aria-label="Timeline view"><button type="button" id="viewParts" aria-pressed="true">Parts</button><button type="button" id="viewJourney" aria-pressed="false">Journey</button></span>
         <button type="button" id="nextEnd" class="adv" title="Go to the next time a couple goes out at an end or comes back in">Next end effect ⏭</button>
+        <button type="button" id="rowsOpen" title="Show the moves again">▤ Show the moves</button>
         <button type="button" id="nerdsBtn" class="adv" aria-pressed="false" aria-controls="nerds" title="Everything the engine knows about the couple you follow (or the whole floor): speed, acceleration, turning, hands, status, graphs">Stats for nerds</button>
       </div>
-      <div class="passes adv" id="passStrip" role="group" aria-label="Times through"></div>
+      <div class="passrow adv"><div class="passes" id="passStrip" role="group" aria-label="Times through"></div><span class="winbar" id="rowsBar"></span></div>
       <div class="prow rulerrow"><div class="plabel small">Beat</div><div class="ruler" id="ruler" title="Drag along here to move through this part"></div></div>
       <div class="journey" id="journeyView" hidden>
         <canvas id="journeyCanvas" aria-label="Where each couple is along the line, through the whole dance. Click to go to that moment; click a line to follow that couple."></canvas>
@@ -1005,6 +1051,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     </section>
   </aside>
 
+  <div id="splitSide" class="splitter" role="separator" aria-orientation="vertical" tabindex="0" aria-label="The size of the editor: arrow keys, or drag" title="Drag to make this side wider or narrower"></div>
   <section id="callerView" class="card callpanel" aria-labelledby="cvTitle">
     <div class="cvhead"><h2 id="cvTitle">Calling</h2><span class="small" id="cvWhere"></span></div>
     <div class="cvbody">
@@ -1061,6 +1108,10 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   </fieldset>
   <fieldset><legend>My card box</legend>
     <label class="check span2"><input id="autoSave" type="checkbox" checked> Save changes to a dance's card as you edit</label>
+  </fieldset>
+  <fieldset><legend>Windows</legend>
+    <p class="hint span2" style="margin:0">Drag a window by its title to move it, and by an edge or a corner to resize it. The bars between the floor, the moves and the editor share out the room.</p>
+    <button type="button" id="winReset" class="span2">Put every window back where it started</button>
   </fieldset>
   <fieldset><legend>Advanced</legend>
     <button type="button" id="bulkOpen" class="span2">Check many dances…</button>
@@ -1232,7 +1283,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <p class="small" id="fbHow"></p>
 </dialog>
 <dialog id="leaveDialog" class="refs" aria-labelledby="leaveTitle">
-  <h2 id="leaveTitle">Keep your changes?</h2>
+  <div class="refshead"><h2 id="leaveTitle">Keep your changes?</h2><button type="button" id="leaveX" aria-label="Close">✕</button></div>
   <p id="leaveText"></p>
   <div class="row"><button type="button" id="leaveCancel">Keep editing</button><button type="button" id="leaveDrop">Don't save</button><button type="button" id="leaveSave" class="primary">Save</button></div>
 </dialog>
@@ -1245,6 +1296,15 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li>The switch beside it says what you're doing with the dance: <b>▶ Watch</b> shows the floor; <b>✎ Edit</b> shows the editor; <b>🎤 Call</b> shows the dance card as a caller reads it. It's always the same dance; you're just using it differently. The page remembers your choice on this device.</li>
       <li>In a wide window, the card or the editor sits beside the floor. In a narrow one (a phone, or Claude's side panel on a computer), the page is one long column: <b>Call</b> puts the card at the top, <b>Edit</b> scrolls down to the editor, and the switch stays pinned at the top of the screen as you scroll.</li>
       <li><b>Checks</b> (the lights, or the coloured dot on a phone) say whether the dance works, including whether every move makes sense: each hand does one job at a time, hands are used as the move is danced, the move is danced with the people it names, and nobody has to run or spin. <b>☰ Menu</b> has the rest: Dances, Checks, Settings, this Help, and the references and thanks.</li>
+    </ul>
+  </details>
+  <details><summary>Moving and resizing windows</summary>
+    <ul>
+      <li><b>Move</b> any window by its title, or by the ⠿ beside it. The editor, the caller’s card, the moves under the floor and Stats for nerds come loose and float when you move them.</li>
+      <li><b>Resize</b> a window by any edge or corner. The bars between the floor, the moves and the editor share out the room: drag one, or double-click it to put it back.</li>
+      <li><b>Close</b> it with ✕ (Escape closes the one in front). <b>⤺</b>, or a double-click on the title, puts a window back where it belongs. <b>☰ Menu › Settings › Windows</b> puts everything back at once.</li>
+      <li>With the keyboard: on ⠿, the arrow keys move a window, and with Shift they resize it.</li>
+      <li>On a phone, pull the bar under the floor to make the floor taller or shorter. Pull a window’s title down to see the dance behind it, and all the way down to close it.</li>
     </ul>
   </details>
   <details><summary>Watching a dance (▶ Watch)</summary>
@@ -8523,7 +8583,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 76, date: '2026-12-24', commit: '' };
+const BUILD = { number: 77, date: '2026-12-24', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -10425,7 +10485,7 @@ function leaving() {
   $('leaveSave').textContent = c ? 'Save changes' : 'Save to my card box';
   return new Promise(res => {
     const d = $('leaveDialog'), done = v => { d.onclose = null; d.close(); res(v); };
-    $('leaveCancel').onclick = () => done(false);
+    $('leaveX').onclick = $('leaveCancel').onclick = () => done(false);
     $('leaveDrop').onclick = () => done(true);
     $('leaveSave').onclick = async () => { await saveDance(); done(true); };
     d.onclose = () => res(false);   // (Esc: keep editing)
@@ -10529,10 +10589,12 @@ function fitRows() {
   const rows = $('rows'), track = rows.querySelector('.ptrack'), w = track ? track.clientWidth : 0; if (!w) return;
   const blocks = [...rows.querySelectorAll('.fblk')], tall = track.clientHeight, key = [w, tall, ...blocks.map(b => b.style.width + b.textContent)].join('|'); if (key === fitted) return; fitted = key;
   const narrow = w < 560, set = (k, on) => rows.classList.toggle(k, on), size = z => rows.style.setProperty('--fs', z + 'px');
-  const picture = f => rows.style.setProperty('--pw', `${f * Math.min(narrow ? 47 : tall > 70 ? 57 : tall > 60 ? 50 : 44, w / 8 - 4)}px`);
+  // (Rows pulled taller or shorter than usual have pictures and names to match.)
+  const big = tall > 74 ? (tall - 74) * 0.8 : tall < 54 ? (tall - 54) * 0.9 : 0;
+  const picture = f => rows.style.setProperty('--pw', `${f * Math.min((narrow ? 47 : tall > 70 ? 57 : tall > 60 ? 50 : 44) + big, w / 8 - 4)}px`);
   set('narrow', narrow); set('tight', false); rows.style.setProperty('--top', '1px');
   const fits = b => { const q = b.querySelector('.words'), n = q.firstChild; return !q.clientWidth || (n.scrollWidth <= n.clientWidth && n.scrollHeight <= n.clientHeight + 1 && q.offsetHeight <= b.clientHeight - (b.classList.contains('short') ? b.querySelector('.pic').offsetHeight + 2 : 0)); };
-  for (const [brief, f] of narrow ? [[true, 1], [true, 0.82]] : [[false, 1], [true, 1]]) { set('brief', brief); picture(f); for (let z = narrow ? 11 : tall > 60 ? 14.5 : 13.5; z >= (narrow ? (f < 1 ? 8 : 9) : brief ? 11 : 12.5); z -= 0.5) { size(z); if (blocks.every(fits)) return level(); } }
+  for (const [brief, f] of narrow ? [[true, 1], [true, 0.82]] : [[false, 1], [true, 1]]) { set('brief', brief); picture(f); for (let z = narrow ? 11 : tall > 74 ? Math.min(18, 14.5 + Math.round((tall - 74) / 8) / 2) : tall > 60 ? 14.5 : 13.5; z >= (narrow ? (f < 1 ? 8 : 9) : brief ? 11 : 12.5); z -= 0.5) { size(z); if (blocks.every(fits)) return level(); } }
   set('tight', true); level();
   // (The pictures of the short moves all sit at one height, whether their names take one line or two.)
   function level() { const h = Math.max(0, ...blocks.filter(b => b.classList.contains('short')).map(b => b.querySelector('.words').offsetHeight + b.querySelector('.pic').offsetHeight + 1)); rows.style.setProperty('--top', `${Math.max(1, Math.floor((tall - 5 - h) / 2))}px`); }
@@ -12306,6 +12368,7 @@ function setMode(m, remember = true) {
   for (const [k, id] of Object.entries(MODES)) { document.body.classList.toggle('mode-' + k, k === m); $(id).setAttribute('aria-pressed', String(k === m)); }
   if (remember) store('contra.mode', m);
   if (m === 'call' && state.doc) callerView.build();
+  if (typeof layoutReady !== 'undefined') layoutFor(m);
   if (m !== 'edit' && STACKED.matches && remember) window.scrollTo(0, 0);   // back to the floor, or the card, from the editor below
   if (m === 'edit' && STACKED.matches && remember) requestAnimationFrame(() => document.querySelector('.side').scrollIntoView({ behavior: 'smooth', block: 'start' }));
   requestAnimationFrame(() => { fitFloor(); if (state.c) draw(); });
@@ -12407,10 +12470,10 @@ $('tour').addEventListener('keydown', e => {
 });
 window.addEventListener('resize', tourPlace);
 window.addEventListener('scroll', tourPlace, true);
-$('helpOpen').onclick = () => $('helpDialog').showModal();
+$('helpOpen').onclick = () => openBeside('helpDialog');
 $('helpClose').onclick = () => $('helpDialog').close();
 $('helpTour').onclick = tourStart;
-$('helpRefs').onclick = () => { $('helpDialog').close(); $('refsDialog').showModal(); };
+$('helpRefs').onclick = () => { $('helpDialog').close(); openBeside('refsDialog'); };
 // (Shown once, on a first visit, after the page has drawn. "?notour" in the address skips it.)
 // (Someone opening a shared dance sees the dance first; the message over the floor offers the tour.)
 if (!recall('contra.toured') && !/[?&]notour\b/.test(location.search) && !sharedIn()) setTimeout(tourStart, 700);
@@ -12425,7 +12488,7 @@ for (const [tab, panel] of TABS) {
 if (TABS.some(([t]) => t === recall('contra.tab'))) $(recall('contra.tab')).onclick();
 setupCardImport();
 $('exClose').onclick = () => $('explorer').close();
-$('refsOpen').onclick = () => $('refsDialog').showModal();
+$('refsOpen').onclick = () => openBeside('refsDialog');
 $('poolSearch').addEventListener('input', renderPool);
 // Settings and checks open as side panels without covering the floor; a second click on their button closes them.
 const DRAWERS = ['settings', 'checksDialog', 'dances', 'funDialog'];
@@ -12433,7 +12496,12 @@ for (const [open, dlg, close] of [['settingsOpen', 'settings', 'settingsClose'],
   $(open).onclick = () => { if ($(dlg).open) { $(dlg).close(); return; } for (const d of DRAWERS) if ($(d).open) $(d).close(); $(dlg).show(); };
   $(close).onclick = () => $(dlg).close();
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape') for (const d of DRAWERS) if ($(d).open) $(d).close(); });
+// Escape closes the window in front.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || document.querySelector('dialog:modal')) return;
+  const open = [...DRAWERS, 'helpDialog', 'refsDialog'].map($).filter(d => d.open).sort((a, b) => (+b.style.zIndex || 0) - (+a.style.zIndex || 0));
+  if (open.length) open[0].close();
+});
 $('starSave').onclick = saveDance;
 $('dancesOpen').onclick = $('nowBtn').onclick = $('dancesBtn').onclick = () => cardBox.open();
 $('addNew').onclick = () => { $('cardBox').close(); $('newDance').click(); setEditing(true); $('tabEditor').click(); };
@@ -12583,6 +12651,186 @@ function fitFloor() {
   document.documentElement.style.setProperty('--stickTop', STACKED.matches ? `${-Math.round(d - 3)}px` : '0px');
 }
 fitFloor(); window.addEventListener('resize', fitFloor); window.addEventListener('load', fitFloor);   // (again once the fonts have set the title)
+
+// ----- Windows (December 2026, Ryan) -----
+// Every panel and window can be moved by its title, resized by any edge or corner, and closed with its ✕; double-click the
+// title, or press ⤺, to put it back. One kit does it all: `makeWindow(element, …)` adds the grip and the buttons, and keeps
+// where the window was put on this device (`contra.win.<name>`). A panel that belongs in the page (the editor, the
+// caller's card, the moves, Stats for nerds) floats once it's moved and docks again when it's put back; docked, the bars
+// between them (#splitFloor, #splitSide) share out the room. On a phone a window comes up from the bottom of the screen,
+// and pulling its title makes it taller or shorter, or closes it.
+const WINS = {}, EDGE = 8;   // how near an edge counts as on it
+var layoutReady = true;   // (setMode runs once before this)
+const winKeep = name => { try { return JSON.parse(recall('contra.win.' + name)) || {}; } catch (e) { return {}; } };
+const winSave = (name, v) => store('contra.win.' + name, JSON.stringify(v));
+const afterLayout = () => { fitFloor(); fitted = ''; fitRows(); if (state.c) draw(); };
+let layoutAsked = 0;
+const layoutSoon = () => { if (!layoutAsked) layoutAsked = requestAnimationFrame(() => { layoutAsked = 0; afterLayout(); }); };
+
+function makeWindow(el, o) {
+  const w = WINS[o.name] = { el, ...o, min: o.min || [280, 180] }, head = o.head;
+  el.dataset.win = o.name;
+  const bar = o.bar || head;
+  const button = (cls, label, text, act) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.title = label; b.setAttribute('aria-label', label); b.textContent = text; if (act) b.onclick = act; return b; };
+  const grip = button('wingrip', `Move ${o.title}: drag, or use the arrow keys (with Shift, they resize it)`, '⠿');
+  const back = button('winback', `Put ${o.title} back`, '⤺', () => w.dock());
+  if (o.bar) bar.append(grip, back); else { head.classList.add('winhead'); head.prepend(grip); const x = o.close || head.querySelector('[aria-label="Close"]'); if (x) head.insertBefore(back, x); else head.append(back); }
+  if (o.onClose) bar.append(button('winx', o.closeLabel || `Close ${o.title}`, '✕', o.onClose));
+  const saved = () => winKeep(o.name);
+  // Kept on the screen, whatever its size now: the title always within reach.
+  const put = (x, y, W, H) => {
+    W = Math.max(Math.min(o.min ? o.min[0] : 280, innerWidth - 16), Math.min(W, innerWidth - 8)); H = Math.max(w.min[1], Math.min(H, innerHeight - 8));
+    x = Math.max(60 - W, Math.min(x, innerWidth - 60)); y = Math.max(4, Math.min(y, innerHeight - 40));
+    w.box = { x, y, w: W, h: H };
+    for (const [k, v] of [['--wx', x], ['--wy', y], ['--ww', W], ['--wh', H]]) el.style.setProperty(k, Math.round(v) + 'px');
+  };
+  w.float = b => { const q = b || el.getBoundingClientRect(); put(q.x, q.y, q.w || q.width, q.h || q.height); el.classList.add('win-free'); if (o.onFree) o.onFree(true); layoutSoon(); };
+  w.dock = () => { el.classList.remove('win-free', 'win-sheet'); for (const k of ['--wx', '--wy', '--ww', '--wh']) el.style.removeProperty(k); w.box = null; winSave(o.name, {}); if (o.onFree) o.onFree(false); layoutSoon(); };
+  w.front = () => { if (!el.classList.contains('win-free') && el.tagName !== 'DIALOG') return; for (const q of Object.values(WINS)) if (+q.el.style.zIndex > 31) q.el.style.zIndex = +q.el.style.zIndex - 1; el.style.zIndex = 31 + Object.keys(WINS).length; };
+  // Coming back: where it was left.
+  w.restore = () => {
+    const v = saved();
+    if (PHONE.matches) { el.classList.remove('win-free'); if (o.onFree) o.onFree(false); if (el.tagName === 'DIALOG' && v.sheet) { el.style.setProperty('--wh', v.sheet * 100 + 'dvh'); el.classList.add('win-sheet'); } return; }
+    el.classList.remove('win-sheet');
+    if (v.w) w.float({ x: v.x * innerWidth, y: v.y * innerHeight, w: v.w, h: v.h });
+  };
+  const keep = () => { const b = w.box; if (b) winSave(o.name, { ...saved(), x: b.x / innerWidth, y: b.y / innerHeight, w: Math.round(b.w), h: Math.round(b.h) }); };
+  // Which edges the pointer is on: any of n, s, e, w together, or '' for none. A docked panel has only the edges `o.docked` names.
+  const edges = e => {
+    if (PHONE.matches) return '';
+    const b = el.getBoundingClientRect(), near = e.pointerType === 'touch' ? 14 : EDGE, corner = e.clientX > b.right - 20 && e.clientY > b.bottom - 20;
+    const free = el.classList.contains('win-free') || (el.tagName === 'DIALOG' && !el.classList.contains('drawer'));
+    const all = corner ? 'se' : (e.clientY < b.top + near ? 'n' : e.clientY > b.bottom - near ? 's' : '') + (e.clientX < b.left + near ? 'w' : e.clientX > b.right - near ? 'e' : '');
+    return free ? all : [...all].filter(k => (o.docked || '').includes(k)).join('');
+  };
+  let drag = null;
+  const begin = (e, how) => {
+    const b = el.getBoundingClientRect();
+    drag = { how, x: e.clientX, y: e.clientY, b: { x: b.x, y: b.y, w: b.width, h: b.height }, moved: false, id: e.pointerId };
+    document.body.classList.add('win-moving'); w.front();
+    addEventListener('pointermove', move, true); addEventListener('pointerup', end, true); addEventListener('pointercancel', end, true);
+  };
+  const move = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y, b = drag.b;
+    if (!drag.moved && Math.hypot(dx, dy) < 5) return;
+    drag.moved = true; e.preventDefault();
+    if (PHONE.matches) { const h = innerHeight - Math.max(0, b.y + dy); drag.sheet = h / innerHeight; el.style.setProperty('--wh', Math.max(60, h) + 'px'); el.classList.add('win-sheet'); return; }
+    // (A window as tall as the screen gets a little shorter as it comes loose, so all its edges can be reached.)
+    if (drag.how === 'move') { if (!w.box) { b.h = Math.min(b.h, Math.round(innerHeight * 0.8)); w.float(b); } put(b.x + dx, b.y + dy, b.w, b.h); }
+    else if (!el.classList.contains('win-free') && o.docked) o.onDocked(drag.how, dx, dy, b);
+    else {
+      if (!w.box) w.float(b);
+      const [mw, mh] = w.min, W = drag.how.includes('e') ? b.w + dx : drag.how.includes('w') ? b.w - dx : b.w, H = drag.how.includes('s') ? b.h + dy : drag.how.includes('n') ? b.h - dy : b.h;
+      const ww = Math.max(mw, W), hh = Math.max(mh, H);
+      put(drag.how.includes('w') ? b.x + b.w - ww : b.x, drag.how.includes('n') ? b.y + b.h - hh : b.y, ww, hh);
+    }
+    layoutSoon();
+  };
+  const end = e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    removeEventListener('pointermove', move, true); removeEventListener('pointerup', end, true); removeEventListener('pointercancel', end, true);
+    document.body.classList.remove('win-moving');
+    const d = drag; drag = null;
+    if (!d.moved) return;
+    // (The click that follows a drag isn't a click on what's under it.)
+    const quiet = q => { q.stopPropagation(); q.preventDefault(); }; addEventListener('click', quiet, true); setTimeout(() => removeEventListener('click', quiet, true), 30);
+    if (d.sheet != null) {
+      if (d.sheet < 0.25) { el.classList.remove('win-sheet'); el.style.removeProperty('--wh'); w.shut(); }
+      else if (d.sheet > 0.95) w.dock();
+      else winSave(o.name, { ...saved(), sheet: +d.sheet.toFixed(3) });
+    } else keep();
+    layoutSoon();
+  };
+  w.shut = () => (o.onClose ? o.onClose() : el.close());
+  const onHead = e => !e.target.closest('button:not(.wingrip), a, input, select, textarea, summary, [role=tab]');
+  el.addEventListener('pointerdown', e => {
+    if (e.button) return;
+    const on = edges(e);
+    if (on) { e.preventDefault(); begin(e, on); return; }
+    w.front();
+    if ((e.target.closest('.wingrip') === grip || (!o.bar && head.contains(e.target) && onHead(e))) && !(PHONE.matches && el.tagName !== 'DIALOG')) begin(e, 'move');
+  });
+  el.addEventListener('pointermove', e => { if (!drag) { const k = edges(e); el.style.cursor = !k ? '' : /^(n|s)$/.test(k) ? 'ns-resize' : /^(e|w)$/.test(k) ? 'ew-resize' : /^(nw|se)$/.test(k) ? 'nwse-resize' : 'nesw-resize'; } });
+  (o.bar ? grip : head).addEventListener('dblclick', e => { if (o.bar || onHead(e)) w.dock(); });
+  grip.addEventListener('keydown', e => {
+    const d = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[e.key];
+    if (e.key === 'Home') { e.preventDefault(); e.stopPropagation(); w.dock(); return; }
+    if (!d) return;
+    e.preventDefault(); e.stopPropagation();
+    if (PHONE.matches) return;
+    if (!w.box) w.float();
+    const b = w.box; if (e.shiftKey) put(b.x, b.y, b.w + d[0], b.h + d[1]); else put(b.x + d[0], b.y + d[1], b.w, b.h);
+    keep(); layoutSoon();
+  });
+  if (el.tagName === 'DIALOG') new MutationObserver(() => { if (el.open) { w.restore(); w.front(); } }).observe(el, { attributes: true, attributeFilter: ['open'] });
+  return w;
+}
+// Help and the references open beside the dance, not over it, where there's room.
+function openBeside(id) { const d = $(id); if (d.open) d.close(); if (PHONE.matches) d.showModal(); else d.show(); }
+
+for (const [id, title] of [['settings', 'Settings'], ['funDialog', 'Fun stuff'], ['dances', 'Check many dances'], ['checksDialog', 'Checks'], ['phoneMenu', 'the menu'], ['shareDialog', 'Share this dance'],
+  ['feedbackDialog', 'Send feedback'], ['helpDialog', 'Help'], ['refsDialog', 'References and thanks'], ['leaveDialog', 'this question']]) makeWindow($(id), { name: id, title, head: $(id).querySelector('.refshead') });
+makeWindow($('cardBox'), { name: 'cardBox', title: 'Dances', head: $('cardBox').querySelector('.boxhead'), min: [340, 260] });
+makeWindow($('explorer'), { name: 'explorer', title: 'the move', head: $('exHead'), min: [340, 260] });
+const sideFree = on => { const k = document.body.classList.contains('mode-call') ? 'callerView' : 'side'; document.body.classList.toggle('side-free', !!(WINS[k] && WINS[k].el.classList.contains('win-free'))); };
+makeWindow(document.querySelector('.side'), { name: 'side', title: 'the editor', head: document.querySelector('.dancecard .tabs'), min: [320, 260], onFree: sideFree, onClose: () => setMode('watch'), closeLabel: 'Close the editor (Edit opens it again)' });
+makeWindow($('callerView'), { name: 'callerView', title: 'the caller’s card', head: $('callerView').querySelector('.cvhead'), min: [300, 240], onFree: sideFree, onClose: () => setMode('watch'), closeLabel: 'Close the caller’s card (Call opens it again)' });
+makeWindow($('nerds'), { name: 'nerds', title: 'Stats for nerds', head: $('nerds').querySelector('.nhead'), min: [320, 200], docked: 'e', close: $('nerdCopy'),
+  onFree: on => $('nerds').parentElement.classList.toggle('nerd-free', on), onDocked: (how, dx, dy, b) => nerdWidth(b.w + dx) });
+makeWindow($('detailPanel'), { name: 'detailPanel', title: 'Step by step', head: $('detailPanel').querySelector('.dphead'), min: [300, 160], onClose: () => $('detail').click(), closeLabel: 'Close Step by step (it’s in Settings)' });
+makeWindow($('timeline'), { name: 'timeline', title: 'the moves', head: $('rowsBar'), bar: $('rowsBar'), min: [420, 200], onClose: () => rowsShut(true), closeLabel: 'Close the moves' });
+function nerdWidth(v) { v = Math.max(320, Math.min(v, $('nerds').parentElement.clientWidth - 260)); document.documentElement.style.setProperty('--nerdW', Math.round(v) + 'px'); store('contra.win.nerdW', String(Math.round(v))); }
+
+// The bars between the panels. The floor's: on a computer the rows of moves grow or shrink as the floor does the opposite;
+// where the page scrolls, it sets how tall the floor is. Each of Watch, Edit and Call keeps its own row height.
+const modeNow = () => Object.keys(MODES).find(k => document.body.classList.contains('mode-' + k)) || 'watch';
+function rowsShut(on) { $('timeline').classList.toggle('rows-shut', on); store('contra.win.rowsShut', on ? '1' : ''); if (on && WINS.timeline.box) WINS.timeline.dock(); layoutSoon(); }
+$('rowsOpen').onclick = () => rowsShut(false);
+const rowSpace = () => { const r = $('rows'), n = Math.max(1, r.querySelectorAll('.prow').length); return { r, n, h: r.querySelector('.ptrack') ? r.querySelector('.ptrack').offsetHeight : 58 }; };
+function setRowHeight(h) { if (h) $('rows').style.setProperty('--rowH', Math.round(h) + 'px'); else $('rows').style.removeProperty('--rowH'); layoutSoon(); }
+function setSide(v) { if (v) document.body.style.setProperty('--sideW', Math.round(Math.max(320, Math.min(v, innerWidth * 0.62))) + 'px'); else document.body.style.removeProperty('--sideW'); layoutSoon(); }
+function setFloor(v) { if (v) document.documentElement.style.setProperty('--floorH', Math.round(Math.max(180, Math.min(v, innerHeight * 0.92))) + 'px'); else document.documentElement.style.removeProperty('--floorH'); layoutSoon(); }
+// What each mode was left with. (Called by setMode.)
+function layoutFor(m) {
+  if (!WINS.side) return;
+  sideFree(); setSide(+recall('contra.win.sideW.' + m) || 0); setRowHeight(STACKED.matches ? 0 : +recall('contra.win.rowH.' + m) || 0); setFloor(STACKED.matches ? (+recall('contra.win.floorH') || 0) * innerHeight : 0);
+}
+const splitter = (bar, start, move, done, keys) => {
+  let d = null;
+  bar.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); bar.setPointerCapture(e.pointerId); bar.classList.add('on'); d = { x: e.clientX, y: e.clientY + (STACKED.matches ? scrollY : 0), from: start() }; });
+  bar.addEventListener('pointermove', e => { if (d) move(d.from, e.clientX - d.x, e.clientY + (STACKED.matches ? scrollY : 0) - d.y); });
+  const end = () => { if (d) { d = null; bar.classList.remove('on'); done(); } };
+  bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
+  bar.addEventListener('keydown', e => { const s = keys[e.key]; if (s == null) return; e.preventDefault(); e.stopPropagation(); if (s === 0) { bar.dispatchEvent(new Event('dblclick')); return; } move(start(), s, s); requestAnimationFrame(done); });
+};
+const rowLimits = [44, 130];
+splitter($('splitFloor'), () => (STACKED.matches ? { floor: $('floor').parentElement.offsetHeight } : { ...rowSpace(), shut: $('timeline').classList.contains('rows-shut') }), (f, dx, dy) => {
+  if (STACKED.matches) { setFloor(f.floor + dy); return; }
+  if (f.shut) { if (dy < -30) { rowsShut(false); f.shut = false; } else return; }
+  const h = f.h - dy / f.n;
+  if (h < 26 && !f.shut) { rowsShut(true); f.shut = true; f.h = rowLimits[0]; return; }   // pulled right down: closed
+  // (No taller than leaves the floor its least height.)
+  const now = rowSpace(), room = $('floor').parentElement.offsetHeight - 160;
+  setRowHeight(Math.max(rowLimits[0], Math.min(rowLimits[1], h, now.h + room / f.n)));
+}, () => { if (STACKED.matches) store('contra.win.floorH', String($('floor').parentElement.offsetHeight / innerHeight)); else store('contra.win.rowH.' + modeNow(), String(rowSpace().h)); }, { ArrowUp: -24, ArrowDown: 24, Home: 0 });
+$('splitFloor').addEventListener('dblclick', () => { if (STACKED.matches) { store('contra.win.floorH', ''); setFloor(0); } else { store('contra.win.rowH.' + modeNow(), ''); rowsShut(false); setRowHeight(0); } });
+const sideNow = () => (modeNow() === 'call' ? $('callerView') : document.querySelector('.side'));
+splitter($('splitSide'), () => sideNow().offsetWidth, (from, dx) => setSide(from - dx), () => store('contra.win.sideW.' + modeNow(), String(sideNow().offsetWidth)), { ArrowLeft: -24, ArrowRight: 24, Home: 0 });
+$('splitSide').addEventListener('dblclick', () => { store('contra.win.sideW.' + modeNow(), ''); setSide(0); });
+$('winReset').onclick = () => {
+  for (const w of Object.values(WINS)) w.dock();
+  for (const m of Object.keys(MODES)) { store('contra.win.sideW.' + m, ''); store('contra.win.rowH.' + m, ''); }
+  store('contra.win.floorH', ''); store('contra.win.nerdW', ''); document.documentElement.style.removeProperty('--nerdW'); rowsShut(false); layoutFor(modeNow());
+};
+{ const v = +recall('contra.win.nerdW'); if (v) document.documentElement.style.setProperty('--nerdW', v + 'px'); }
+if (recall('contra.win.rowsShut')) rowsShut(true);
+for (const k of ['side', 'callerView', 'timeline', 'nerds', 'detailPanel']) WINS[k].restore();
+layoutFor(modeNow());
+// (A window that shrinks keeps every panel within reach.)
+let winSized = 0;
+addEventListener('resize', () => { clearTimeout(winSized); winSized = setTimeout(() => { for (const w of Object.values(WINS)) if (w.box) w.restore(); layoutFor(modeNow()); }, 120); });
+
 
 function setZoom(z) {
   state.zoom = Math.max(1, Math.min(4, z)); store('contra.zoom', String(state.zoom));
