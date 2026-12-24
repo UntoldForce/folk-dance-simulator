@@ -284,7 +284,7 @@ let PAGE;
         one('left edges', [box($('ruler')).left, ...all('.ptrack').map(e => box(e).left)]); one('right edges', [box($('ruler')).right, ...all('.ptrack').map(e => box(e).right)]);
         one('pictures', all('.fblk').filter(b => box(b.querySelector('.pic')).width > 0 && b.offsetWidth > 35).map(b => box(b.querySelector('.pic')).width)); one('lettering', all('.name').map(e => parseFloat(getComputedStyle(e).fontSize)));
         for (const e of all('.name')) { if (e.clientWidth && (e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight + 1)) out.push(`cut short: ${e.textContent}`); const b = box(e.closest('.fblk')), q = box(e.parentNode); if (q.bottom > b.bottom || q.right > b.right + 0.5) out.push(`spills out: ${e.textContent}`); }
-        if ($('rows').classList.contains('tight')) out.push('the names had to be broken'); return out; });
+        if ($('rows').classList.contains('tight')) out.push('the names had to be broken'); if (out.length) out.push(`(lettering ${$('rows').style.getPropertyValue('--fs')}; ${[...document.fonts].filter(f => f.status === 'loaded').length} of the page's fonts arrived)`); return out; });
       check(!odd.length, `${w} wide: rows, beats, pictures and lettering are all one size, and every name fits${odd.map(x => '\n      ' + x).join('')}`); }
     await p.setViewportSize(size); await p.evaluate(t => loadDance(t), was); await p.waitForTimeout(150); }
   // Two settings: the soft colour behind each move, and colours at all. Both on until turned off, and remembered.
