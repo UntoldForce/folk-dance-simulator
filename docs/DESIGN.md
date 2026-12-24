@@ -1576,3 +1576,4 @@ places given for Stats for nerds, Fun stuff and the build number, and the stars 
 - **The sizes the engine uses, in plain words** (`PHYSICS`, `inUnits`; end of Stats for nerds). Nicole asked whether the numbers were
   meters or ratios: nearly all are meters. Each now says what it measures, in centimetres or metres and in feet and inches; angles are in degrees
   and shares in percent. The browser test fails if a new size in `DEFAULTS` isn't named there.
+- **Watch has an eye, not ▶** (Nicole): beside a Play button, an arrow looked as if it would start the dance.

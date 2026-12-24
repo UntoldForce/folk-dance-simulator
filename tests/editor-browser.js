@@ -826,7 +826,7 @@ let PAGE;
       check(both.seen && both.c > 200 && both.f > 190, `phone: 🎤 Call opens the card above the floor, both on the screen at once (card ${Math.round(both.c)} px, floor ${Math.round(both.f)} px)`); }
     await q.tap('#modeWatch'); await q.waitForTimeout(200);
     const cv = await q.locator('#callerView').boundingBox();
-    check(await q.isVisible('#callerView') && await q.isHidden('#floor') && (await q.locator('#cvCard .iline.cur').count()) === 1 && cv.y + cv.height <= vh - 60, 'phone: with ▶ Watch closed, the card has the screen above the play bar, with the current line highlighted');
+    check(await q.isVisible('#callerView') && await q.isHidden('#floor') && (await q.locator('#cvCard .iline.cur').count()) === 1 && cv.y + cv.height <= vh - 60, 'phone: with Watch closed, the card has the screen above the play bar, with the current line highlighted');
     for (let i = 0; i < 40; i++) await q.tap('#pbFwd');
     check(await q.evaluate(() => scrollY) === 0 && await q.isVisible('#modeSeg'), 'phone: as the dance moves on, the card scrolls, not the page');
     await q.tap('#modeCall'); await q.waitForTimeout(200);
@@ -946,7 +946,7 @@ let PAGE;
     const side = await q.locator('.side').boundingBox(), seg = await q.locator('#modeSeg').boundingBox();
     check(side.y < 400 && seg.y >= 0 && seg.y < 40, `narrow window: ✎ Edit scrolls to the editor, the switch pinned at the top (editor at ${Math.round(side.y)}px, switch at ${Math.round(seg.y)}px)`);
     await q.click('#modeEdit'); await q.click('#modeWatch'); await q.click('#modeWatch'); await q.waitForTimeout(300);
-    check(await q.evaluate(() => scrollY) < 5 && await q.isVisible('#floor') && await q.isHidden('.side'), 'narrow window: opening ▶ Watch goes back up to the floor');
+    check(await q.evaluate(() => scrollY) < 5 && await q.isVisible('#floor') && await q.isHidden('.side'), 'narrow window: opening Watch goes back up to the floor');
     await ctx.close();
   }
 
