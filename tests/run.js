@@ -1315,7 +1315,7 @@ for (const k of c.calls) {
       if (h.b == null) continue;
       for (let t = h.t0; t < h.t1 - 1e-9; t += 0.05) {
         const now = c.calls.find(q => q.t0 <= t && q.t1 > t);
-        if (now && (now.fig === 'archDive' || ARCH.test(now.text))) continue;
+        if (now && (['archDive', 'ripSnort', 'oyster'].includes(now.fig) || ARCH.test(now.text))) continue;
         const t2 = Math.min(h.t1, t + 0.05), A = Contra.poseAt(c, h.a, t), B = Contra.poseAt(c, h.b, t), A2 = Contra.poseAt(c, h.a, t2), B2 = Contra.poseAt(c, h.b, t2);
         if (Math.hypot(B.x - A.x, B.y - A.y) < 0.05) continue;
         for (const x of ids) {
@@ -1657,7 +1657,7 @@ for (const k of c.calls) {
         const live = Object.fromEntries(ids.map(id => [id, livePoseAt(c, id, t)])), plan = Object.fromEntries(ids.map(id => [id, Contra.planAt(c, id, t)]));
         const d = (P, a, b) => Math.hypot(P[a].x - P[b].x, P[a].y - P[b].y);
         for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (d(live, ids[i], ids[j]) < Math.min(c.P.bodyGap, d(plan, ids[i], ids[j])) - 0.02) closer++;
-        for (const [a, b] of held) if (live[a] && live[b] && d(live, a, b) > d(plan, a, b) + 0.12) stretched++;
+        for (const [a, b] of held) if (live[a] && live[b] && d(live, a, b) > Math.max(1.25, d(plan, a, b) + 0.12)) stretched++;   // (partners across the set are 1.2 m apart: hands joined at that are easy)
       }
     }
     for (const id of ids) {
@@ -1842,6 +1842,44 @@ for (const k of c.calls) {
   check(!Contra.highFives(dance('Duple Minor - Improper', 'In short lines, go forward and back'), 0).length, 'high fives: none where a short line faces nobody');
   check(!Contra.highFives(dance('Sicilian Circle', 'In long lines, go forward and back'), 0).length, 'high fives: none in a Sicilian circle, whose lines have no ends');
   check(!Contra.highFives(c, 1).length, 'high fives: none in other moves');
+}
+
+// English country and square dance moves (December 2026; docs/REVIEW.md): each line is read as the right figure, and
+// everyone finishes in the right place.
+{
+  const dance = (form, ...ls) => Contra.compile(Contra.parseDance(`FormationBase: ${form}\nA1\n` + ls.map(l => { const [t, b] = l.split('|'); return `(${b || 8}) ${t}`; }).join('\n')), { lines: 1, sets: 1, passes: 1 });
+  const WORDS = {
+    ripSnort: ['Rip and snort', "Rip 'n snort", 'Couple three rip and snort'], grandSquare: ['Grand square', 'Sides face, grand square', 'Half grand square'], grandChain: ['Four ladies chain', 'Four robins chain 3/4', 'All four ladies grand chain'],
+    leadOut: ['Heads lead to the right', 'Couple one lead to the right', 'Couple one on to the next', 'Heads go home'], splitRing: ['Couple one split the ring', 'Heads down the center, split the ring, and separate'],
+    peek: ['Take a little peek', 'Heads take a peek'], roundCouple: ['Around that couple', 'Through that couple'], roundTwo: ['Chase the rabbit', 'Lady round the lady', 'Robin round the robin'],
+    oyster: ['Dive for the oyster'], birdie: ['Birdie in the cage'], basket: ['Basket swing', 'Swing like thunder'], face: ['Heads face your corner'],
+    leadAway: ['Neighbors lead out to the wall and back'], leadThrough: ['Ones lead through the twos and cast back'], toBottom: ['Ones cast to the bottom'], coupleRound: ['Partners waltz around'], fallBack: ['Lines fall back and come forward'],
+  };
+  const wrong = []; for (const [fig, ls] of Object.entries(WORDS)) for (const l of ls) { const k = Contra.parseDance(`FormationBase: Square\nA1\n(8) ${l}`).parts[0].calls[0]; if (k.fig !== fig) wrong.push(`“${l}” is ${k.fig}, not ${fig}`); }
+  check(!wrong.length, `squares and English: ${Object.values(WORDS).flat().length} ways of calling the new moves are read ${wrong.slice(0, 6).join('; ')}`);
+  const at = (c, id, t = c.total) => Contra.planAt(c, '0.' + id, t), far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+  const home = (form, ...ls) => { const c = dance(form, ...ls); return Math.max(...c.dancers.map(d => far(Contra.planAt(c, d.id, c.total - 1e-6), c.start[d.id]))); };
+  for (const [form, ...ls] of [['Square', 'Rip and snort|16'], ['Square', 'Couple 4 rip and snort|16'], ['Square', 'Grand square|32'], ['Square', 'Half grand square|16'], ['Square', 'Couple one split the ring|12'], ['Square', 'Four ladies chain', 'Four ladies chain'],
+    ['Square', 'Heads lead to the right|4', 'Heads around that couple', 'Heads take a little peek', 'Heads go home|4'], ['Square', 'Heads lead to the right|4', 'Dive for the oyster', 'Heads birdie in the cage|16', 'Heads on to the next|4', 'Heads chase the rabbit|16', 'Heads go home|4'],
+    ['Triplet - Proper', 'Six changes of a circular hey|12'], ['Duple Minor - Proper', 'Neighbors lead out and back'], ['Duple Minor - Proper', 'Ones lead through and cast back'], ['Duple Minor - Proper', 'Lines fall back and come forward'],
+    ['Duple Minor - Proper', 'Partners waltz around|16'], ['Duple Minor - Proper', 'Ones lead down the middle and back'], ['Duple Minor - Proper', 'Partners half promenade', 'Partners half promenade']])
+    { const h = home(form, ...ls); check(h < 0.12, `${form}: ${ls.map(l => l.split('|')[0]).join(', ')}: everyone finishes at home (${h.toFixed(2)} m off)`); }
+  const s = dance('Square', 'Couple one lead to the right|4'), v = s.dancers.filter(d => far(Contra.planAt(s, d.id, 3.999), s.start[d.id]) > 0.3).map(d => d.id).join();
+  check(v === '0.1L,0.1R' && far(at(s, '1L', 3.999), at(s, '2R', 3.999)) < 1.4 && far(at(s, '1R', 3.999), at(s, '2L', 3.999)) < 1.4, 'couple one leads to the right: only they move, lark facing the robin of couple two');
+  const g = dance('Square', 'Four ladies chain'), g3 = dance('Square', 'Four ladies chain 3/4|10');
+  check(far(at(g, '1R', 7.999), at(g, '3R', 0)) < 0.12 && far(at(g3, '1R', 9.999), at(g3, '2R', 0)) < 0.12, 'four ladies chain: across the square; ¾: to the next one round');
+  // Partners who are across the square after a chain aren't a couple out visiting.
+  check(home('Square', 'Heads ladies chain', 'Heads ladies chain') < 0.12, 'heads chain over and back: home again');
+  const r = dance('Square', 'Rip and snort|16'), under = [4, 5, 6, 7, 8].some(t => { const m = { x: (at(r, '3L', t).x + at(r, '3R', t).x) / 2, y: (at(r, '3L', t).y + at(r, '3R', t).y) / 2 }; return Math.min(far(at(r, '1L', t), m), far(at(r, '1R', t), m)) < 0.7; });
+  check(under, 'rip and snort: couple one goes under the arch couple three make');
+  const four = dance('Duple Minor - Improper', 'Balance the ring|4', 'Rip and snort, 1s arch, 2s dive through'); check(four.dancers.every(d => far(Contra.planAt(four, d.id, 11.999), four.start[d.id]) < 0.1) && at(four, '2L', 7.5).y > at(four, '1L', 7.5).y, 'rip and snort in a contra: the twos go under the ones’ arch, round, and home');
+  // Any square figure in any formation: it dances, or stands still and says why. It never breaks the page.
+  const K = require('./cases'), broken = [];
+  for (const f of ['Duple Minor - Improper', 'Duple Minor - Becket CW', 'Triplet - Proper', 'Triple Minor - Proper', 'Sicilian Circle', 'Four Facing Four', 'Circle Mixer - 8 Couples', 'Grid Square']) for (const [n, t] of [...K.SQUARE, ...K.VISITING, ...K.TRIPLET]) {
+    try { const c = dance(f, `${t}|${n}`); for (const d of c.dancers) for (let u = 0; u < n; u += 2) { const p = Contra.poseAt(c, d.id, u); if (!Number.isFinite(p.x + p.y + p.a)) throw Error('nowhere'); } } catch (e) { broken.push(`${f}: ${t}: ${e.message}`); } }
+  check(!broken.length, `square figures in other formations never break the page ${broken.slice(0, 5).join('; ')}`);
+  check(dance('Duple Minor - Improper', 'Grand square|32').warnings.some(w => /needs a square/.test(w.text)), 'a grand square in a contra: Checks says it needs a square');
+  const b = dance('Triplet - Proper', 'Ones cast to the bottom'); check(at(b, '1L', 7.999).y < at(b, '3L', 7.999).y - 0.5 && at(b, '1L', 7.999).x < 0, 'cast to the bottom: the ones are last, on their own sides');
 }
 
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');

@@ -305,7 +305,7 @@ let PAGE;
   check(/problems?/.test(await p.locator('#checksOpen').textContent()) && /passed/.test(await p.locator('#checksOpen').textContent()), 'the Checks counts are labelled');
 
   // Dances panel: the examples are the test dances in dances/; save and load your own; next end effect.
-  const fs = require('fs'), files = ['square', 'grid-square', 'circle-mixer', 'triplet', 'tempest'].map(n => fs.readFileSync(path.join(__dirname, '..', 'dances', `${n}-test.txt`), 'utf8').trimEnd());
+  const fs = require('fs'), files = ['square-test', 'visiting-square', 'grid-square-test', 'circle-mixer-test', 'triplet-test', 'tempest-test'].map(n => fs.readFileSync(path.join(__dirname, '..', 'dances', `${n}.txt`), 'utf8').trimEnd());
   check(await p.evaluate(f => EXAMPLES.slice(8).every((t, i) => t === f[i]), files), 'the example dances match the test dances in dances/');
   check(await p.evaluate(f => f.every((x, i) => EXAMPLES[i] === x), ['111', '3-33-33', 'butter', 'gayes-groove', 'dance-well-and-prosper', 'penguin-pam', 'contra-quad', 'four-places-test'].map(n => fs.readFileSync(path.join(__dirname, '..', 'dances', `${n}.txt`), 'utf8').trimEnd())), 'the featured dances start with 111 (the default), 3, 33-33, Butter and Gaye\'s Groove, then the dances that go two, four and five places');
   // 40 Years of Penguin Pam: six rows, a quintuple progression, as pasted from ContraDB with no progression given.
