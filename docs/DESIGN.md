@@ -1567,3 +1567,11 @@ Every part of the page can be moved, resized and closed, and it all works one wa
 - **On a phone** there's no room to float. The bar under the floor sets its height, and a window's title pulls it down (to see the dance behind it) or away.
 - Everything is remembered on the device and kept within reach on a smaller screen. Settings › Windows puts everything back. The keyboard can do all of it.
 
+## One menu (December 2026, Ryan)
+The menu had grown into three things that didn't match: a list of buttons, a Settings panel of boxes, and a Fun stuff panel. They're one window now:
+
+- **Sections on the left**: *This dance* (Dances, Checks, Share), *Settings* (Look, Dance floor, Dancers, Music, Study, Fun, This page) and *Help*. A
+  section's settings show on the right, beside the floor, so a change can be seen as it's made. On a phone it's the list first, then the section, with ‹ to go back.
+- **Every setting is the same kind of row**: a name, a few words about it, and a switch, menu or slider on the right.
+- **Settings went where people would look**: high fives and confused dancers are about Dancers; hands-fours and trails are on the Dance floor; Stats for nerds is for Study; the theme is under Look only.
+- **One set of icons** (`UI_ICONS`) for the menu and the top bar, in place of a mixture of emoji and symbols.
