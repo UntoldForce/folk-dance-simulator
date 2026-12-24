@@ -1529,23 +1529,22 @@ headings and the page's structure are put right.
 with moons on their orbits) and Goldenrod (deep green and gold, a meadow with fireflies). Stardust's clouds are a small picture
 redrawn twice a second and stretched, which nearly doubled its speed on a slow phone.
 
-## A sign for every move (December 2026, Ryan and Nicole)
+## A picture for every move (December 2026, Ryan and Nicole)
 Nicole found the editor's blocks (a cropped name over a small sign shared by a whole family of moves) plain; Ryan asked for the
-editor to be "more useful and beautiful". The first try drew every dancer's true path from the engine. Ryan: "It's hard to tell
-what's going on." It was: four paths in a space the size of a thumbnail are true but say nothing clearly. Of three simpler
-styles Ryan chose road signs, with more prominent words and the movement right.
+editor to be more useful and beautiful. After about ten rounds of samples, this is what they settled on. **How the pictures are drawn,
+their rules, and how to add or fix one: [ICONS.md](ICONS.md).**
 
-- **One idea per sign** (`SIGNS`, `signOf`): white on its family's colour, in every theme. Squares are larks, circles are
-  robins, thin lines are joined hands, thick arrows are where people go. Top of the hall is up. A path most people don't need
-  is faint or left out: the hey follows one dancer weaving past the other three; the chain shows the two who cross
-  meeting by the hand, and each going round the person on the far side.
-- **Drawn by hand, checked against the dance.** Each solid arrow records its path, and the browser test compares it with how the
-  engine dances the move, both ways round (left and right). An arrow the engine can't vouch for is marked `free` in the table.
-- **A sign follows its settings**: left and right are mirrored, larks and robins swap shapes, and a circle, star or
-  turn is drawn as far round as it goes.
-- **Words back it up** (`wordsOf`): the move's name large, the rest of its line small under it ("Robins allemande left", "1½ times
-  round"), or the sign's own few words when there's nothing more to say. As a block narrows the words shorten; only the very smallest are a
-  sign alone. The full line is always in the tooltip.
-- **The list** is cards: sign, name, a few words, beats. The move card and the label you drag show the sign too.
-- A part with room left has a dashed space: tap it, then a move, to add it there. The nine family colours (`--c1` to
-  `--c9`) are brighter and further apart; `--signMix` darkens them enough for white to read.
+- **Every move has its own picture**: the dancers from above in their role's colour, with a nose for the way they face, and half arrows (the
+  barb on the outside of the curve). One line weight, and nothing touches a dancer. White road signs on each family's colour came first; they
+  were clear, but Nicole missed the role colours, and the colour was too much.
+- **A picture has to be true.** The browser test compares every arrow with how the engine dances the move, by role.
+- **It follows the move's settings**: left and right are mirror images; larks and robins change over.
+- **Rows are measured in beats.** A part is one line on every screen, a beat is one width everywhere, and every row is the same height. ("A 4 beat
+  movement should look 4 beats wide no matter where it is.") All the pictures are one size, and all the names; `fitRows` finds the
+  largest at which every name fits. Up to 3 beats, the picture is on top, centered; longer, it's on the left.
+- **Every move keeps its name**, because that's what the caller says. Where room is short, who dances it is one letter (P, N, L, R).
+- **The move list** is cards: a big picture, the name, the usual beats. What the picture shows, in words, is in the tooltip.
+- **A flagged block** has an amber line all round, since its bottom edge is now its family's colour.
+- **Two settings** (Settings › How it looks), both on by default (Ryan): a soft colour behind each move, and colours on the moves at all.
+  Without colour, larks are still square and robins round. The soft colour is as strong as it can be with dancers and words
+  easy to read in every theme, which the browser test checks.
