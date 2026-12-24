@@ -3911,12 +3911,14 @@ const Contra = (() => {
 
   // Typical lengths in beats, for moves that always go the same distance: the ContraLab timing chart (contralab.org),
   // and Contrafusion for pull by (4 beats; 2 when done rapidly as a single change).
-  const TYPICAL_BEATS = { outside: 6, centerWave: 4, swingThrough: 8, boxCirculate: 4, archDive: 4, crossTrails: 4, passOcean: 4, tradeWave: 6, spinTop: 8, scootBack: 6, circulate: 4, walkDodge: 4, contraCorners: 16, shortLines: k => (k.fb ? 8 : 4), promenadeAcross: 8, promenadeAround: 8, turnAlone: 2, dixieTwirl: 4, castAcross: 8, heyThreeSide: 8, crossoverMirrorHey: 16, chevron: 8, openChain: 8, doubleFigureEight: 16, longLines: k => (oneWay(k) ? 4 : 8), balance: 4, boxTheGnat: 4, swing: 4, pullBy: 4,
+  const TYPICAL_BEATS = { outside: 6, centerWave: 4, swingThrough: 8, boxCirculate: 4, archDive: 4, crossTrails: 4, passOcean: 4, tradeWave: 6, spinTop: 8, scootBack: 6, circulate: 4, walkDodge: 4, contraCorners: 16, balanceRing: 4, balanceWave: 4,
+    // (Give and take, 8: the lines go in and come back with it. Where the lines went forward in a move of their own before it, or the call is only "larks take partners", with no steps in, it's 4.)
+    giveAndTake: k => (k.linesCome || k.whom ? 4 : 8), shortLines: k => (k.fb ? 8 : 4), promenadeAcross: 8, promenadeAround: 8, turnAlone: 2, dixieTwirl: 4, castAcross: 8, heyThreeSide: 8, crossoverMirrorHey: 16, chevron: 8, openChain: 8, doubleFigureEight: 16, longLines: k => (oneWay(k) ? 4 : 8), balance: 4, boxTheGnat: 4, swing: 4, pullBy: 4,
     swatTheFlea: 4, californiaTwirl: 4, starThrough: 4, rollAway: 4, halfSashay: 4,
     passThrough: 4, petronella: 4, courtesyTurn: 4, turnAsCouple: 4, chain: 8, rightLeftThrough: 8, flutterwheel: 8,
     forwardBack: 8, nextSquare: 8,
     siding: 8, sharpSiding: 8, upDouble: 8, honour: 2, adjust: 2, holeInWall: 4, bentleyAllemande: 8 };
-  const SOURCE = { pullBy: 'Contrafusion' };
+  const SOURCE = { pullBy: 'Contrafusion', balanceRing: 'the simulator', balanceWave: 'the simulator', giveAndTake: 'the simulator' };
   const oneWay = k => /\bforward\b/i.test(k.text || '') !== /\bback\b|&\s*b\b/i.test(k.text || '') || /\bon the way back\b/i.test(k.text || '');   // long lines forward only, or back only
   // Moves that can go different distances (Ryan: "if the standard movement takes 8 beats to go one full revolution, then
   // a half revolution should take 4"): the beats for once round, or for the whole of it (a full hey), at a comfortable
@@ -4575,7 +4577,10 @@ const Contra = (() => {
     // each usually takes, in whole bars of 2.
     const share = (figs, total) => {
       const bal = figs.map(f => /^balance\b(?!.*(?:\band\b|&))/i.test(f)), nb = bal.filter(Boolean).length;
-      const keep = nb && total - 4 * nb >= 2 * (figs.length - nb), want = figs.map(usual);
+      const keep = nb && total - 4 * nb >= 2 * (figs.length - nb), want = figs.map((f, i) => {
+        const k = i ? { ...parseFigure(figs[i - 1]), text: figs[i - 1] } : {};   // ("long lines forward, give and take": the lines come back during it)
+        return usual(f) === 8 && parseFigure(f).fig === 'giveAndTake' && k.fig === 'longLines' && oneWay(k) ? 4 : usual(f);
+      });
       const left = keep ? total - 4 * nb : total, sum = want.reduce((a, w, i) => a + (keep && bal[i] ? 0 : w), 0) || 1;
       const beats = want.map((w, i) => keep && bal[i] ? 4 : Math.max(2, Math.round((w * left) / sum / 2) * 2));
       const last = keep ? bal.lastIndexOf(false) : figs.length - 1;
@@ -8235,14 +8240,14 @@ const Contra = (() => {
   // How hard each move is for a crowd, on the dancers' experience scale (0: nobody needs telling; 0.5: a usual evening's
   // dancers manage; 1: experts). Checked against which moves beginners' programmes leave out (docs/RATINGS.md).
   const MOVE_SKILL = {
-    circle: 0, longLines: 0, forwardBack: 0, clap: 0, honour: 0, upDouble: 0, balance: 0.05, balanceRing: 0.05, set: 0.05, adjust: 0.05,
-    upHall: 0.05, fallBack: 0.05, star: 0.05, dosido: 0.05, twoHandTurn: 0.05, swing: 0.1, downHall: 0.1, promenade: 0.1, passThrough: 0.1,
+    circle: 0.05, longLines: 0, forwardBack: 0, clap: 0, honour: 0, upDouble: 0, balance: 0.05, balanceRing: 0.05, set: 0.05, adjust: 0.05,
+    upHall: 0.05, fallBack: 0.05, star: 0.05, dosido: 0.1, twoHandTurn: 0.05, swing: 0.1, downHall: 0.1, promenade: 0.25, passThrough: 0.2,
     turnSingle: 0.1, turnAlone: 0.1, armTurn: 0.1, handTurn: 0.1, shortLines: 0.1, leadDown: 0.1, cue: 0.1,
     allemande: 0.15, shoulderRound: 0.15, seesaw: 0.2, turnAsCouple: 0.2, siding: 0.2, shift: 0.2, outside: 0.2, singleFile: 0.2, promenadeAround: 0.2,
     petronella: 0.25, halfSashay: 0.25, promenadeAcross: 0.25, rollAway: 0.3, californiaTwirl: 0.3, chain: 0.3, courtesyTurn: 0.3, castOff: 0.3,
-    gate: 0.3, cross: 0.3, trade: 0.3, giveAndTake: 0.3, rightLeftThrough: 0.35, pullBy: 0.35, boxTheGnat: 0.35, balanceWave: 0.35, formWave: 0.35,
+    gate: 0.3, cross: 0.3, trade: 0.3, giveAndTake: 0.4, rightLeftThrough: 0.35, pullBy: 0.2, boxTheGnat: 0.35, balanceWave: 0.35, formWave: 0.35,
     slice: 0.35, archDive: 0.35, slideWave: 0.4, walkDiagonal: 0.4, grandRL: 0.4, nextSquare: 0.4, retrace: 0.4, veer: 0.4, sharpSiding: 0.4,
-    swatTheFlea: 0.45, starPromenade: 0.45, butterflyWhirl: 0.45, figureEight: 0.45, facingStar: 0.45, zigzag: 0.45, flutterwheel: 0.45, starThrough: 0.45,
+    swatTheFlea: 0.45, starPromenade: 0.45, butterflyWhirl: 0.45, figureEight: 0.45, facingStar: 0.6, zigzag: 0.45, flutterwheel: 0.45, starThrough: 0.45,
     hey: 0.5, madRobin: 0.5, poussette: 0.5, coupleDosido: 0.5, centerWave: 0.5, castAcross: 0.5, orbit: 0.5, squareThrough: 0.55, heyThree: 0.55,
     heyThreeSide: 0.6, passOcean: 0.6, tradeWave: 0.6, dixieTwirl: 0.6, openChain: 0.6, holeInWall: 0.6, swingThrough: 0.7, bentleyAllemande: 0.7,
     contraCorners: 0.75, doubleFigureEight: 0.75, chevron: 0.75, circulate: 0.75, boxCirculate: 0.75, walkDodge: 0.75, crossTrails: 0.75,
@@ -8263,7 +8268,7 @@ const Contra = (() => {
     if (k.fig === 'swing') return 6;
     if (/^balance/.test(k.fig || '')) return Math.min(4, k.beats);
     if (/^(pullBy|passThrough|shift|adjust|turnAlone|turnAsCouple|rollAway|formWave|walkDiagonal|slideWave|cross|trade|castOff)$/.test(k.fig)) return 2;
-    if (/^(boxTheGnat|swatTheFlea|californiaTwirl|giveAndTake)$/.test(k.fig)) return 3;
+    if (/^(boxTheGnat|swatTheFlea|californiaTwirl)$/.test(k.fig)) return 3;
     return beatsFor(k);
   };
   // The hand each move leaves busy, and the hand it asks for first, for a lark ('L') or a robin ('R'); null: neither.
@@ -9297,7 +9302,7 @@ const POOL = [
   { cat: 6, label: 'Square through', fig: 'squareThrough', amount: 'hands', d: { amt: 2 }, beats: 8, say: 'Square through {amt}', re: /square (through|thru)/ },
   { cat: 6, label: 'Rights and lefts', fig: 'squareThrough', amount: 'hands', d: { amt: 4 }, beats: 16, say: 'Rights and lefts, {amt} changes', re: /rights and lefts|circular hey/, ecd: true },
   { cat: 6, label: 'Half open ladies chain', fig: 'openChain', d: {}, beats: 8, say: 'Half open ladies chain', re: /open (ladies|robins|women)'? chain/, ecd: true },
-  { cat: 6, label: 'Give and take', fig: 'giveAndTake', who: ['robins', 'larks'], d: { who: 'robins' }, beats: 4, say: '{who} give and take', re: /give.and.take/ },
+  { cat: 6, label: 'Give and take', fig: 'giveAndTake', who: ['robins', 'larks'], d: { who: 'robins' }, beats: 8, say: '{who} give and take', re: /give.and.take/ },
   { cat: 7, label: 'Hey for four', fig: 'hey', who: ['robins', 'larks', 'partners', 'neighbors'], side: 'pass', amount: 'half', ricochet: true, d: { who: 'robins', side: 'R', amt: 0.5, rico: null }, beats: 8,
     say: m => `${m.amt === 0.5 ? 'Half hey' : 'Hey for four'}, ${WHO_LABEL[m.who].toLowerCase()} pass ${m.side === 'L' ? 'left' : 'right'} to start${m.rico ? `, ${m.rico} ricochet` : ''}`, re: /\bhey\b(?! for (three|3))/ },
   { cat: 7, label: 'Hey for three', fig: 'heyThree', side: 'pass', amount: 'half', d: { side: 'R', amt: 1 }, beats: 8,
@@ -9321,6 +9326,10 @@ const POOL = [
   { cat: 8, label: 'Shift', fig: 'shift', who: ['all', 'larks', 'robins'], side: 'way', d: { who: 'all', side: 'L' }, beats: 4,
     setup: m => m.who === 'larks' ? '(2) Robins walk forward; form long wave in center' : m.who === 'robins' ? '(2) Larks walk forward; form long wave in center' : '', say: m => `${m.who && m.who !== 'all' ? `${WHO_LABEL[m.who]} shift` : 'Shift'} ${m.side === 'R' ? 'right' : 'left'}`, re: /^((larks|robins|men|women|gents|ladies) )?shift\b/ },
   { cat: 8, label: 'Veer', fig: 'veer', side: 'way', d: { side: 'L' }, beats: 2, say: 'Veer {side}', re: /^veer\b/ },
+  { cat: 8, label: 'Zig zag', fig: 'zigzag', side: 'way', d: { side: 'L' }, beats: 6, say: m => (m.side === 'R' ? 'Zig right, zag left' : 'Zig left, zag right'), re: /\bzig|weave the line/ },
+  // (`meet`: whether the line sends the couples on to new neighbors, kept as the dance has it.)
+  { cat: 8, label: 'Promenade around the set', fig: 'promenadeAround', who: ['partners', 'neighbors'], side: 'rot', amount: 'places', d: { who: 'partners', side: 'L', amt: 0.25, meet: true }, beats: 8, setup: 'pair',
+    say: m => { const n = Math.round(m.amt * 4); return `${whoWord(m)} promenade ${SIDES.rot.words[m.side === 'R' ? 1 : 0]} around the set ${n} place${n === 1 ? '' : 's'}${m.meet ? ' to meet new neighbors' : ''}`; }, re: /promenade.*around (the )?set/ },
   { cat: 8, label: 'Promenade', fig: 'promenade', d: {}, beats: 8, say: 'Promenade home', re: /promenade/, square: 'Square', setup: '(8) Grand right and left' },
   { cat: 8, label: 'Grand right and left', fig: 'grandRL', amount: 'half', d: { amt: 0.5 }, beats: 8, say: m => (m.amt === 1 ? 'Grand right and left all the way' : 'Grand right and left'), re: /grand right/, square: 'Square' },
   { cat: 8, label: 'Next square', fig: 'nextSquare', who: ['heads', 'sides'], d: { who: 'heads' }, beats: 8, say: '{who} pass through to the next square', re: /next square/, square: 'Grid Square' },
@@ -9379,12 +9388,13 @@ function readMods(def, k) {
     if (extra) { m.who = extra; delete m.whoText; }
   }
   if (def.side) {
-    if (k.fig && ('side' in k || 'hand' in k || 'dir' in k)) m.side = 'side' in k ? k.side : 'hand' in k ? k.hand : k.dir;
+    if (k.fig && ('side' in k || 'hand' in k || 'dir' in k)) m.side = 'side' in k ? k.side : 'hand' in k ? k.hand : typeof k.dir === 'number' ? (k.dir > 0 ? 'L' : 'R') : k.dir;
     else if (def.side === 'rot') m.side = /counter-?clockwise|ccw/.test(t) ? 'L' : /clockwise|\bcw\b/.test(t) ? 'R' : m.side;
     else if (def.side === 'hands') m.side = /\(lh\)/.test(t) ? 'L' : /\(rh\)/.test(t) ? 'R' : null;
     else m.side = /\bleft\b/.test(t) ? 'L' : /\bright\b/.test(t) ? 'R' : m.side;
   }
   if (def.dirs && k.go) m.go = k.go;
+  if ('meet' in def.d) m.meet = !!k.meet;
   if (def.amount === 'steps' && k.steps) m.amt = k.steps;
   if (def.ricochet) m.rico = k.ricochet && k.ricochet[0] && ['robins', 'larks'].includes(k.ricochet[0].who) ? k.ricochet[0].who : null;
   if (def.amount && def.amount !== 'steps') {
@@ -10353,7 +10363,7 @@ function seekToFigure(pi, ci) {
 // ----- Move previews: one hands-four dancing just this move, on a loop -----
 // What each move is, in plain words (our own descriptions; see docs/FIGURES.md).
 const DESCRIPTIONS = {
-  'Allemande': 'Take a forearm grip, face each other as you meet, then walk around each other. Allemande right turns clockwise, left counter-clockwise. Once and a half trades places.',
+  'Allemande': 'Face each other as you meet and join hands palm to palm, fingers up, then walk around each other. Allemande right turns clockwise, left counter-clockwise. Once and a half trades places.',
   'Swing': 'Ballroom-style hold, right hip to right hip, turning clockwise with a walking or buzz step. It ends with the lark on the left and the robin on the right, facing the way the next figure needs.',
   'Shoulder round': 'Walk around each other without touching, keeping eye contact. A right shoulder round turns clockwise. Older dances call this a "gypsy".',
   'Arm turn': 'Link arms and turn around each other, much like an allemande.',
@@ -10432,6 +10442,12 @@ const DESCRIPTIONS = {
   'Cast off': 'The active couple turn away from each other and go down the outside one place while the others move up.',
   'Cast down': 'The active couple turn out and go down the outside one place while the others move up (in English dances they lead up through the middle, holding hands).',
   'Shift': 'As couples, sidestep along the line one place.',
+  'Zig zag': 'Two couples trade places along the set: turn to face the way you are going, veer left past the one coming toward you on your side, then right, back into your own line, and face in again. Zig right goes the other way. It takes you on to new neighbors.',
+  'Promenade around the set': 'Side by side in promenade hold, couples walk around the set, counter-clockwise unless the caller says, as many places as named, to meet new neighbors.',
+  'Balance and swing': 'Take hands and balance, stepping toward each other and back in 4 beats, then swing for the rest of the time.',
+  'Adjust': 'A small step or two forward, back or to the side, to be in the right place for the next move.',
+  'Walk forward on a diagonal': 'From a wave, let go and walk forward on the named diagonal into a new wave with the next neighbors.',
+  'Orbit': 'While the other two turn in the middle, walk around the outside of them, the way named, usually half way round to trade places.',
   'Veer': 'As couples, two steps forward and to the named side.',
   'Forward and back': 'In a square, the named couples (or everyone) walk four steps into the middle and four steps back.',
   'Promenade': 'In a square, partners side by side, lark on the inside, walk counter-clockwise around the square to the lark\'s home place, then wheel to face in.',

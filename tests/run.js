@@ -269,6 +269,15 @@ check(made.every(k => { const r = Contra.parseDance('A1\n(8) ' + Contra.callText
   const quick = Contra.compile(Contra.parseDance('A1\n(4) Neighbor balance (RH)\n(4) Partner pull by right'), { lines: 1, sets: 1, passes: 1 });
   check(quick.warnings.some(w => w.hands && /almost at once/.test(w.text)), 'hands: letting go of a neighbor\'s hand and taking a partner\'s at once is noted');
   const holdsOf = text => Contra.compile(Contra.parseDance(`A1\n(8) Neighbor swing\n(8) ${text}`), { lines: 1, sets: 1, passes: 1 }).calls[1].holds.length;
+  // Give and take is 8 beats, or 4 where the lines have just gone forward in a move of their own.
+  {
+    const quick = s => Contra.compile(Contra.parseDance(s), { lines: 1, sets: 3, passes: 1 }).warnings.filter(w => /give and take.*feel quick/i.test(w.text)).length;
+    check(Contra.beatsFor({ fig: 'giveAndTake' }) === 8 && Contra.beatsFor({ fig: 'balanceRing' }) === 4 && Contra.beatsFor({ fig: 'balanceWave' }) === 4
+      && quick('A1\n(4) Robins give and take\n(12) Partner swing') === 1 && quick('A1\n(4) Long lines forward\n(4) Robins give and take\n(8) Partner swing') === 0,
+      'give and take takes 8 beats, or 4 after long lines forward; balancing a ring or a wave takes 4');
+    const card = Contra.fromCard('A1 Long lines forward, robins give and take, partner swing');
+    check(/\(4\).*forward\n\(4\).*give and take\n\(8\)/i.test(typeof card === 'string' ? card : card.text || ''), `a card's "long lines forward, give and take, swing" is 4, 4 and 8 (${JSON.stringify(card).slice(0, 160)})`);
+  }
   check(['Square through 2', 'Flutterwheel', 'Robins give and take'].every(f => holdsOf(f) > 0), 'hands: square through, flutterwheel and give and take take hands');
 }
 

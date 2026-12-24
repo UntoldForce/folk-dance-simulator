@@ -17,7 +17,7 @@ the move explorer.
 
 | Move | Source | Verdict | Notes |
 |---|---|---|---|
-| Allemande | CB | ✓ | Forearm grip; amounts counted from when the pair are first close |
+| Allemande | CB | ✓ | Hands palm to palm, fingers up; amounts counted from when the pair are first close |
 | Swing | CB | fixed | Clockwise, lark left, robin right. Fixed: partners starting across the set chose the same side and ended stacked on one side; now the lark's side decides |
 | Shoulder round | CB | ✓ | Right shoulder clockwise; "gypsy" read as shoulder round |
 | Arm turn | CB | ✓ | Linked elbows ("arming" in English, "elbow swing" in squares) |
