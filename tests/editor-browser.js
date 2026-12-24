@@ -942,7 +942,7 @@ let PAGE;
     await q.click('#modeCall'); await q.waitForTimeout(300);
     const cv = await q.locator('#callerView').boundingBox();
     check(cv && cv.y < 200, `narrow window: 🎤 Call puts the card at the top, in view (at ${cv && Math.round(cv.y)}px)`);
-    await q.click('#modeEdit'); await q.waitForTimeout(700);
+    await q.click('#modeEdit'); await q.click('#modeEdit'); await q.waitForTimeout(700);   // (closed, and opened again)
     const side = await q.locator('.side').boundingBox(), seg = await q.locator('#modeSeg').boundingBox();
     check(side.y < 400 && seg.y >= 0 && seg.y < 40, `narrow window: ✎ Edit scrolls to the editor, the switch pinned at the top (editor at ${Math.round(side.y)}px, switch at ${Math.round(seg.y)}px)`);
     await q.click('#modeEdit'); await q.click('#modeWatch'); await q.click('#modeWatch'); await q.waitForTimeout(300);

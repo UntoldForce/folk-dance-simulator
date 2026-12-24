@@ -1541,7 +1541,7 @@ their rules, and how to add or fix one: [ICONS.md](ICONS.md).**
 - **It follows the move's settings**: left and right are mirror images; larks and robins change over.
 - **Rows are measured in beats.** A part is one line on every screen, a beat is one width everywhere, and every row is the same height. ("A 4 beat
   movement should look 4 beats wide no matter where it is.") All the pictures are one size, and all the names; `fitRows` finds the
-  largest at which every name fits. Up to 3 beats, the picture is on top, centered; longer, it's on the left.
+  largest at which every name fits. Up to 3 beats, the picture is on top, centered; longer, it's on the left (in a narrow column with tall rows, 4 and 5 beats have it on top too).
 - **Every move keeps its name**, because that's what the caller says. Where room is short, who dances it is one letter (P, N, L, R).
 - **The move list** is cards: a big picture, the name, the usual beats. What the picture shows, in words, is in the tooltip.
 - **A flagged block** has an amber line all round, since its bottom edge is now its family's colour.
