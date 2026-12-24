@@ -1,0 +1,68 @@
+// Windows (Ryan): every panel and window can be moved, resized and closed, on a computer and on a phone. Run: node tests/windows-browser.js
+(async () => {
+  const { page, done, check, devices } = await require('./page')();
+  const q = await page();
+  const h = sel => q.box(sel).then(r => Math.round(r.height)), wide = sel => q.box(sel).then(r => Math.round(r.width));
+  // The bars that share out the room.
+  await q.click('#modeEdit'); await q.waitForTimeout(200);
+  const f0 = await h('.floorwrap'), t0 = await h('.ptrack');
+  await q.pull('#splitFloor', 0, -80);
+  check(await h('.floorwrap') < f0 - 40 && await h('.ptrack') > t0 + 10, `dragging the bar under the floor up makes the moves taller and the floor shorter (moves ${t0} to ${await h('.ptrack')})`);
+  await q.pull('#splitFloor', 0, 200);
+  const small = await h('.ptrack');
+  check(small < t0 && small >= 44, `and dragging it down does the opposite (moves ${small})`);
+  check(await q.evaluate(() => [...document.querySelectorAll('.fblk')].every(b => { const w = b.querySelector('.words'); return w.offsetHeight <= b.clientHeight; })), 'the names still fit in the shortest rows');
+  await q.pull('#splitFloor', 0, 260);
+  check(await q.isHidden('#rows') && await q.isVisible('#play') && await q.isVisible('#rowsOpen'), 'pulled right down, the moves close; the play buttons stay');
+  await q.click('#rowsOpen'); check(await q.isVisible('#rows'), '"Show the moves" brings them back');
+  await q.locator('#splitFloor').dblclick(); await q.waitForTimeout(150);
+  check(Math.abs(await h('.ptrack') - t0) < 2, 'a double-click on the bar puts it back');
+  const s0 = await wide('.side'); await q.pull('#splitSide', -100, 0);
+  check(Math.abs(await wide('.side') - s0 - 100) < 4, `the bar beside the editor makes it wider (${s0} to ${await wide('.side')})`);
+  await q.focus('#splitSide'); await q.keyboard.press('ArrowRight'); await q.waitForTimeout(100);
+  check(Math.abs(await wide('.side') - s0 - 76) < 5, 'and so do the arrow keys');
+  // The editor comes loose, is kept there, and goes back.
+  await q.pull('.side .wingrip', -300, 90);
+  const e1 = await q.box('.side'), stage = await wide('.stage');
+  check(await q.evaluate(() => document.querySelector('.side').classList.contains('win-free')) && stage > 1200, 'moved by its grip, the editor floats and the floor takes the room');
+  await q.pull('.side', 60, 0, [e1.width - 3, 200]);
+  check(Math.abs(await wide('.side') - e1.width - 60) < 4, 'its right edge resizes it');
+  await q.reload(); await q.waitForTimeout(700);
+  const e2 = await q.box('.side');
+  check(Math.abs(e2.x - e1.x) < 3 && Math.abs(e2.y - e1.y) < 3 && Math.abs(e2.width - e1.width - 60) < 4, 'where a window was left is remembered');
+  await q.setViewportSize({ width: 1100, height: 700 }); await q.waitForTimeout(300);
+  const e3 = await q.box('.side .wingrip');
+  check(e3.x >= 0 && e3.x < 1100 && e3.y >= 0 && e3.y < 690, 'in a smaller window it stays within reach');
+  await q.setViewportSize({ width: 1360, height: 850 }); await q.waitForTimeout(250);
+  await q.click('.side .winx'); check(await q.isHidden('.side') && await q.evaluate(() => document.body.classList.contains('mode-watch')), 'its ✕ closes it');
+  await q.click('#modeEdit'); await q.waitForTimeout(150); await q.click('.side .winback'); await q.waitForTimeout(150);
+  check(await wide('.stage') < 1000, '⤺ docks it again');
+  // Everything else: grip, ✕, and it moves.
+  const names = await q.evaluate(() => { const out = []; for (const w of Object.values(WINS)) { const e = w.el, x = e.querySelector('[aria-label="Close"], .winx, #nerdClose'); if (!e.querySelector('.wingrip') || !x) out.push(w.name); } return { bad: out, n: Object.keys(WINS).length, dialogs: [...document.querySelectorAll('dialog')].filter(d => !d.dataset.win).map(d => d.id) }; });
+  check(!names.bad.length && !names.dialogs.length, `all ${names.n} windows have a grip and a ✕ ${[...names.bad, ...names.dialogs].join(', ')}`);
+  for (const [open, id] of [['settingsOpen', 'settings'], ['checksOpen', 'checksDialog'], ['helpOpen', 'helpDialog'], ['refsOpen', 'refsDialog'], ['dancesOpen', 'cardBox'], ['feedbackOpen', 'feedbackDialog'], ['nerdsBtn', 'nerds']]) {
+    await q.evaluate(i => $(i).click(), open); await q.waitForTimeout(120);
+    const a = await q.box('#' + id); await q.pull(`#${id} .wingrip`, a.x > 300 ? -120 : 120, 40);
+    const c = await q.box('#' + id), moved = Math.abs(Math.abs(c.x - a.x) - 120) < 4;
+    await q.pull('#' + id, -40, -50, [c.width - 5, c.height - 5]);
+    const d = await q.box('#' + id), sized = c.width - d.width > 30 && c.height - d.height > 40;
+    await q.locator(`#${id} [aria-label="Close"], #${id} [aria-label^="Close stats"]`).first().click();
+    check(moved && sized && await q.isHidden('#' + id), `${id}: moves, resizes and closes (${Math.round(c.x - a.x)}, ${Math.round(c.width - d.width)} × ${Math.round(c.height - d.height)})`);
+  }
+  // Help sits beside the dance: the dance can be played while it's open, and Escape closes the window in front only.
+  await q.evaluate(() => { $('settingsOpen').click(); $('helpOpen').click(); }); await q.waitForTimeout(100);
+  await q.keyboard.press('Escape');
+  check(await q.evaluate(() => !$('helpDialog').open && $('settings').open), 'Escape closes the window in front, and leaves the one behind');
+  await q.evaluate(() => $('winReset').click()); await q.waitForTimeout(200);
+  check(await q.evaluate(() => !document.querySelector('.win-free') && !Object.keys(localStorage).some(k => /^contra\.win\./.test(k) && localStorage[k] && localStorage[k] !== '{}')), '"Put every window back" does');
+  // A phone.
+  const p = await page({ ...devices['iPhone 13'] }), ph = sel => p.box(sel).then(r => Math.round(r.height));
+  const g0 = await ph('.floorwrap'); await p.pull('#splitFloor', 0, -120);
+  check(Math.abs(await ph('.floorwrap') - g0 + 120) < 6, `phone: the bar under the floor resizes it (${g0} to ${await ph('.floorwrap')})`);
+  await p.evaluate(() => $('settingsOpen').click()); await p.waitForTimeout(100);
+  await p.pull('#settings h2', 0, 300); const m = await p.box('#settings');
+  check(m.y > 250 && Math.abs(m.y + m.height - p.viewportSize().height) < 3, 'phone: a window’s title pulls it down, to see the dance behind it');
+  await p.pull('#settings h2', 0, 330); check(await p.isHidden('#settings'), 'phone: all the way down closes it');
+  check(await p.evaluate(() => document.documentElement.scrollWidth) <= p.viewportSize().width, 'phone: nothing sticks out sideways');
+  await done();
+})();
