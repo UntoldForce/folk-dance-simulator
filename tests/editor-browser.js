@@ -234,6 +234,68 @@ let PAGE;
 
   // Move list: the most common moves first; search by name, by the other role names, or an older name.
   check(await p.locator('.pgroup.common .chip').count() >= 15, 'the most common moves are shown first');
+  // Pictures of moves (docs/ICONS.md): every move has one, with words; everyday moves all look different; left and right are different.
+  const signs = await p.evaluate(() => { const def = l => POOL.find(d => d.label === l), svg = (d, m) => signOf(d, m).svg, moves = POOL.filter(d => d.fig), al = def('Allemande');
+    return { n: moves.length, none: moves.filter(d => !SIGNS[d.label]).map(d => d.label), bad: moves.filter(d => /NaN|Infinity|undefined/.test(svg(d)) || !signOf(d).words).map(d => d.label),
+      same: COMMON.length - new Set(COMMON.map(l => svg(def(l)))).size, sides: svg(al, { ...al.d, side: 'L' }) !== svg(al, { ...al.d, side: 'R' }) }; });
+  check(!signs.none.length && !signs.bad.length, `every move has a picture and its words (${signs.n})${signs.none.concat(signs.bad).map(x => '\n      ' + x).join('')}`);
+  check(signs.same === 0 && signs.sides, 'each everyday move has its own picture, and left and right are different');
+  // Nothing touches a dancer, in any picture set up any way: not an arrow, not a joined hand, not another dancer. All of it is on the board.
+  const tight = await p.evaluate(() => { const out = [];
+    for (const d of POOL.filter(q => q.fig)) for (const side of d.side ? ['L', 'R'] : [null]) { const g = signOf(d, { ...d.d, ...(side ? { side } : {}) }), name = `${d.label} ${side || ''}`.trim();
+      if (g.gap < 2.5) out.push(`${name}: an arrow or a hand is ${g.gap.toFixed(1)} from a dancer`);
+      if (g.box[0] < -4 || g.box[1] < -4 || g.box[2] > 104 || g.box[3] > 104) out.push(`${name}: off the edge`);
+      g.dancers.forEach((a, i) => g.dancers.forEach((b, j) => { if (i !== j) for (let k = 0; k < 24; k++) { const t = k * Math.PI / 12; if (g.edge(a, [b.x + 11 * b.s * Math.cos(t), b.y + 11 * b.s * Math.sin(t)]) < 1.5) { out.push(`${name}: two dancers touch`); break; } } })); }
+    return [...new Set(out)]; });
+  check(!tight.length, `nothing touches a dancer in any picture${tight.map(x => '\n      ' + x).join('')}`);
+  // The pictures are drawn by hand, so each arrow is compared with how the simulator dances the move: it goes the same way
+  // round, and ends up in the same direction. (Moves danced by one pair may be drawn turned by a quarter.)
+  // An arrow in a role's color is compared with dancers of that role.
+  const wrong = await p.evaluate(() => {
+    const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), out = []; let n = 0;
+    const turned = pts => pts.reduce((w, q, i) => (i ? w + wrap(Math.atan2(q[1], q[0]) - Math.atan2(pts[i - 1][1], pts[i - 1][0])) : 0), 0) / (2 * Math.PI);
+    for (const d of POOL.filter(q => q.fig)) for (const side of d.side ? ['L', 'R'] : [null]) {
+      const m = { ...d.d, ...(side ? { side } : {}) }, c = Contra.compile(Contra.parseDance(previewText(d, m, usualFor(d, m)).text), { lines: 1, sets: d.square === 'Grid Square' ? 2 : 1, passes: 1, loop: false });
+      const src = c.calls[c.calls.length - 1].src, ks = c.calls.filter(k => k.pass === 0 && k.src === src), main = ks.slice().sort((a, b) => (b.t1 - b.t0) - (a.t1 - a.t0))[0], t0 = ks[0].t0, t1 = ks[ks.length - 1].t1;
+      const waiting = new Set((c.passes[0].outs || []).flatMap(o => c.dancers.filter(q => q.couple === (o.id || o)).map(q => q.id))), groups = main.together || [];
+      const ids = (groups.find(g => g.length > 1 && g.every(id => !waiting.has(id))) || groups[0] || c.dancers.slice(0, 4).map(q => q.id)).slice(0, 8), N = 100;
+      const ways = ids.map(id => Array.from({ length: N + 1 }, (_, j) => { const q = Contra.planAt(c, id, Math.min(t1 - 1e-4, t0 + (t1 - t0) * j / N)); return [q.x, -q.y]; }));
+      const mid = j => [0, 1].map(i => ways.reduce((s, w) => s + w[j][i], 0) / ways.length);
+      const danced = ways.map((w, i) => ({ role: c.dancers.find(q => q.id === ids[i]).role[0], dx: w[N][0] - w[0][0], dy: w[N][1] - w[0][1], w: turned(w.map((q, j) => { const o = mid(j); return [q[0] - o[0], q[1] - o[1]]; })) }));
+      signOf(d, m).paths.forEach((P, i) => { n++;
+        const w = turned(P.map(q => [q[0] - 50, q[1] - 50])), way = Math.atan2(P[P.length - 1][1] - P[0][1], P[P.length - 1][0] - P[0][0]);
+        if (!danced.filter(e => P.who === 'n' || e.role === P.who).some(e => { const both = Math.abs(e.w) > 0.15 && Math.abs(w) > 0.1; if (both && Math.sign(e.w) !== Math.sign(w)) return false; if (both && Math.abs(e.w) > 0.45 && Math.abs(w) > 0.2) return true;
+          return Math.hypot(e.dx, e.dy) <= 0.4 || [0, 1, 2, 3].some(r => (r === 0 || d.cat <= 3) && Math.abs(wrap(way + r * Math.PI / 2 - Math.atan2(e.dy, e.dx))) < 0.8); })) out.push(`${d.label} ${side || ''}`.trim()); });
+    }
+    return { n, out }; });
+  // (A hey by the left shoulder: the picture is right and the simulator isn't yet. See docs/NOT-YET.md.)
+  const amiss = wrong.out.filter(x => x !== 'Hey for four L');
+  check(wrong.n > 150 && !amiss.length, `every arrow goes the way its dancers go (${wrong.n} arrows)${amiss.map(x => '\n      ' + x).join('')}`);
+  check(await p.locator('.pgroup.common .chip .sign').count() >= 15 && await p.locator('.pgroup.common .chip .cname').first().isVisible() && /spin/.test(await p.locator('.pgroup.common .chip').first().getAttribute('title')), 'the move list shows each picture with its name');
+  // Words on the blocks: the move large, the rest small, and nothing left out.
+  const said = await p.evaluate(() => ['Robins allemande left 1 & 1/2', 'Circle left 3/4', 'Partner balance (RH)', 'In long lines, go forward and back', 'Neighbor swing'].map(t => { const k = Contra.parseDance('Improper\nA1\n(8) ' + t).parts[0].calls[0], w = wordsOf(k, moveOf(k)); return w.name + ' | ' + w.more; }));
+  check(said.join('; ') === 'Robins allemande left | 1½ times round; Circle left | ¾ round; Partner balance | Right hands; In long lines | Go forward and back; Neighbor swing | ' && await p.evaluate(() => [...document.querySelectorAll('#rows .fblk')].every(b => b.querySelector('.sign') && b.querySelector('.name').textContent && b.title)), `blocks show a picture, the move's name, and the details under it (${said.join('; ')})`);
+  // The rows, on three sizes of screen: every row as tall as the rest, every beat as wide as the rest (and in line with the ruler), one size
+  // of picture, one size of lettering, and every name whole.
+  { const size = p.viewportSize(), was = await p.evaluate(() => { const t = Contra.serialize(state.doc); loadDance('Improper\nA1\n(2) Partner pull by right\n(2) Larks pull by left\n(2) Neighbor pull by right\n(2) Robins pull by left\n(2) Pass through\n(2) Slide left\n(4) Neighbor box the gnat\nA2\n(4) Partner balance (RH)\n(8) Robins chain\n(4) Circle left 1/2\nB1\n(8) In long lines, go forward and back\n(8) Robins allemande left 1 & 1/2\nB2\n(8) Half hey, robins pass right\n(6) Neighbor do-si-do\n(1) Clap\n(1) Clap'); return t; });
+    for (const [w, h] of [[1280, 800], [1600, 1000], [390, 844], [360, 740]]) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(150);
+      const odd = await p.evaluate(() => { const out = [], box = e => e.getBoundingClientRect(), all = q => [...document.querySelectorAll('#rows ' + q)], one = (what, list) => { if (Math.max(...list) - Math.min(...list) > 0.6) out.push(`${what}: ${[...new Set(list.map(v => v.toFixed(1)))].join(', ')}`); };
+        one('row heights', all('.ptrack').map(e => box(e).height)); one('a beat', all('.fblk').map(b => (box(b).width + 2) / state.doc.parts[+b.dataset.part].calls[+b.dataset.index].beats));
+        one('left edges', [box($('ruler')).left, ...all('.ptrack').map(e => box(e).left)]); one('right edges', [box($('ruler')).right, ...all('.ptrack').map(e => box(e).right)]);
+        one('pictures', all('.fblk').filter(b => box(b.querySelector('.pic')).width > 0 && b.offsetWidth > 35).map(b => box(b.querySelector('.pic')).width)); one('lettering', all('.name').map(e => parseFloat(getComputedStyle(e).fontSize)));
+        for (const e of all('.name')) { if (e.clientWidth && (e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight + 1)) out.push(`cut short: ${e.textContent}`); const b = box(e.closest('.fblk')), q = box(e.parentNode); if (q.bottom > b.bottom || q.right > b.right + 0.5) out.push(`spills out: ${e.textContent}`); }
+        if ($('rows').classList.contains('tight')) out.push('the names had to be broken'); if (out.length) out.push(`(lettering ${$('rows').style.getPropertyValue('--fs')}; ${[...document.fonts].filter(f => f.status === 'loaded').length} of the page's fonts arrived)`); return out; });
+      check(!odd.length, `${w} wide: rows, beats, pictures and lettering are all one size, and every name fits${odd.map(x => '\n      ' + x).join('')}`); }
+    await p.setViewportSize(size); await p.evaluate(t => loadDance(t), was); await p.waitForTimeout(150); }
+  // Two settings: the soft colour behind each move, and colours at all. Both on until turned off, and remembered.
+  { const look = () => p.evaluate(() => { const b = document.querySelector('#rows .fblk'), css = e => getComputedStyle(e), fills = [...document.querySelectorAll('#rows .sign :is(circle, rect:not(.hd))')].map(e => css(e).fill), grad = css(b).backgroundImage.match(/(?:color|rgb)\([^)]*\)/g) || [];
+      return { on: [$('washMoves').checked, $('colorMoves').checked].join(), wash: new Set(grad).size > 1, colors: new Set(fills).size, edge: css(b).borderBottomColor }; });
+    const flip = id => p.evaluate(k => $(k).click(), id), a = await look(); await flip('washMoves'); const b = await look(); await flip('colorMoves'); const m = await look();
+    const kept = await p.evaluate(() => [recall('contra.set.washMoves'), recall('contra.set.colorMoves')].join()); await flip('washMoves'); await flip('colorMoves'); const z = await look();
+    check(a.on === 'true,true' && a.wash && a.colors >= 2 && !b.wash && b.colors >= 2 && b.edge === a.edge && m.colors === 1 && m.edge !== a.edge && kept === 'off,off' && JSON.stringify(z) === JSON.stringify(a), `the soft colour and the colours of moves can each be turned off (${JSON.stringify([a, b, m])})`); }
+  // A part with beats left has a space to tap: the next move is added there.
+  const slot = await p.evaluate(() => { const was = Contra.serialize(state.doc), dance = 'Improper\nA1\n(8) Neighbors do-si-do\nB1\n(16) Partner balance and swing'; loadDance(dance); const el = document.querySelector('#rows .slot'); el && el.click(); const into = state.addTo, on = !!document.querySelector('#rows .slot.on'); loadDance(was); state.addTo = null; return { n: !!el, into, on }; }).catch(e => ({ err: e.message }));
+  check(slot.n && slot.into === 0 && slot.on, `a part with room has a space to tap for the next move${slot.err ? ' ' + slot.err : ''}`);
   const found = async q => { await p.fill('#poolSearch', q); await p.waitForTimeout(50); return p.locator('#pool .chip').allTextContents(); };
   const chain = await found('chain');
   check(chain.length >= 3 && chain.every(x => /chain/i.test(x)), `searching "chain" shows only chains (${chain.length})`);
@@ -902,6 +964,13 @@ let PAGE;
         for (const k of ['bg', 'panel', 'floor', 'ink', 'muted', 'rule', 'accent', 'accent-ink', 'lark', 'robin', 'ok', 'warn', 'bad']) if (!/^#[0-9a-f]{6}$/i.test(v(k))) out.push(`${id} ${k} isn't a plain colour`);
         for (const [f, g, need] of [['ink', 'bg', 7], ['ink', 'panel', 7], ['ink', 'floor', 7], ['muted', 'bg', 4.5], ['muted', 'panel', 4.5], ['muted', 'floor', 4.5], ['accent-ink', 'accent', 4.5], ['accent', 'panel', 4], ['lark', 'floor', 4], ['robin', 'floor', 4], ['panel', 'lark', 4], ['panel', 'robin', 4], ['warn', 'panel', 4], ['bad', 'panel', 4], ['ok', 'panel', 4]])
           if (ratio(v(f), v(g)) < need) out.push(`${id}: ${f} on ${g} ${ratio(v(f), v(g)).toFixed(1)}`); }
+      // (Dancers, arrows and words on each family's soft colour, at its strongest. The colour is mixed by the browser, so it's read back from a dot of it.)
+      const dot = document.createElement('div'), px = document.createElement('canvas').getContext('2d', { willReadFrequently: true }); $('rows').append(dot);
+      const mix = css => { dot.style.color = ''; dot.style.color = css; px.fillStyle = getComputedStyle(dot).color; px.fillRect(0, 0, 1, 1); return '#' + [...px.getImageData(0, 0, 1, 1).data].slice(0, 3).map(v => v.toString(16).padStart(2, '0')).join(''); };
+      for (const [id] of LOOKS) { setLook(id); for (let i = 1; i <= 9; i++) { dot.className = `fblk cat${i}`; for (const g of ['g1', 'g3']) { const back = mix(`color-mix(in srgb, var(--cat) var(--${g}), var(--panel))`);
+        for (const [k, need] of [['lark', 3], ['robin', 3], ['ink', 4.5], ['small', 4.5]]) { const r = ratio(mix(`var(--${k})`), back); if (!(r >= need)) out.push(`${id}: ${k} on family ${i} ${r.toFixed(2)}`); } }
+        const e = ratio(mix('var(--cat)'), mix('var(--panel)')); if (!(e >= 3)) out.push(`${id}: the edge of family ${i} ${e.toFixed(2)}`); } }
+      dot.remove();
       setLook('dark'); return out; });
     check(!faint.length, `every theme is easy to read (${faint.join('; ') || 'all of them'})`);
     await q.click('#menuOpen'); await q.click('#phoneMenu [data-go="settingsOpen"]'); await q.click('#looks [data-id="snow"]'); await q.waitForTimeout(250);

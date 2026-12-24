@@ -48,6 +48,7 @@ New to contra dancing? Find a dance near you and go. Everyone was a beginner onc
 
 The whole simulator is one file, [`index.html`](index.html): plain JavaScript and a canvas, with no build step. Open the file and it runs.
 
+- **[Start here](docs/README.md)**: every document, and a map of the code. To help out: [working together](docs/CONTRIBUTING.md), [adding a move](docs/ADDING-A-MOVE.md), [pictures of moves](docs/ICONS.md) and the [style guide](docs/STYLE-GUIDE.md).
 - [`docs/DESIGN.md`](docs/DESIGN.md) says how it works and why; [`docs/FIGURES.md`](docs/FIGURES.md) says how each move is danced.
 - Tests, which also run by themselves on every pull request:
 

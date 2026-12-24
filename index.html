@@ -33,7 +33,7 @@ document.documentElement.setAttribute('data-look', l !== 'auto' ? l : matchMedia
 :root, [data-look] {
   --bg: #111614; --panel: #19201d; --floor: #1e2522; --ink: #e3e9e6; --muted: #9aa7a1; --rule: #2d3733;
   --accent: #72c4a8; --accent-ink: #0d1412; --lark: #78a3ea; --robin: #f08d72; --page: none;
-  --c1: #a990e8; --c2: #5cc4c0; --c3: #e0a85a; --c4: #79c98a; --c5: #e584b5; --c6: #c9977a; --c7: #bcc75a; --c8: #9db0c4; --c9: #6fb4e6;
+  --c1: #b094ff; --c2: #38d1c6; --c3: #f4b13e; --c4: #66d980; --c5: #f77fb9; --c6: #dc9a66; --c7: #c8d83f; --c8: #a6bbd6; --c9: #58b7ff;
   --ok: #6cc28c; --warn: #e2a457; --bad: #f0796e; color-scheme: dark;
 }
 [data-look="light"], [data-look="barn"], [data-look="autumn"], [data-look="cotton"] {
@@ -47,7 +47,7 @@ document.documentElement.setAttribute('data-look', l !== 'auto' ? l : matchMedia
   --accent-ink: #ffffff;
   --lark: #2c5ea8;
   --robin: #c4533b;
-  --c1: #7454b8; --c2: #1d8282; --c3: #a8701c; --c4: #3c8a4c; --c5: #b0457a; --c6: #8a5a3c; --c7: #7a861f; --c8: #5c6e82; --c9: #2b7bb9;
+  --c1: #6c48c8; --c2: #0c7c7a; --c3: #a5620a; --c4: #23813c; --c5: #b9307a; --c6: #93512a; --c7: #69760c; --c8: #4d647e; --c9: #1a70b8;
   --ok: #2f7d4f;
   --warn: #a8641a;
   --bad: #b3322a; color-scheme: light;
@@ -79,9 +79,9 @@ document.documentElement.setAttribute('data-look', l !== 'auto' ? l : matchMedia
 #sky { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
 :root[data-sky] .floorwrap { background: color-mix(in srgb, var(--floor) 58%, transparent); }
 :root[data-look="eighties"] .floorwrap { background: color-mix(in srgb, var(--floor) 74%, transparent); }
-/* Stardust: the floor is clear enough to see the sky through. Goldenrod: a mown meadow, in stripes with a chalk line between. */
+/* Stardust: the floor is clear enough to see the sky through. So is Goldenrod's, for the fireflies. */
 :root[data-look="stardust"] .floorwrap { background: color-mix(in srgb, var(--floor) 58%, transparent); }
-:root[data-look="goldenrod"] .floorwrap { background: repeating-linear-gradient(180deg, transparent 0 126.5px, #ffffff1c 126.5px 128px), repeating-linear-gradient(180deg, #ffffff0b 0 128px, transparent 128px 256px), color-mix(in srgb, var(--floor) 74%, transparent); }
+:root[data-look="goldenrod"] .floorwrap { background: color-mix(in srgb, var(--floor) 74%, transparent); }
 :root[data-look="barn"] .floorwrap { background: repeating-linear-gradient(90deg, transparent 0 62px, #b9935a40 62px 64px), repeating-linear-gradient(90deg, #ffffff18 0 64px, transparent 64px 128px), var(--floor); }
 .looks { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
 .looks button { display: flex; flex-direction: column; gap: 5px; align-items: stretch; padding: 5px 5px 6px; font: 500 12.5px/1.2 var(--font-body); text-align: center; }
@@ -196,44 +196,76 @@ label.small { font-size: 13px; color: var(--muted); display: inline-flex; align-
   background-image: repeating-linear-gradient(90deg, transparent 0 calc(var(--bar) - 1px), var(--rule) calc(var(--bar) - 1px) var(--bar)); }
 .ptrack.over { box-shadow: inset 0 0 0 1.5px var(--bad); }
 .ptrack .end16 { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--bad); }
-.fblk { position: absolute; top: 3px; bottom: 3px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel);
-  padding: 4px 12px 4px 7px; overflow: hidden; font-size: 12.5px; line-height: 1.2; cursor: grab; touch-action: none; user-select: none; }
-.fblk .len { display: block; font: 500 11px var(--font-mono); color: var(--muted); }
-.fblk .subtick { position: absolute; top: 15%; bottom: 15%; width: 0; border-left: 1.5px dashed var(--muted); opacity: 0.6; pointer-events: none; }
+/* Pictures of moves (docs/ICONS.md). An arrow or a dancer takes its role's color; joined hands are gray. */
+.sign { display: block; width: 100%; height: auto; max-height: 100%; }
+.sign .l { --c: var(--lark); } .sign .r { --c: var(--robin); } .sign .n { --c: var(--ink); }
+.sign rect:not(.hd), .sign circle, .sign .hf, .sign .ns { fill: var(--c); } .sign .hf, .sign .ns { stroke: var(--c); stroke-width: 1.6; stroke-linejoin: round; } .sign .ns { stroke-width: 2; }
+.sign .go { fill: none; stroke: var(--c); stroke-width: 6.5; stroke-linecap: round; stroke-linejoin: round; } .sign .hd { fill: none; stroke: var(--ink); opacity: 0.7; stroke-linecap: round; } .sign rect.hd { stroke-width: 2; }
+/* The two settings: a soft wash of the family's color (--g1 to --g4, how strong), and color at all. */
+:root { --g1: 23%; --g2: 6%; --g3: 26%; --g4: 6%; --small: color-mix(in srgb, var(--muted) 55%, var(--ink)); }
+:root[data-wash="off"] { --g1: 0%; --g2: 0%; --g3: 0%; --g4: 0%; }
+:root[data-mono] .sign, :root[data-mono] .fblk { --lark: var(--ink); --robin: var(--ink); }
+.pict { background: radial-gradient(130% 130% at 22% 8%, color-mix(in srgb, var(--cat) var(--g3), var(--panel)), color-mix(in srgb, var(--cat) var(--g4), var(--panel)) 78%); border: 1px solid var(--rule); border-bottom: 3px solid var(--cat); }
+/* A move in the rows: its picture, its name, and the details small under it. Its width is its beats, exactly. Every row is as tall as
+   every other, and every picture and all the lettering are one size (--pw and --fs, set by fitRows for the room there is).
+   Up to 3 beats the picture goes over the name, centered. */
+.rows { --pw: 44px; --fs: 13px; --edge: 4px; }
+.fblk { position: absolute; top: 0; bottom: 0; container-type: inline-size; border-radius: 9px; overflow: hidden; cursor: grab; touch-action: none; user-select: none; color: var(--ink);
+  border: 1px solid var(--rule); border-bottom: var(--edge) solid var(--cat); background: linear-gradient(100deg, color-mix(in srgb, var(--cat) var(--g1), var(--panel)), color-mix(in srgb, var(--cat) var(--g2), var(--panel)) 75%); }
+.fblk .in { display: flex; align-items: center; gap: 12px; height: 100%; padding: 0 6px 0 9px; }
+.fblk .pic { flex: none; width: var(--pw); }
+.fblk .words { min-width: 0; } .fblk :is(.name, .more) { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; }
+.fblk .name { font: 600 var(--fs)/1.13 var(--font-body); -webkit-line-clamp: 3; padding-bottom: 0.06em; } .fblk .more { font: 500 calc(var(--fs) * 0.92)/1.18 var(--font-body); color: var(--small); -webkit-line-clamp: 2; }
+.fblk .who1 { display: none; font-weight: 700; } .fblk .who1.L { color: color-mix(in srgb, var(--lark) 65%, var(--ink)); } .fblk .who1.R { color: color-mix(in srgb, var(--robin) 65%, var(--ink)); }
+.rows.brief .fblk.short .who, .rows.narrow .fblk.brief .who { display: none; } .rows.brief .fblk.short .who1, .rows.narrow .fblk.brief .who1 { display: inline; }
+.fblk.short .in { flex-direction: column; justify-content: flex-start; gap: 1px; padding: var(--top, 3px) 1px 0; } .fblk.short .words { width: 100%; } .fblk.short .name { -webkit-line-clamp: 2; text-align: center; line-height: 1.06; text-wrap: balance; }
+.fblk.short .pic { height: calc(var(--pw) * 0.612); display: grid; place-items: center; } .fblk.short .sign:not(.wide) { width: auto; height: calc(var(--pw) * 0.612); }
+.rows.narrow { --edge: 3px; } .rows.narrow .fblk { border-radius: 7px; } .rows.narrow .fblk .in { gap: 6px; padding: 0 2px 0 4px; } .rows.narrow .fblk.brief .in { gap: 3px; padding: 0 1px 0 2px; } .rows.narrow .fblk.short .in { gap: 1px; padding: var(--top, 2px) 0 0; }
+.rows.tight .fblk .name { overflow-wrap: anywhere; }
+@container (max-width: 33px) { .fblk .words { display: none; } .fblk .pic { width: 100%; } }
+/* The room left in a part: tap it, then a move. */
+.slot { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; border: 1.5px dashed var(--rule); border-radius: 9px; background: none; color: var(--muted); font: 500 12.5px var(--font-body); padding: 0 6px; overflow: hidden; white-space: nowrap; cursor: pointer; }
+.slot:hover, .slot.on { border-color: var(--accent); color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); } body:not(.mode-edit) .slot { display: none; }
+.fblk .subtick { position: absolute; bottom: 0; height: 7px; width: 0; border-left: 2px solid var(--cat); pointer-events: none; }
 #bSubs { min-height: 0; height: auto; resize: vertical; }
-.fblk.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, var(--panel)); }
-.fblk.sel { box-shadow: 0 0 0 2px var(--accent); }
-.fblk.flag { box-shadow: inset 0 -3px 0 var(--warn); }
-.fblk.sel.flag { box-shadow: 0 0 0 2px var(--accent), inset 0 -3px 0 var(--warn); }
-.fblk .grip { position: absolute; top: 0; right: 0; bottom: 0; width: 9px; cursor: ew-resize; border-left: 1px dashed var(--rule); }
+.fblk.active { box-shadow: 0 0 0 2px var(--accent); }
+.fblk.sel { box-shadow: 0 0 0 2.5px var(--ink); }
+.fblk.flag { box-shadow: inset 0 0 0 1.5px var(--warn); }
+.fblk.active.flag { box-shadow: 0 0 0 2px var(--accent), inset 0 0 0 1.5px var(--warn); } .fblk.sel.flag { box-shadow: 0 0 0 2.5px var(--ink), inset 0 0 0 1.5px var(--warn); }
+.fblk .grip { position: absolute; top: 0; right: 0; bottom: 0; width: 9px; cursor: ew-resize; } .fblk .grip::after { content: ""; position: absolute; top: 32%; bottom: 32%; right: 3px; width: 2.5px; border-radius: 2px; background: var(--ink); opacity: 0; } .fblk:hover .grip::after, .fblk.sel .grip::after { opacity: 0.7; } body:not(.mode-edit) .fblk .grip::after, .fblk.short .grip::after { display: none; }
 .fblk.dragging { opacity: 0.35; }
 .pcursor { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--accent); pointer-events: none; }
 .dropmark { position: absolute; top: 0; bottom: 0; width: 3px; margin-left: -2px; background: var(--accent); border-radius: 2px; pointer-events: none; }
 .ghost { position: fixed; z-index: 20; pointer-events: none; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--accent);
   background: var(--panel); font-size: 13px; box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18); }
 .pool { display: flex; flex-wrap: wrap; gap: 6px; }
-.pgroup { border-left: 3px solid var(--cat); padding-left: 8px; }
-.pgroup summary { display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; font: 600 13px var(--font-display); color: var(--cat); padding: 2px 0; }
+.pgroup { border: 1px solid color-mix(in srgb, var(--cat) 30%, var(--panel)); border-radius: 11px; padding: 3px 9px; background: none; }
+.pgroup .cpic { width: 30px; height: 30px; flex: none; border-radius: 7px; padding: 3px; display: grid; place-items: center; }
+.pgroup summary { display: flex; align-items: center; gap: 6px; cursor: pointer; list-style: none; font: 600 14px var(--font-display); color: var(--ink); padding: 1px 0; }
 .pgroup summary::-webkit-details-marker { display: none; }
 .pgroup summary small { margin-left: auto; font: 500 11px var(--font-mono); color: var(--muted); }
-.pgroup .chips { display: flex; flex-wrap: wrap; gap: 5px; padding: 4px 0 8px; }
+.pgroup .chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 12px 8px; padding: 6px 0 10px; }
+.pool .chip { display: flex; flex-direction: column; gap: 5px; border: 0; border-radius: 13px; background: none; padding: 0; text-align: center; color: var(--ink); min-height: 0; }
+.pool .chip .sg { width: 100%; aspect-ratio: 1; border-radius: 12px; padding: 7px; display: grid; place-items: center; }
+.pool .chip .cname { font: 600 14px/1.15 var(--font-body); } .pool .chip small { display: block; margin: 1px 0 0; font: 500 11.5px/1.2 var(--font-body); color: var(--muted); }
+.pool .chip:is(:hover, :focus-visible) .sg { border-color: var(--cat); }
+.pool .chip.cur .sg { border-color: var(--cat); box-shadow: 0 0 0 2px var(--cat); }
+
 .pool { flex-direction: column; flex-wrap: nowrap; gap: 4px; }
 .cicon { width: 14px; height: 14px; flex: none; vertical-align: -2px; }
 .cat0 { --cat: var(--muted); } .cat1 { --cat: var(--c1); } .cat2 { --cat: var(--c2); } .cat3 { --cat: var(--c3); } .cat4 { --cat: var(--c4); }
+:root[data-mono] :is(.cat0, .cat1, .cat2, .cat3, .cat4, .cat5, .cat6, .cat7, .cat8, .cat9) { --cat: var(--muted); }
 .cat5 { --cat: var(--c5); } .cat6 { --cat: var(--c6); } .cat7 { --cat: var(--c7); } .cat8 { --cat: var(--c8); } .cat9 { --cat: var(--c9); }
-.chip.soon { border-style: dashed; color: var(--muted); }
-.pgroup .chip:hover { border-color: var(--cat); }
-.fblk { border-left: 4px solid var(--cat); }
-.fblk .len { display: flex; align-items: center; gap: 4px; }
-.fblk .len .cicon { color: var(--cat); }
-.fblk.soon { border-style: dashed; border-left-style: solid; background: var(--bg); }
+.chip.soon { color: var(--muted); } .chip.soon .sg { border-style: dashed; }
+.fblk.soon { outline: 1.5px dashed var(--cat); outline-offset: -2px; }
 .chip { border: 1px solid var(--rule); border-radius: 999px; padding: 5px 11px; font-size: 13px; background: var(--panel); cursor: grab; touch-action: none; user-select: none; }
 .chip:hover { border-color: var(--accent); }
 .chip small { color: var(--muted); font-family: var(--font-mono); margin-left: 4px; }
 .builder { border: 1px solid var(--rule); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 9px;
   background: color-mix(in srgb, var(--cat, var(--accent)) 6%, var(--panel)); }
 .bhead { display: flex; align-items: center; gap: 7px; color: var(--cat); font: 600 15px var(--font-display); }
-.bhead .cicon { width: 18px; height: 18px; }
+.bhead .cicon { width: 18px; height: 18px; } .bhead .sign, .exhead .sign { width: 46px; height: 46px; flex: none; } .exhead .sign { width: 60px; height: 60px; }
+.ghost.art { display: flex; align-items: center; gap: 8px; padding: 4px 12px 4px 5px; border-color: transparent; border-radius: 11px; color: var(--ink); border: 1px solid var(--rule); border-bottom: 3px solid var(--cat); background: linear-gradient(100deg, color-mix(in srgb, var(--cat) var(--g1), var(--panel)), color-mix(in srgb, var(--cat) var(--g2), var(--panel)) 75%); font-weight: 600; } .ghost .sign { width: 44px; height: 44px; }
 .bhead .small { color: var(--muted); font: 500 12px var(--font-body); }
 .bclose { margin-left: auto; border: 0; background: none; color: var(--muted); padding: 2px 6px; }
 .bgrid { display: grid; grid-template-columns: 70px minmax(0, 1fr); gap: 8px; align-items: center; }
@@ -737,11 +769,10 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 .ruler .rhead { position: absolute; top: 0; bottom: -1px; width: 2px; margin-left: -1px; background: var(--accent); pointer-events: none; }
 .ruler .rhead::before { content: ""; position: absolute; top: 0; left: -5px; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 7px solid var(--accent); }
 .rows { display: flex; flex-direction: column; gap: 4px; }
-.ptrack { height: 38px; cursor: text; }
-.fblk { cursor: grab; }
-.fblk { padding: 2px 6px; line-height: 1.2; }
-.fblk .name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; font-size: 12.5px; }
-.fblk .len { font-size: 10.5px; }
+.ptrack { height: 58px; cursor: text; }
+@media (min-width: 641px) { body.mode-edit .ptrack { height: 74px; } }
+@media (max-height: 820px) and (min-width: 1001px) { .ptrack { height: 54px; } body.mode-edit .ptrack { height: 64px; } }
+@media (max-width: 640px) { .timeline { margin: 0 -12px; padding: 8px 4px 8px 5px; } .prow { grid-template-columns: 24px minmax(0, 1fr); gap: 4px; } .prow .plabel:not(.over) small { display: none; } .prow .plabel small { font-size: 9px; } .rulerrow .plabel { font-size: 0; } .ruler .num { font-size: 9.5px; } }
 .pcursor { top: -3px; bottom: -3px; z-index: 2; }
 .drawer { position: fixed; inset: 0 0 0 auto; margin: 0; height: 100%; max-height: 100%; width: min(380px, 94vw); border: 0; border-left: 1px solid var(--rule);
   padding: 16px 18px; background: var(--panel); color: var(--ink); box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12); overflow-y: auto; z-index: 30; }
@@ -768,9 +799,8 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 }
 
 #poolSearch { width: 100%; padding: 7px 10px; border: 1px solid var(--rule); border-radius: 8px; font: 14px var(--font-body); background: var(--panel); color: var(--ink); }
-.pgroup.common { --cat: var(--accent); border-left-color: var(--accent); background: color-mix(in srgb, var(--accent) 6%, transparent); border-radius: 0 8px 8px 0; padding: 4px 8px 2px; }
+.pgroup.common { border: 0; background: none; padding: 0; }
 .pgroup .ghead { display: flex; align-items: center; gap: 6px; font: 600 13px var(--font-display); color: var(--accent); padding: 2px 0; }
-.pgroup.common .chip { border-left: 3px solid var(--cat); }
 .light small { font: 500 11px var(--font-body); margin-left: 3px; opacity: 0.9; }
 
 .drawer h3 { font: 600 13px var(--font-display); margin: 14px 0 6px; color: var(--muted); }
@@ -964,6 +994,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
         <div class="searchrow"><input id="poolSearch" type="search" placeholder="Search moves: chain, hey, shoulder round…" aria-label="Search moves" autocomplete="off">
           <button type="button" id="poolHelpBtn" class="qbtn" aria-expanded="false" aria-controls="poolHelp" title="How to add and change moves">?</button></div>
         <p class="hint" id="poolHelp" hidden>Tap a move to see it danced and set it up (who, which hand, how far), then add it to a part (on a computer you can also drag it into the rows under the floor). Tap a figure in the rows to change it.</p>
+        <p class="hint" id="poolNow" role="status" hidden></p>
         <div class="pool" id="pool"></div>
       </div>
       <div id="panelText" class="tabpanel" role="tabpanel" aria-labelledby="tabText" hidden>
@@ -1011,6 +1042,8 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <label class="check"><input id="puzzled" type="checkbox" checked> Confused dancers say so (“?”, “oof!”)</label>
     <label class="check"><input id="fours" type="checkbox" checked> Show the hands-fours (a faint shade round each group dancing together)</label>
     <label for="trailLen">Trail</label><span class="inline"><input id="trailLen" type="range" min="0" max="8" step="0.5" value="3" aria-describedby="trailVal"><span class="small" id="trailVal">3 beats</span></span>
+    <label class="check"><input id="washMoves" type="checkbox" checked> A soft colour behind each move, one for each kind of move</label>
+    <label class="check"><input id="colorMoves" type="checkbox" checked> Colours on the moves (without them, larks are still squares and robins circles)</label>
     <label for="roleNames">Role names</label><span class="inline"><select id="roleNames"><option value="larks">Larks / Robins</option><option value="gents">Gents / Ladies</option><option value="men">Men / Women</option></select>
       <span class="info" id="genderNote" hidden tabindex="0" role="note" aria-label="About gender-free calling">ⓘ<span class="tip">Many dance communities now call gender-free, with Larks and Robins, so anyone can dance either role. Give it a try!</span></span></span>
   </fieldset>
@@ -1256,7 +1289,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   </details>
   <details><summary>The timeline under the floor</summary>
     <ul>
-      <li>One row for each part (A1, A2, B1, B2), each normally 16 beats, with each move as a coloured block. (A dance written out for two times through the tune has eight: 2A1 to 2B2 are the second time.) Click a block, or an empty spot, to go there; drag along the beat ruler to scrub through.</li>
+      <li>One row for each part (A1, A2, B1, B2), each normally 16 beats, with each move as a block: its picture, its name and any details. A block is as wide as its beats, so a 4-beat move is the same width everywhere. Where room is short, who dances it is one letter (P for partner, N for neighbor, L for larks, R for robins). (A dance written out for two times through the tune has eight: 2A1 to 2B2 are the second time.) Click a block, or an empty spot, to go there; drag along the beat ruler to scrub through.</li>
       <li>The strip of <b>times through</b> picks which time through the dance you're watching: the dance progresses, so each time everyone is somewhere new.</li>
       <li><b>Journey</b> draws every couple's path along the line through the whole dance; click it to go to that moment, or click a line to follow that couple.</li>
     </ul>
@@ -1266,6 +1299,9 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li><b>＋ New dance</b> starts an empty one. <b>Formation</b> (under the tabs) sets how the dancers line up (improper, Becket, proper, long or short waves, four facing four, squares, sets, and more) and the progression. You can also start a dance from <b>♫ Dances › ＋ Add a dance</b>.</li>
       <li>Your card box and the editor: <b>Open from my card box…</b> picks one of your dances to edit. The line under it says whether the dance is on a card and whether your changes are saved there: <b>Save to my card box</b> (or <b>Save changes to its card</b>), <b>Save as a new card</b> to keep both versions, and <b>Card details…</b> for its ratings, tags, and notes. Changes to a dance on a card are saved on it as you edit (you can turn that off in Settings), and before you open another dance, the page asks about changes that aren't saved anywhere.</li>
       <li>The <b>move list</b> has every move the simulator knows, by kind; search it with the box. Tap a move to see it danced and to set it up: who dances it, which hand, and how far. Then <b>Add</b> it to a part. On a computer you can also drag it straight into a part row.</li>
+      <li>Each move has <b>its own picture</b>, seen from above with the band at the top. Squares are larks and circles are robins, in their colours, with a point for the way they face. Gray lines are joined hands. Arrows show where people go, in the colour of whoever is walking; a white arrow (black on a light theme) is everyone. A picture turns the way the move is set up: circle left and circle right are mirror images. The coloured edge shows the kind of move.</li>
+      <li>Prefer it plainer? Settings › How it looks turns off the soft colour behind the moves, or their colours altogether.</li>
+      <li>A part with beats left has a <b>dashed space</b>: tap it, then choose a move, to add the move there.</li>
       <li>In the part rows, <b>drag a block</b> to move it, <b>drag its right edge</b> to make it longer or shorter (hold Shift for single beats), and <b>tap it</b> to change it or remove it (or press Delete).</li>
       <li><b>Undo</b> and <b>Redo</b> are at the top right of the panel (Ctrl+Z, Ctrl+Shift+Z).</li>
     </ul>
@@ -8466,7 +8502,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 73, date: '2026-12-23', commit: '' };
+const BUILD = { number: 74, date: '2026-12-23', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -9164,7 +9200,247 @@ const CATEGORIES = [
   { id: 8, name: 'Travel and progress', icon: '<path d="M3 4l4 4-4 4M8.5 4l4 4-4 4"/>' },
   { id: 9, name: 'Waves', icon: '<path d="M1.5 8c1.6-3.2 3.2-3.2 4.3 0s2.7 3.2 4.3 0 2.7-3.2 4.4 0"/>' },
 ];
+// (Each family's sign is that of its best-known move.)
+const CAT_MOVE = { 1: 'Allemande', 2: 'Pass through', 3: 'Long lines', 4: 'Circle', 5: 'Courtesy turn', 6: 'Robins chain', 7: 'Hey for four', 8: 'Down the hall', 9: 'Form a wave of four' };
 const icon = cat => `<svg class="cicon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${(CATEGORIES.find(c => c.id === cat) || { icon: '<circle cx="8" cy="8" r="2"/>' }).icon}</svg>`;
+
+// ----- Pictures of moves -----
+// Every move has a picture: the dancers from above, where they start, and an arrow for where each one goes. How they are
+// built, the rules they keep, and how to add or fix one: docs/ICONS.md. In short:
+//   - Squares are larks and circles are robins, in their role's color, with a nose for the way they face. White is
+//     "everyone" or "either role". Gray lines are joined hands.
+//   - Arrows are half arrows (the barb on the outside of the curve), in the color of whoever walks them.
+//   - The board is 100 by 100, across the set from left to right, the band at the top. A picture that stays between 17
+//     and 83 from top to bottom is "wide" by itself: it fills a 2-beat block, where a square one has to shrink.
+//   - Arrows and hands are cut back until they clear every dancer, so a picture only says roughly where they start and end.
+// tests/editor-browser.js compares every arrow with the engine's own motion, so a picture has to agree with the dance.
+const PIC = { arrow: 6.5, hand: 4.5, gap: 2.6, dancer: 0.84, four: 0.64, few: 0.76, top: 17, bottom: 83 };
+const smooth = pts => {   // a curve through "x,y x,y …"
+  const P = pts.split(' ').map(p => p.split(',').map(Number)), out = []; if (P.length < 3) return P;
+  for (let i = 0; i < P.length - 1; i++) { const a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(P.length - 1, i + 2)];
+    for (let j = 0; j < 10; j++) { const t = j / 10, f = k => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3); out.push([f(0), f(1)]); } }
+  out.push(P[P.length - 1]); return out;
+};
+const ring = (x, y, r, a0, a1, ry = r) => Array.from({ length: 41 }, (_, i) => { const a = (a0 + (a1 - a0) * i / 40) * Math.PI / 180; return [x + r * Math.cos(a), y + ry * Math.sin(a)]; });   // degrees, clockwise from the right
+const halfTurn = p => (typeof p === 'string' ? smooth(p) : p).map(([x, y]) => [100 - x, 100 - y]);   // the same path for the dancer opposite
+function signMaker(fx = false, fy = false) {
+  const f1 = v => +v.toFixed(1), M = ([x, y]) => [fx ? 100 - x : x, fy ? 100 - y : y], ang = a => { if (fx) a = 180 - a; return fy ? -a : a; };
+  const arrows = [], hands = [], dancers = [], raw = [], s = { paths: [] };
+  // An arrow. who: l, r, or n (everyone, or a couple together). path: "x,y x,y …", a ring, or points.
+  // both: a head at each end; plain: none; cut: [[x, y]…] where it goes under another; free: not compared with the engine; faint.
+  s.go = (who, path, o = {}) => { let P = (typeof path === 'string' ? smooth(path) : path).map(M); if (!o.free && !o.both && !o.plain) s.paths.push(Object.assign(P.slice(), { who }));
+    const Q = [P[0]]; for (let i = 1; i < P.length; i++) { const n = Math.max(1, Math.ceil(Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]))); for (let j = 1; j <= n; j++) Q.push([0, 1].map(k => P[i - 1][k] + (P[i][k] - P[i - 1][k]) * j / n)); }
+    arrows.push({ who, P: Q, o: { ...o, cut: (o.cut || []).map(M) } }); return s; };
+  // A dancer: l, r, or o (either role). a: the way they face, in degrees (0 right, 90 down). s: size.
+  s.at = (k, x, y, a = null, size = PIC.dancer, o = {}) => { const [X, Y] = M([x, y]); dancers.push({ k, x: X, y: Y, a: a == null ? null : ang(a), s: size, o }); return s; };
+  s.hands = (x, y, u, v, w = PIC.hand) => { const [a, b] = M([x, y]), [c, d] = M([u, v]); hands.push({ P: Array.from({ length: 81 }, (_, i) => [a + (c - a) * i / 80, b + (d - b) * i / 80]), w }); return s; };
+  s.arch = (x, y, u, v, up = 10) => { hands.push({ P: Array.from({ length: 41 }, (_, i) => M([x + (u - x) * i / 40, y + (v - y) * i / 40 - up * Math.sin(Math.PI * i / 40)])), w: PIC.hand }); return s; };
+  s.box = (x, y, w, h) => { const [X, Y] = M([x + w / 2, y + h / 2]); raw.push(`<rect class="hd" x="${f1(X - w / 2)}" y="${f1(Y - h / 2)}" width="${w}" height="${h}" rx="6"/>`); return s; };
+  s.flip = axis => { if (axis === 'x') fx = !fx; else fy = !fy; return s; };
+  // How far a point is from a dancer's edge, nose and all (less than 0: inside).
+  const edge = (d, [x, y]) => { const t = (d.a || 0) * Math.PI / 180, c = Math.cos(t), n = Math.sin(t), X = (x - d.x) / d.s, Y = (y - d.y) / d.s, u = X * c + Y * n, v = Math.abs(Y * c - X * n);
+    let m; if (d.k === 'l') { const p = Math.abs(u) - 7, q = v - 7; m = Math.hypot(Math.max(p, 0), Math.max(q, 0)) + Math.min(Math.max(p, q), 0) - 3.5; } else m = Math.hypot(u, v) - 11;
+    if (d.a != null && u > 0) { const k = Math.max(0, Math.min(1, ((u - 8) * 14 - (v - 7) * 7) / 245)), side = Math.hypot(u - 8 - 14 * k, v - 7 + 7 * k), inside = u > 8 && v < (22 - u) / 2; m = Math.min(m, (inside ? -side : side) - 1.2); }
+    return m * d.s; };
+  const off = p => dancers.reduce((m, d) => Math.min(m, edge(d, p)), 99);
+  // (An arrow's ends keep clear of joined hands too. What it passes on the way is up to the drawing.)
+  const held = [], clear = p => held.reduce((m, h) => Math.min(m, ...h.P.map(q => Math.hypot(p[0] - q[0], p[1] - q[1]) - h.w / 2)), off(p));
+  // Half an arrowhead: a barb on the outside of the curve (on a straight arrow, the side away from the middle), smooth inside.
+  const head = P => { const n = P.length - 1, m = Math.max(0, n - 4), q = Math.max(0, n - 22), way = (i, j) => Math.atan2(P[j][1] - P[i][1], P[j][0] - P[i][0]), a = way(m, n), z = Math.sin(a - way(q, Math.min(q + 4, n))), [x, y] = P[n], N = [-Math.sin(a), Math.cos(a)], d = N[0] * (x - 50) + N[1] * (y - 50);
+    const k = Math.abs(z) > 0.03 ? -Math.sign(z) : Math.abs(d) > 2 ? Math.sign(d) : Math.sign(N[1] + N[0] / 10) || 1, at = (u, v) => [x + u * Math.cos(a) + k * v * N[0], y + u * Math.sin(a) + k * v * N[1]];
+    return [at(-1, -2.5), at(13.5, -2.5), at(-2.5, 12.5), at(-1, 2.5)]; };
+  const outline = H => H.flatMap((p, i) => { const q = H[(i + 1) % H.length]; return Array.from({ length: 6 }, (_, j) => [p[0] + (q[0] - p[0]) * j / 6, p[1] + (q[1] - p[1]) * j / 6]); });
+  const line = P => P.map(q => `${f1(q[0])} ${f1(q[1])}`).join('L');
+  s.done = () => {
+    let least = 99, hs = '', as = '', ds = ''; const all = [], w = PIC.arrow / 2, near = P => Math.min(...outline(head(P)).map(clear)) - 0.8;
+    for (const h of hands) { let P = h.P.slice(); const r = h.w / 2 + PIC.gap; while (P.length > 2 && off(P[0]) < r) P.shift(); while (P.length > 2 && off(P[P.length - 1]) < r) P.pop();
+      if (P.length < 3) continue; const at = Math.min(...P.map(off)) - h.w / 2; least = Math.min(least, at); held.push({ P: P.filter((_, i) => i % 4 === 0 || i === P.length - 1), w: h.w }); all.push(...P.flatMap(([x, y]) => [[x - h.w / 2, y - h.w / 2], [x + h.w / 2, y + h.w / 2]])); hs += `<path class="hd" d="M${line(P)}" stroke-width="${h.w}"/>`; }
+    for (const { who, P: whole, o } of arrows) {
+      let parts = [[]]; for (const p of whole) { if (o.cut.some(c => Math.hypot(p[0] - c[0], p[1] - c[1]) < 7.5)) { if (parts[parts.length - 1].length) parts.push([]); } else parts[parts.length - 1].push(p); }
+      parts = parts.filter(p => p.length > 3); let t = '';
+      parts.forEach((P, i) => { const first = !i, last = i === parts.length - 1, tip = last && !o.plain;
+        if (o.both) while (P.length > 9 && Math.min(near(P), near([...P].reverse())) < PIC.gap) { P.shift(); P.pop(); }
+        else { if (first) while (P.length > 9 && clear(P[0]) < w + PIC.gap) P.shift(); if (last) while (P.length > 9 && ((tip && near(P) < PIC.gap) || clear(P[P.length - 1]) < w + PIC.gap)) P.pop(); }
+        const H = [...(tip ? [head(P)] : []), ...(o.both ? [head([...P].reverse())] : [])];
+        least = Math.min(least, ...P.map(p => off(p) - w), ...H.map(h => Math.min(...outline(h).map(off)) - 0.8)); all.push(...P.flatMap(([x, y]) => [[x - w, y - w], [x + w, y + w]]), ...H.flat());
+        t += `<path class="go" d="M${line(P)}"/>` + H.map(h => `<path class="hf" d="M${line(h)}Z"/>`).join(''); });
+      as += `<g class="${who}"${o.faint ? ' opacity=".45"' : ''}>${t}</g>`; }
+    for (const d of dancers) { const z = v => f1(v * d.s); all.push([d.x, d.y - 11 * d.s], [d.x, d.y + 11 * d.s]); if (d.a != null) all.push([d.x, d.y + 22 * d.s * Math.sin(d.a * Math.PI / 180)]);
+      ds += `<g class="${d.k === 'o' ? 'n' : d.k}"${d.o.faint ? ' opacity=".45"' : ''} transform="translate(${f1(d.x)} ${f1(d.y)}) rotate(${f1(d.a || 0)})">${d.a == null ? '' : `<path class="ns" d="M${z(22)} 0L${z(8)} ${z(7)}L${z(8)} ${z(-7)}Z"/>`}${d.k === 'l' ? `<rect x="${z(-10.5)}" y="${z(-10.5)}" width="${z(21)}" height="${z(21)}" rx="${z(3.5)}"/>` : `<circle r="${z(11)}"/>`}</g>`; }
+    const ys = all.map(p => p[1]), wide = Math.min(...ys) >= PIC.top - 0.5 && Math.max(...ys) <= PIC.bottom + 0.5;
+    s.dancers = dancers; s.edge = edge; s.gap = least; s.wide = wide; s.box4 = [Math.min(...all.map(p => p[0])), Math.min(...ys), Math.max(...all.map(p => p[0])), Math.max(...ys)];
+    return `<svg class="sign${wide ? ' wide' : ''}" viewBox="${wide ? `-4 ${PIC.top} 108 ${PIC.bottom - PIC.top}` : '-4 -4 108 108'}" aria-hidden="true">${raw.join('')}${hs}${as}${ds}</svg>`;
+  };
+  return s;
+}
+// Who a move is for: two larks, two robins, or one of each.
+const pairOf = m => (/^(lark|srn)/.test(m.who || '') ? ['l', 'l'] : /^robin/.test(m.who || '') ? ['r', 'r'] : ['l', 'r']);
+// The same path for two dancers opposite each other.
+const both2 = (g, [a, b], path, o) => g.go(a, path, o).go(b, halfTurn(path), o);
+const ends2 = (g, [a, b], fa = 0, fb = 180) => g.at(a, 13, 50, fa).at(b, 87, 50, fb);
+// Two dancers, above and below, going round each other clockwise.
+const roundEach = (g, two, r = 36, from = -30, to = 49) => both2(g, two, ring(50, 50, r, from, to));
+// Everyone round a ring clockwise.
+const roundRing = (g, r = 41.5) => both2(g, ['n', 'n'], ring(50, 50, r, -155, -28));
+const fourAt = (g, turn = 0, d = 17, size = PIC.four, kinds = 'rlrl') => { [[-1, -1, 45], [1, -1, 135], [1, 1, 225], [-1, 1, 315]].forEach(([x, y, a], i) => g.at(kinds[i], 50 + x * d, 50 + y * d, a + turn, size)); return g; };
+const square4 = (g, d = 17, open = false) => { const q = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => [50 + x * d, 50 + y * d]); q.forEach((p, i) => { if (!(open && i === 0)) g.hands(...p, ...q[(i + 1) % 4]); }); return g; };
+const cross4 = (g, d = 17) => g.hands(50 - d, 50 - d, 50 + d, 50 + d).hands(50 + d, 50 - d, 50 - d, 50 + d);
+const LINE = [9, 36.3, 63.7, 91];
+const joined4 = (g, y = 50) => { for (let i = 0; i < 3; i++) g.hands(LINE[i], y, LINE[i + 1], y); return g; };
+// Four in a wave, joined, facing up and down in turn; four in a line, facing one way.
+const wave4 = (g, y = 50, kinds = 'lrrl', size = PIC.few) => { joined4(g, y); LINE.forEach((x, i) => g.at(kinds[i], x, y, i % 2 ? 90 : -90, size)); return g; };
+const line4 = (g, y, a) => { joined4(g, y); LINE.forEach((x, i) => g.at(a > 0 ? 'rlrl'[i] : 'lrlr'[i], x, y, a, PIC.four)); return g; };
+const swingPic = (g, [a, b], y = 50, r = 38) => { const d = r > 35 ? 21 : 18.5, z = r > 35 ? 0.84 : 0.76; return g.go(a, ring(50, y, r, -160, -22)).go(b, ring(50, y, r, 20, 158)).at(a, 50 - d, y, 0, z).at(b, 50 + d, y, 180, z); };
+// Two who meet by a hand and trade places, passing right shoulders (the first from the left, over the top).
+const swapPic = (g, two, o = {}) => { both2(g, two, '24,38 38,28 54,27 73,35'); if (o.hold) g.hands(24, 50, 76, 50); if (o.arch) g.arch(38, 54, 62, 54); return ends2(g, two, o.fa, o.fb); };
+const passPic = (g, [a, b]) => both2(g, [a, b], '45,37 82,37').at(a, 13, 37, 0).at(b, 87, 63, 180);
+const couplePic = (g, thick) => both2(g.hands(50, 35, 50, 65, thick), ['n', 'n'], ring(50, 50, 40, 60, -55)).at('r', 50, 34, 180).at('l', 50, 66, 180);
+// A couple on each side of the set, facing across: lark on the left, robin on the right, as they stand.
+const couples = (g, x = 13, d = 17, size = PIC.four, hold = false) => { if (hold) g.hands(x, 50 - d, x, 50 + d).hands(100 - x, 50 - d, 100 - x, 50 + d); return g.at('l', x, 50 - d, 0, size).at('r', x, 50 + d, 0, size).at('r', 100 - x, 50 - d, 180, size).at('l', 100 - x, 50 + d, 180, size); };
+// A chain: two cross by the hand on the diagonal; the other two stand at their corners.
+const chainPic = (g, mover, stander) => { const q = (a, n) => [50 + 0.707 * (a - n), 50 - 0.707 * (a + n)], P = smooth([q(-34, 9), q(-14, 14), q(10, 14), q(34, 8)].map(p => p.join()).join(' '));
+  return both2(g, [mover, mover], P).at(stander, 17, 27, 0).at(stander, 83, 73, 180).at(mover, ...q(-49, 0), -45).at(mover, ...q(49, 0), 135); };
+const lineUp = (g, others = true) => { if (others) g.at('l', 12, 66, 0, 0.6, { faint: true }).at('r', 88, 66, 180, 0.6, { faint: true }); return g; };
+const SIGNS = {
+  // [a few words, how it's drawn (for the right hand, or clockwise), the side it's drawn for, which way it's mirrored for the other side]
+  'Allemande': ['hold hands, walk round', (g, m) => { const [a, b] = pairOf(m); roundEach(g.hands(50, 24, 50, 76), [a, b]).at(a, 50, 16, 0).at(b, 50, 84, 180); }, 'R', 'x'],
+  'Balance and swing': ['step in and out, then spin', (g, m) => swingPic(g.go('n', '35,13 65,13', { both: true }), pairOf(m), 64, 31)],
+  'Swing': ['spin together, close hold', (g, m) => swingPic(g, pairOf(m))],
+  'Shoulder round': ['circle each other, eye to eye', (g, m) => { const [a, b] = pairOf(m); roundEach(g, [a, b], 40, -62).at(a, 50, 27, 90).at(b, 50, 73, -90); }, 'R', 'x'],
+  'Arm turn': ['link elbows, walk round', (g, m) => { const [a, b] = pairOf(m); roundEach(g.hands(50, 32, 50, 68, 9), [a, b], 38, -40).at(a, 50, 28, 0).at(b, 50, 72, 180); }, 'R', 'x'],
+  'Two-hand turn': ['both hands, walk round', (g, m) => { const [a, b] = pairOf(m); roundEach(g.hands(39, 16, 39, 84).hands(61, 16, 61, 84), [a, b], 40, -45, 48).at(a, 50, 16, 90).at(b, 50, 84, -90); }, 'R', 'x'],
+  'Hand turn': ['hold hands, walk round', (g, m) => SIGNS['Allemande'][1](g, m), 'R', 'x'],
+  'Bentley allemande': ['one walks round the other', (g, m) => { const [a, b] = pairOf(m); g.hands(14, 50, 56, 50).go(a, ring(56, 50, 35, -160, 130)).at(b, 56, 50, 90).at(a, 14, 50, -90); }, 'R', 'y'],
+  'Pull by': ['one hand, pull past', (g, m) => swapPic(g, pairOf(m)), 'R', 'y'],
+  'Box the gnat': ['swap under joined right hands', (g, m) => swapPic(g, pairOf(m).reverse(), { hold: true })],
+  'Pass through': ['walk past, shoulder to shoulder', (g, m) => passPic(g, pairOf(m)), 'R', 'y'],
+  'Swat the flea': ['swap under joined left hands', (g, m) => swapPic(g.flip('y'), pairOf(m).reverse(), { hold: true })],
+  'California twirl': ['swap, turning under to face back', (g, m) => swapPic(g, pairOf(m), { hold: true, fa: -90, fb: -90 })],
+  'Star through': ['swap under an arch', (g, m) => swapPic(g, pairOf(m), { arch: true })],
+  'Roll away': ['one rolls across the other', (g, m) => swapPic(g.flip('y'), pairOf(m), { hold: true, fa: 90, fb: 90 })],
+  'Half sashay': ['swap places side by side', (g, m) => swapPic(g.flip('y'), pairOf(m), { fa: 90, fb: 90 })],
+  'Trade': ['swap places, turn back', (g, m) => swapPic(g, pairOf(m)), 'R', 'y'],
+  'Arch and dive': ['one couple under the other', g => { g.hands(12, 84, 88, 84).at('l', 66, 14, 90, PIC.few).at('r', 34, 14, 90, PIC.few).at('l', 12, 84, -90, PIC.few).at('r', 88, 84, -90, PIC.few).go('r', '34,34 34,72').go('l', '66,34 66,72').go('l', '12,64 12,22').go('r', '88,64 88,22'); }],
+  'Cross trails': ['pass across, then cross again', g => { g.at('l', 87, 20, 180, PIC.few).at('r', 13, 20, 0, PIC.few).go('l', '70,10 50,10 34,34 24,58 20,88').go('r', '36,31 58,37 74,58 80,88', { cut: [[39, 26]] }); }],
+  'Cross': ['walk past to the other side', (g, m) => passPic(g, pairOf(m)), 'R', 'y'],
+  'Hole in the wall cross': ['meet, turn, back out to swap', (g, m) => swapPic(g, pairOf(m))],
+  'Chevron': ['cross, then move along', g => { g.at('l', 14, 16, 35).at('r', 86, 16, 180, PIC.few, { faint: true }).go('l', '30,32 60,48 76,68 62,86 22,86'); }],
+  'Balance': ['step in, step back', (g, m) => { const [a, b] = pairOf(m); if (m.side) g.hands(16, 36, 84, 36); g.go('n', '29,70 71,70', { both: true }).at(a, 16, 36, 0).at(b, 84, 36, 180); }],
+  'Long lines': ['walk in, then back out', g => { g.hands(15, 25, 15, 75).hands(85, 25, 85, 75).go('n', '37,47 63,47', { both: true }).at('r', 15, 25, 0).at('l', 85, 25, 180).at('r', 85, 75, 180).at('l', 15, 75, 0); }],
+  'Short lines': ['walk in, then back out', g => { line4(g, 12, 90); line4(g, 88, -90); g.go('n', '50,32 50,68', { both: true }); }],
+  'Back to back': ['round each other, back to back', (g, m) => { const [a, b] = pairOf(m); both2(g, [a, b], ring(50, 50, 38, -148, -32)).at(a, 36, 50, 180, PIC.few).at(b, 64, 50, 0, PIC.few); }],
+  'Siding': ['side by side, then back', (g, m) => { const [a, b] = pairOf(m); g.go(a, '50,36 72,36', { both: true }).go(b, '28,64 50,64', { both: true }).at(a, 13, 36, 0).at(b, 87, 64, 180); }, 'R', 'y'],
+  'Sharp siding': ['trade sides and come back', (g, m) => { const [a, b] = pairOf(m); g.go(a, '50,36 88,36', { both: true }).go(b, '12,64 50,64', { both: true }).at(a, 13, 36, 0).at(b, 87, 64, 180); }],
+  'Up a double': ['up together, then back', g => { g.hands(32, 84, 68, 84).go('l', '32,60 32,14', { both: true }).go('r', '68,60 68,14', { both: true }).at('l', 32, 86, -90).at('r', 68, 86, -90); }],
+  'Fall back': ['back away from each other', g => { [32, 68].forEach(y => g.go('l', `23,${y} 11,${y}`).go('r', `77,${y} 89,${y}`).at('l', 34, y, 0, 0.6).at('r', 66, y, 180, 0.6)); }],
+  'Return': ['come back to place', g => { g.go('l', '80,36 36,36', { free: true }).go('r', '20,64 64,64', { free: true }).at('l', 13, 36, 0).at('r', 87, 64, 180); }],
+  'Adjust': ['a small step into place', (g, m) => { const [a] = pairOf(m), d = { F: [0, -1], B: [0, 1], L: [-1, 0], R: [1, 0] }[m.go || 'F'], s = d[1] < 0 ? 2 : -2; g.at(a, 50 - d[0] * 20, 50 - d[1] * 21, -90).go(a, `${50 + d[0] * s},${50 + d[1] * s} ${50 + d[0] * 34},${50 + d[1] * 32}`, { free: true }); }],
+  'Honour': ['bow to each other', (g, m) => { const [a, b] = pairOf(m); g.at(a, 20, 66, 0).at(b, 80, 66, 180).go(a, '10,46 20,33 36,39', { free: true }).go(b, '90,46 80,33 64,39', { free: true }); }],
+  'Clap': ['clap hands', g => { g.at('o', 50, 50, null); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; g.hands(50 + 22 * Math.cos(a), 50 + 18 * Math.sin(a), 50 + 42 * Math.cos(a), 50 + 30 * Math.sin(a)); } }],
+  'Forward and back': ['walk in, then back out', g => { g.hands(32, 14, 68, 14).hands(32, 86, 68, 86).at('l', 68, 14, 90, PIC.few).at('r', 32, 14, 90, PIC.few).at('r', 68, 86, -90, PIC.few).at('l', 32, 86, -90, PIC.few).go('n', '50,30 50,70', { both: true }); }],
+  'Do-si-do': ['round each other, back to back', (g, m) => { const [a, b] = pairOf(m); roundEach(g, [a, b], 36, -58).at(a, 50, 16, 90).at(b, 50, 84, -90); }],
+  'Seesaw': ['a do-si-do by the left', (g, m) => { const [a, b] = pairOf(m); roundEach(g.flip('x'), [a, b], 36, -58).at(a, 50, 16, 90).at(b, 50, 84, -90); }],
+  'Mad robin': ['round each other, facing across', (g, m) => { const [a, b] = pairOf(m); roundEach(g, [a, b], 38, -50).at(a, 52, 24, 180).at(b, 52, 76, 180); }, 'R', 'y'],
+  'Set': ['step right, step left', (g, m) => { const [a, b] = pairOf(m); g.go(b, '40,24 40,76', { both: true }).go(a, '60,24 60,76', { both: true }).at(b, 13, 50, 0, PIC.few).at(a, 87, 50, 180, PIC.few); }],
+  'Turn single cloverleaf': ['each turns out in a small loop', g => { g.at('l', 25, 50, 180, 0.6).at('r', 75, 50, 0, 0.6).go('l', ring(25, 50, 20.5, -40, -300), { free: true }).go('r', ring(75, 50, 20.5, 220, 480), { free: true }); }],
+  'Turn single': ['turn round on your own', g => { g.at('o', 50, 52, -90).go('n', ring(50, 52, 26, -55, 215), { free: true }); }, 'R', 'x'],
+  'Balance the ring': ['ring steps in, then out', g => { fourAt(square4(g, 30), 0, 30, PIC.four).go('n', '31,50 69,50', { both: true }); }],
+  'Cast across': ['between them, round and home', g => { g.at('r', 87, 34, 180, PIC.four).at('r', 87, 66, 180, PIC.four).at('l', 36, 27, 0, PIC.four).at('l', 36, 73, 0, PIC.four).go('r', '70,40 44,44 16,40 14,14 40,8 74,12').go('r', '70,60 44,56 16,60 14,86 40,92 74,88'); }],
+  'Circle': ['join hands and go round', g => { roundRing(fourAt(square4(g))); }, 'L', 'x'],
+  'Single file around the set': ['follow each other round the set', g => { [['r', 34, 34, 0], ['l', 64, 34, 0], ['r', 66, 66, 180], ['l', 36, 66, 180]].forEach(q => g.at(...q, 0.6)); roundRing(g, 43); }, 'L', 'x'],
+  'Single file promenade': ['follow each other round', g => { roundRing(fourAt(g, -90)); }, 'L', 'x'],
+  'Star': ['hands in the middle, go round', g => { roundRing(fourAt(cross4(g, 18), -90, 18)); }, 'R', 'x'],
+  'Facing star': ['a star, some going backward', g => { cross4(g, 18); [['r', 32, 32, 135], ['l', 68, 32, 45], ['r', 68, 68, -45], ['l', 32, 68, 225]].forEach(q => g.at(...q, PIC.four)); roundRing(g); }, 'R', 'x'],
+  'Box circulate': ['everyone moves on one place', g => { g.at('l', 15, 15, 90, PIC.few).at('r', 85, 15, 180, PIC.few).at('l', 85, 85, -90, PIC.few).at('r', 15, 85, 0, PIC.few); both2(g, ['r', 'r'], '64,15 28,15'); both2(g, ['l', 'l'], '15,36 15,72'); }],
+  'Petronella': ['one place right, spinning', g => { [['l', 50, 13, 90], ['r', 87, 50, 180], ['l', 50, 87, -90], ['r', 13, 50, 0]].forEach(([k, x, y, a], i) => g.go(k, ring(50, 50, 38, -114 + 90 * i, -147 + 90 * i)).at(k, x, y, a, 0.8)); }],
+  'Poussette': ['couples push and pull round', g => { [28, 72].forEach((y, i) => { g.hands(28, y - 10, 72, y - 10).hands(28, y + 10, 72, y + 10).at(i ? 'l' : 'r', 28, y, 0, PIC.few).at(i ? 'r' : 'l', 72, y, 180, PIC.few); }); both2(g, ['n', 'n'], ring(50, 50, 44, -28, 32)); }, 'R', 'x'],
+  'Couples do-si-do': ['two couples, back to back', g => { g.hands(38, 28, 62, 28).hands(38, 72, 62, 72).at('r', 36, 28, 90, PIC.four).at('l', 64, 28, 90, PIC.four).at('l', 36, 72, -90, PIC.four).at('r', 64, 72, -90, PIC.four); both2(g, ['n', 'n'], ring(50, 50, 42, -42, 42)); }],
+  'Half draw poussette': ['couples curve round to swap', g => { [30, 70].forEach((y, i) => { g.hands(32, y, 68, y).at(i ? 'l' : 'r', 32, y, 0, PIC.four).at(i ? 'r' : 'l', 68, y, 180, PIC.four); }); both2(g, ['n', 'n'], ring(50, 50, 42, -38, 50)); }, 'R', 'x'],
+  'Broken circle': ['circle with an open side', g => { roundRing(fourAt(square4(g, 17, true))); }, 'L', 'x'],
+  'Star promenade': ['couples round a joined middle', g => { g.hands(50, 38, 50, 62).hands(50, 14, 50, 38).hands(50, 62, 50, 86).at('l', 50, 37, 180, PIC.four).at('l', 50, 63, 0, PIC.four).at('r', 50, 13, 180, PIC.four).at('r', 50, 87, 0, PIC.four); both2(g, ['n', 'n'], ring(50, 50, 40, -125, -228)); }],
+  'Weathervane': ['a line turns like a wheel', (g, m) => SIGNS['Star promenade'][1](g, m)],
+  'Courtesy turn': ['turn as a couple, side by side', g => couplePic(g)],
+  'Turn as a couple': ['turn round, side by side', g => couplePic(g)],
+  'English gate': ['one couple swings the other', g => { g.hands(50, 54, 50, 16).hands(50, 54, 50, 84).at('l', 50, 50, 180, PIC.few).at('r', 50, 16, 180, PIC.few).at('r', 50, 84, 0, PIC.few); both2(g, ['r', 'r'], ring(50, 50, 37, -118, -225), { free: true }); }],
+  'Gate': ['swing round like a gate', (g, m) => { const [a, b] = pairOf(m); g.hands(56, 52, 56, 16).at(b, 56, 52, 180).at(a, 56, 15, 180).go(a, ring(56, 52, 37, -118, -250)); }, 'L', 'x'],
+  'Butterfly whirl': ['arms round, whirl forward', g => couplePic(g, 9)],
+  'Dixie twirl': ['ends cross and turn the line', g => { joined4(g); LINE.forEach((x, i) => g.at('lrlr'[i], x, 50, -90, PIC.four)); g.go('r', '93,64 78,80 50,86 22,80 8,68').go('l', '7,32 22,18 50,12 78,18 92,30'); }],
+  'Turn alone': ['turn to face the other way', g => { g.at('o', 50, 58, -90).go('n', ring(50, 58, 27, 170, 372), { free: true }); }],
+  'Orbit': ['go round outside the others', (g, m) => { const k = pairOf(m)[0], o = k === 'l' ? 'r' : 'l'; g.hands(36, 50, 64, 50).at(o, 36, 50, -90, 0.6, { faint: true }).at(o, 64, 50, 90, 0.6, { faint: true }).at(k, 50, 13, 0, PIC.few).at(k, 50, 87, 180, PIC.few); both2(g, [k, k], ring(50, 50, 38, -40, 52)); }, 'R', 'x'],
+  'Robins chain': ['robins cross, then a courtesy turn', g => chainPic(g, 'r', 'l')],
+  'Larks chain': ['larks cross, then a courtesy turn', g => chainPic(g.flip('y'), 'l', 'r')],
+  'Right and left through': ['pass across, turn as a couple', g => { couples(g); both2(g, ['n', 'n'], '32,40 66,40'); }],
+  'Flutterwheel': ['two turn, and collect the others', g => { g.hands(37, 63, 63, 37).at('r', 38, 62, -135, PIC.four).at('r', 62, 38, 45, PIC.four).at('l', 16, 16, 90, PIC.four).at('l', 84, 84, -90, PIC.four); both2(g, ['r', 'r'], ring(50, 50, 40, 80, 192)); }],
+  'Square through': ['pull across, then along', (g, m) => { const n = Math.max(2, Math.min(4, m.amt || 2)), P = ['70,15 24,15', '15,24 15,76', '24,85 76,85', '85,76 85,34']; for (let i = 0; i < n; i++) g.go('l', P[i], i === n - 1 ? { free: true } : { plain: true }); g.at('l', 86, 15, 180); }],
+  'Rights and lefts': ['pull past, all round the square', (g, m) => { const n = Math.max(2, Math.min(4, m.amt || 4)), P = ['30,15 76,15', '85,24 85,76', '76,85 24,85', '15,76 15,34']; for (let i = 0; i < n; i++) g.go('l', P[i], i === n - 1 ? { free: true } : { plain: true }); g.at('l', 14, 15, 0); }],
+  'Half open ladies chain': ['robins cross, open turn', g => chainPic(g.flip('y'), 'r', 'l')],
+  'Give and take': ['bring someone to your side', (g, m) => { const [k] = pairOf(m), o = k === 'l' ? 'r' : 'l'; g.at(o, 12, 34, 0, PIC.four).at(k, 88, 34, 180, PIC.four).at(k, 12, 66, 0, PIC.four).at(o, 88, 66, 180, PIC.four); both2(g, [o, o], '30,34 70,34'); }],
+  'Hey for four': ['weave past each person', (g, m) => { const [a] = pairOf(m.who === 'partners' || m.who === 'neighbors' ? { who: 'robins' } : m), o = a === 'l' ? 'r' : 'l', P = Array.from({ length: 61 }, (_, i) => { const u = 0.075 + 0.8 * i / 60; return [8 + 84 * u, 50 + 30 * Math.sin(3 * Math.PI * u)]; });
+    g.go(a, P, { cut: [[64, 50]] }).go(o, halfTurn(P), { cut: [[36, 50]] }).at(a, 5, 47, 0).at(o, 95, 53, 180); }, 'R', 'y'],
+  'Hey for three': ['three weave a figure eight', g => { const P = Array.from({ length: 81 }, (_, i) => { const t = 0.35 + i / 80 * 5.35; return [50 + 43 * Math.cos(t), 50 - 25 * Math.sin(2 * t)]; }); g.at('o', 23, 50, null, 0.6).at('o', 77, 50, null, 0.6).go('n', P.slice(0, 45), { plain: true }).go('n', P.slice(44), { cut: [[50, 50]], free: true }); }, 'R', 'y'],
+  'Dolphin hey': ['a couple weaves as one', g => { g.at('o', 44, 38, null, 0.6).at('o', 73, 60, null, 0.6).hands(8, 30, 24, 16).at('l', 8, 32, 55, PIC.four).at('r', 26, 16, 55, PIC.four).go('n', '22,42 28,64 42,72 58,50 70,28 90,34 94,62 78,84', { free: true }); }],
+  'Crossover mirror hey': ['cross, then weave down the sides', g => { g.at('l', 9, 12, 20, PIC.four).at('r', 91, 12, 160, PIC.four).at('o', 26, 62, null, 0.6).at('o', 74, 62, null, 0.6).go('l', '28,19 62,32 92,52 88,76 70,88', { free: true }).go('r', '72,19 38,32 8,52 12,76 30,88', { cut: [[50, 26.5]], free: true }); }],
+  'Hey for three on the side': ['cross over and weave in', g => { g.at('l', 13, 20, 0, PIC.few).at('r', 70, 30, 180, PIC.four).at('r', 74, 69, 180, PIC.four).go('l', '30,14 60,8 90,18 92,38 74,49 50,60 52,82 76,88', { free: true }); }],
+  'Double figure eight': ['both couples weave an eight', g => { g.at('l', 26, 25, null, 0.6).at('r', 74, 25, null, 0.6).at('l', 26, 75, null, 0.6).at('r', 74, 75, null, 0.6).go('n', '62,42 88,46 93,22 74,8 56,20 44,80 26,92 7,78 12,54 38,42', { free: true }); }],
+  'Figure eight': ['cross, and round the other two', g => { g.at('l', 84, 12, 145, PIC.few).at('r', 16, 12, 35, PIC.few).at('r', 29, 62, 0, 0.6, { faint: true }).at('l', 71, 62, 180, 0.6, { faint: true }).go('l', '68,26 54,46 46,74 30,86 10,74 8,52 18,36').go('r', '32,26 46,46 54,74 70,86 90,74 92,52 82,36', { cut: [[50, 57]] }); }],
+  'Slice': ['slant in to new neighbors, back out', g => { g.hands(12, 64, 12, 88).hands(88, 36, 88, 12).at('l', 12, 64, 0, PIC.four).at('r', 12, 89, 0, PIC.four).at('l', 88, 36, 180, PIC.four).at('r', 88, 11, 180, PIC.four); both2(g, ['n', 'n'], '30,70 45,54 42,34 14,26', {}); }, 'L', 'y'],
+  'Lead down': ['down the middle', g => { lineUp(g).at('l', 72, 14, 90, PIC.few).at('r', 28, 14, 90, PIC.few).go('l', '70,34 61,48 60,90').go('r', '30,34 39,48 40,90'); }],
+  'Down the outside': ['round and down the outside', g => { g.at('l', 34, 66, 0, 0.6, { faint: true }).at('r', 66, 66, 180, 0.6, { faint: true }).at('l', 66, 16, 0, PIC.few).at('r', 34, 16, 180, PIC.few).go('l', '84,18 92,34 90,90').go('r', '16,18 8,34 10,90'); }],
+  'Down the hall': ['a line of four walks down', g => { line4(g, 17, 90); [21, 50, 79].forEach(x => g.go('n', `${x},38 ${x},88`)); }],
+  'Up the hall': ['the line walks back up', g => { line4(g, 83, -90); [21, 50, 79].forEach(x => g.go('n', `${x},62 ${x},12`)); }],
+  'Cast off': ['round the outside, down a place', g => { g.at('l', 34, 66, 0, 0.6, { faint: true }).at('r', 66, 66, 180, 0.6, { faint: true }).at('l', 66, 18, 0, PIC.few).at('r', 34, 18, 180, PIC.few).go('l', '84,20 94,42 90,72 68,90').go('r', '16,20 6,42 10,72 32,90'); }],
+  'Long cast': ['the long way round, down a place', g => { g.at('l', 34, 72, 0, 0.6, { faint: true }).at('r', 66, 72, 180, 0.6, { faint: true }).at('l', 32, 30, -60, PIC.few).at('r', 68, 30, -120, PIC.few).go('r', '64,12 82,10 94,34 92,66 72,90').go('l', '36,12 18,10 6,34 8,66 28,90'); }],
+  'Cast down': ['round the outside, down a place', (g, m) => SIGNS['Cast off'][1](g, m)],
+  'Shift': ['slide along to someone new', (g, m) => { const who = m.who === 'larks' ? 'l' : m.who === 'robins' ? 'r' : 'n', P = m.side === 'R' ? '14,32 14,68' : '14,68 14,32'; both2(g, [who, who], P); couples(g, 31, 15, 0.72); }],
+  'Veer': ['slant past to someone new', g => { g.at('l', 13, 50, 0, PIC.four).at('r', 13, 72, 0, PIC.four).at('l', 87, 50, 180, PIC.four).at('r', 87, 28, 180, PIC.four); both2(g, ['n', 'n'], '32,53 56,33'); }, 'L', 'y'],
+  'Zig zag': ['slant past the others, then back into line', g => { g.at('r', 36, 13, 90, PIC.four).at('l', 60, 13, 90, PIC.four).at('l', 40, 87, -90, PIC.four).at('r', 64, 87, -90, PIC.four); both2(g, ['n', 'n'], '62,30 80,46 80,56 66,70'); }, 'L', 'x'],
+  'Promenade around the set': ['couples walk round the set', g => SIGNS['Promenade'][1](g), 'L', 'x'],
+  'Promenade': ['couples walk round together', g => { g.hands(50, 13, 50, 37).hands(50, 63, 50, 87).at('r', 50, 13, 180, PIC.four).at('l', 50, 37, 180, PIC.four).at('l', 50, 63, 0, PIC.four).at('r', 50, 87, 0, PIC.four); both2(g, ['n', 'n'], ring(50, 50, 40, -125, -228)); }],
+  'Grand right and left': ['pass hand to hand, both ways', g => { g.at('r', 50, 9, 0, PIC.four).at('l', 50, 34, 180, PIC.four).go('r', ring(50, 50, 41, -62, 190)).go('l', ring(50, 52, 18, -130, -350)); }],
+  'Next square': ['through to the next square', g => { g.box(20, 4, 60, 40).box(20, 56, 60, 40).at('l', 36, 16, 90, 0.6).at('r', 64, 84, -90, 0.6).go('n', '36,36 36,90').go('n', '64,64 64,10'); }],
+  'Promenade across': ['couples walk across and turn', g => { couples(g, 13, 17, PIC.four, true); both2(g, ['n', 'n'], '32,60 66,60'); }],
+  'Contra corners': ['partner, corner, partner, corner', g => { g.at('l', 34, 50, 0, 0.6).at('r', 66, 50, 180, 0.6).at('r', 24, 20, null, 0.6, { faint: true }).at('l', 76, 80, null, 0.6, { faint: true }).go('l', '44,34 42,12 24,4 6,18 16,40', { free: true }).go('r', '56,66 58,88 76,96 94,82 84,60', { free: true }); }],
+  'Form an alternating wave of four': ['join in a wave, every other way', g => wave4(g, 50, 'rlrl')],
+  'Form a wave of four': ['join in a wave, every other way', g => wave4(g)],
+  'Short wavy lines': ['join in a wave, every other way', g => wave4(g)],
+  'Form long waves': ['long lines, facing in and out', g => { [[22, 0], [78, 1]].forEach(([x, i]) => { for (let j = 0; j < 3; j++) g.hands(x, 12 + 25.3 * j, x, 37.3 + 25.3 * j); for (let j = 0; j < 4; j++) { const odd = (i + j) % 2; g.at(odd ? 'l' : 'r', x, 12 + 25.3 * j, (odd ? !i : i) ? 180 : 0, 0.6); } }); }],
+  'Pass the ocean': ['pass across into a wave', g => { wave4(g, 82, 'lrrl', 0.6).go('n', '20,22 50,14 80,22', { free: true }).go('n', '80,38 50,46 20,38', { free: true }); }],
+  'Pass the sea': ['pass by the left into a wave', g => { wave4(g, 82, 'lrrl', 0.6).go('n', '80,22 50,14 20,22', { free: true }).go('n', '20,38 50,46 80,38', { free: true }); }],
+  'Balance the wave': ['step forward, step back', g => { wave4(g, 50, 'lrrl', 0.6); LINE.forEach((x, i) => { const d = i % 2 ? 1 : -1; g.go('lrrl'[i], `${x},${50 + d * 20} ${x},${50 + d * 37}`, { free: true }); }); }],
+  'Trade the wave': ['hand turns swap the wave', g => { wave4(g, 50, 'lrrl', 0.6).go('l', '93,72 78,88 52,88 37,74').go('l', '7,28 22,12 48,12 63,26'); }],
+  'Slide': ['slide past the next person', g => { wave4(g, 50, 'lrrl', 0.6).go('l', '91,70 79,77 66,71').go('r', '37,70 25,77 11,71').go('l', '9,30 21,23 34,29').go('r', '63,30 75,23 89,29'); }, 'R', 'x'],
+  'Walk forward on a diagonal': ['slant forward to a new wave', g => { wave4(g, 50, 'lrrl', 0.6).go('l', '16,31 28,15').go('r', '71,31 83,15').go('l', '84,69 72,85').go('r', '29,69 17,85'); }, 'R', 'x'],
+  'Long wave in the middle': ['walk in to a line in the middle', (g, m) => { const [k] = pairOf(m), o = k === 'l' ? 'r' : 'l'; g.hands(50, 10, 50, 90).at(k, 4, 28, 0, 0.6).at(k, 96, 72, 180, 0.6).at(o, 94, 28, 180, 0.6, { faint: true }).at(o, 6, 72, 0, 0.6, { faint: true }); both2(g, [k, k], '21,28 34,28'); }],
+  'Swing through': ['turn by the right, then the left', g => { wave4(g, 50, 'lrrl', 0.6).go('l', '93,72 79,88 63,74', { free: true }).go('l', '7,28 21,12 37,26', { free: true }); }],
+  'Spin the top': ['turn, then the middle keeps turning', g => { g.hands(50, 38, 50, 62).at('l', 50, 36, 180, 0.6).at('l', 50, 64, 0, 0.6).at('r', 10, 50, -90, 0.6).at('r', 90, 50, 90, 0.6); both2(g, ['l', 'l'], ring(50, 50, 24, 45, -45)); both2(g, ['r', 'r'], ring(50, 50, 40, 205, 262)); }],
+  'Circulate': ['everyone moves on one place', g => { g.at('r', 15, 15, 0, PIC.few).at('l', 85, 15, 90, PIC.few).at('r', 85, 85, 180, PIC.few).at('l', 15, 85, -90, PIC.few); both2(g, ['r', 'r'], '36,15 72,15'); both2(g, ['l', 'l'], '85,36 85,72'); }],
+  'Walk and dodge': ['some walk across, some sidestep', g => { g.at('r', 15, 15, 0, PIC.few).at('l', 85, 15, 0, PIC.few).at('r', 85, 85, 180, PIC.few).at('l', 15, 85, 180, PIC.few); both2(g, ['r', 'r'], '36,15 72,15'); both2(g, ['l', 'l'], '85,30 85,72'); }],
+  'Scoot back': ['half turn in the middle and back', g => { g.hands(38, 50, 62, 50).at('r', 36, 50, -90, 0.6).at('r', 64, 50, 90, 0.6).at('l', 89, 14, 90, 0.6).at('l', 11, 86, -90, 0.6); both2(g, ['r', 'r'], ring(50, 50, 28, 215, 322)); both2(g, ['l', 'l'], '89,34 89,76'); }],
+};
+// The picture for a move, as it's set up, and the words that go with it. (The mirror image for the other hand, or the
+// other way.) Drawn once for each way a move can be set up, then remembered.
+const signMemo = new Map();
+function signOf(def, m = def && def.d) {
+  const key = def ? def.label + JSON.stringify(m || {}) : '', had = signMemo.get(key); if (had) return { ...had, words: roleWords(had.say) };
+  const e = def && SIGNS[def.label], turn = e && e[2] && m.side && m.side !== 'handy' && m.side !== e[2] ? e[3] : null, g = signMaker(turn === 'x', turn === 'y');
+  if (e) e[1](g, m || {}); else [26, 50, 74].forEach(x => g.at('o', x, 50, null, 0.6));
+  const out = { svg: g.done(), paths: g.paths, gap: g.gap, wide: g.wide, box: g.box4, dancers: g.dancers, edge: g.edge, say: e ? e[0] : '' };
+  if (signMemo.size > 600) signMemo.clear(); signMemo.set(key, out); return { ...out, words: roleWords(out.say) };
+}
+
+// The words on a move's block: what it is, large, and the rest of its line (which hand, how far, with whom) small under it.
+// Nothing is left out. A move with nothing more to say gets its sign's words, if there's room.
+function wordsOf(k, def) {
+  const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+  let t = roleWords(k.text || '').replace(/\s*⁋\s*$/, '').replace(/\b(\d) ?(?:&|and) ?(\d\/\d)/g, '$1$2').replace(/(\d?)(1\/4|1\/2|3\/4)\b/g, (x, n, f) => n + { '1/4': '¼', '1/2': '½', '3/4': '¾' }[f]).trim(), more = '';
+  const lead = /^((?:on|in|from|with|as)\b[^,]*),\s*(.+)$/i.exec(t);
+  if (lead && !/^go\b/i.test(lead[2])) { t = lead[2]; more = lead[1]; }
+  const far = def && (def.amount === 'turns' || def.amount === 'places') && /^(.*\S)\s+(\d?[¼½¾]|1|2|once|twice)$/i.exec(t);
+  if (far) { t = far[1]; const n = far[2].toLowerCase(); more = `${n === '1' || n === 'once' ? 'once' : n === '2' || n === 'twice' ? 'twice' : n.length > 1 ? n + ' times' : n} round${more ? ', ' + more : ''}`; }
+  else { const at = t.slice(4).search(/[,;:]\s|\s[-–]\s|\s[([]|\s(?:with|to|for|into|by the|across|around|while|along|until|starting|in a|in the)\s/i); if (at >= 0) { more = [t.slice(at + 4).replace(/^[\s,;:–-]+/, ''), more].filter(Boolean).join(', '); t = t.slice(0, at + 4); } }
+  more = more.replace(/^\((RH|LH)\)$/, (x, h) => (h === 'RH' ? 'right hands' : 'left hands')).replace(/^\(([^()]*)\)$/, '$1');
+  return { name: cap(t.trim()), more: cap(more.trim()) };
+}
 
 // ----- Moves and their modifiers -----
 // Each move has a base and up to three modifiers: who dances it, which side (hand, shoulder or direction),
@@ -9675,7 +9951,7 @@ function loadDance(text, fromList = false, cardId = null) {
   if (!fromList) bulk.at = -1;
   state.cardId = cardId;   // a dance from the card box is saved back onto its card
   freshDance(text);
-  $('danceText').value = text; state.sel = null; state.t = 0; build(); commit(true); $('dances').close(); if ($('cardBox').open) $('cardBox').close(); renderBulkStep();
+  $('danceText').value = text; state.sel = null; state.addTo = null; state.t = 0; build(); commit(true); $('dances').close(); if ($('cardBox').open) $('cardBox').close(); renderBulkStep();
 }
 
 // ---------- My card box (Christine Merryman's idea): a caller's own dances, each on an index card ----------
@@ -10168,6 +10444,8 @@ function renderRows() {
   const rows = $('rows'), d = state.doc, c = state.c;
   rows.innerHTML = '';
   let flat = 0;
+  const to = state.sel ? null : d.parts[state.addTo], room = to && to.calls.reduce((n, k) => n + k.beats, 0) < 16;
+  $('poolNow').hidden = !room; $('poolNow').textContent = room ? `Adding to ${to.name}: choose a move below.` : '';
   d.parts.forEach((part, pi) => {
     const beats = part.calls.reduce((s, k) => s + k.beats, 0), scale = Math.max(16, beats);
     const row = document.createElement('div'); row.className = 'prow';
@@ -10185,8 +10463,13 @@ function renderRows() {
       b.dataset.part = pi; b.dataset.index = ci; b.dataset.flat = src;
       b.style.left = `calc(${(at / scale) * 100}% + 1px)`; b.style.width = `calc(${(k.beats / scale) * 100}% - 2px)`;
       b.title = `${roleWords(k.text)} (${k.beats} beats)`;
-      b.innerHTML = `<span class="name"></span><span class="len">${icon(move ? move.cat : 0)}${k.beats}</span><span class="grip" aria-hidden="true"></span>`;
-      b.querySelector('.name').textContent = roleWords(k.text);
+      if (k.beats / scale * 16 <= 3) b.classList.add('short'); if (k.beats / scale * 16 <= 5) b.classList.add('brief');
+      const sign = signOf(move, move ? readMods(move, k) : null), say = wordsOf(k, move), who = /^(N\d neighbou?rs?|\S+?)(?='s |\s)/i.exec(say.name), one = who && whoLetter(who[1]);
+      b.innerHTML = `<span class="in"><span class="pic">${sign.svg}</span><span class="words"><span class="name"></span><span class="more"></span></span></span><span class="grip" aria-hidden="true"></span>`;
+      // (Where room is short, who dances it is one letter: "P pull by right".)
+      const name = b.querySelector('.name'), bit = (cls, t) => { const q = document.createElement('span'); q.className = cls; q.textContent = t; return q; };
+      if (one) name.append(bit('who', who[1]), bit(`who1 ${one[1]}`, one[0]), say.name.slice(who[1].length)); else name.textContent = say.name;
+      if (say.more) b.querySelector('.more').textContent = say.more; else b.querySelector('.more').remove();
       // (A move with parts: a faint line where each part begins, and its parts in the tooltip.)
       if (k.subs) {
         let s = 0;
@@ -10197,12 +10480,43 @@ function renderRows() {
       track.appendChild(b);
       at += k.beats;
     });
+    if (beats < 16) {
+      const slot = document.createElement('button'); slot.type = 'button'; slot.className = 'slot' + (state.addTo === pi && !state.sel ? ' on' : ''); slot.style.left = `calc(${(beats / 16) * 100}% + 1px)`; slot.style.width = `calc(${((16 - beats) / 16) * 100}% - 2px)`;
+      slot.textContent = beats > 9 ? '＋' : `＋ ${16 - beats} beats to fill`; slot.title = `Add a move to ${part.name}: ${16 - beats} beats to fill`; slot.setAttribute('aria-label', slot.title);
+      slot.addEventListener('pointerdown', e => e.stopPropagation());
+      slot.onclick = () => { state.addTo = pi; state.sel = null; renderRows(); if (STACKED.matches) $('poolSearch').closest('.searchrow').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'center' }); };
+      track.appendChild(slot);
+    }
     const cur = document.createElement('div'); cur.className = 'pcursor'; cur.hidden = true; track.appendChild(cur);
     track.addEventListener('pointerdown', e => { if (e.target === track && !drag) scrubFrom(e, pi); });
     row.append(label, track); rows.appendChild(row);
   });
+  fitRows();
   renderBuilder();
 }
+// Who dances a move, as one letter for small blocks, and the role it stands for (for its color): "Partner" is P, "Robins" is R.
+function whoLetter(w) {
+  const n = /^n(\d)/i.exec(w); if (n) return ['N' + n[1], ''];
+  const k = { partner: 'P', neighbor: 'N', neighbour: 'N', shadow: 'S', lark: 'L', robin: 'R', gent: 'G', men: 'M', man: 'M', ladie: 'L', lady: 'L', women: 'W', woman: 'W' }[w.toLowerCase().replace(/s$/, '')];
+  return k ? [k, /^(lark|gent|me|ma)/i.test(w) ? 'L' : /^(robin|lad|wom)/i.test(w) ? 'R' : ''] : null;
+}
+// One size for every picture and one for all the lettering, for the room the rows have: the largest at which every name fits.
+// First with who's dancing written out, then (in the small blocks) as one letter; on a narrow screen always as one letter, and
+// if need be with every picture a little smaller.
+let fitted = '';
+function fitRows() {
+  const rows = $('rows'), track = rows.querySelector('.ptrack'), w = track ? track.clientWidth : 0; if (!w) return;
+  const blocks = [...rows.querySelectorAll('.fblk')], tall = track.clientHeight, key = [w, tall, ...blocks.map(b => b.style.width + b.textContent)].join('|'); if (key === fitted) return; fitted = key;
+  const narrow = w < 560, set = (k, on) => rows.classList.toggle(k, on), size = z => rows.style.setProperty('--fs', z + 'px');
+  const picture = f => rows.style.setProperty('--pw', `${f * Math.min(narrow ? 47 : tall > 70 ? 57 : tall > 60 ? 50 : 44, w / 8 - 4)}px`);
+  set('narrow', narrow); set('tight', false); rows.style.setProperty('--top', '1px');
+  const fits = b => { const q = b.querySelector('.words'), n = q.firstChild; return !q.clientWidth || (n.scrollWidth <= n.clientWidth && n.scrollHeight <= n.clientHeight + 1 && q.offsetHeight <= b.clientHeight - (b.classList.contains('short') ? b.querySelector('.pic').offsetHeight + 2 : 0)); };
+  for (const [brief, f] of narrow ? [[true, 1], [true, 0.82]] : [[false, 1], [true, 1]]) { set('brief', brief); picture(f); for (let z = narrow ? 11 : tall > 60 ? 14.5 : 13.5; z >= (narrow ? (f < 1 ? 8 : 9) : brief ? 11 : 12.5); z -= 0.5) { size(z); if (blocks.every(fits)) return level(); } }
+  set('tight', true); level();
+  // (The pictures of the short moves all sit at one height, whether their names take one line or two.)
+  function level() { const h = Math.max(0, ...blocks.filter(b => b.classList.contains('short')).map(b => b.querySelector('.words').offsetHeight + b.querySelector('.pic').offsetHeight + 1)); rows.style.setProperty('--top', `${Math.max(1, Math.floor((tall - 5 - h) / 2))}px`); }
+}
+new ResizeObserver(() => fitRows()).observe($('rows')); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitted = ''; fitRows(); });
 
 // The moves danced most often in contras, shown first so they're quick to find.
 const COMMON = ['Balance and swing', 'Swing', 'Allemande', 'Do-si-do', 'Balance', 'Circle', 'Star', 'Long lines', 'Robins chain', 'Right and left through',
@@ -10223,8 +10537,11 @@ function renderPool() {
     const chip = document.createElement('button'); chip.type = 'button';
     chip.className = 'chip' + (def.fig ? '' : ' soon') + cls;
     chip.title = def.fig ? `${roleWords(def.label)}: click to set it up, or drag into a part` : `${def.label}: not animated yet. You can still place it; dancers stand still during it.`;
-    chip.innerHTML = `${roleWords(def.label)}<small>${usualFor(def)}</small>`;
+    const sign = signOf(def);
+    if (def.fig) chip.title += ` (${sign.words})`;
+    chip.innerHTML = `<span class="sg pict">${sign.svg}</span><span class="cwords"><span class="cname">${roleWords(def.label)}</span><small>${usualFor(def)} beats</small></span>`;
     chip.dataset.label = def.label;
+
     chip.addEventListener('pointerdown', e => startDrag(e, 'pool', { def, el: chip }));
     return chip;
   };
@@ -10242,9 +10559,11 @@ function renderPool() {
     // (The groups stay folded, so the list starts short, unless searching or opened.)
     const group = document.createElement('details'); group.className = `pgroup cat${cat.id}`; group.open = !!query || poolOpen.has(cat.id);
     group.addEventListener('toggle', () => { if (query) return; if (group.open) poolOpen.add(cat.id); else poolOpen.delete(cat.id); });
-    group.innerHTML = `<summary>${icon(cat.id)}<span>${cat.name}</span><small>${query ? moves.length + ' found' : `${all.filter(d => d.fig).length}/${all.length}`}</small></summary><div class="chips"></div>`;
+    group.innerHTML = `<summary><span class="cpic pict">${signOf(POOL.find(d => d.label === CAT_MOVE[cat.id])).svg}</span><span>${cat.name}</span><small>${query ? moves.length + ' found' : `${all.length} moves`}</small></summary><div class="chips"></div>`;
     for (const def of moves) group.querySelector('.chips').appendChild(chipFor(def));
     pool.appendChild(group);
+
+
   }
   if (query && !found) pool.innerHTML = `<p class="hint">No moves match “${query.replace(/[<&]/g, '')}”. Try one word, like “chain”, “hey” or “turn”.</p>`;
 }
@@ -10279,7 +10598,9 @@ function onDragMove(e) {
   }
   if (!drag.ghost) {
     drag.ghost = document.createElement('div'); drag.ghost.className = 'ghost';
-    drag.ghost.textContent = drag.kind === 'pool' ? drag.def.label : roleWords(state.doc.parts[drag.part].calls[drag.index].text);
+    const k = drag.kind === 'pool' ? null : state.doc.parts[drag.part].calls[drag.index], def = k ? moveOf(k) : drag.def, sign = signOf(def, k && def ? readMods(def, k) : undefined);
+    drag.ghost.innerHTML = sign.svg; drag.ghost.className = `ghost art cat${def ? def.cat : 0}`;
+    drag.ghost.append(k ? roleWords(k.text) : roleWords(def.label));
     document.body.appendChild(drag.ghost);
     if (drag.kind === 'move') drag.el.classList.add('dragging');
   }
@@ -10508,7 +10829,7 @@ function openExplorer(def, m, beats) {
   const pv = previewOf(def, m, beats), cat = CATEGORIES.find(c => c.id === def.cat);
   ex.pv = pv; ex.t = pv ? pv.t0 : 0; ex.playing = true;
   $('exTitle').textContent = def.label;
-  $('exIcon').innerHTML = icon(def.cat); $('exHead').className = `exhead cat${def.cat}`;
+  $('exIcon').innerHTML = signOf(def, m).svg; $('exHead').className = `exhead cat${def.cat}`;
   $('exCat').textContent = cat ? cat.name : '';
   $('exDesc').textContent = roleWords(DESCRIPTIONS[def.label] || '');
   const facts = [['Line', `(${beats}) ${sayMove(def, m)}`]];
@@ -10585,7 +10906,7 @@ function renderBuilder() {
   if (box.hidden) return;
   const cat = def ? def.cat : 0, partName = k ? state.doc.parts[sel.part].name : '';
   // (‹ › flip to the move before or after this one in the list, without closing the card.)
-  let html = `<div class="bhandle" id="bHandle" aria-hidden="true"></div><div class="bhead cat${cat}">${icon(cat)}<strong>${def ? def.label : k && k.subs ? 'A move with parts' : k && k.with ? 'At the same time' : 'Unknown figure'}</strong>${k ? `<span class="small">in ${partName}</span>` : ''}
+  let html = `<div class="bhandle" id="bHandle" aria-hidden="true"></div><div class="bhead cat${cat}">${def ? signOf(def, m).svg : icon(cat)}<strong>${def ? def.label : k && k.subs ? 'A move with parts' : k && k.with ? 'At the same time' : 'Unknown figure'}</strong>${k ? `<span class="small">in ${partName}</span>` : ''}
     ${!k && def ? '<span class="bnav"><button type="button" id="bPrevMove" aria-label="Previous move in the list" title="Previous move">‹</button><button type="button" id="bNextMove" aria-label="Next move in the list" title="Next move">›</button></span>' : ''}
     ${def ? '<button type="button" class="bexplore" id="bExplore" title="A closer look at this move">⤢ Explore</button>' : ''}<button type="button" class="bclose" id="bClose" aria-label="Close">✕</button></div>
     <div class="bsub" id="bLine"></div>`;
@@ -12000,7 +12321,7 @@ const TOUR = [
   [null, 'Welcome!', 'This simulator shows folk dances (contras, English country dances, squares, and more) from above, so you can watch one, call it, build your own, and check that it works. Here is a quick tour of the basics.'],
   ['#floor', 'The dance floor', () => `You're looking down on the hall, with the band at the top. Each circle is a dancer: ${roleSet()[0].toLowerCase()} and ${roleSet()[1].toLowerCase()} in their own colours, numbered by couple. Tap a dancer to follow their couple through the dance.`],
   ['.tbar', 'Play the dance', 'Play starts the dance (or press the space bar). ◀ ▶ step one beat at a time (or use the arrow keys). Slow it down with Speed, and use Loop to repeat one part or one move while you learn it.'],
-  ['#rows', 'The dance, part by part', 'Each row is a part (A1, A2, B1, and B2) of 16 beats, with its moves as coloured blocks. Click a block to jump to that move.'],
+  ['#rows', 'The dance, part by part', 'Each row is a part (A1, A2, B1, and B2) of 16 beats, with a picture of each move. Click a block to jump to that move.'],
   ['#modeSeg', 'Watch, edit, or call', 'Watch shows just the floor. Edit puts the editor beside it. Call puts the dance card beside it, as a caller reads it, with the line being danced highlighted and the next call prompted a few beats ahead. It’s always the same dance.'],
   ['.dancecard', 'Change the dance', 'In the Editor, click a move in the list to see it danced, set it up, and add it to a part (or drag it into a row). Formation sets how the dancers line up. Text shows the dance written out.'],
   ['#dancesBtn', 'Dances', '♫ Dances (or the dance’s name) has all the dances: the featured ones, your own card box (search, sort, rate, and export your cards), and ways to add one: from a photo of a card, typed in, or from scratch. ☆ saves the dance on the floor to your card box.'],
@@ -12116,7 +12437,7 @@ $('hats').value = holidays(new Date()) ? 'mixed' : 'none'; $('pet').checked = ho
 $('funNote').textContent = holidays(new Date()) ? 'Hats and the pet are out for the holidays, through January 3. Turn them off, or on for good, whenever you like: your choice is remembered on this device.' : 'What you choose here is remembered on this device.';
 $('funThemes').onclick = () => { $('settingsOpen').click(); $('settings').scrollTop = 0; $('looks').querySelector('[aria-checked="true"]').focus(); };
 // Remember the settings on this device.
-for (const id of ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience', 'flow', 'trailLen', 'speed', 'loop', 'music', 'melody', 'tune', 'puzzled', 'fours', 'whoTags', 'detail', 'autoSave', 'fives', 'hats', 'pet', 'skyMove']) {
+for (const id of ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience', 'flow', 'trailLen', 'speed', 'loop', 'music', 'melody', 'tune', 'puzzled', 'fours', 'whoTags', 'detail', 'autoSave', 'fives', 'hats', 'pet', 'skyMove', 'washMoves', 'colorMoves']) {
   const el = $(id), v = recall('contra.set.' + id), box = el.type === 'checkbox';
   if (v != null) { if (box) el.checked = v === 'on'; else el.value = v; }
   el.addEventListener('change', () => store('contra.set.' + id, box ? (el.checked ? 'on' : 'off') : el.value));
@@ -12194,6 +12515,9 @@ $('redo').onclick = () => undoTo(history.at + 1);
 for (const id of ['lines', 'sets', 'swingRate', 'passes', 'flow']) $(id).onchange = build;
 $('puzzled').addEventListener('change', () => draw());
 $('fours').addEventListener('change', () => draw());
+// How the pictures of moves look (docs/ICONS.md): the soft color behind them, and any color at all.
+function setMoveLook() { const e = document.documentElement; e.dataset.wash = $('washMoves').checked ? 'on' : 'off'; e.toggleAttribute('data-mono', !$('colorMoves').checked); }
+$('washMoves').addEventListener('change', setMoveLook); $('colorMoves').addEventListener('change', setMoveLook); setMoveLook();
 $('whoTags').addEventListener('change', () => { if ($('whoTags').checked && !state.highlight) followMiddle(); showJourney(); draw(); });
 $('detail').addEventListener('change', () => { if ($('detail').checked && !state.highlight) { followMiddle(); showJourney(); } detailView.reset(); if (document.body.classList.contains('mode-call')) callerView.build(); requestAnimationFrame(() => { fitFloor(); draw(); }); });
 $('hands').onchange = () => { store('contra.hands', $('hands').checked ? 'on' : 'off'); draw(); };
