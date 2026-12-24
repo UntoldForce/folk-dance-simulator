@@ -76,7 +76,7 @@ the move explorer.
 | Rights and lefts | T, CB | ✓ | A circular hey for four with hands (a square through by changes) |
 | Half open ladies chain | T, GIF | approx. | The larks loop outside first (the GIF) to keep the middle clear; the text says counter-clockwise. The contra "open ladies chain" (CB) ends with an allemande left 3/4 instead |
 | Give and take | CB | ✓ | The named dancer pulls the other back |
-| Hey for four | CB, GIF | approx. | Correct path and amounts (½ = everyone crossed, full = home); the GIF draws straight-edged diamonds, ours is curved |
+| Hey for four | CB, GIF | approx. | Correct path and amounts (½ = everyone crossed, full = home); the GIF draws straight-edged diamonds, ours is curved. Starts by the left or the right shoulder |
 | Hey for three | CB, T | ✓ | On the sides of a hands-six or three-couple set; the two sides mirror (a mirror hey) |
 | Dolphin hey | T, CB, GIF | new | Active couple travel as one unit, changing lead at each end |
 | Crossover mirror hey | T, CB, GIF | new | First couple cross over, then mirror heys on each side |

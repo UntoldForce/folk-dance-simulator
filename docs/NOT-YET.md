@@ -17,9 +17,6 @@ correctly and have no bumps, hand problems or moves that don't make sense.
   the moves in the move list, but forming lines from a square is not built.
 
 ## Not working yet (contras the simulator should learn)
-- **Heys that start by the other shoulder.** The simulator reads "pass left" or "pass right" to start a hey, but which
-  shoulder the first two really pass by depends only on where they stand (`heyPlan`: `side` cancels out), so the two are danced
-  alike. In 26 of the 132 heys measured in the test dances (24 dances) it's the wrong shoulder. None of the dances in `dances/` is affected.
 - **Sicilian circles with moves along the set or between circles.** Which Side is Up? and Jennifer's Whirlpool (with
   "large counter-rotating circles") lose track of who dances with whom after the first time through. The other two
   Sicilian circles in the test set (the Attleboro Reel and Circle of Fun) work.
