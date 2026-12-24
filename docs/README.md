@@ -48,6 +48,8 @@ It's one long file, in this order. Search for the words in `code letters`; line 
 | · a move up close | The preview, the big view, the settings | `DESCRIPTIONS`, `renderBuilder` |
 | · music | Old tunes, played by the page | `const TUNES` |
 | · drawing | The floor and the dancers | `function drawFloor` |
+| · in 3D | The same dance with bodies: the shapes, the skeleton, the camera | `bodyMesh`, `function figure`, `make3D` |
+| · Learn | A lesson for every move | `LESSONS` |
 | · Call mode | The card a caller reads | `callerView` |
 | · themes and fun | Colors, falling snow, hats, the pet | `LOOKS`, `SKIES`, `PET_SAYS` |
 

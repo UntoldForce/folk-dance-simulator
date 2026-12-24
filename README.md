@@ -10,6 +10,8 @@ It's free, it runs in your web browser on a computer or a phone, and there's not
 
 The Folk Dance Simulator shows folk dances from above: contra dances first of all, and English country dances, squares, circle mixers and Sicilian circles too. Type in a dance, or choose one, and a hall full of dancers dances it, beat by beat.
 
+![The same dance in 3D, with a band on the stage](docs/pictures/3d.png)
+
 ## Who it's for
 
 - **Dancers**: see how a dance goes, slow it down, and follow one couple all the way along the line.
@@ -20,6 +22,8 @@ The Folk Dance Simulator shows folk dances from above: contra dances first of al
 ## What you can do
 
 - **Watch** any dance, with old dance tunes from the 1700s to go with it.
+- **See it in 3D**, danced by people: from the hall, from the caller's place, or through a dancer's own eyes.
+- **Learn** any move, from either role, slowly and step by step.
 - **Edit**: drag moves into place, change their beats, or type the dance in as you'd write it on a card.
 - **Call**: the dance as an index card, with each call lit up in time to give it.
 - **Check** it: do the beats add up, does everyone meet new neighbors, does anyone bump, get lost, or need three hands?

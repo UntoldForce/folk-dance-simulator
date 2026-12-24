@@ -1612,3 +1612,36 @@ The English and square moves were gone through again against the manuals (docs/R
 - **A move that needs a square stands still anywhere else**, and Checks says to choose Square. It must never stop the page: `tests/run.js` runs every square figure in every kind of formation.
 - **Rip and snort works in contras too**, as a ring of four, because dances borrow it.
 - Long paths are written as places and times (`route`), which reads like a caller's description: by beat 4 you're under the arch, by beat 9 you're outside the corner.
+
+## The 3D view (December 2026, Ryan)
+
+Ryan asked for "a 3D visualizer option with actual dancer bodies", using the engine that's already there, in Rust if that helped.
+
+**One truth, two pictures.** The 3D view decides nothing about the dance. Where people are and face comes from `poseAt`, their
+feet from `feetAt`, their hands from `handsAt`; the flat floor uses the same three. 3D adds only height. So a dance can't look
+right in one and wrong in the other, and nothing in the engine changed for it.
+
+**The body** (`figure`) is 13 bones: hips, chest, head, and for each side an upper arm, forearm, thigh, shin and foot. The feet
+are put where the engine has them; the hips ride as high as the legs allow, so a long step dips the body and gathering lifts it;
+knees and elbows bend to fit. Left a long way behind, a foot comes up on its toes and is drawn along, instead of the dancer
+crouching. Arms swing a little against the step, or reach for the hand they hold. Swinging couples lean back and look at each
+other. Joined hands are at waist height, or as `HOLD_UP` says for the move; they go up when somebody passes under or between, and
+never higher than both can reach.
+
+**What people look like** (`outfit`): the shirt is the role's colour, and nothing else goes with a role. Skirts, trousers, hair,
+beards, skin, height and build are shared out to everyone, and the same dancer always looks the same.
+
+**The hall**: boards, soft shadows, a polished floor's reflections, and a fiddler, a caller and a guitarist on a stage at the top,
+keeping time with the dance. Colours come from the theme.
+
+**Where to watch from**: the hall, the caller's place (without the caller, since that's you), above, and through a dancer's eyes,
+with their own arms in view. Drag turns, ＋ and − (or the wheel, or two fingers) come closer, a tap follows. Zoomed in on a followed
+couple, the view goes with them. The choice is remembered on the device, for the floor and for Learn.
+
+**Why not Rust?** The slow part of 3D is painting the picture, and the graphics card does that whatever language the page is in.
+What's left, working out everyone's bones, takes about two thousandths of a second for 96 dancers in plain JavaScript, out
+of the 16 there are for each picture. Rust would have saved almost nothing, and cost the project its one self-contained file, with
+nothing to build.
+
+**Being kind to phones**: paused, nothing is drawn again; on a slow machine the reflections and the finest detail go first; and
+where 3D can't be drawn at all, the setting says so and the flat floor stays.

@@ -127,6 +127,9 @@ And its lesson for the Learn page, in `LESSONS`: the steps, each with the beat i
 (or the ones and the twos) do different things, and use `{S}`, `{T}` and `{them}` so that the words follow the hand, the turn and the person chosen. The format is written
 above the list. `node tests/learn-browser.js` checks that every hand you mention is one the simulator uses.
 
+**In 3D** a new move works by itself. Only if its hands are held somewhere other than waist height does its figure need a line in
+`HOLD_UP` (the height in metres), or a place in `HANDS_OVER` if somebody turns under them. `node tests/view3d-browser.js` checks it.
+
 ## 7. Draw it: `SIGNS`
 
 [ICONS.md](ICONS.md) has all of it. In short: copy the closest one, run `node tools/move-pictures.js "My move"`, look.
