@@ -42,7 +42,7 @@
   check(!names.bad.length && !names.dialogs.length, `all ${names.n} windows have a grip and a ✕ ${[...names.bad, ...names.dialogs].join(', ')}`);
   for (const [open, id] of [['settingsOpen', 'settings'], ['checksOpen', 'checksDialog'], ['helpOpen', 'helpDialog'], ['refsOpen', 'refsDialog'], ['dancesOpen', 'cardBox'], ['feedbackOpen', 'feedbackDialog'], ['nerdsBtn', 'nerds']]) {
     await q.evaluate(i => $(i).click(), open); await q.waitForTimeout(120);
-    const a = await q.box('#' + id); await q.pull(`#${id} .wingrip`, a.x > 300 ? -120 : 120, 40);
+    const a = await q.box('#' + id); await q.pull(`#${id} .wingrip`, a.x > 300 || a.width > 1000 ? -120 : 120, 40);
     const c = await q.box('#' + id), moved = Math.abs(Math.abs(c.x - a.x) - 120) < 4;
     await q.pull('#' + id, -40, -50, [c.width - 5, c.height - 5]);
     const d = await q.box('#' + id), sized = c.width - d.width > 30 && c.height - d.height > 40;
