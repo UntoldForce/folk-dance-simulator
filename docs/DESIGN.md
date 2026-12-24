@@ -1638,8 +1638,25 @@ point that holds for any arm. A foot in the air turns with the body, and one on 
 turned. Everybody's steps are planned at different moments, so that no one picture has to wait for all of them. The browser
 test measures how suddenly each part of the body changes its speed, over every move, and fails if it goes up.
 
-**What people look like** (`outfit`): skin, hair, beards, height and build are shared out to everyone, whatever their role, and the
-same dancer always looks the same.
+**What people look like** (`outfit`): skin, hair, beards, shoes, height and build are shared out to everyone, whatever their role,
+and the same dancer always looks the same.
+
+**The look of the dancers** (`bodyMesh`; Ryan: hair and other things looked "blobby or otherwise silly"; low-poly is fine, but with "a
+nice stylized look and feel"). They should look carved from wood and painted: few, clean, flat faces, each one a plane you
+could cut. The rules, for anything added to them:
+- **Planes, not balls.** Everything is a sheet of flat faces (`sheet`, `loft`, `rope`). A ball stuck on (`gem`) is only for something round, such
+  as a bun or a bobble. Shading is rounded a little (`soft`) on skin and cloth, and hardly at all on hair.
+- **One piece.** Shoulders, elbows, hips, knees and the neck belong to two bones at once (`to`, `w`), so they bend without a gap. No limb
+  is a separate sausage.
+- **Hair is a shell** over the head with a hairline, a thickness and an edge (`HAIRCUTS`: `line` is how low it comes, `thick` how
+  thick it is, `ball` for a round head of hair). Short hair tapers at the nape; long hair goes with the shoulders. Each cut
+  is made a second time to go under a hat.
+- **Edges are darker**: hems, cuffs, collars, turn-ups and soles are the same colour a shade down. That, not more shapes, is what makes clothes
+  look made.
+- **Faces are small and calm**: eyes with a glint, brows, a nose, a slight smile. Heads are a little larger than life (`BODY.head`).
+- **Nothing says which role somebody is** but the colour of their top and their number: every cut, beard and build goes to both.
+- **Hands lie on people and skirts, not in them** (`rowsAt`, `figuresAt`).
+- **One light**: a warm lamp from up to one side, cool light from the rest of the room, and a brighter edge (`SHADERS.body`).
 
 **Clothes** (`WARDROBE`, `wearing`, the Clothes window; Ryan: "either individually or as a set", with skirts and dresses "for both
 roles"). A set for the whole hall, then anything different for everyone, a role, or one dancer (tap them while the window is
