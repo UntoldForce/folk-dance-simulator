@@ -46,7 +46,12 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: npm install --no-save --no-package-lock playwright@1.63.0
-      # (The download sometimes hangs: give up after a while and try again.)
+      # The system's installer sometimes hangs or is busy. It waits its turn (Lock::Timeout) and gives up on a stuck download by itself;
+      # if it still takes too long it's stopped for good, with sudo, because one left running would keep every later try out.
+      - name: Get what the browser needs
+        run: |
+          echo 'DPkg::Lock::Timeout "120"; Acquire::Retries "3"; Acquire::http::Timeout "20"; Acquire::https::Timeout "20";' | sudo tee /etc/apt/apt.conf.d/99-patient
+          for i in 1 2 3; do sudo dpkg --configure -a || true; sudo env "PATH=$PATH" timeout -k 10 240 npx playwright install-deps chromium && break; done
       - name: Get the browser
-        run: for i in 1 2 3; do timeout 150 npx playwright install --with-deps chromium && break; done
+        run: for i in 1 2 3; do timeout -k 10 150 npx playwright install chromium && break; done
       - run: ${{ matrix.run }}
