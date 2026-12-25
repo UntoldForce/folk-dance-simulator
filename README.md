@@ -25,12 +25,15 @@ The Folk Dance Simulator shows folk dances from above: contra dances first of al
 - **Make your own music** for it: start from old tunes played by a dozen bands, layer fiddles, horns, strings and drums, or write just the tune and let a band join in. Share it by link, save it to play at a dance, or print the sheet music.
 - **See it in 3D**, danced by people: from the hall, from the caller's place, or through a dancer's own eyes. Dance in a famous hall: the Spanish Ballroom at Glen Echo Park, or the Guiding Star Grange ([about the halls](docs/HALLS.md)).
 - **Learn** any move, from either role, slowly and step by step.
+- **Make your own moves**, or change how any move is danced: bend each dancer's path on the floor, say when they get where, and place their hands and feet, seen from above or in 3D.
 - **Edit**: drag moves into place, change their beats, or type the dance in as you'd write it on a card.
 - **Call**: the dance as an index card, with each call lit up in time to give it.
 - **Check** it: do the beats add up, does everyone meet new neighbors, does anyone bump, get lost, or need three hands?
 - **Share** a dance with a link, or hold up its square code for a room full of phones. The whole dance is packed into the link itself; nothing is stored on a website.
 
 <img src="docs/pictures/phone.png" alt="The caller's card on a phone" width="260">
+
+![The move editor: a hey for four in 3D, with one dancer's path on the floor to bend](docs/pictures/move-editor.png)
 
 ## Whose dances are these?
 

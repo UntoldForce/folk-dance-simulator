@@ -36,6 +36,7 @@ It's one long file, in this order. Search for the words in `code letters`; line 
 | · reading | From a dance's words to moves | `parseMain`, `parseDance` |
 | · cards | Callers' shorthand | `expandShorthand` |
 | · links | A dance packed into a web address | `SHARE_WORDS` |
+| · moves people make | A move as nodes on paths: smoothing, reach, packing, and turning a basic move into nodes | `Moves people make` |
 | · the floor | Who dances with whom, and progression | `compileOnce`, `formGroups` |
 | · checks | Do the moves make sense? | `moveChecks` |
 | · step by step | How to do each move | `const HOW` |
@@ -57,6 +58,7 @@ It's one long file, in this order. Search for the words in `code letters`; line 
 | · drawing | The floor and the dancers | `function drawFloor` |
 | · in 3D | The same dance with bodies: the shapes, the skeleton, the camera | `bodyMesh`, `function figure`, `make3D` |
 | · Learn | A lesson for every move | `LESSONS` |
+| · the move editor | Paths, hands and feet to drag, the beats, your own moves | `const moveLab`, `const moveBox` |
 | · Call mode | The card a caller reads | `callerView` |
 | · themes and fun | Colors, falling snow, hats, the pet | `LOOKS`, `SKIES`, `PET_SAYS`, `pet3` |
 
