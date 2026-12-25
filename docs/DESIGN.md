@@ -1505,6 +1505,9 @@ Ryan asked for quadruple and quintuple progressions, with 40 Years of Penguin Pa
   dimensions (`PET_UP`, `PET_DOWN`; keep the math true), but opening the page doesn't. With less motion asked for, it doesn't spin.
   A browser can take a page's 3D away at any moment; the pet is then the drawing until a new picture works (`gone`, `retry`), and
   now and then it checks that there's a tummy in the picture. It must never just vanish (Ryan saw it do that).
+  What Ryan had seen: a browser throws away a page left behind another window for a while, and loads it again when you come back.
+  The page then opened in 3D with nothing changing, and the pet's first picture was skipped as "nothing new to draw". The first
+  picture is now always drawn, coming back to the page draws a fresh one, and the tests look at the picture itself, not the switch.
 - **The buttons on the floor** (`.fbar`, Ryan: "they appear to just kind of exist") are two bars made like the Watch · Edit · Call ·
   Learn switch. At the side (`.zoomctl`): clothes, hall and 3D, a line, closer and farther; on a low floor (`squat`) in two columns.
   At the bottom (`.v3views`): where to watch from, each with an icon; with little room the icon goes over the word, and on a
