@@ -58,6 +58,14 @@
   await q.evaluate(() => { $('roleNames').value = 'gents'; $('roleNames').dispatchEvent(new Event('change')); }); await q.click('#modeWatch'); await q.click('#modeLearn');
   check(await q.isVisible('#learnOpts button:has-text("Gent")'), 'the lessons use your role names');
   await q.reload(); await q.waitForTimeout(500); check(await q.textContent('#learnTitle') === 'Petronella', 'the page remembers where you were');
+  // Whatever the window's size, the whole picture shows and nothing lies over anything else.
+  { const p = await page(), out = []; await p.click('#modeLearn');
+    for (const d3 of ['flat', '3D']) { if (d3 === '3D') await p.click('#learn3d');
+      for (const [w, h] of [[390, 664], [700, 900], [1000, 600], [1100, 600], [1100, 850], [1101, 600], [1366, 650], [1920, 1080]]) { await p.setViewportSize({ width: w, height: h }); await p.evaluate(() => learn.open('Hey for four')); await p.waitForTimeout(80);
+        const bad = await p.evaluate(() => { const r = e => e.getBoundingClientRect(), over = (a, b) => Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1 && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1, f = r($('learnFloor')), m = r($('learnMain')), pic = [...$('learnFloor').querySelectorAll('canvas')].filter(e => e.offsetHeight).map(r);
+          return [pic.some(q => q.bottom > f.bottom + 1) && 'the picture is cut off', over(f, r($('learnLesson'))) && 'the picture covers the lesson', over(m, r($('learnLesson'))) && 'the cards overlap', over(f, r(document.querySelector('.lctl'))) && 'the picture covers its buttons', f.height < 200 && 'the picture is tiny'].filter(Boolean); });
+        out.push(...bad.map(b => `${d3}, ${w} by ${h}: ${b}`)); } }
+    check(!out.length, `the picture is whole and clear of the words in any window ${out.slice(0, 6).join('; ')}`); }
   const p = await page({ ...devices['iPhone 13'] });
   await p.click('#modeLearn'); await p.waitForTimeout(200); check(await p.isVisible('#learnList') && await p.isHidden('#learnMain'), 'phone: the list first');
   await p.click('#learnList [data-move="Star"]'); await p.waitForTimeout(200); check(await p.isVisible('#learnMain') && await p.isHidden('#learnList') && await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'phone: then the lesson, in its place, nothing off the side');
