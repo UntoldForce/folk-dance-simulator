@@ -450,7 +450,7 @@ ul.checks li.passed { color: var(--muted); }
    beside it (below it on a small screen, instead of it on a phone); Edit puts the editor beside it. */
 .modeseg { flex-wrap: nowrap; gap: 0; border: 1px solid var(--rule); border-radius: 999px; padding: 2px; background: var(--panel); }
 .modeseg button { border: 0; border-radius: 999px; padding: 4px 12px; font: 600 13px var(--font-body); background: none; min-height: 0; box-shadow: none; white-space: nowrap; }
-@media (max-width: 400px) { .modeseg button .ic { display: none; } .modeseg button .ic + span:not(:empty) { margin-left: 0; } }
+@media (max-width: 480px), (min-width: 641px) and (max-width: 1440px) { .modeseg button .ic { display: none; } .modeseg button .ic + span:not(:empty) { margin-left: 0; } }
 @media (min-width: 641px) and (max-width: 1620px) { .nowbtn .nplabel { display: none; } .modeseg button { padding: 4px 10px; } }
 .modeseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
 .callpanel { display: none; }
@@ -592,6 +592,29 @@ body.mode-learn #learn { display: grid; grid-template-columns: var(--learnL, 232
 @media (max-width: 1100px) { #learn .splitter { display: none; } body.mode-learn #learn { grid-template-columns: 210px minmax(0, 1fr); height: auto; } .llist { position: sticky; top: 70px; max-height: calc(100vh - 90px); grid-row: span 2; } .llesson, .lmain { overflow: visible; min-height: auto; } .lfloor { flex: none; height: min(46vh, 420px); } }   /* (the floor is given a height, not the picture in it, or the picture is cut off; and the card is as tall as what's in it, or it lies over the lesson) */
 @media (max-width: 640px) { body.mode-learn #learn { grid-template-columns: minmax(0, 1fr); } .llist { position: static; max-height: none; grid-row: auto; } .lmove { min-height: 48px; font-size: 16px; } .lmove .sign { width: 38px; height: 38px; }
   body.at-lesson .llist, body:not(.at-lesson) #learn .lmain, body:not(.at-lesson) #learn .llesson { display: none; } #learn .menuback { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; padding: 0 0 3px; font-size: 24px; line-height: 1; } }
+/* The move editor (Ryan, December 2026): the moves on the left, the floor with everybody's path and the beats in the middle, and what's
+   chosen on the right. It shares Learn's cards. On a phone the list comes first. */
+#movesPage { display: none; } body.mode-moves .app, body.mode-moves #playbar { display: none !important; }
+body.mode-moves #movesPage { display: grid; grid-template-columns: 232px minmax(0, 1fr) minmax(280px, 330px); gap: 12px; height: calc(100vh - var(--pageTop, 64px) - 14px); min-height: 520px; }
+#mvList { overflow-y: auto; min-height: 0; } #mvList h3 { margin: 14px 6px 4px; font: 600 12px var(--font-body); color: var(--muted); } #mvList h3:first-child { margin-top: 2px; } #mvList .hint { margin: 4px 8px 8px; font-size: 13px; }
+#mvList .lmove small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; } #mvNew { width: 100%; }
+.mvhead { display: flex; align-items: center; gap: 12px; } .mvhead .sign { width: 46px; height: 46px; display: block; } .mvname { flex: 1; min-width: 0; } .mvname input { width: 100%; padding: 2px 6px; margin-left: -7px; border: 1px solid transparent; border-radius: 6px; background: none; color: var(--ink); font: 600 21px/1.25 var(--font-display); }
+.mvname input:not([readonly]):hover, .mvname input:not([readonly]):focus { border-color: var(--rule); background: var(--panel); } .mvname .small { display: block; } .mvacts { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; } #mvMainActs { display: contents; }
+.mvbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; } .mvwho { display: flex; flex-wrap: wrap; gap: 4px; } .mvwho button { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 2px 10px; border-radius: 999px; font-size: 13px; }
+.mvwho i { width: 11px; height: 11px; background: var(--lark); border-radius: 3px; } .mvwho i.r { background: var(--robin); border-radius: 50%; } .mvwho button[aria-pressed="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, transparent); font-weight: 600; }
+#mvFloor { touch-action: none; flex: 1 1 300px; } #mvCanvas, #mvInk { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 8px; } #mvCanvas { background: var(--floor); } #mvInk { z-index: 2; pointer-events: none; } #mvFloor.in3d #mvCanvas { visibility: hidden; } #mvFloor .fbar { z-index: 4; }
+.mvtip { position: absolute; z-index: 3; left: 10px; bottom: 10px; max-width: min(72%, 420px); padding: 5px 10px; border-radius: 8px; background: var(--panel); border: 1px solid var(--rule); font-size: 13px; line-height: 1.35; color: var(--ink); pointer-events: none; } .mvtip:empty { display: none; } #mvFloor.in3d .mvtip { bottom: auto; top: 10px; }
+.mvsnap { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; white-space: nowrap; } #mvBeat { min-width: 78px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mvtime { flex: none; max-height: 34vh; overflow-y: auto; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); } #mvTime { display: block; width: 100%; touch-action: none; border-radius: 8px; }
+#mvSide { font-size: 14px; } #mvSide h3 { margin: 18px 0 6px; } #mvSide h3:first-child { margin-top: 0; } #mvSide .mvrow { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: center; gap: 6px 10px; margin: 6px 0; } #mvSide .mvrow > span:first-child { color: var(--muted); }
+#mvSide input[type="number"], #mvSide select, #mvSide textarea, #mvSide input[type="text"] { width: 100%; min-width: 0; min-height: 32px; } #mvSide textarea { min-height: 62px; resize: vertical; } #mvSide .two { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 6px; } #mvSide input[type="range"] { width: 100%; }
+#mvSide .mvbtns { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; } #mvSide .mvbtns button { min-height: 32px; font-size: 13px; } #mvSide .check { display: flex; gap: 8px; align-items: flex-start; margin: 8px 0; }
+.mvnodes { display: flex; flex-wrap: wrap; gap: 4px; margin: 6px 0 8px; } .mvnodes button { min-width: 34px; min-height: 32px; padding: 2px 7px; font: 500 12.5px var(--font-mono); } .mvnodes button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink, #fff); border-color: var(--accent); }
+#mvSide .mvhold { border-left-color: var(--accent); } #mvSide .mvhold[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 18%, transparent); font-weight: 600; } .mvok { color: var(--muted); } .mvbad { display: block; width: 100%; margin: 4px 0; padding: 8px 10px; border: 1px solid var(--rule); border-left: 4px solid var(--warn, #c98a1b); border-radius: 6px; background: none; box-shadow: none; text-align: left; font: 400 13.5px/1.4 var(--font-body); color: var(--ink); } .mvbad.bad { border-left-color: var(--bad, #c4443a); }
+.cat10 { --cat: var(--accent); } #moveNewDialog input, #moveNewDialog select, #moveNewDialog textarea { width: 100%; box-sizing: border-box; min-height: 36px; padding: 6px 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); color: var(--ink); font: 400 15px var(--font-body); } #moveNewDialog .small { margin: 8px 0; }
+@media (max-width: 1180px) { body.mode-moves #movesPage { grid-template-columns: 210px minmax(0, 1fr); height: auto; } #mvNav { grid-row: span 2; } #mvMain, #mvSide { overflow: visible; } #mvFloor { flex: none; height: min(50vh, 480px); } .mvtime { max-height: none; } }
+@media (max-width: 640px) { body.mode-moves #movesPage { grid-template-columns: minmax(0, 1fr); } body.at-move #mvNav, body:not(.at-move) #mvMain, body:not(.at-move) #mvSide { display: none; } #movesPage .menuback { display: inline-flex; align-items: center; justify-content: center; min-width: 40px; min-height: 40px; padding: 0 0 3px; font-size: 24px; line-height: 1; }
+  .mvhead { flex-wrap: wrap; gap: 6px; } .mvhead #mvSign { display: none; } .mvacts { display: contents; } #mvMainActs { display: flex; flex: 1 1 100%; flex-wrap: wrap; gap: 6px; } .mvacts button { min-height: 40px; } #mvMainActs button { flex: 1 1 auto; } #movesPage .lopt > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } #movesPage .lopts { flex-wrap: nowrap; gap: 6px; } #movesPage .lopt, #movesPage .lopt select { flex: 1 1 0; min-width: 0; width: 100%; } .mvtip { font-size: 12px; left: 6px; max-width: calc(100% - 76px); } .mvwho { flex-wrap: nowrap; overflow-x: auto; max-width: 100%; } .mvwho button { flex: none; } #mvFloor { height: 46vh; } .lctl { flex-wrap: wrap; } .mvwho button, .mvbar .seg button, .mvnodes button, #mvSide .mvbtns button { min-height: 40px; } .mvsnap { margin-left: 0; } #movesPage #mvMain { padding: 10px; } }
 @media (max-width: 640px) {
   #menu { width: 100vw; border: 0; } .menugrid { grid-template-columns: minmax(0, 1fr); } .menunav { border: 0; background: none; padding: 4px 12px 24px; } .menunav button { min-height: 46px; font-size: 16px; } .menunav small { font-size: 14px; }
   #menu:not(.at-page) .menunav button[aria-current="true"] { background: none; font-weight: 500; } #menu:not(.at-page) .menunav button[aria-current="true"] .ic { color: var(--muted); }
@@ -1075,7 +1098,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 <header class="topbar">
   <h1>Folk Dance Simulator</h1>
   <span class="nowplaying"><button type="button" id="nowBtn" class="nowbtn" title="Choose another dance" aria-haspopup="dialog"><span class="nplabel">Now playing:</span> <b id="danceTitle">111</b></button><button type="button" id="starSave" class="starsave" aria-label="Save to my card box" title="Save to my card box">☆</button><button type="button" id="shareBtn" class="starsave sharebtn" data-ic="share" title="Share this dance: a link that holds the whole dance" aria-label="Share this dance"></button><button type="button" id="dancesBtn" class="danceschip" aria-haspopup="dialog" title="All the dances: featured ones, your card box, and adding a dance" data-ic="dances">Choose a dance</button><span class="small savenote" id="saveNote" role="status"></span></span>
-  <span class="seg modeseg" id="modeSeg" role="group" aria-label="What to do with the dance"><button type="button" id="modeWatch" aria-pressed="false" data-ic="watch">Watch</button><button type="button" id="modeEdit" aria-pressed="false" data-ic="edit">Edit</button><button type="button" id="modeCall" aria-pressed="false" data-ic="call">Call</button><button type="button" id="modeLearn" aria-pressed="false" data-ic="learn">Learn</button><button type="button" id="modeMusic" aria-pressed="false" data-ic="music">Music</button></span>
+  <span class="seg modeseg" id="modeSeg" role="group" aria-label="What to do with the dance"><button type="button" id="modeWatch" aria-pressed="false" data-ic="watch">Watch</button><button type="button" id="modeEdit" aria-pressed="false" data-ic="edit">Edit</button><button type="button" id="modeCall" aria-pressed="false" data-ic="call">Call</button><button type="button" id="modeLearn" aria-pressed="false" data-ic="learn">Learn</button><button type="button" id="modeMusic" aria-pressed="false" data-ic="music">Music</button><button type="button" id="modeMoves" aria-pressed="false" data-ic="moves">Moves</button></span>
   <span class="tbtools">
     <span class="bulkstep" id="bulkStep" hidden><button type="button" id="bulkPrev" aria-label="Previous dance in the list">‹</button><span id="bulkPos"></span><button type="button" id="bulkNext" aria-label="Next dance in the list">›</button></span>
     <button type="button" id="checkDot" class="phoneonly checkdot" aria-label="Checks"><span></span></button>
@@ -1108,6 +1131,30 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <details class="more"><summary>Every small step, as the simulator dances it</summary><ol id="learnFine"></ol></details>
     <div class="lnext"><button type="button" id="learnPrev">‹ The move before</button><button type="button" id="learnNext">The next move ›</button></div>
   </div>
+</section>
+
+<section id="movesPage" aria-label="Make and change moves">
+  <nav class="card llist" id="mvNav" aria-label="Moves">
+    <button type="button" id="mvNew" class="primary">＋ Make a new move</button>
+    <input id="mvSearch" type="search" placeholder="Find a move…" aria-label="Find a move" autocomplete="off"><div id="mvList"></div>
+  </nav>
+  <div class="card lmain" id="mvMain">
+    <div id="mvGift" class="mugift" hidden role="status"><div><b id="mvGiftName"></b><span class="small" id="mvGiftSays"></span></div><button type="button" id="mvGiftKeep" class="primary">Keep it</button><button type="button" id="mvGiftNo">Not now</button></div>
+    <div class="mvhead"><button type="button" id="mvBack" class="menuback" aria-label="Back to the moves" title="Back to the moves">‹</button><span id="mvSign"></span>
+      <div class="mvname"><input id="mvName" maxlength="40" aria-label="The move’s name" autocomplete="off" spellcheck="false"><span class="small" id="mvSub"></span></div>
+      <div class="mvacts"><button type="button" id="mvUndo" title="Undo (Ctrl+Z)" aria-label="Undo">↶</button><button type="button" id="mvRedo" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">↷</button><span id="mvMainActs"></span></div></div>
+    <div class="lopts" id="mvOpts" hidden></div>
+    <div class="mvbar"><span class="seg" id="mvTabs" role="group" aria-label="What to change"><button type="button" data-tab="path" aria-pressed="true">Paths</button><button type="button" data-tab="hands" aria-pressed="false">Hands</button><button type="button" data-tab="feet" aria-pressed="false">Feet</button></span>
+      <span class="mvwho" id="mvWho" role="group" aria-label="Whose"></span></div>
+    <div class="lfloor" id="mvFloor"><canvas id="mvCanvas" aria-label="The move, with everybody’s path. The list of nodes beside it does the same things from the keyboard."></canvas><canvas id="mvInk" aria-hidden="true"></canvas>
+      <div class="fbar ftools ltools" role="group" aria-label="The view"><button type="button" id="mvOut" aria-label="Further away" title="Further away">−</button><button type="button" id="mvIn" aria-label="Closer" title="Closer">＋</button><button type="button" id="mv3d" aria-pressed="false" title="Look at it, and change it, in 3D">3D</button></div>
+      <div class="mvtip" id="mvTip" role="status"></div></div>
+    <div class="lctl"><button type="button" id="mvPlay" class="primary">Play</button><button type="button" id="mvPrev" aria-label="Back a beat" title="Back a beat (←)">◀</button><button type="button" id="mvNext" aria-label="On a beat" title="On a beat (→)">▶</button><span class="small" id="mvBeat"></span>
+      <label class="small mvsnap">Snap to <select id="mvSnap" aria-label="What times snap to"><option value="1">beats</option><option value="0.5" selected>half beats</option><option value="0.25">quarter beats</option><option value="0">nothing</option></select></label>
+      <select id="mvSpeed" aria-label="Speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option></select></div>
+    <div class="mvtime" id="mvTimeBox"><canvas id="mvTime" tabindex="0" role="slider" aria-label="The beat. Left and right arrows go along by a beat." aria-valuemin="1" aria-valuemax="8" aria-valuenow="1"></canvas></div>
+  </div>
+  <div class="card llesson" id="mvSide"></div>
 </section>
 
 <section id="musicPage" class="card musicbox" aria-label="Music">
@@ -1555,6 +1602,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <h3>Save a file</h3>
   <label class="check"><input type="checkbox" id="bkDances" checked> <span id="bkDancesSays">My dances</span></label>
   <label class="check"><input type="checkbox" id="bkMusic" checked> <span id="bkMusicSays">My music</span></label>
+  <label class="check"><input type="checkbox" id="bkMoves" checked> <span id="bkMovesSays">My moves</span></label>
   <label class="check"><input type="checkbox" id="bkSettings" checked> My settings: theme, floor, music, clothes, and how it’s danced</label>
   <div class="row"><button type="button" id="bkSave" class="primary">Save the file</button><button type="button" id="bkEmail">Email it to myself</button></div>
   <h3>Bring them back</h3>
@@ -1573,6 +1621,17 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <details class="small"><summary>What gets sent</summary><pre id="fbAll"></pre></details>
   <div class="row"><a id="fbSend" class="filebtn primary" target="_blank" rel="noopener">Continue</a><button type="button" id="fbCopy">Copy it instead</button><span class="small" id="fbNote" role="status"></span></div>
   <p class="small" id="fbHow"></p>
+</dialog>
+<dialog id="moveNewDialog" class="refs askbox" aria-labelledby="moveNewTitle">
+  <div class="refshead"><h2 id="moveNewTitle">Make a new move</h2><button type="button" id="moveNewClose" aria-label="Close">✕</button></div>
+  <label for="mnName">What’s it called?</label><input id="mnName" maxlength="40" autocomplete="off" placeholder="Bramble twirl">
+  <label id="mnSizeL">Who dances it together?</label><div class="seg" id="mnSize" role="group" aria-labelledby="mnSizeL"></div>
+  <label for="mnFrom">They begin</label><select id="mnFrom"></select>
+  <label for="mnTo">They end</label><select id="mnTo"></select>
+  <label for="mnBeats">How many beats?</label><input id="mnBeats" type="number" min="1" max="64" step="1" value="8">
+  <p class="small">You can change all of this later. To start from a move that’s nearly right, open it from the list instead and save it as your own.</p>
+  <div class="row"><button type="button" id="mnMake" class="primary">Make it</button></div>
+  <details class="more"><summary>Somebody sent me a move</summary><p class="small">Paste the link, or the letters, they sent.</p><textarea id="mnPaste" rows="3" spellcheck="false" aria-label="A move’s link or letters"></textarea><p class="small" id="mnSays" role="status"></p><button type="button" id="mnTake">Open it</button></details>
 </dialog>
 <dialog id="clothesDialog" class="refs askbox" aria-labelledby="clothesTitle">
   <div class="refshead"><h2 id="clothesTitle">Clothes</h2><button type="button" id="clothesClose" aria-label="Close">✕</button></div>
@@ -1859,6 +1918,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <dl id="exFacts"></dl>
       <p class="exflag" id="exFlag" hidden></p>
       <button type="button" id="exLearn">Learn it step by step</button>
+      <button type="button" id="exMoves">Change how it moves</button>
     </div>
   </div>
 </dialog>
@@ -6235,7 +6295,7 @@ const Contra = (() => {
     for (let round = 0; round < 26; round++) { const S = solveMove(whole()); let more = false; for (const i of paths.keys()) { const { e, w } = worst(S, i); if (e <= 1) continue; const s = [snap(w), snap(w) + 1, snap(w) - 1].find(s => s > 0 && s < last && !paths[i].some(q => q.s === s)); if (s == null) continue; paths[i] = [...paths[i], node(i, s, looks[i])].sort((a, b) => a.s - b.s); more = true; } if (!more) break; }
     // (Nodes that turned out not to be needed go again.)
     for (const i of paths.keys()) { let e0 = Math.max(1, worst(solveMove(whole()), i).e); for (let j = paths[i].length - 2; j > 0; j--) { const was = paths[i]; paths[i] = was.filter((q, m) => m !== j); if (worst(solveMove(whole()), i).e > e0) paths[i] = was; } }
-    const holds = (k.holds || []).filter(h => ids.includes(h.a) && (h.b == null || ids.includes(h.b))).map(h => ({ a: ids.indexOf(h.a), ah: h.ah, b: h.b == null ? null : ids.indexOf(h.b), bh: h.bh, t0: Math.max(0, h.t0 - k.t0), t1: Math.min(beats, h.t1 - k.t0), ...(o.height || h.z ? { z: h.z || o.height(k, h) } : {}) }));
+    const holds = (k.holds || []).filter(h => ids.includes(h.a) && (h.b == null || ids.includes(h.b))).map(h => ({ a: ids.indexOf(h.a), ah: h.ah, b: h.b == null ? null : ids.indexOf(h.b), bh: h.bh, t0: Math.max(0, Math.round((h.t0 - k.t0) * 4) / 4), t1: Math.min(beats, Math.round((h.t1 - k.t0) * 4) / 4), ...(o.height || h.z ? { z: h.z || o.height(k, h) } : {}) }));
     const people = paths.map((p, i) => ({ key: keys[i], path: p, ...(o.feet && o.feet(k) ? { feet: writtenSteps(c, ids[i], k.t0, k.t1) } : {}) }));
     const half = j => tr[j], twin = i => { for (const j of ids.keys()) if (j !== i && who[i].role === who[j].role || n === 2 && j !== i) if (half(i).every((p, m) => { const q = half(j)[m]; return Math.hypot(p.x + q.x, p.y + q.y) < 0.03; })) return j; return -1; };
     return tidyMove({ name: o.name || k.text, about: o.about, beats, size: n, who: MOVE_WHO[n].includes(k.who) ? k.who : MOVE_WHO[n][0], people, holds, any: n === 2 && who[0].role === who[1].role, sym: (n === 2 || n === 4) && ids.every((id, i) => twin(i) >= 0), from: o.from });
@@ -6254,9 +6314,11 @@ const Contra = (() => {
   const NOT_SAID = new Set(['text', 'beats', 'part', 'pass', 'src', 'flagged', 'shared', 't0', 't1', 'line', 'upTo', 'note']);
   const sayOf = k => { const pair = FIGURES[k.fig] && FIGURES[k.fig].group === 'pair', o = Object.keys(k).filter(q => !NOT_SAID.has(q) && ['string', 'number', 'boolean'].includes(typeof k[q]) && !(q === 'who' && pair && k.who !== 'larks' && k.who !== 'robins')).sort().map(q => q + '=' + k[q]); return o.join('|'); };
   const useMine = list => { mine = (list || []).map(m => ({ sig: m.sig, move: tidyMove(m.move) })).filter(m => m.move && typeof m.sig === 'string'); };
+  // Does everybody end where somebody began, facing the way they did? Then it can be danced any way round: across the set, along it.
+  const homes = new WeakMap(), comesHome = m => { let h = homes.get(m); if (h == null) { const P = solveMove(m).people; homes.set(m, h = P.every(p => P.some(q => dist(p.end, q.start) < 0.15 && Math.cos(p.end.a - q.start.a) > 0.95))); } return h; };
   function mineFor(call, ps, keys) {
     const sig = sayOf(call); let best = null;
-    for (const m of mine) if (m.sig === sig && m.move.size === ps.length) { const f = fitMove(m.move, ps, keys); if (f && f.off < 0.3 && Math.abs(Math.sin(f.th)) < 0.35 && f.cost < 0.5 && (!best || f.cost < best.f.cost)) best = { f, move: m.move }; }
+    for (const m of mine) if (m.sig === sig && m.move.size === ps.length) { const f = fitMove(m.move, ps, keys); if (f && f.off < 0.3 && (Math.abs(Math.sin(f.th)) < 0.35 || comesHome(m.move)) && f.cost < 0.5 && (!best || f.cost < best.f.cost)) best = { f, move: m.move }; }
     return best && best.move;
   }
 
@@ -6342,7 +6404,16 @@ const Contra = (() => {
     format(best); lay(best); return M;
   }
 
+  // (Moves somebody made go after the dance, each as its own letters with a dot before it: a link without any is as it always was.)
   function packDance(text) {
+    const d = parseDance(text), made = madeOf(d); if (!made.length) return packWords(text);
+    const words = packWords(serialize(d).replace(/^Move:\t.*\n?/gm, '')); return words && [words, ...made.map(packMove)].join('.');
+  }
+  function unpackDance(s) {
+    const [words, ...moves] = String(s || '').trim().split('.'); if (!moves.length) return unpackWords(words);
+    const made = moves.slice(0, 60).map(unpackMove); if (made.some(m => !m)) return null; return unpackWords(words, made.map(m => '\nMove: ' + packMove(m)).join(''));
+  }
+  function packWords(text) {
     if (!shareIdx) {
       const code = i => (i < SHARE_ONE ? SHARE_AZ[i] : SHARE_AZ[SHARE_ONE + Math.floor((i - SHARE_ONE) / 64)] + SHARE_AZ[(i - SHARE_ONE) % 64]);
       shareIdx = { map: new Map(SHARE_WORDS.map((w, i) => [w, code(i)])), lens: [...new Set(SHARE_WORDS.map(w => w.length))].sort((a, b) => a - b) };
@@ -6363,7 +6434,7 @@ const Contra = (() => {
     return body + shareSum(body);
   }
   // The dance's text back from a link's letters, or null if it isn't one (cut short, mistyped, or something else).
-  function unpackDance(s) {
+  function unpackWords(s, after = '') {
     s = String(s || '').trim();
     if (s[0] !== '1' || s.length < 4 || s.length > SHARE_MAX * 6 || /[^A-Za-z0-9_-]/.test(s) || shareSum(s.slice(0, -2)) !== s.slice(-2)) return null;
     const v = [...s.slice(1, -2)].map(ch => SHARE_AZ.indexOf(ch)); let out = '';
@@ -6378,7 +6449,7 @@ const Contra = (() => {
       out += String.fromCodePoint(cp);
     }
     if (out.length > SHARE_MAX) return null;
-    const d = parseDance(out), beats = d.parts.reduce((n, p) => n + p.calls.reduce((m, k) => m + k.beats, 0), 0);
+    const d = parseDance(out + (after && '\n' + after)), beats = d.parts.reduce((n, p) => n + p.calls.reduce((m, k) => m + k.beats, 0), 0);
     return d.parts.length && beats > 0 && beats <= 1024 ? serialize(d) : null;   // (a dance, and one of a sensible length)
   }
 
@@ -11004,6 +11075,7 @@ const state = { c: null, t: 0, playing: false, highlight: null, last: 0 };
 // data-ic="name". (The moves have pictures of their own: SIGNS.)
 const RING = 'M10 17.5a7.5 7.500 0 1 0 0-15 7.500 7.500 0 0 0 0 15Z';
 const UI_ICONS = {
+  moves: 'M4 15.500C6 5 12 16 16 5M4 15.500v.01M16 5v.01M2.500 14h3v3h-3zM14.500 3.500h3v3h-3zM8.700 9.200h3v3h-3z',
   start: 'M5 4.500v11M15 4.500 7.500 10l7.500 5.500z',
   alone: 'M7.500 3H3v4.500M12.500 3H17v4.500M7.500 17H3v-4.500M12.500 17H17v-4.500',
   side: 'M6.5 5.5h7l4 9.5h-15ZM5 9.5h10M10 5.5V15', door: 'M5 17V3h10v14M2.5 17h15M12 10.200v.01',
@@ -11611,6 +11683,7 @@ const CATEGORIES = [
   { id: 7, name: 'Weaves', icon: '<path d="M8 8C6 5 2.5 5 2.5 8S6 11 8 8s5.5-3 5.5 0S10 11 8 8z"/>' },
   { id: 8, name: 'Travel and progress', icon: '<path d="M3 4l4 4-4 4M8.5 4l4 4-4 4"/>' },
   { id: 9, name: 'Waves', icon: '<path d="M1.5 8c1.6-3.2 3.2-3.2 4.3 0s2.7 3.2 4.3 0 2.7-3.2 4.4 0"/>' },
+  { id: 10, name: 'My moves', icon: '<path d="M2.5 12.5C5 3 9 14 13 4.5"/><circle cx="2.5" cy="12.5" r="1.6" fill="currentColor"/><circle cx="7.600" cy="8.600" r="1.6" fill="currentColor"/><circle cx="13" cy="4.500" r="1.6" fill="currentColor"/>' },
 ];
 // (Each family's sign is that of its best-known move.)
 const CAT_MOVE = { 1: 'Allemande', 2: 'Pass through', 3: 'Long lines', 4: 'Circle', 5: 'Courtesy turn', 6: 'Robins chain', 7: 'Hey for four', 8: 'Down the hall', 9: 'Form a wave of four' };
@@ -11857,11 +11930,20 @@ const SIGNS = {
 // other way.) Drawn once for each way a move can be set up, then remembered.
 const signMemo = new Map();
 function signOf(def, m = def && def.d) {
-  const key = def ? def.label + JSON.stringify(m || {}) : '', had = signMemo.get(key); if (had) return { ...had, words: roleWords(had.say) };
+  const key = def ? (def.made ? 'made' + Contra.packMove(def.made) : def.label + JSON.stringify(m || {})) : '', had = signMemo.get(key); if (had) return { ...had, words: roleWords(had.say) };
+  if (def && def.made) return madeSign(def, key);
   const e = def && SIGNS[def.label], turn = e && e[2] && m.side && m.side !== 'handy' && m.side !== e[2] ? e[3] : null, g = signMaker(turn === 'x', turn === 'y');
   if (e) e[1](g, m || {}); else [26, 50, 74].forEach(x => g.at('o', x, 50, null, 0.6));
   const out = { svg: g.done(), paths: g.paths, gap: g.gap, wide: g.wide, box: g.box4, dancers: g.dancers, edge: g.edge, say: e ? e[0] : '' };
   if (signMemo.size > 600) signMemo.clear(); signMemo.set(key, out); return { ...out, words: roleWords(out.say) };
+}
+
+// A made move's picture: everybody where they begin, with the way they go.
+function madeSign(def, key) {
+  const P = Contra.solveMove(def.made).people, B = def.made.beats, N = P.length, L = P.map(p => Array.from({ length: 41 }, (_, i) => p.pos(B * i / 40))), all = L.flat(), x0 = Math.min(...all.map(p => p.x)), x1 = Math.max(...all.map(p => p.x)), y0 = Math.min(...all.map(p => p.y)), y1 = Math.max(...all.map(p => p.y));
+  const k = 70 / Math.max(x1 - x0, y1 - y0, 0.9), X = x => 50 + (x - (x0 + x1) / 2) * k, Y = y => 50 - (y - (y0 + y1) / 2) * k, g = signMaker(), who = i => (def.made.people[i].key[0] === 'L' ? 'l' : 'r');
+  L.forEach((l, i) => { if (P[i].long > 0.3 && (N < 8 || i % 2 === 0)) g.go(who(i), l.filter((p, j) => !j || j === 40 || Math.hypot(p.x - l[j - 1].x, p.y - l[j - 1].y) * k > 0.4).map(p => [X(p.x), Y(p.y)]), { free: true }); }); L.forEach((l, i) => g.at(who(i), X(l[0].x), Y(l[0].y), -P[i].start.a * 180 / Math.PI, N > 4 ? 0.42 : N > 2 ? 0.52 : 0.66));
+  const out = { svg: g.done(), paths: g.paths, gap: g.gap, wide: g.wide, box: g.box4, dancers: g.dancers, edge: g.edge, say: 'your own move' }; signMemo.set(key, out); return { ...out, words: out.say };
 }
 
 // The words on a move's block: what it is, large, and the rest of its line (which hand, how far, with whom) small under it.
@@ -12095,6 +12177,7 @@ function sayMove(def, m) {
 }
 // Which pool move a figure in the dance is: by its animated figure, or by recognising its text.
 function moveOf(k) {
+  if (k.made) return madeDef(k.made);
   const full = (k.text || '').toLowerCase(), t = full.replace(/^(partners?|neighbou?rs?|ones|twos|larks|robins|men|women|gents|ladies)\s+/, '');
   const byText = d => d.re && (d.re.test(t) || d.re.test(full));
   // Several pool moves can share one animated figure (robins and larks chain, cast off and cast down): pick by text.
@@ -12146,8 +12229,47 @@ function usualFor(def, m = def.d) {
   if (def.ecd && def.amount && def.fig === 'squareThrough') return def.beats * m.amt / def.d.amt;   // (rights and lefts: four beats a change)
   return (def.fig && def.fig !== 'swing' && def.fig !== 'balance' && (def.amount || !def.beats) && Contra.usualBeats({ fig: def.fig, turns: m.amt })) || def.beats || 4;
 }
+// ---------- My moves (December 2026, Ryan: "the move editor"; docs/DESIGN.md) ----------
+// The moves somebody has made, and their own ways of dancing the basic ones, kept on this device like their tunes (IndexedDB). The
+// engine is told of every change (`tell`), and the made moves join the list of moves (POOL) as a family of their own.
+const madeDefs = new WeakMap();
+// A made move as the list of moves has them (see POOL): who can dance it is up to how many it's for.
+function madeDef(m) {
+  let d = madeDefs.get(m); if (d) return d;
+  d = { label: m.name, cat: 10, fig: 'made', made: m, beats: m.beats, setup: 'none', about: m.about, ...(m.size === 8 ? { square: 'Square' } : {}), d: {} };
+  if (m.size === 2) { d.who = PAIR.includes(m.who) ? PAIR : [...PAIR, m.who]; d.say = '{who} ' + m.name; d.d.who = m.who; }
+  else if (m.size === 1) { d.who = ['all', 'larks', 'robins', 'ones', 'twos']; d.d.who = d.who.includes(m.who) ? m.who : 'all'; d.say = q => Contra.sayMade(m, q.who); }
+  else d.say = () => Contra.sayMade(m, m.size === 3 ? m.who : 'four');
+  madeDefs.set(m, d); return d;
+}
+const aboutMove = def => (def.made ? def.made.about || 'A move somebody made in the move editor.' : DESCRIPTIONS[def.label] || '');
+const newMoveId = () => 'm' + Array.from(crypto.getRandomValues(new Uint8Array(9)), b => (b % 36).toString(36)).join('');
+const moveBox = (() => {
+  const moves = new Map(), fixes = new Map(); let dbp = null, loading = null, kept = true;
+  const db = () => dbp || (dbp = new Promise((res, rej) => { try { const r = indexedDB.open('contra-moves', 1); r.onupgradeneeded = () => r.result.createObjectStore('moves', { keyPath: 'id' }); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); } catch (e) { rej(e); } }));
+  const req = (mode, fn) => db().then(d => new Promise((res, rej) => { const t = d.transaction('moves', mode), q = fn(t.objectStore('moves')); t.oncomplete = () => res(q && q.result); t.onerror = t.onabort = () => rej(t.error); }));
+  const take = x => { if (!x || typeof x !== 'object') return null; const m = Contra.tidyMove(x.move); if (!m) return null; if (typeof x.sig === 'string') { const f = { id: 'fix:' + x.sig.slice(0, 300), sig: x.sig.slice(0, 300), label: String(x.label || '').slice(0, 60), m: m.from ? m.from.m : {}, move: m, updated: +x.updated || 0 }; fixes.set(f.sig, f); return f; } const q = { id: m.id, move: m, updated: +x.updated || 0 }; moves.set(m.id, q); return q; };
+  const all = () => [...moves.values()].sort((a, b) => b.updated - a.updated).map(q => q.move);
+  function tell() {
+    Contra.useMoves(all()); Contra.useMine([...fixes.values()]); previews.clear();
+    for (let i = POOL.length - 1; i >= 0; i--) if (POOL[i].made) POOL.splice(i, 1); POOL.push(...all().map(madeDef).sort((a, b) => a.label.localeCompare(b.label)));
+    if (typeof renderPool === 'function' && $('pool').children.length) renderPool();
+  }
+  const put = async q => { try { if (navigator.storage && navigator.storage.persist && !/firefox/i.test(navigator.userAgent)) navigator.storage.persist().catch(() => {}); } catch (e) { /* not here */ } try { await req('readwrite', st => st.put(q)); kept = true; } catch (e) { kept = false; } return kept; };
+  const ready = () => loading || (loading = req('readonly', st => st.getAll()).then(list => { for (const x of list) if (!(x && x.move && moves.has(x.move.id))) take(x); }).catch(() => { kept = false; }).then(() => { if (moves.size || fixes.size) { tell(); if (state.doc && fixes.size) build(); } }));
+  return { ready, all, tell, get: id => moves.get(id) && moves.get(id).move, fix: sig => fixes.get(sig), fixes: () => [...fixes.values()], raw: () => [...moves.values(), ...fixes.values()],
+    put(m) { const q = { id: m.id, move: m, updated: Date.now() }; moves.set(m.id, q); tell(); return put(q); },
+    putFix(sig, label, move) { const f = { id: 'fix:' + sig, sig, label, m: move.from ? move.from.m : {}, move, updated: Date.now() }; fixes.set(sig, f); tell(); return put(f); },
+    async del(id) { moves.delete(id); tell(); try { await req('readwrite', st => st.delete(id)); } catch (e) { /* it was never kept */ } },
+    async delFix(sig) { fixes.delete(sig); tell(); try { await req('readwrite', st => st.delete('fix:' + sig)); } catch (e) { /* it was never kept */ } },
+    // Moves from a backup or a card file: ones that are here already stay as they are; one that's changed since comes in beside it.
+    async add(list) { const r = { added: 0, same: 0 }; await ready(); for (const x of (Array.isArray(list) ? list : []).slice(0, 1000)) { if (!x || !x.move) continue; const m = Contra.tidyMove(x.move); if (!m) continue;
+      if (typeof x.sig === 'string') { if (fixes.has(x.sig)) r.same++; else { const f = take(x); if (f) { await put(f); r.added++; } } continue; }
+      const had = moves.get(m.id); if (had && Contra.packMove(had.move) === Contra.packMove(m)) { r.same++; continue; } const q = take({ move: had ? { ...m, id: newMoveId(), name: `${m.name.slice(0, 34)} again` } : m, updated: Date.now() }); await put(q); r.added++; }
+      if (r.added) tell(); return r; } };
+})();
 function newCall(def, m = def.d, beats) {
-  const text = sayMove(def, m), k = Contra.parseDance('A1\n(1) ' + text).parts[0].calls[0];
+  const text = sayMove(def, m), k = Contra.parseDance('A1\n(1) ' + text + (def.made ? '\n\nMove: ' + Contra.packMove(def.made) : '')).parts[0].calls[0];
   return { ...k, beats: beats || usualFor(def, m), text };
 }
 const history = { list: [], at: -1 };
@@ -12814,15 +12936,15 @@ const cardBox = (() => {
   const allText = () => cards.slice().sort((a, b) => a.title.localeCompare(b.title)).map(toText).join('\n=====\n\n');
   // Files of dances, or backups with settings in them (Back up and restore): the dances go in the box, the settings are set.
   async function importFiles(files) {
-    let added = 0, same = 0, set = 0, tunes = 0, hadTunes = 0;
+    let added = 0, same = 0, set = 0, tunes = 0, hadTunes = 0, moves = 0, hadMoves = 0;
     for (const f of files) {
       let text = await f.text(), back = null;
       if (/^\s*\{/.test(text)) try { back = JSON.parse(text); } catch (e) { back = null; }
-      if (back && back.what === BACKUP) { const r = await addTunes(back.music); tunes += r.added; hadTunes += r.same; set += useSettings(back.settings); text = typeof back.dances === 'string' ? back.dances : ''; }
+      if (back && back.what === BACKUP) { const r = await addTunes(back.music); tunes += r.added; hadTunes += r.same; const v = await moveBox.add(back.moves); moves += v.added; hadMoves += v.same; set += useSettings(back.settings); text = typeof back.dances === 'string' ? back.dances : ''; }
       if (text.trim()) { const r = await importText(text); added += r.added; same += r.same; }
     }
     render(); showStar();
-    return [tunes || hadTunes ? `Imported ${tunes} tune${tunes === 1 ? '' : 's'}${hadTunes ? ` (${hadTunes} already here)` : ''}.` : '', added || same || !(set || tunes || hadTunes) ? `Imported ${added} card${added === 1 ? '' : 's'}${same ? ` (${same} already in your box)` : ''}.` : '', set ? 'Your settings are back.' : ''].filter(Boolean).join(' ');
+    return [tunes || hadTunes ? `Imported ${tunes} tune${tunes === 1 ? '' : 's'}${hadTunes ? ` (${hadTunes} already here)` : ''}.` : '', moves || hadMoves ? `Imported ${moves} move${moves === 1 ? '' : 's'}${hadMoves ? ` (${hadMoves} already here)` : ''}.` : '', added || same || !(set || tunes || hadTunes || moves || hadMoves) ? `Imported ${added} card${added === 1 ? '' : 's'}${same ? ` (${same} already in your box)` : ''}.` : '', set ? 'Your settings are back.' : ''].filter(Boolean).join(' ');
   }
   // Dances, in three tabs: the featured dances, your own (the card box), and ways to add one. It opens where you were.
   const TABS = { featured: ['dtFeatured', 'dpFeatured'], box: ['dtBox', 'dpBox'], add: ['dtAdd', 'dpAdd'] };
@@ -12900,14 +13022,15 @@ function useSettings(set) {
 {
   const file = async () => {
     await cardBox.ready();
-    await musicBox.ready(); const dances = $('bkDances').checked && cardBox.all().length ? cardBox.allText() : '', settings = $('bkSettings').checked, tunes = $('bkMusic').checked ? [...musicBox.all(), ...musicBox.sets.all()] : [], day = new Date().toISOString().slice(0, 10);
-    if (!dances && !settings && !tunes.length) { $('bkNote').textContent = $('bkDances').checked || $('bkMusic').checked ? 'There’s nothing to save there yet.' : 'Choose what to save first.'; return null; }
-    return settings || tunes.length ? { name: `folk-dance-backup-${day}.txt`, text: JSON.stringify({ what: BACKUP, made: day, ...(settings ? { settings: mySettings() } : {}), dances, ...(tunes.length ? { music: tunes } : {}) }) } : { name: `card-box-${day}.txt`, text: dances };
+    await musicBox.ready(); const dances = $('bkDances').checked && cardBox.all().length ? cardBox.allText() : '', settings = $('bkSettings').checked, tunes = $('bkMusic').checked ? [...musicBox.all(), ...musicBox.sets.all()] : [], moves = (await moveBox.ready(), $('bkMoves').checked ? moveBox.raw() : []), day = new Date().toISOString().slice(0, 10);
+    if (!dances && !settings && !tunes.length && !moves.length) { $('bkNote').textContent = $('bkDances').checked || $('bkMusic').checked || $('bkMoves').checked ? 'There’s nothing to save there yet.' : 'Choose what to save first.'; return null; }
+    return settings || tunes.length || moves.length ? { name: `folk-dance-backup-${day}.txt`, text: JSON.stringify({ what: BACKUP, made: day, ...(settings ? { settings: mySettings() } : {}), dances, ...(tunes.length ? { music: tunes } : {}), ...(moves.length ? { moves } : {}) }) } : { name: `card-box-${day}.txt`, text: dances };
   };
   $('backupOpen').onclick = async () => {
     $('bkNote').textContent = ''; $('backupDialog').showModal(); await cardBox.ready(); const n = cardBox.all().length;
     $('bkDancesSays').textContent = n ? `My dances: the ${n === 1 ? 'one card' : n + ' cards'} in my card box, with my ratings, tags, notes and words (not photos)` : 'My dances (your card box is empty so far)';
     await musicBox.ready(); const k = musicBox.all().length + musicBox.sets.all().length; $('bkMusicSays').textContent = k ? `My music: ${k === 1 ? 'one tune' : k + ' tunes'}` : 'My music (none so far)';
+    await moveBox.ready(); const q = moveBox.raw().length; $('bkMovesSays').textContent = q ? `My moves: ${q === 1 ? 'one' : q}, with any basic moves I’ve changed` : 'My moves (none so far)';
   };
   $('backupClose').onclick = () => $('backupDialog').close();
   $('backupDialog').onclick = e => { if (e.target === $('backupDialog')) $('backupDialog').close(); };
@@ -13211,7 +13334,7 @@ function renderPool() {
     // (The groups stay folded, so the list starts short, unless searching or opened.)
     const group = document.createElement('details'); group.className = `pgroup cat${cat.id}`; group.open = !!query || poolOpen.has(cat.id);
     group.addEventListener('toggle', () => { if (query) return; if (group.open) poolOpen.add(cat.id); else poolOpen.delete(cat.id); });
-    group.innerHTML = `<summary><span class="cpic pict">${signOf(POOL.find(d => d.label === CAT_MOVE[cat.id])).svg}</span><span>${cat.name}</span><small>${query ? moves.length + ' found' : `${all.length} moves`}</small></summary><div class="chips"></div>`;
+    group.innerHTML = `<summary><span class="cpic pict">${signOf(cat.id === 10 ? all[0] : POOL.find(d => d.label === CAT_MOVE[cat.id])).svg}</span><span>${cat.name}</span><small>${query ? moves.length + ' found' : `${all.length} moves`}</small></summary><div class="chips"></div>`;
     for (const def of moves) group.querySelector('.chips').appendChild(chipFor(def));
     pool.appendChild(group);
 
@@ -13479,7 +13602,7 @@ function previewText(def, m, beats) {
   // Same-role neighbors stand side by side in a proper set (in an improper or Becket one they are on the diagonal).
   const base = def.square || (def.setup === 'triplet' ? 'Triplet - Proper' : def.setup === 'triple' ? 'Triple Minor - Proper' : (def.ecd && def.fig !== 'openChain') || /^srn/.test(m.who || '') ? 'Duple Minor - Proper' : '');
   const line = sayMove(def, m);
-  return { line, text: [base ? `FormationBase: ${base}` : '', 'A1', setup, `(${beats}) ${line}`].filter(Boolean).join('\n') };
+  return { line, text: [base ? `FormationBase: ${base}` : '', 'A1', setup, `(${beats}) ${line}`, def.made ? '\nMove: ' + Contra.packMove(def.made) : ''].filter(Boolean).join('\n') };
 }
 function previewOf(def, m, beats) {
   if (!def || !def.fig) return null;
@@ -13507,11 +13630,11 @@ function drawPreview(cv, pv, t) {
 const ex = { pv: null, t: 0, playing: true };
 function openExplorer(def, m, beats) {
   const pv = previewOf(def, m, beats), cat = CATEGORIES.find(c => c.id === def.cat);
-  ex.pv = pv; ex.t = pv ? pv.t0 : 0; ex.playing = true; ex.def = def; ex.m = { ...m }; $('exLearn').hidden = !LESSONS[def.label];
+  ex.pv = pv; ex.t = pv ? pv.t0 : 0; ex.playing = true; ex.def = def; ex.m = { ...m }; $('exLearn').hidden = !LESSONS[def.label] || !!def.made; $('exMoves').hidden = !def.fig;
   $('exTitle').textContent = def.label;
   $('exIcon').innerHTML = signOf(def, m).svg; $('exHead').className = `exhead cat${def.cat}`;
   $('exCat').textContent = cat ? cat.name : '';
-  $('exDesc').textContent = roleWords(DESCRIPTIONS[def.label] || '');
+  $('exDesc').textContent = roleWords(aboutMove(def));
   const facts = [['Line', `(${beats}) ${sayMove(def, m)}`]];
   if (def.who && m.who) facts.push(['Who', m.who === 'larks' ? roleSet()[0] : m.who === 'robins' ? roleSet()[1] : WHO_EXTRA[m.who] ? roleWords(WHO_EXTRA[m.who].label || WHO_EXTRA[m.who].word) : m.who === 'custom' ? m.whoText : WHO_LABEL[m.who]]);
   if (def.ecd) facts.push(['Style', 'English country dance']);
@@ -15372,11 +15495,11 @@ function frameSteps(now) {
   const pdt = Math.min(0.1, (now - (state.plast || now)) / 1000), pbps = tempoNow() / 60;
   state.plast = now;
   if (state.preview && !$('builder').hidden && $('bPrev')) { state.preview.clock += pdt * pbps * 0.75; guarded('the move preview', () => drawPreview($('bPrev'), state.preview, loopAt(state.preview))); }
-  guarded('the move explorer', () => stepExplorer(pdt, pbps)); guarded('the lesson', () => learn.tick(pdt, pbps));
+  guarded('the move explorer', () => stepExplorer(pdt, pbps)); guarded('the lesson', () => learn.tick(pdt, pbps)); guarded('the move editor', () => moveLab.tick(pdt, pbps));
   state.last = now;
   guarded('the background', () => skyTick(now));
   guarded('the pet', () => petTick(now));
-  if (!document.body.classList.contains('mode-music')) { guarded('the floor', draw); guarded('the readout', updateReadout); }   // (nobody can see it from Music)
+  if (!/mode-(music|moves)/.test(document.body.className)) { guarded('the floor', draw); guarded('the readout', updateReadout); }   // (nobody can see it from Music)
 }
 
 // ---------- Controls ----------
@@ -15640,7 +15763,10 @@ async function openShared(first) {
 }
 const tuneIn = () => { const m = location.hash.match(/^#tune=(.*)$/); return m && m[1]; };
 async function openTune() { const k = tuneIn(); if (!k) return; clearHash(); const got = await unpackTune(k); if ($('sharedBar')) $('sharedBar').hidden = true; for (const d of document.querySelectorAll('dialog[open]')) d.close(); setMode('music', false); await maker.gift(got); }
-addEventListener('hashchange', () => { openShared(false); openTune(); });
+// A move's link: the move itself, after #move=.
+const moveIn = () => { const m = location.hash.match(/^#move=(.*)$/); return m && m[1]; };
+async function openMove() { const k = moveIn(); if (!k) return; clearHash(); await moveBox.ready(); if ($('sharedBar')) $('sharedBar').hidden = true; for (const d of document.querySelectorAll('dialog[open]')) d.close(); moveLab.gift(Contra.unpackMove(k)); }
+addEventListener('hashchange', () => { openShared(false); openTune(); openMove(); });
 $('sharedClose').onclick = () => { $('sharedBar').hidden = true; fitFloor(); };
 $('sharedSave').onclick = async () => { await saveDance(); $('sharedSave').hidden = true; };
 $('sharedBack').onclick = async () => { const b = shared.before; if (!b || !await leaving()) return; shared.before = null; $('sharedBar').hidden = true; putOnFloor(b.text, b.card, b.base); };
@@ -15861,7 +15987,7 @@ $('tbMore').onclick = () => { const t = document.querySelector('.timeline'), on 
 // Watch · Edit · Call: what you're doing with the dance on the floor. Remembered on this device; everyone
 // starts out watching (Ryan).
 const DRAWERS = ['menu', 'checksDialog', 'dances'];   // the windows at the side
-const MODES = { watch: 'modeWatch', edit: 'modeEdit', call: 'modeCall', learn: 'modeLearn', music: 'modeMusic' };
+const MODES = { watch: 'modeWatch', edit: 'modeEdit', call: 'modeCall', learn: 'modeLearn', music: 'modeMusic', moves: 'modeMoves' };
 const STACKED = window.matchMedia('(max-width: 1000px), (max-height: 560px)');   // the page in one column (see the CSS)
 function setMode(m, remember = true) {
   if (!MODES[m]) m = 'watch';
@@ -15870,6 +15996,7 @@ function setMode(m, remember = true) {
   if (state.doc) callerView.enter(m === 'call');
   if (m === 'learn') { if (state.playing) setPlaying(false); if (typeof layoutReady !== 'undefined') learn.enter(); }
   if (m === 'music') maker.enter(); else maker.leave();
+  if (typeof layoutReady !== 'undefined') { if (m === 'moves') { if (state.playing) setPlaying(false); moveLab.enter(); } else moveLab.leave(); }
   if (typeof layoutReady !== 'undefined') layoutFor(m);
   if (m !== 'edit' && STACKED.matches && remember) window.scrollTo(0, 0);   // back to the floor, or the card, from the editor below
   if (m === 'edit' && STACKED.matches && remember) requestAnimationFrame(() => document.querySelector('.side').scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -15999,6 +16126,7 @@ for (const [tab, panel] of TABS) {
 if (TABS.some(([t]) => t === recall('contra.tab'))) $(recall('contra.tab')).onclick();
 setupCardImport();
 $('exClose').onclick = () => $('explorer').close();
+$('exMoves').onclick = async () => { const { def, m } = ex; $('explorer').close(); if (!def.made) { moveLab.basic(def.label, m); return; } await moveBox.ready(); setMode('moves'); if (moveBox.get(def.made.id)) moveLab.open(def.made.id); else moveLab.start(def.made, 'theirs'); };
 $('exLearn').onclick = () => { $('explorer').close(); learn.open(ex.def.label, ex.m); };
 $('refsOpen').onclick = () => openBeside('refsDialog');
 $('poolSearch').addEventListener('input', renderPool);
@@ -16931,6 +17059,7 @@ function fitFloor() {
   const cap = Math.max(260, Math.round(tall - above - bar - 12));
   document.documentElement.style.setProperty('--floorCap', cap + 'px');
   if (document.body.classList.contains('mode-learn')) document.documentElement.style.setProperty('--learnTop', Math.round($('learn').getBoundingClientRect().top + scrollY) + 'px');
+  if (document.body.classList.contains('mode-moves')) document.documentElement.style.setProperty('--pageTop', Math.round($('movesPage').getBoundingClientRect().top + scrollY) + 'px');
   if (document.body.classList.contains('mode-music')) document.documentElement.style.setProperty('--pageTop', Math.round($('musicPage').getBoundingClientRect().top + scrollY) + 'px');
   // On a phone the top bar sticks with only the switch showing (see the CSS).
   const tb = document.querySelector('.topbar'), seg = $('modeSeg');
@@ -17119,7 +17248,7 @@ const learn = (() => {
       const h = document.createElement('h3'); h.textContent = name; box.append(h);
       for (const d of on) { const b = document.createElement('button'); b.type = 'button'; b.className = `lmove cat${d.cat}`; b.dataset.move = d.label; b.innerHTML = signOf(d, { ...d.d }).svg; const t = document.createElement('span'); t.textContent = roleWords(d.label); b.append(t); b.onclick = () => open(d.label); box.append(b); } };
     if (!q) group('Start with these', FIRST_MOVES.map(l => POOL.find(d => d.label === l)));
-    for (const c of CATEGORIES) group(c.name, POOL.filter(d => d.cat === c.id && d.fig).sort((a, b) => a.label.localeCompare(b.label)));
+    for (const c of CATEGORIES) group(c.name, POOL.filter(d => d.cat === c.id && d.fig && !d.made).sort((a, b) => a.label.localeCompare(b.label)));
     if (!box.children.length) { const e = document.createElement('p'); e.className = 'hint'; e.textContent = 'No move by that name yet.'; box.append(e); }
     mark();
   }
@@ -17211,6 +17340,366 @@ const learn = (() => {
     else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); play(false); me.t = Math.max(0, Math.min(me.pv.beats, Math.round(me.t) + (e.key === 'ArrowRight' ? 1 : -1))); }
   });
   return { open: (label, m) => { setMode('learn'); open(label, m); }, enter, tick, me, steps, show3D, view: () => three, redress: () => { if (three) three.redraw(); } };
+})();
+// ---------- The move editor (#movesPage; docs/DESIGN.md, "The move editor") ----------
+// `ed.move` is never changed in place (see the engine's "Moves people make"), so undo is a list of moves. Everything on the page is
+// drawn from it: the floor (`ink`, over the ordinary drawing of the dancers, in 2D or 3D through the same `geo`), the beats
+// under it (`drawTime`), and the panel at the side (`side`).
+const moveLab = (() => {
+  const ed = { move: null, kind: '', def: null, m: null, sig: '', first: '', c: null, bounds: null, i: 0, tab: 'path', node: null, hand: 'R', key: null, step: null, hold: null, t: 0, playing: false, undo: [], redo: [], token: null, zoom: 1, note: '', saved: '' };
+  const showing = () => document.body.classList.contains('mode-moves'), calmly = () => matchMedia('(prefers-reduced-motion: reduce)').matches, B = () => ed.move.beats, S = () => Contra.solveMove(ed.move), me = () => ed.move.people[ed.i];
+  const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) if (k in e) e[k] = v; else e.setAttribute(k, v); e.append(...kids.filter(k => k != null && k !== false)); return e; };
+  const btn = (text, onclick, o = {}) => el('button', { type: 'button', textContent: text, onclick, ...o });
+  const wrapA = a => Math.atan2(Math.sin(a), Math.cos(a)), near = (a, b, e = 0.06) => Math.abs(a - b) < e, plain = x => String(Math.round(x * 100) / 100);
+  const snap = (t, by = +$('mvSnap').value) => Math.max(0, Math.min(B(), by ? Math.round(t / by) * by : Math.round(t * 48) / 48));
+  const roleOf = i => ed.move.people[i].key[0], numOf = i => ed.move.people[i].key.slice(1);
+  const nameOf = i => { const R = roleSet(), w = roleOf(i) === 'L' ? R[2] : R[3]; return ed.move.size === 1 ? 'Dancer' : ed.move.size === 2 && roleOf(0) !== roleOf(1) ? w : `${w} ${numOf(i)}`; };
+  const count = t => { const n = Math.floor(t + 1e-6), f = ['', '¼', '½', '¾'][(t - n) * 4 + 0.001 | 0]; return near(t * 4, Math.round(t * 4), 0.03) ? n + f : t.toFixed(1); };   // (1¼, 1½…)
+  const beatName = t => (t < 0.02 ? 'the start' : t > B() - 0.02 ? 'the end' : `beat ${count(t + 1)}`);
+
+  // --- Changing it ---
+  // (Two halves of a move that match: whoever is changed, whoever is opposite dances the same, half way round, or a quarter in a square.)
+  function twins(m, i) {
+    const n = m.size, by = k => m.people.findIndex(p => p.key === k), out = [];
+    if (n === 2) return [{ to: 1 - i, map: j => 1 - j, th: Math.PI }];
+    if (n === 4 || n === 8) for (let q = 1; q < n / 2; q++) { const mod = n / 2, half = n === 4, map = j => by(m.people[j].key[0] + ((+m.people[j].key.slice(1) - 1 + q) % mod + 1)); if (m.people.some((p, j) => map(j) < 0)) return []; const a = m.people[i].path[0], b = m.people[map(i)].path[0]; out.push({ to: map(i), map, th: half ? Math.PI : Math.round(wrapA(Math.atan2(b.y, b.x) - Math.atan2(a.y, a.x)) / (Math.PI / 2)) * Math.PI / 2 }); }
+    return out;
+  }
+  const canMatch = m => [2, 4, 8].includes(m.size) && twins(m, 0).length > 0;
+  function match(m, i) { for (const T of twins(m, i)) { const c = Math.cos(T.th), s = Math.sin(T.th), w = m.people[i], was = m.people[T.to].path[0].a, turn = w.path[0].a != null && was != null ? Math.round((was - w.path[0].a - T.th) / (2 * Math.PI)) * 2 * Math.PI : 0;
+    m.people[T.to] = { ...structuredClone(w), key: m.people[T.to].key, path: w.path.map(q => ({ ...q, x: q.x * c - q.y * s, y: q.x * s + q.y * c, ...(q.vx != null ? { vx: q.vx * c - q.vy * s, vy: q.vx * s + q.vy * c } : {}), ...(q.a != null ? { a: q.a + T.th + turn } : {}), ...(typeof q.look === 'number' ? { look: T.map(q.look) } : {}) })) }; } }
+  const holdKey = h => { const q = h.b != null && h.b < h.a && !/^(back|shoulder)/.test(h.bh) ? { ...h, a: h.b, ah: h.bh, b: h.a, bh: h.ah } : h; return [q.a, q.ah, q.b, q.bh].join(); };
+  const holdTwins = (m, h) => (m.sym ? twins(m, h.a).map(T => ({ ...h, a: T.map(h.a), b: h.b == null ? null : T.map(h.b) })).filter(q => holdKey(q) !== holdKey(h)) : []);
+  // `f` changes a copy. `token`: changes with the same one (a drag, a slider) are one step of undo. `who`: whose part it was.
+  function change(f, { token = null, who = ed.i, keep = false } = {}) {
+    const next = structuredClone(ed.move); if (f(next) === false) return false; if (next.sym && who != null) match(next, who); const m = Contra.tidyMove(next); if (!m) return false;
+    if (!token || token !== ed.token) { ed.undo.push(ed.move); if (ed.undo.length > 200) ed.undo.shift(); } ed.token = token; ed.redo = []; put(m, keep); return true;
+  }
+  function put(m, keep) { ed.move = m; ed.c = null; ed.trace = null; ed.dirty = keep ? ed.dirty : true; ed.bad = null; const P = me(); if (!P) ed.i = 0; if (ed.node != null && ed.node >= me().path.length) ed.node = null; ed.t = Math.min(ed.t, B()); soon(); heads(); }
+  const step = by => { const from = by < 0 ? ed.undo : ed.redo, to = by < 0 ? ed.redo : ed.undo; if (!from.length) return; to.push(ed.move); ed.token = null; ed.key = ed.step = ed.hold = null; put(from.pop()); fit(); };
+  // Kept by itself: your own moves, and your way of a basic one. A basic one you haven't said to keep is only here.
+  let later = null;
+  const soon = () => { if (ed.kind === 'basic' && !moveBox.fix(ed.sig)) return; clearTimeout(later); later = setTimeout(save, 350); };
+  async function save() { clearTimeout(later); later = null; if (!ed.move) return; const m = ed.move; if (ed.kind === 'basic') { if (!moveBox.fix(ed.sig)) return; const ok = await moveBox.putFix(ed.sig, ed.def.label, m); ed.saved = ok ? 'Your version, saved on this device' : 'Your version, until this page closes'; build(); } else { const ok = await moveBox.put(m); ed.saved = ok ? 'Saved on this device' : window.claude ? 'It isn’t being kept here: share it, or copy it as text' : 'This browser isn’t keeping it'; } if (ed.move === m) heads(); list(); }
+  const flush = () => (later ? save() : Promise.resolve());
+
+  // --- Opening ---
+  function start(move, kind, o = {}) {
+    flush(); Object.assign(ed, { move, kind, def: null, m: null, sig: '', i: 0, node: null, key: null, step: null, hold: null, t: 0, undo: [], redo: [], token: null, c: null, trace: null, bad: null, zoom: 1, note: '', saved: '' }, o); ed.first = Contra.packMove(move); fit(); ed.dirty = true; heads(); mark();
+    document.body.classList.add('at-move'); if (PHONE.matches && showing()) scrollTo(0, $('movesPage').getBoundingClientRect().top + scrollY - $('modeSeg').offsetHeight - 14); play(!calmly()); store('contra.moves.last', kind === 'mine' ? 'my:' + move.id : kind === 'basic' ? 'basic:' + ed.def.label : '');
+  }
+  const openMine = id => { const m = moveBox.get(id); if (m) start(m, 'mine'); };
+  // A basic move: worked out by the simulator, then written down as nodes. (Balances, sets and swings have steps of their own, so those are written down as well.)
+  const upTo = (k, h) => (HANDS_OVER.test(k.fig) && h.b != null ? 1.8 : HOLD_UP[k.fig] || null), ownSteps = k => /^(balance|balanceRing|balanceWave|set|swing)$/.test(k.fig);
+  function openBasic(label, m) {
+    const def = POOL.find(d => d.label === label && !d.made); if (!def) return; const mods = { ...def.d, ...(m || {}) }, beats = usualFor(def, mods), pv = previewOf(def, mods, beats); if (!pv) return;
+    const c = pv.c, last = c.calls[c.calls.length - 1], ks = c.calls.filter(q => q.src === last.src && q.pass === last.pass && q.t1 > q.t0), k = { ...ks[0], t1: last.t1, holds: ks.flatMap(q => q.holds || []) }, ids = Contra.tracers(c, k), sig = Contra.sayOf(ks[0]), fix = moveBox.fix(sig);
+    const move = fix ? fix.move : ids && Contra.traceMove(c, k, ids, { name: sayMove(def, mods).slice(0, 40), about: aboutMove(def), height: upTo, feet: ownSteps, from: { label: def.label, m: mods } });
+    if (!move) { ed.note = `${roleWords(def.label)} is for six dancers together, which can’t be changed here yet.`; if (!ed.move) openBasic('Swing'); heads(); return; }
+    start(move, 'basic', { def, m: mods, sig, saved: fix ? 'Your version, saved on this device' : '' });
+  }
+  const again = v => openBasic(ed.def.label, { ...ed.m, ...v });
+
+  // --- The list ---
+  // A made move's own picture: everybody's path, from above, with an arrow at the end of each.
+  function list() {
+    const q = $('mvSearch').value.trim().toLowerCase(), box = $('mvList'), hit = s => !q || s.toLowerCase().includes(q), top = box.scrollTop; box.replaceChildren();
+    const group = (name, rows, empty) => { if (!rows.length && !empty) return; box.append(el('h3', { textContent: name }), ...(rows.length ? rows : [el('p', { className: 'hint', textContent: empty })])); };
+    const row = (def, key, small, onclick) => { const b = btn('', onclick, { className: `lmove cat${def.cat}` }); b.dataset.key = key; b.innerHTML = signOf(def, { ...def.d }).svg; b.append(el('span', {}, roleWords(def.label), small && el('small', { textContent: small }))); return b; };
+    const says = m => `${m.beats} beats, for ${['', 'one', 'two', 'three', 'four', '', '', '', 'a square'][m.size]}`;
+    group('My moves', moveBox.all().filter(m => hit(m.name)).map(m => row(madeDef(m), 'my:' + m.id, says(m), () => openMine(m.id))), q ? '' : 'None yet. Make a new one, or open a basic move and save it as your own.');
+    const theirs = state.doc ? (state.doc.made || []).filter(m => !moveBox.get(m.id) && hit(m.name)) : []; group('In the dance on the floor', theirs.map(m => row(madeDef(m), 'theirs:' + m.id, says(m), () => start(m, 'theirs'))));
+    const changed = new Set(moveBox.fixes().map(f => f.label));
+    for (const c of CATEGORIES) if (c.id !== 10) group(c.name, POOL.filter(d => d.cat === c.id && d.fig && !d.made && (hit(roleWords(d.label)) || hit(d.label))).sort((a, b) => a.label.localeCompare(b.label)).map(d => row(d, 'basic:' + d.label, changed.has(d.label) ? 'your version' : '', () => openBasic(d.label))));
+    if (!box.children.length) box.append(el('p', { className: 'hint', textContent: 'No move by that name yet.' })); box.scrollTop = top; mark();
+  }
+  const mark = () => { const k = !ed.move ? '' : ed.kind === 'basic' ? 'basic:' + ed.def.label : (ed.kind === 'theirs' ? 'theirs:' : 'my:') + ed.move.id; for (const b of $('mvList').querySelectorAll('.lmove')) b.setAttribute('aria-current', String(b.dataset.key === k)); };
+
+  // --- The top ---
+  const inDance = () => (state.doc && ed.kind !== 'basic' ? state.doc.parts.flatMap(p => p.calls.filter(k => k.made && k.made.id === ed.move.id)) : []);
+  function heads() {
+    const m = ed.move, basic = ed.kind === 'basic', fix = basic && moveBox.fix(ed.sig), touched = Contra.packMove(m) !== ed.first, old = inDance().some(k => Contra.packMove(k.made) !== Contra.packMove(m)), nm = $('mvName');
+    if (document.activeElement !== nm) nm.value = basic ? roleWords(ed.def.label) : m.name; nm.readOnly = ed.kind !== 'mine'; nm.title = basic ? 'A basic move: save it as your own to give it a name' : '';
+    $('mvSub').textContent = ed.note || (basic ? `${sayMove(ed.def, ed.m)}. ${ed.saved || (touched ? 'Changed, not kept yet' : 'A basic move')}` : ed.kind === 'theirs' ? (ed.move === ed.gift || !$('mvGift').hidden ? 'Shared with you' : 'Came with the dance on the floor') : ed.saved || 'Your move');
+    $('mvSign').innerHTML = signOf(basic ? ed.def : madeDef(m), basic ? ed.m : madeDef(m).d).svg; $('mvUndo').disabled = !ed.undo.length; $('mvRedo').disabled = !ed.redo.length;
+    const acts = [];
+    if (basic) { if (fix) acts.push(btn('Put the original back', async () => { await moveBox.delFix(ed.sig); openBasic(ed.def.label, ed.m); build(); list(); })); else if (touched) acts.push(btn('Dance it this way', async () => { await moveBox.putFix(ed.sig, ed.def.label, ed.move); ed.saved = 'Your version, saved on this device'; ed.note = ''; build(); heads(); list(); }, { className: 'primary', title: 'Use your version wherever this move comes up, in every dance on this device' })); acts.push(btn('Save as my own move', asMine)); }
+    else if (ed.kind === 'theirs') { if ($('mvGift').hidden) acts.push(btn('Keep it in my moves', async () => { await moveBox.put(m); start(m, 'mine'); list(); }, { className: 'primary' })); }
+    else { if (old) acts.push(btn('Update it in the dance', refresh, { title: 'The dance on the floor has an earlier version of this move' })); acts.push(btn('Add to the dance', intoDance, { className: 'primary' }), btn('Share', share)); }
+    $('mvMainActs').replaceChildren(...acts); for (const b of $('mvTabs').children) b.setAttribute('aria-pressed', String(b.dataset.tab === ed.tab));
+    $('mvWho').replaceChildren(...m.people.map((p, i) => btn('', () => { ed.i = i; ed.node = ed.key = ed.step = null; ed.dirty = true; heads(); }, { 'aria-pressed': String(i === ed.i) })).map((b, i) => { b.append(el('i', { className: roleOf(i) === 'L' ? '' : 'r' }), nameOf(i)); return b; })); $('mvWho').hidden = m.size === 1;
+    const o = $('mvOpts'); o.hidden = !basic; if (basic) { const d = ed.def, bits = [], pick = (label, items, on, set) => bits.push(el('label', { className: 'lopt' }, el('span', { textContent: label }), (() => { const s = el('select', { onchange: e => set(e.target.value) }); for (const [v, t] of items) s.append(new Option(t, v, false, String(v) === String(on))); return s; })()));
+      if (d.who && d.who.length > 1) { const some = d.who === PAIR ? ['partners', 'neighbors', 'robins', 'larks'] : d.who; pick('Danced by', some.map(w => [w, roleWords(WHO_LABEL[w] || w)]), ed.m.who, v => again({ who: v })); } if (d.side && ed.m.side) pick('Way', ['L', 'R'].map((v, i) => [v, SIDES[d.side].labels[i]]), ed.m.side, v => again({ side: v })); if (d.amount) pick('How far', AMOUNTS[d.amount], ed.m.amt, v => again({ amt: +v })); o.replaceChildren(...bits); o.hidden = !bits.length; }
+  }
+  const freeName = n => { const has = new Set([...moveBox.all().map(m => m.name.toLowerCase()), ...POOL.filter(d => !d.made).map(d => d.label.toLowerCase())]); n = Contra.moveName(n) || 'My move'; if (!has.has(n.toLowerCase())) return n; for (let k = 2; ; k++) { const t = `${n.slice(0, 36)} ${k}`; if (!has.has(t.toLowerCase())) return t; } };
+  // (A name that means a basic move already would make every line with that move in it yours.)
+  const badName = (n, id) => (!Contra.moveName(n) ? 'A move needs a name.' : moveBox.all().some(m => m.id !== id && m.name.toLowerCase() === Contra.moveName(n).toLowerCase()) ? 'You have a move by that name already.' : (Contra.useMoves([]), Contra.parseFigure(Contra.moveName(n)).fig) ? 'That’s what a basic move is called. Add a word of your own to it.' : '');
+  const nameTrouble = (n, id) => { const w = badName(n, id); moveBox.tell(); return w; };
+  async function asMine() { const base = ed.kind === 'basic' ? 'My ' + ed.def.label.toLowerCase() : ed.move.name + ' again', m = Contra.tidyMove({ ...ed.move, id: newMoveId(), name: freeName(base) }); await moveBox.put(m); start(m, 'mine'); ed.saved = 'Saved on this device'; heads(); list(); $('mvName').focus(); $('mvName').select(); }
+  $('mvName').addEventListener('change', () => { const n = $('mvName').value, why = nameTrouble(n, ed.move.id); if (why) { ed.note = why; $('mvName').value = ed.move.name; heads(); return; } ed.note = ''; change(m => { m.name = n; }, { who: null }); }); $('mvName').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
+  async function intoDance() { await flush(); const def = madeDef(ed.move); setMode('edit'); state.sel = null; state.held = null; state.build = { def, m: { ...def.d }, beats: def.beats }; renderBuilder(); }
+  // The dance on the floor takes the move as it is now, wherever it's danced.
+  async function refresh() { await flush(); const m = ed.move, all = inDance(), names = new Set(all.map(k => k.made.name)); state.doc.made = [...(state.doc.made || []).filter(q => q.id !== m.id), m]; for (const k of all) { for (const n of names) k.text = k.text.replace(new RegExp(n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), () => m.name); k.made = m; } commit(true); heads(); }
+  async function share() { await flush(); const m = ed.move, link = linkHome() + '#move=' + Contra.packMove(m); showLink({ title: 'Share this move', link, subject: m.name, name: `“${m.name}”`, thing: 'the move', what: `Anyone who opens this link can see “${m.name}” danced, keep it, and put it in a dance.`, about: 'The link is the move itself: its paths, hands, steps and name are packed into the address. Nothing is stored on a website. (A dance’s own link carries the moves you made for it, so there’s no need to send both.)' }); }
+
+  // --- The floor ---
+  const PAD = { l: 0.55, r: 0.55, t: 0.5, b: 0.5 };
+  function fit() { const b = Contra.stageMove(ed.move).bounds, w = Math.max(0, 1.2 - (b.maxX - b.minX)) / 2, h = Math.max(0, 1.2 - (b.maxY - b.minY)) / 2; ed.bounds = { minX: b.minX - w, maxX: b.maxX + w, minY: b.minY - h, maxY: b.maxY + h }; }
+  const stage = () => ed.c || (ed.c = Object.assign(Contra.stageMove(ed.move), {}));
+  const shown = () => { const b = ed.bounds, k = 1 / ed.zoom; if (ed.zoom === 1) return b; const at = ed.node != null && ed.tab === 'path' ? me().path[ed.node] : S().people[ed.i].at(ed.t), w = (b.maxX - b.minX) / 2 * k, h = (b.maxY - b.minY) / 2 * k; ed.look = drag ? ed.look : { x: at.x, y: at.y }; return { minX: ed.look.x - w, maxX: ed.look.x + w, minY: ed.look.y - h, maxY: ed.look.y + h }; };
+  // Where a point in the hall is on the screen, and back again: `z` metres up. The same for both views.
+  function geo() {
+    const r = $('mvFloor').getBoundingClientRect(), w = r.width, h = r.height;
+    if (!in3D || !three || !three.VP) { const v = view($('mvCanvas'), shown(), PAD), x0 = v.X(0), y0 = v.Y(0); return { w, h, s: v.s, at: p => [v.X(p.x), v.Y(p.y), 1], un: (x, y) => ({ x: (x - x0) / v.s, y: (y0 - y) / v.s }) }; }
+    const M = three.VP, A = three.cam, sub = (a, b) => a.map((v, i) => v - b[i]), norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); }, f = norm(sub(A.eye, A.at)), rt = norm([-f[1], f[0], 0]), up = cross3(f, rt);
+    return { w, h, s: h / 2 / A.tan / Math.max(0.5, Math.hypot(...sub(A.eye, A.at))), at: (p, z = 0) => { const q = [0, 1, 2, 3].map(i => M[i] * p.x + M[4 + i] * p.y + M[8 + i] * z + M[12 + i]); return q[3] < 0.1 ? null : [(q[0] / q[3] + 1) / 2 * w, (1 - q[1] / q[3]) / 2 * h, q[3]]; },
+      un: (x, y, z = 0) => { const X = 2 * x / w - 1, Y = 1 - 2 * y / h, a = M[0] - X * M[3], b = M[4] - X * M[7], c = X * (M[11] * z + M[15]) - (M[8] * z + M[12]), d = M[1] - Y * M[3], e = M[5] - Y * M[7], g = Y * (M[11] * z + M[15]) - (M[9] * z + M[13]), D = a * e - b * d; return Math.abs(D) < 1e-6 ? null : { x: (c * e - b * g) / D, y: (a * g - c * d) / D }; },
+      // (A hand is moved in the plane that faces you: up and down the screen is up and down, or along the floor from right above.)
+      lift: (dx, dy, depth) => { const k = 2 * depth * A.tan / h; return rt.map((v, i) => (v * dx - up[i] * dy) * k); } };
+  }
+  const trace = () => ed.trace || (ed.trace = S().people.map(q => { const n = Math.max(24, Math.round(B() * 10)); return Array.from({ length: n + 1 }, (_, k) => ({ ...q.pos(B() * k / n), t: B() * k / n })); }));
+  const handAt = (i, h, t = ed.t) => { const c = stage(), H = Contra.handsAt(c, t, { fives: false })[c.dancers[i].id][h], z = H.free ? H.free.z : H.with ? (H.z || 1.1) : 0.82; return { x: H.x, y: H.y, z, held: !!H.with && H.reach > 0.3, H }; };
+  const footSpot = (i, q) => { const p = S().people[i].at(q.t), s = q.h === 'L' ? q.s : -q.s; return { x: p.x + q.f * Math.cos(p.a) - s * Math.sin(p.a), y: p.y + q.f * Math.sin(p.a) + s * Math.cos(p.a), a: p.a + (q.h === 'L' ? q.a : -q.a) }; };
+  const local = (i, t, p) => { const q = S().people[i].at(t), x = p.x - q.x, y = p.y - q.y; return { f: x * Math.cos(q.a) + y * Math.sin(q.a), left: y * Math.cos(q.a) - x * Math.sin(q.a), a: q.a }; };
+  const FLIP = 0.62;   // how far a facing's handle is from its node (m), and a curve's: this many beats along it
+  let hits = [];
+  function ink() {
+    const cv = $('mvInk'), r = cv.getBoundingClientRect(), dpr = window.devicePixelRatio || 1; if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) { cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr); }
+    const g = cv.getContext('2d'), G = geo(), m = ed.move, N = m.size, col = i => (roleOf(i) === 'L' ? tokens.lark : tokens.robin); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, G.w, G.h); hits = []; g.lineJoin = g.lineCap = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const line = (pts, color, w, a = 1, dash) => { g.globalAlpha = a; g.strokeStyle = color; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); let on = false; for (const p of pts) { const q = p && (p.length ? p : G.at(p)); if (!q) { on = false; continue; } if (on) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]); on = true; } g.stroke(); g.setLineDash([]); g.globalAlpha = 1; };
+    const dot = (p, rad, fill, ring, w = 2) => { g.beginPath(); g.arc(p[0], p[1], rad, 0, 7); g.fillStyle = fill; g.fill(); if (ring) { g.strokeStyle = ring; g.lineWidth = w; g.stroke(); } };
+    // The floor, marked out in half metres, faintly (from above; in 3D the boards do).
+    if (!in3D) { const b = shown(), x0 = Math.floor(G.un(0, 0).x), x1 = G.un(G.w, 0).x, y1 = G.un(0, 0).y, y0 = Math.floor(G.un(0, G.h).y); g.globalAlpha = 0.09; g.strokeStyle = tokens.ink; g.lineWidth = 1; g.beginPath(); for (let x = x0; x <= x1; x += 0.5) { const q = G.at({ x, y: 0 })[0]; g.moveTo(q, 0); g.lineTo(q, G.h); } for (let y = y0; y <= y1; y += 0.5) { const q = G.at({ x: 0, y })[1]; g.moveTo(0, q); g.lineTo(G.w, q); } g.stroke(); g.globalAlpha = 1; }
+    const order = [...Array(N).keys()].filter(i => i !== ed.i).concat(ed.i), quiet = ed.playing || ed.tab !== 'path';
+    for (const i of order) {
+      const P = trace()[i], mine = i === ed.i, W = m.people[i], T = S().people[i].T;
+      if (mine) line(P, tokens.floor, 7, 0.75); line(P, col(i), mine ? 3.2 : 2.2, mine ? (quiet ? 0.6 : 1) : 0.4);
+      // An arrow at the end of it, and a small dot for every beat.
+      const e = P[P.length - 1], far = P.slice().reverse().find(p => Math.hypot(p.x - e.x, p.y - e.y) > 0.12), Q = G.at(e), F = far && G.at(far); if (Q && F) { const a = Math.atan2(Q[1] - F[1], Q[0] - F[0]), s = mine ? 11 : 8; g.globalAlpha = mine ? 1 : 0.5; g.fillStyle = col(i); g.beginPath(); g.moveTo(Q[0] + s * Math.cos(a), Q[1] + s * Math.sin(a)); for (const k of [2.5, -2.5]) g.lineTo(Q[0] + s * Math.cos(a + k), Q[1] + s * Math.sin(a + k)); g.fill(); g.globalAlpha = 1; }
+      if (mine && ed.tab === 'path') { g.font = '600 10.5px "JetBrains Mono", monospace'; let was = null; for (let b = 1; b < B(); b++) { const p = S().people[i].pos(b), q = G.at(p); if (!q) continue; if (was && Math.hypot(q[0] - was[0], q[1] - was[1]) < 7) continue; dot(q, 2.6, tokens.ink); if (!W.path.some((z, n) => near(T[n], b, 0.12)) && (!was || Math.hypot(q[0] - was[0], q[1] - was[1]) > 20)) { const z = G.at(S().people[i].pos(b + 0.05)) || q, a = Math.atan2(z[1] - q[1], z[0] - q[0]) + Math.PI / 2; g.globalAlpha = 0.75; g.fillStyle = tokens.ink; g.fillText(b + 1, q[0] + 12 * Math.cos(a), q[1] + 12 * Math.sin(a)); g.globalAlpha = 1; } was = q; } }
+      { const h = P.map(p => ({ p, q: G.at(p) })).filter(z => z.q); hits.push({ kind: 'path', i, h }); }
+      if (ed.tab === 'path') W.path.forEach((q, n) => { const p = G.at(q); if (!p) return; const on = mine && n === ed.node, rad = mine ? (on ? 9 : 7) : 4;
+        hits.push({ kind: 'node', i, n, x: p[0], y: p[1], r: mine ? 16 : 9 }); g.globalAlpha = (mine ? 1 : 0.6) * (ed.playing ? 0.75 : 1);
+        if (mine && on && !ed.playing) { const a = S().people[i].a(T[n]), k = G.at({ x: q.x + FLIP * Math.cos(a), y: q.y + FLIP * Math.sin(a) }); if (k) { line([p, k], tokens.ink, 2); dot(k, 7, tokens.panel, tokens.ink); hits.unshift({ kind: 'face', i, n, x: k[0], y: k[1], r: 16 }); }
+          if (q.vx != null) for (const s of [1, -1]) { const z = G.at({ x: q.x + s * q.vx * FLIP, y: q.y + s * q.vy * FLIP }); if (z) { line([p, z], tokens.accent, 1.6, 1, [4, 3]); dot(z, 5.5, tokens.accent, tokens.panel); hits.unshift({ kind: 'bend', i, n, s, x: z[0], y: z[1], r: 14 }); } } }
+        const fixed = q.pin || n === 0 || n === W.path.length - 1, fill = on ? tokens.accent : fixed ? col(i) : tokens.panel; if (q.stop || n === 0 || n === W.path.length - 1) { g.beginPath(); g.rect(p[0] - rad, p[1] - rad, 2 * rad, 2 * rad); g.fillStyle = fill; g.fill(); g.strokeStyle = mine ? (on ? tokens.ink : tokens.panel) : col(i); g.lineWidth = 2; g.stroke(); if (!fixed) { g.strokeStyle = col(i); g.stroke(); } } else dot(p, rad, fill, on ? tokens.ink : fixed ? tokens.panel : col(i), fixed || on ? 2 : 2.5); g.globalAlpha = 1; });
+    }
+    for (let i = 0; i < N; i++) { const p = S().people[i].at(ed.t), q = G.at(p, in3D ? 1 : 0); if (q) hits.push({ kind: 'body', i, x: q[0], y: q[1], r: in3D ? Math.max(18, 0.28 * G.s) : Math.max(15, 0.2 * G.s) }); }
+    if (ed.tab === 'hands' && !ed.playing) {
+      for (const h of ['L', 'R']) { const K = me()[h]; if (K && K.length) { const pts = []; for (let t = K[0].t; t <= K[K.length - 1].t + 1e-6; t += 0.125) { const f = S().people[ed.i].hands[h](t); if (!f) continue; const w = placeOf(ed.i, h, t, f); pts.push(G.at(w, f.z)); } line(pts, tokens.accent, 2, 0.7, [3, 4]); } const w = handAt(ed.i, h), q = G.at(w, w.z), on = ed.hand === h; if (!q) continue; if (in3D) { const f = G.at(w, 0); if (f) { line([q, f], tokens.ink, 1.2, 0.5, [3, 4]); dot(f, 2.5, tokens.ink); } }
+        dot(q, on ? 12 : 10, on ? tokens.accent : tokens.panel, w.held ? tokens.muted : tokens.ink, 2); g.font = '700 11px "Instrument Sans", sans-serif'; g.fillStyle = on ? tokens.panel : tokens.ink; g.fillText(h, q[0], q[1] + 0.5); hits.unshift({ kind: 'hand', h, x: q[0], y: q[1], r: 20, z: w.z, depth: q[2], held: w.held }); }
+    }
+    if (ed.tab === 'feet' && !ed.playing && me().feet) me().feet.forEach((q, n) => { const w = footSpot(ed.i, q), on = n === ed.step, p = G.at(w), toe = G.at({ x: w.x + 0.12 * Math.cos(w.a), y: w.y + 0.12 * Math.sin(w.a) }), k = G.at({ x: w.x + 0.36 * Math.cos(w.a), y: w.y + 0.36 * Math.sin(w.a) }); if (!p || !toe) return;
+      const heel = G.at({ x: w.x - 0.06 * Math.cos(w.a), y: w.y - 0.06 * Math.sin(w.a) }) || p, soon = Math.abs(q.t - ed.t) < 0.3; g.globalAlpha = on ? 1 : soon ? 0.95 : 0.5; line([heel, toe], tokens.floor, Math.max(8, 0.12 * G.s), 0.9); line([heel, toe], on ? tokens.accent : q.h === 'L' ? tokens.lark : tokens.robin, Math.max(5, 0.085 * G.s), on ? 1 : soon ? 0.95 : 0.5, q.kind ? [2, 7] : null);
+      g.font = '700 10px "JetBrains Mono", monospace'; g.fillStyle = tokens.ink; g.globalAlpha = on || soon ? 1 : 0.7; g.fillText(n + 1, p[0] + (q.h === 'L' ? -1 : 1) * 0, p[1] - Math.max(8, 0.09 * G.s)); g.globalAlpha = 1; hits.push({ kind: 'step', n, x: (p[0] + toe[0]) / 2, y: (p[1] + toe[1]) / 2, r: 13, ox: 0 }); if (on && k) { line([toe, k], tokens.ink, 1.6); dot(k, 6, tokens.panel, tokens.ink); hits.unshift({ kind: 'toe', n, x: k[0], y: k[1], r: 14 }); } });
+    // Where somebody bumps, runs or can't reach, while it's happening.
+    for (const p of problems()) if (Math.abs(p.t - ed.t) < 0.3) for (const i of p.who) { const q = G.at(S().people[i].at(ed.t)); if (q) { g.beginPath(); g.arc(q[0], q[1], 0.3 * G.s, 0, 7); g.strokeStyle = p.level === 'bad' ? tokens.bad : tokens.warn; g.lineWidth = 3; g.stroke(); } }
+    ed.G = G;
+  }
+  const placeOf = (i, h, t, f) => { const p = S().people[i].at(t), s = h === 'L' ? f.s : -f.s; return { x: p.x + f.f * Math.cos(p.a) - s * Math.sin(p.a), y: p.y + f.f * Math.sin(p.a) + s * Math.cos(p.a) }; };
+  const problems = () => ed.bad || (ed.bad = drag ? [] : Contra.moveProblems(ed.move));
+
+  // --- Dragging on the floor ---
+  let drag = null, ate = false;
+  const floor = $('mvFloor'), spot = e => { const r = floor.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  function find([x, y], touch) {
+    const more = touch ? 8 : 0, by = k => hits.filter(h => h.kind === k && Math.hypot(h.x - x, h.y - y) < h.r + more).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y));
+    if (ed.tab === 'hands') { const h = by('hand')[0]; if (h) return h; } if (ed.tab === 'feet') { const h = by('toe')[0] || by('step')[0]; if (h) return h; }
+    if (ed.tab === 'path') { const h = by('face')[0] || by('bend')[0] || by('node').filter(q => q.i === ed.i)[0] || by('body').sort((a, b) => (b.i === ed.i) - (a.i === ed.i))[0] || by('node')[0]; if (h) return h; }
+    let best = null; for (const p of hits.filter(h => h.kind === 'path')) for (const z of p.h) { const d = Math.hypot(z.q[0] - x, z.q[1] - y) + (p.i === ed.i ? 0 : 3); if (d < 11 + more && (!best || d < best.d)) best = { kind: 'path', i: p.i, t: z.p.t, d, x: z.q[0], y: z.q[1] }; } return best || by('body')[0] || null;
+  }
+  const nodeAt = (m, i, t) => { const T = Contra.solveMove(ed.move).people[i].T; return T.findIndex(x => near(x, t, 0.13)); };
+  // A new node on somebody's path, at a beat. (It looks where the ones either side of it look, if they agree.)
+  function addNode(t, { i = ed.i, token = null, pin = true } = {}) {
+    const T = S().people[i].T, at = T.findIndex(x => near(x, t, 0.06)); if (at >= 0) { ed.node = at; return at; } const n = T.findIndex(x => x > t), p = S().people[i].pos(t), a = me().path[n - 1], b = me().path[n]; if (me().path.length >= Contra.MOVE_MAX.nodes) { say('That’s as many nodes as one path can have.'); return null; }
+    ed.node = n; change(m => { m.people[i].path.splice(n, 0, { t, x: p.x, y: p.y, ...(pin ? { pin: true } : {}), ...(a.look != null && a.look === b.look ? { look: a.look } : {}) }); }, { token, who: i }); return n;
+  }
+  floor.addEventListener('pointerdown', e => {
+    if (e.target.closest('.fbar') || e.button || !ed.move) return; const at = spot(e), h = find(at, e.pointerType !== 'mouse'); ate = false; if (!h) { if (!in3D && ed.node != null) { ed.node = null; ed.dirty = true; } return; }
+    e.stopPropagation(); e.preventDefault(); try { floor.setPointerCapture(e.pointerId); } catch (x) { /* a made-up pointer */ } ate = true; if (ed.playing) play(false);
+    if (h.i != null && h.i !== ed.i) { ed.i = h.i; ed.node = ed.key = ed.step = null; heads(); }
+    drag = { h, id: e.pointerId, from: at, moved: false, token: 'drag' + performance.now() }; if (h.kind === 'node') { ed.node = h.n; ed.t = S().people[ed.i].T[h.n]; } if (h.kind === 'hand') { ed.hand = h.h; ed.key = keyAt(h.h, ed.t); } if (h.kind === 'step' || h.kind === 'toe') { ed.step = h.n; ed.t = me().feet[h.n].t; } ed.dirty = true;
+    const w = h.kind === 'node' ? me().path[h.n] : h.kind === 'body' ? S().people[ed.i].at(ed.t) : h.kind === 'path' ? S().people[ed.i].pos(h.t) : h.kind === 'step' ? footSpot(ed.i, me().feet[h.n]) : null, q = w && ed.G.at(w); if (q) drag.off = [at[0] - q[0], at[1] - q[1]];
+    if (h.kind === 'hand') { const k = handAt(ed.i, h.h); drag.hand = [k.x, k.y, k.z]; }
+  }, true);
+  floor.addEventListener('pointermove', e => {
+    if (!drag) { if (e.pointerType === 'mouse' && ed.move && !e.buttons) { const h = !e.target.closest('.fbar') && find(spot(e)); floor.style.cursor = h ? (h.kind === 'path' ? 'copy' : 'grab') : ''; if (three) three.cv.style.cursor = floor.style.cursor; } return; }
+    if (e.pointerId !== drag.id) return; const at = spot(e); if (!drag.moved && Math.hypot(at[0] - drag.from[0], at[1] - drag.from[1]) < 4) return; const G = ed.G, h = drag.h, token = drag.token, floorAt = (x = 0, y = 0) => G.un(at[0] - x, at[1] - y);
+    if (!drag.moved) { drag.moved = true; if (h.kind === 'body') { ed.t = snap(ed.t); const n = addNode(ed.t, { token }); if (n == null) { drag = null; return; } } if (h.kind === 'path') { const n = addNode(snap(h.t), { token }); if (n == null) { drag = null; return; } ed.t = S().people[ed.i].T[n]; } }
+    if (h.kind === 'node' || h.kind === 'body' || h.kind === 'path') { const p = floorAt(...(drag.off || [0, 0])); if (!p) return; const L = Contra.MOVE_MAX.far; change(m => { const q = m.people[ed.i].path[ed.node]; q.x = Math.max(-L, Math.min(L, p.x)); q.y = Math.max(-L, Math.min(L, p.y)); }, { token }); ed.t = S().people[ed.i].T[ed.node]; }
+    else if (h.kind === 'face') { const p = floorAt(); if (!p) return; turnTo(Math.atan2(p.y - me().path[h.n].y, p.x - me().path[h.n].x), token); }
+    else if (h.kind === 'bend') { const p = floorAt(); if (!p) return; const q = me().path[h.n]; change(m => { const z = m.people[ed.i].path[h.n]; z.vx = (p.x - q.x) / FLIP * h.s; z.vy = (p.y - q.y) / FLIP * h.s; }, { token }); }
+    else if (h.kind === 'hand') { if (h.held) { say(`That hand is holding on at ${beatName(ed.t)}. Choose the hold in the list to change it.`); return; } let w; if (in3D) { const d = G.lift(at[0] - drag.from[0], at[1] - drag.from[1], h.depth); w = drag.hand.map((v, i) => v + d[i]); } else { const p = floorAt(); w = [p.x, p.y, drag.hand[2]]; } const q = local(ed.i, ed.t, { x: w[0], y: w[1] }); setHand(h.h, ed.t, { f: q.f, s: h.h === 'L' ? q.left : -q.left, z: w[2] }, token); }
+    else if (h.kind === 'step') { const p = floorAt(...(drag.off || [0, 0])); if (!p) return; const q = me().feet[h.n], l = local(ed.i, q.t, p); change(m => { const z = m.people[ed.i].feet[ed.step]; z.f = l.f; z.s = z.h === 'L' ? l.left : -l.left; }, { token }); }
+    else if (h.kind === 'toe') { const p = floorAt(); if (!p) return; const q = me().feet[h.n], w = footSpot(ed.i, q), a = wrapA(Math.atan2(p.y - w.y, p.x - w.x) - S().people[ed.i].at(q.t).a); change(m => { const z = m.people[ed.i].feet[ed.step]; z.a = z.h === 'L' ? a : -a; }, { token }); }
+  });
+  const drop = e => { if (!drag || e && e.pointerId !== drag.id) return; const d = drag; drag = null; ed.token = null; ed.bad = null; ed.dirty = true; if (!d.moved) { if (d.h.kind === 'path') ed.t = snap(d.h.t); if (d.h.kind === 'body') { const n = nodeAt(ed.move, ed.i, ed.t); if (n >= 0) ed.node = n; } } else { const b = ed.bounds; fit(); if (ed.zoom === 1) { const n = ed.bounds; if (n.minX > b.minX - 0.02 && n.maxX < b.maxX + 0.02 && n.minY > b.minY - 0.02 && n.maxY < b.maxY + 0.02 && (b.maxX - b.minX) * (b.maxY - b.minY) < 1.7 * (n.maxX - n.minX) * (n.maxY - n.minY)) ed.bounds = b; } } };
+  floor.addEventListener('pointerup', drop); floor.addEventListener('pointercancel', drop); floor.addEventListener('click', e => { if (ate) { e.stopPropagation(); ate = false; } }, true);
+  // Facing: the chosen node's, near enough to an eighth of a turn goes to it, and counted on from the node before.
+  function turnTo(a, token) { const n = ed.node, T = S().people[ed.i].T, was = S().people[ed.i].a(T[n]); const e = Math.round(a / (Math.PI / 4)) * Math.PI / 4; if (Math.abs(wrapA(a - e)) < 0.09) a = e; change(m => { const q = m.people[ed.i].path[n]; delete q.look; q.a = was + wrapA(a - was); }, { token }); }
+
+  // --- Hands and feet ---
+  const keyAt = (h, t) => { const K = me()[h] || [], n = K.findIndex(q => near(q.t, t, 0.13)); return n < 0 ? null : n; };
+  function setHand(h, t, f, token) { t = snap(t, 0.25); const z = Contra.handLimit(f); change(m => { const w = m.people[ed.i], K = w[h] = w[h] || [], n = K.findIndex(q => near(q.t, t, 0.13)); if (n >= 0) K[n] = { ...K[n], ...z }; else { if (K.length >= Contra.MOVE_MAX.hands) return false; K.push({ t, ...z }); K.sort((a, b) => a.t - b.t); } }, { token }); ed.key = keyAt(h, t); }
+  const POSES = { 'By your side': [0.05, 0.27, 0.8], 'On your hip': [0.03, 0.24, 1.0], 'Out in front': [0.5, 0.14, 1.15], 'Out to the side': [0.05, 0.7, 1.3], 'Up high': [0.12, 0.24, 1.86], 'Behind your back': [-0.17, 0.12, 1.0], 'Across your front': [0.26, -0.12, 1.15], 'Holding a skirt': [0.12, 0.46, 0.86] };
+  const HANDS = { L: 'left', R: 'right', near: 'nearest' }, SPOTS = { ...HANDS, back: 'back', shoulderR: 'right shoulder', shoulderL: 'left shoulder' };
+  const HEIGHTS = [['', 'As usual'], ['0.85', 'Low'], ['1', 'Waist'], ['1.2', 'Chest'], ['1.4', 'Shoulder'], ['1.6', 'Eyes'], ['1.82', 'Overhead']];
+  const holdName = h => `${nameOf(h.a)}’s ${HANDS[h.ah]} hand ${h.b == null ? 'in the middle' : /^(back|shoulder)/.test(h.bh) ? `on ${nameOf(h.b)}’s ${SPOTS[h.bh]}` : h.ah === 'near' && h.bh === 'near' ? `and ${nameOf(h.b)}’s` : `in ${nameOf(h.b)}’s ${HANDS[h.bh]}`}`;
+  function addHolds(list) { const t0 = ed.t > B() - 1 ? 0 : snap(ed.t, 0.5), full = list.map(h => ({ t0, t1: B(), ...h })); change(m => { const have = new Set(m.holds.map(h => holdKey(h) + h.t0)); for (const h of full) for (const q of [h, ...holdTwins(m, h)]) if (!have.has(holdKey(q) + q.t0)) { have.add(holdKey(q) + q.t0); m.holds.push(q); } }, { who: null }); ed.hold = ed.move.holds.findIndex(h => holdKey(h) === holdKey(full[0]) && near(h.t0, t0)); if (ed.hold < 0) ed.hold = null; }
+  function setHold(v, token) { const h = ed.move.holds[ed.hold], was = [h, ...holdTwins(ed.move, h)].map(q => holdKey(q) + q.t0), next = { ...h, ...v }; change(m => { m.holds = m.holds.filter(q => !was.includes(holdKey(q) + q.t0)); for (const q of [next, ...holdTwins(m, next)]) m.holds.push(q); }, { who: null, token }); ed.hold = ed.move.holds.findIndex(q => holdKey(q) === holdKey(next) && near(q.t0, next.t0, 0.03)); if (ed.hold < 0) ed.hold = null; }
+  function dropHold() { const h = ed.move.holds[ed.hold], was = [h, ...holdTwins(ed.move, h)].map(q => holdKey(q) + q.t0); ed.hold = null; change(m => { m.holds = m.holds.filter(q => !was.includes(holdKey(q) + q.t0)); }, { who: null }); }
+  // Everybody round the outside, going clockwise from above, as they stand at this beat.
+  const round = () => { const p = S().people.map(q => q.pos(ed.t)); return p.map((q, i) => ({ i, a: Math.atan2(q.y, q.x) })).sort((a, b) => b.a - a.a).map(q => q.i); };
+  function writeSteps() { const c = stage(); change(m => { m.people.forEach((w, i) => { if (i === ed.i || m.sym && twins(m, ed.i).some(T => T.to === i)) w.feet = Contra.writtenSteps(c, c.dancers[i].id, 0, B()); }); }); }
+  function addStep(kind = 'step') { const t = snap(ed.t, 0.25), F = me().feet || [], before = F.filter(q => q.t <= t).pop(), h = before && before.h === 'R' ? 'L' : 'R'; change(m => { const w = m.people[ed.i]; w.feet = [...(w.feet || []), { t, h, f: kind === 'kick' ? 0.4 : 0.05, s: 0.1, a: 0.12, kind }].sort((a, b) => a.t - b.t); }); ed.step = me().feet.findIndex(q => near(q.t, t, 0.02) && q.h === h); }
+
+  // --- The beats ---
+  // Lanes under the floor: a path for everybody, or the chosen one's hands, or feet. A filled shape keeps its beat; a hollow one is timed by how far it is.
+  const TOP = 24, LANE = 27, RIGHT = 16, left = () => (PHONE.matches ? 66 : 92);
+  function lanes() {
+    if (ed.tab === 'path') return ed.move.people.map((w, i) => ({ i, label: nameOf(i), items: w.path.map((q, n) => ({ t: S().people[i].T[n], n, i, solid: !!q.pin || n === 0 || n === w.path.length - 1, square: !!q.stop || n === 0 || n === w.path.length - 1, on: i === ed.i && n === ed.node })) }));
+    if (ed.tab === 'feet') return ['L', 'R'].map(h => ({ h, label: h === 'L' ? 'Left foot' : 'Right foot', items: (me().feet || []).map((q, n) => ({ t: q.t, n, h: q.h, solid: !q.kind, foot: true, on: n === ed.step })).filter(q => q.h === h) }));
+    const uses = (h, x) => (h.a === ed.i && (h.ah === x || h.ah === 'near' && x === 'R')) || (h.b === ed.i && (h.bh === x || h.bh === 'near' && x === 'R'));
+    return ['L', 'R'].map(h => ({ h, label: h === 'L' ? 'Left hand' : 'Right hand', bars: ed.move.holds.map((q, n) => ({ ...q, n, on: n === ed.hold })).filter(q => uses(q, h)), items: (me()[h] || []).map((q, n) => ({ t: q.t, n, h, solid: true, on: ed.hand === h && n === ed.key })) }));
+  }
+  function drawTime() {
+    const cv = $('mvTime'), Ls = lanes(), H = TOP + Ls.length * LANE + 6, w = $('mvTimeBox').clientWidth, dpr = window.devicePixelRatio || 1; if (cv.style.height !== H + 'px') cv.style.height = H + 'px'; if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(H * dpr); }
+    const g = cv.getContext('2d'), L = left(), n = B(), X = t => L + t / n * (w - L - RIGHT); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, H); g.textBaseline = 'middle'; g.lineCap = 'butt';
+    const each = (X(1) - X(0)) < 17 ? 4 : 1; for (let b = 0; b <= n; b++) { g.globalAlpha = b % 8 === 0 || b === n ? 0.5 : b % 4 === 0 ? 0.3 : 0.14; g.fillStyle = tokens.ink; g.fillRect(Math.round(X(b)), TOP - 5, 1, H); g.globalAlpha = 1; if (b < n && b % each === 0) { g.font = `${b % 8 === 0 ? 700 : 500} 11px "JetBrains Mono", monospace`; g.fillStyle = tokens.muted; g.textAlign = 'center'; g.fillText(b + 1, each > 1 ? X(b) + 7 : (X(b) + X(b + 1)) / 2, 11); } }
+    Ls.forEach((q, k) => { const y = TOP + k * LANE, m = y + LANE / 2, mine = q.i == null || q.i === ed.i, col = q.i == null ? (roleOf(ed.i) === 'L' ? tokens.lark : tokens.robin) : roleOf(q.i) === 'L' ? tokens.lark : tokens.robin; q.y = m;
+      if (mine && q.i != null && Ls.length > 1) { g.globalAlpha = 0.1; g.fillStyle = tokens.accent; g.fillRect(0, y, w, LANE); g.globalAlpha = 1; } g.fillStyle = mine ? tokens.ink : tokens.muted; g.textAlign = 'left'; g.font = `${mine ? 600 : 500} 12.5px "Instrument Sans", sans-serif`; g.fillText(q.label, 9, m, L - 14);
+      // How fast they're going, as a hill behind the nodes: amber where it's a hurry, red where it's a run.
+      if (q.i != null) { const N = Math.round(n * 6), P = S().people[q.i], sp = Array.from({ length: N + 1 }, (_, j) => { const t = n * j / N, a = P.pos(t - 0.05), b = P.pos(t + 0.05); return Math.hypot(a.x - b.x, a.y - b.y) / (Math.min(n, t + 0.05) - Math.max(0, t - 0.05)); }); g.beginPath(); g.moveTo(X(0), y + LANE - 1); sp.forEach((v, j) => g.lineTo(X(n * j / N), y + LANE - 1 - Math.min(1, v / 1.8) * (LANE - 4))); g.lineTo(X(n), y + LANE - 1); const top = Math.max(...sp); g.globalAlpha = mine ? 0.3 : 0.16; g.fillStyle = top > 1.8 ? tokens.bad : top > 1.3 ? tokens.warn : col; g.fill(); g.globalAlpha = 1; } else { g.globalAlpha = 0.25; g.fillStyle = tokens.ink; g.fillRect(L, m, w - L - RIGHT, 1); g.globalAlpha = 1; }
+      for (const b of q.bars || []) { g.globalAlpha = b.on ? 0.95 : 0.55; g.fillStyle = b.on ? tokens.accent : col; g.beginPath(); g.roundRect ? g.roundRect(X(b.t0), m - 7, Math.max(6, X(b.t1) - X(b.t0)), 14, 5) : g.rect(X(b.t0), m - 7, X(b.t1) - X(b.t0), 14); g.fill(); g.globalAlpha = 1; }
+      for (const z of q.items) { const x = X(z.t), s = z.on ? 7 : 5.5; g.beginPath(); if (z.square) g.rect(x - s + 1, m - s + 1, 2 * s - 2, 2 * s - 2); else if (z.foot) g.ellipse(x, m, s * 0.8, s * 1.25, 0, 0, 7); else { g.moveTo(x, m - s - 1); g.lineTo(x + s + 1, m); g.lineTo(x, m + s + 1); g.lineTo(x - s - 1, m); g.closePath(); } g.fillStyle = z.on ? tokens.accent : z.solid ? col : tokens.panel; g.fill(); g.lineWidth = 2; g.strokeStyle = z.on ? tokens.ink : z.solid ? tokens.panel : col; g.stroke(); } });
+    for (const p of problems()) { const x = X(p.t); g.fillStyle = p.level === 'bad' ? tokens.bad : tokens.warn; g.beginPath(); g.moveTo(x - 5, 1); g.lineTo(x + 5, 1); g.lineTo(x, 8); g.fill(); }
+    g.fillStyle = tokens.ink; g.fillRect(X(ed.t) - 1, 0, 2, H); g.beginPath(); g.arc(X(ed.t), TOP - 5, 5, 0, 7); g.fill(); ed.X = X; ed.lanes = Ls;
+    cv.setAttribute('aria-valuemax', n); cv.setAttribute('aria-valuenow', Math.min(n, Math.floor(ed.t + 1e-6) + 1)); cv.setAttribute('aria-valuetext', beatName(ed.t));
+  }
+  const tcv = $('mvTime'), tAt = e => { const r = tcv.getBoundingClientRect(), x = e.clientX - r.left, L = left(); return { x, y: e.clientY - r.top, t: Math.max(0, Math.min(B(), (x - L) / (r.width - L - RIGHT) * B())) }; };
+  let slide = null;
+  tcv.addEventListener('pointerdown', e => { if (e.button) return; const p = tAt(e), L = ed.lanes.find(q => Math.abs(q.y - p.y) <= LANE / 2), more = e.pointerType === 'mouse' ? 9 : 15; try { tcv.setPointerCapture(e.pointerId); } catch (x) { /* a made-up pointer */ } play(false); tcv.focus({ preventScroll: true });
+    if (L && L.i != null && L.i !== ed.i) { ed.i = L.i; ed.node = null; heads(); } const it = L && L.items.map(q => ({ q, d: Math.abs(ed.X(q.t) - p.x) })).filter(z => z.d < more).sort((a, b) => a.d - b.d)[0], bar = L && !it && (L.bars || []).find(b => p.x > ed.X(b.t0) - 6 && p.x < ed.X(b.t1) + 6), token = 'time' + performance.now(); ed.dirty = true;
+    if (it) { const q = it.q; if (ed.tab === 'path') ed.node = q.n; else if (ed.tab === 'hands') { ed.hand = L.h; ed.key = q.n; ed.hold = null; } else ed.step = q.n; ed.t = q.t; slide = { q, L, token, x: p.x }; } else if (bar) { ed.hold = bar.n; ed.key = null; ed.hand = L.h; const a = p.x - ed.X(bar.t0), b = ed.X(bar.t1) - p.x; slide = { bar, edge: a < 10 && a <= b ? 't0' : b < 10 ? 't1' : '', t: p.t, token, x: p.x }; } else { ed.t = p.y < TOP ? p.t : snap(p.t); slide = { scrub: true }; } });
+  tcv.addEventListener('pointermove', e => { if (!slide) return; const p = tAt(e); if (slide.scrub) { ed.t = p.t; return; } if (!slide.moved && Math.abs(p.x - slide.x) < 4) return; slide.moved = true; const { token } = slide;
+    if (slide.bar) { const b = slide.bar, d = p.t - slide.t; if (slide.edge === 't0') setHold({ t0: Math.min(snap(b.t0 + d), b.t1 - 0.25) }, token); else if (slide.edge === 't1') setHold({ t1: Math.max(snap(b.t1 + d), b.t0 + 0.25) }, token); else { const len = b.t1 - b.t0, t0 = Math.max(0, Math.min(B() - len, snap(b.t0 + d))); setHold({ t0, t1: t0 + len }, token); } return; }
+    const n = slide.q.n; if (ed.tab === 'path') { if (n === 0 || n === me().path.length - 1) { say('The first and last nodes are the start and the end. To make it longer, change its beats.'); return; } const T = S().people[ed.i].T, t = Math.max(T[n - 1] + 0.125, Math.min(T[n + 1] - 0.125, snap(p.t))); change(m => { Object.assign(m.people[ed.i].path[n], { t, pin: true }); }, { token }); ed.t = t; }
+    else { const f = ed.tab === 'feet' ? 'feet' : ed.hand, A = me()[f], i = ed.tab === 'feet' ? ed.step : ed.key, lo = i && f !== 'feet' ? A[i - 1].t + 0.125 : 0, hi = i < A.length - 1 && f !== 'feet' ? A[i + 1].t - 0.125 : B(), t = Math.max(lo, Math.min(hi, snap(p.t))), one = A[i]; change(m => { m.people[ed.i][f][i].t = t; }, { token }); ed.t = t; if (f === 'feet') { const k = me().feet.findIndex(q => q.h === one.h && near(q.t, t, 0.02) && near(q.f, one.f, 0.02)); if (k >= 0) ed.step = k; } } });
+  const settle = () => { if (slide) { slide = null; ed.token = null; ed.bad = null; ed.dirty = true; } }; tcv.addEventListener('pointerup', settle); tcv.addEventListener('pointercancel', settle);
+  tcv.addEventListener('dblclick', e => { const p = tAt(e), L = ed.lanes.find(q => Math.abs(q.y - p.y) <= LANE / 2); if (!L || p.x < left()) return; ed.t = snap(p.t); addHere(L.h); });
+  function addHere(h) { if (ed.tab === 'path') addNode(ed.t); else if (ed.tab === 'hands') { if (h) ed.hand = h; const w = handAt(ed.i, ed.hand), l = local(ed.i, ed.t, w); if (!w.held) setHand(ed.hand, ed.t, { f: l.f, s: ed.hand === 'L' ? l.left : -l.left, z: w.z }); else say('That hand is holding on there.'); } else addStep(); ed.dirty = true; }
+  function remove() { if (ed.tab === 'path' && ed.node != null) { const n = ed.node; if (n === 0 || n === me().path.length - 1) { say('The start and the end stay: drag them where you want them.'); return; } ed.node = null; change(m => { m.people[ed.i].path.splice(n, 1); }); } else if (ed.tab === 'hands' && ed.hold != null) dropHold(); else if (ed.tab === 'hands' && ed.key != null) { const k = ed.key, h = ed.hand; ed.key = null; change(m => { m.people[ed.i][h].splice(k, 1); }); } else if (ed.tab === 'feet' && ed.step != null) { const k = ed.step; ed.step = null; change(m => { m.people[ed.i].feet.splice(k, 1); }); } fit(); }
+
+  // --- The panel at the side: what's chosen, in words and numbers, then the whole move ---
+  const row = (label, ...kids) => { const r = el(kids.length === 1 && /^(INPUT|SELECT|TEXTAREA)$/.test(kids[0].tagName) ? 'label' : 'div', { className: 'mvrow' }, el('span', { textContent: label })); r.append(...kids); return r; };
+  const num = (v, set, o = {}) => el('input', { type: 'number', value: plain(v), step: 0.05, ...o, onchange: e => { const x = parseFloat(e.target.value); if (Number.isFinite(x)) set(x); ed.dirty = true; } });
+  const pickOne = (items, on, set, o = {}) => { const s = el('select', { ...o, onchange: e => { set(e.target.value); ed.dirty = true; } }); for (const [v, t] of items) s.append(new Option(t, v, false, String(v) === String(on))); return s; };
+  const tickBox = (text, on, set) => el('label', { className: 'check' }, el('input', { type: 'checkbox', checked: on, onchange: e => { set(e.target.checked); ed.dirty = true; } }), el('span', { textContent: text }));
+  const slider = (v, lo, hi, set, label) => { let token = null; return el('input', { type: 'range', min: lo, max: hi, step: 0.01, value: v, 'aria-label': label, onpointerdown: () => { token = 'slide' + performance.now(); }, oninput: e => { token = token || 'slide' + performance.now(); set(+e.target.value, token); }, onchange: () => { ed.token = token = null; ed.dirty = true; } }); };
+  const chips = (items, on, pick, name) => el('div', { className: 'mvnodes', role: 'group', 'aria-label': name }, ...items.map(([text, title], n) => btn(text, () => { pick(n); ed.dirty = true; }, { title, 'aria-label': title, 'aria-pressed': String(n === on) })));
+  const lookName = v => (v === 'way' ? 'The way they’re going' : v === 'back' ? 'Backwards, away from it' : v === 'mid' ? 'The middle' : nameOf(+v)), looks = i => ['way', 'back', 'mid', ...ed.move.people.map((p, j) => j).filter(j => j !== i)].map(v => [String(v), lookName(v)]);
+  const lookAt = v => (/^\d$/.test(v) ? +v : v);
+  function sidePath() {
+    const w = me(), T = S().people[ed.i].T, n = ed.node, q = n != null && w.path[n], ends = n === 0 || n === w.path.length - 1, out = [el('h3', { textContent: ed.move.size > 1 ? `${nameOf(ed.i)}’s path` : 'The path' }), chips(w.path.map((z, k) => [k === 0 ? 'Start' : k === w.path.length - 1 ? 'End' : String(k), k === 0 ? 'The start' : k === w.path.length - 1 ? 'The end' : `Node ${k}, at ${beatName(T[k])}`]), n, k => { ed.node = k; ed.t = T[k]; play(false); }, 'Nodes')];
+    out.push(el('div', { className: 'mvbtns' }, btn(ed.playing ? '＋ Node here' : `＋ Node at ${beatName(snap(ed.t))}`, () => { play(false); ed.t = snap(ed.t); addNode(ed.t); ed.dirty = true; }, { id: 'mvAdd' }), btn('Delete node', () => { remove(); ed.dirty = true; }, { disabled: !q || ends })));
+    if (q) { const setQ = (f, token) => change(m => f(m.people[ed.i].path[n]), { token });
+      if (!ends) out.push(row('After', el('div', { className: 'two' }, num(T[n], v => { setQ(z => { z.t = Math.max(T[n - 1] + 0.1, Math.min(T[n + 1] - 0.1, v)); z.pin = true; }); ed.t = S().people[ed.i].T[n]; }, { min: 0, max: B(), step: 0.25, 'aria-label': 'After how many beats' }), el('span', { textContent: 'beats' }))), tickBox('Keep it on that beat (if not, it’s timed by how far it is from the others)', !!q.pin, on => setQ(z => { if (on) { z.t = T[n]; z.pin = true; } else delete z.pin; })));
+      out.push(row('Place', el('div', { className: 'two' }, num(q.x, v => { setQ(z => { z.x = v; }); fit(); }, { 'aria-label': 'Metres across the hall from the middle', title: 'Metres across the hall from the middle' }), num(q.y, v => { setQ(z => { z.y = v; }); fit(); }, { 'aria-label': 'Metres up the hall from the middle', title: 'Metres up the hall from the middle' }))));
+      const kind = q.a != null ? 'fixed' : q.look != null ? String(q.look) : ends ? 'way' : ''; out.push(row('Facing', pickOne([...(ends ? [] : [['', 'Turning smoothly']]), ['fixed', 'This way exactly'], ...looks(ed.i)], kind, v => setQ(z => { const a = S().people[ed.i].a(T[n]); delete z.a; delete z.look; if (v === 'fixed') z.a = a; else if (v) z.look = lookAt(v); }))));
+      if (q.a != null) { out.push(row('Turned', slider(wrapA(q.a), -Math.PI, Math.PI, (v, token) => setQ(z => { z.a = Math.round((q.a - v) / (2 * Math.PI)) * 2 * Math.PI + v; }, token), 'Which way they face'))); if (n > 0) { const more = by => { const from = n; change(m => { m.people[ed.i].path.forEach((z, k) => { if (k >= from && z.a != null) z.a += by * 2 * Math.PI; }); }); ed.dirty = true; }; out.push(row('Spin', el('div', { className: 'mvbtns' }, btn('↻ once more', () => more(-1), { title: 'Another whole turn clockwise by here' }), btn('↺ once more', () => more(1), { title: 'Another whole turn counter-clockwise by here' })))); } }
+      if (!ends) out.push(tickBox('Stop here for a moment', !!q.stop, on => setQ(z => { if (on) { z.stop = true; delete z.vx; delete z.vy; } else delete z.stop; })), tickBox('Shape the curve here by hand', q.vx != null, on => setQ(z => { if (on) { const a = S().people[ed.i].pos(T[n] - 0.05), b = S().people[ed.i].pos(T[n] + 0.05); z.vx = (b.x - a.x) / 0.1; z.vy = (b.y - a.y) / 0.1; delete z.stop; } else { delete z.vx; delete z.vy; } })));
+    } else out.push(el('p', { className: 'mvok', textContent: 'Choose a node here, on the floor, or on the beats, to say when it’s reached and which way they face.' }));
+    const same = w.path.every(z => z.look != null && z.look === w.path[0].look) ? String(w.path[0].look) : ''; out.push(el('h3', { textContent: 'All along the path' }), row('Facing', pickOne([['', 'Node by node'], ...looks(ed.i)], same, v => change(m => { const P = S().people[ed.i]; m.people[ed.i].path.forEach((z, k) => { if (v) { delete z.a; z.look = lookAt(v); } else { delete z.look; z.a = P.a(P.T[k]); } }); }))), el('div', { className: 'mvbtns' }, btn('Walk it at an even pace', () => { change(m => { for (const z of m.people[ed.i].path) delete z.pin; }); ed.dirty = true; }, { title: 'Lets go of every beat on this path, so it’s timed by distance alone' })));
+    return out;
+  }
+  function sideHands() {
+    const m = ed.move, out = [], h = ed.hold != null && m.holds[ed.hold], who = m.people.map((p, i) => i).filter(i => i !== ed.i), other = who.includes(ed.with) ? ed.with : who.length ? (p => who.slice().sort((a, b) => p(a) - p(b))[0])(i => { const a = S().people[i].pos(ed.t), b = S().people[ed.i].pos(ed.t); return Math.hypot(a.x - b.x, a.y - b.y); }) : null;
+    if (m.size > 1) { out.push(el('h3', { textContent: 'Holding hands' })); if (m.holds.length) out.push(...m.holds.map((q, n) => btn(`${holdName(q)} · ${beatName(q.t0)} to ${beatName(q.t1)}`, () => { ed.hold = n === ed.hold ? null : n; ed.key = null; if (ed.hold != null) { ed.t = q.t0 + Math.min(1, (q.t1 - q.t0) / 2); play(false); } ed.dirty = true; }, { className: 'mvbad mvhold', 'aria-pressed': String(n === ed.hold) })));
+      if (h) out.push(row('Hand', pickOne(Object.entries(HANDS).map(([v, t]) => [v, `${nameOf(h.a)}’s ${t}`]), h.ah, v => setHold({ ah: v }))), ...(h.b == null ? [] : [row('Holds', pickOne(Object.entries(SPOTS).map(([v, t]) => [v, `${nameOf(h.b)}’s ${t}`]), h.bh, v => setHold({ bh: v })))]), row('Beats', el('div', { className: 'two' }, num(h.t0, v => setHold({ t0: Math.max(0, Math.min(v, h.t1 - 0.25)) }), { min: 0, max: B(), step: 0.25, 'aria-label': 'From, in beats' }), num(h.t1, v => setHold({ t1: Math.min(B(), Math.max(v, h.t0 + 0.25)) }), { min: 0, max: B(), step: 0.25, 'aria-label': 'To, in beats' }))), row('Height', pickOne(h.z && !HEIGHTS.some(z => +z[0] === h.z) ? [...HEIGHTS, [String(h.z), `${Math.round(h.z * 100)} cm`]] : HEIGHTS, h.z || '', v => setHold({ z: v ? +v : null }))), el('div', { className: 'mvbtns' }, btn('Let go', () => { dropHold(); ed.dirty = true; })));
+      const a = ed.i, add = (...L) => () => { play(false); addHolds(L); ed.dirty = true; }, ring = round(), next = ring.map((i, k) => ({ a: i, ah: 'L', b: ring[(k + 1) % ring.length], bh: 'R' })); out.push(el('p', { className: 'mvok', textContent: `Take hands from ${ed.playing ? 'here' : beatName(ed.t > B() - 1 ? 0 : snap(ed.t, 0.5))}:` })); if (who.length > 1) out.push(row('With', pickOne(who.map(i => [i, nameOf(i)]), other, v => { ed.with = +v; })));
+      out.push(el('div', { className: 'mvbtns' }, btn('Right hands', add({ a, ah: 'R', b: other, bh: 'R' })), btn('Left hands', add({ a, ah: 'L', b: other, bh: 'L' })), btn('Both hands', add({ a, ah: 'L', b: other, bh: 'R' }, { a, ah: 'R', b: other, bh: 'L' })), btn('Nearest hands', add({ a, ah: 'near', b: other, bh: 'near' })), btn('Swing hold', add(...((l, r) => [{ a: l, ah: 'L', b: r, bh: 'R' }, { a: l, ah: 'R', b: r, bh: 'back' }, { a: r, ah: 'L', b: l, bh: 'shoulderR' }])(roleOf(a) === 'L' || roleOf(other) !== 'L' ? a : other, roleOf(a) === 'L' || roleOf(other) !== 'L' ? other : a))), ...(m.size > 2 ? [btn('A ring', add(...next)), btn('Right-hand star', add(...ring.map(i => ({ a: i, ah: 'R', b: null })))), btn('Left-hand star', add(...ring.map(i => ({ a: i, ah: 'L', b: null }))))] : []))); }
+    const K = me()[ed.hand] || [], k = ed.key != null && K[ed.key], nm = m.size > 1 ? `${nameOf(ed.i)}’s ` : 'The '; out.push(el('h3', { textContent: `${nm}free hands` }), el('div', { className: 'seg', role: 'group', 'aria-label': 'Which hand' }, ...['L', 'R'].map(x => btn(x === 'L' ? 'Left hand' : 'Right hand', () => { ed.hand = x; ed.key = null; ed.dirty = true; }, { 'aria-pressed': String(ed.hand === x) }))));
+    if (K.length) out.push(chips(K.map((q, n) => [plain(q.t), `At ${beatName(q.t)}`]), ed.key, n => { ed.key = n; ed.hold = null; ed.t = K[n].t; play(false); }, 'Where the hand goes, by beats'));
+    out.push(row(k ? 'Put it' : `At ${beatName(snap(ed.t, 0.25))}`, pickOne([['', k ? 'Another way…' : 'Put it…'], ...Object.keys(POSES).map(p => [p, p])], '', p => { if (!p) return; play(false); if (handAt(ed.i, ed.hand).held) { say('That hand is holding on at this beat.'); return; } const [f, s, z] = POSES[p]; setHand(ed.hand, ed.t, { f, s, z }); })));
+    if (k) { const set = (o, token) => { setHand(ed.hand, k.t, { ...(me()[ed.hand][ed.key] || k), ...o }, token); }; out.push(row('Forward', slider(k.f, -0.35, 0.62, (v, t) => set({ f: v }, t), 'How far forward')), row('Out', slider(k.s, -0.3, 0.76, (v, t) => set({ s: v }, t), 'How far out to the side')), row('Up', slider(k.z, 0.6, 1.92, (v, t) => set({ z: v }, t), 'How high'))); }
+    out.push(el('div', { className: 'mvbtns' }, btn('Delete this', () => { remove(); ed.dirty = true; }, { disabled: !k }), btn('Leave this hand alone', () => { const h = ed.hand; ed.key = null; change(q => { delete q.people[ed.i][h]; }); ed.dirty = true; }, { disabled: !K.length }))); return out;
+  }
+  function sideFeet() {
+    const F = me().feet, out = [el('h3', { textContent: ed.move.size > 1 ? `${nameOf(ed.i)}’s feet` : 'The feet' })];
+    if (!F || !F.length) return [...out, el('p', { textContent: 'The feet step by themselves, on the beat, wherever the path goes. For a balance, a kick, or a step of your own, write the steps out: you’ll get the ones being danced now, to change as you like.' }), el('div', { className: 'mvbtns' }, btn('Write out the steps', () => { writeSteps(); ed.step = 0; if (me().feet) ed.t = me().feet[0].t; play(false); ed.dirty = true; }, { className: 'primary' }), btn('Start with none', () => { play(false); addStep(); ed.dirty = true; }))];
+    const q = ed.step != null && F[ed.step], set = (o, token) => change(m => { Object.assign(m.people[ed.i].feet[ed.step], o); }, { token }); out.push(chips(F.map((s, n) => [`${s.h === 'L' ? 'L' : 'R'}${plain(s.t + 1)}`, `Step ${n + 1}: the ${s.h === 'L' ? 'left' : 'right'} foot, at ${beatName(s.t)}`]), ed.step, n => { ed.step = n; ed.t = F[n].t; play(false); }, 'Steps'), el('div', { className: 'mvbtns' }, btn(ed.playing ? '＋ Step here' : `＋ Step at ${beatName(snap(ed.t, 0.25))}`, () => { play(false); addStep(); ed.dirty = true; }), btn('Delete step', () => { remove(); ed.dirty = true; }, { disabled: !q })));
+    if (q) out.push(row('Foot', pickOne([['L', 'Left'], ['R', 'Right']], q.h, v => set({ h: v }))), row('Does what', pickOne([['step', 'Steps, and takes the weight'], ['touch', 'Touches the floor'], ['kick', 'Kicks, low']], q.kind || 'step', v => set({ kind: v }))), row('After', el('div', { className: 'two' }, num(q.t, v => { set({ t: Math.max(0, Math.min(B(), v)) }); }, { min: 0, max: B(), step: 0.25, 'aria-label': 'After how many beats' }), el('span', { textContent: 'beats' }))), row('Forward', slider(q.f, -0.4, 0.5, (v, t) => set({ f: v }, t), 'How far forward')), row('Out', slider(q.s, -0.2, 0.5, (v, t) => set({ s: v }, t), 'How far out to the side')), row('Toes', slider(q.a, -0.35, 1.05, (v, t) => set({ a: v }, t), 'How far the toes turn out')));
+    out.push(el('div', { className: 'mvbtns' }, btn('Let the feet step by themselves', () => { ed.step = null; change(m => { delete m.people[ed.i].feet; }); ed.dirty = true; }))); return out;
+  }
+  // The whole move seen in a mirror: left is right.
+  const flip = m => { const o = { L: 'R', R: 'L', shoulderL: 'shoulderR', shoulderR: 'shoulderL' }; for (const p of m.people) { for (const q of p.path) { q.x = -q.x; if (q.vx != null) q.vx = -q.vx; if (q.a != null) q.a = Math.PI - q.a; } const L = p.L; p.L = p.R; p.R = L; if (!p.L) delete p.L; if (!p.R) delete p.R; for (const q of p.feet || []) q.h = o[q.h]; } for (const h of m.holds) { h.ah = o[h.ah] || h.ah; h.bh = o[h.bh] || h.bh; } };
+  const stretch = (m, b) => { const k = b / m.beats, T = S().people.map(q => q.T); m.beats = b; m.people.forEach(p => { for (const q of p.path) { q.t *= k; if (q.vx != null) { q.vx /= k; q.vy /= k; } } for (const f of ['L', 'R', 'feet']) for (const q of p[f] || []) q.t *= k; }); for (const h of m.holds) { h.t0 *= k; h.t1 *= k; } };
+  let sure = false;
+  function sideMove() {
+    const m = ed.move, out = [], P = problems(), bad = P.slice(0, 8); out.push(el('h3', { textContent: 'Can it be danced?' })); if (!P.length) out.push(el('p', { className: 'mvok', textContent: 'Yes: nobody runs, bumps into anyone, or reaches further than arms go.' })); else out.push(...bad.map(p => btn(p.text.replace(/\b(Lark|Robin|lark|robin)( \d)?/g, (x, w, n) => { const R = roleSet(), t = /lark/i.test(w) ? R[2] : R[3]; return (/[a-z]/.test(w[0]) ? t.toLowerCase() : t) + (n || ''); }), () => { ed.t = p.t; if (p.who[0] != null) ed.i = p.who[0]; play(false); ed.dirty = true; heads(); }, { className: `mvbad ${p.level}` })), P.length > 8 ? el('p', { className: 'mvok', textContent: `And ${P.length - 8} more.` }) : null);
+    const set = f => change(f, { who: null }); out.push(el('h3', { textContent: 'The whole move' }), row('Beats', num(m.beats, v => { const b = Math.max(1, Math.min(64, Math.round(v * 2) / 2)); set(q => stretch(q, b)); }, { min: 1, max: 64, step: 1, id: 'mvBeats' })));
+    if (m.size !== 4 && m.size !== 8) out.push(row('Usually by', pickOne(Contra.MOVE_WHO[m.size].filter(w => !/^(heads|sides|along|across)$/.test(w)).map(w => [w, roleWords(w === 'four' ? 'three of a hands-four' : w === 'lines' ? 'lines of three' : WHO_LABEL[w] || w)]), m.who, v => set(q => { q.who = v; }))));
+    if (canMatch(m)) out.push(tickBox(m.size === 2 ? 'The other one does the same, half way round' : m.size === 4 ? 'Whoever’s opposite does the same, half way round' : 'Every couple does the same, a quarter further round', !!m.sym, on => change(q => { if (on) q.sym = true; else delete q.sym; if (on && m.size > 2) for (const i of [ed.i, m.people.findIndex(p => p.key[0] !== me().key[0])]) if (i >= 0) match(q, i); })));
+    if (m.size === 2 || m.size === 4) out.push(tickBox('Either role can dance either part', !!m.any, on => set(q => { if (on) q.any = true; else delete q.any; })));
+    out.push(row('About it', el('textarea', { value: roleWords(m.about), maxLength: 400, placeholder: 'What it feels like, or how to teach it', readOnly: ed.kind !== 'mine', onchange: e => set(q => { q.about = e.target.value; }) })));
+    out.push(el('div', { className: 'mvbtns' }, btn('Mirror it', () => { set(flip); fit(); ed.dirty = true; }, { title: 'Left becomes right, for everybody' }), btn('Copy it as text', async e => { const text = `${m.name}${m.from ? ` (from ${m.from.label} ${JSON.stringify(m.from.m)})` : ''}, ${m.beats} beats\n${Contra.packMove(m)}`; try { await navigator.clipboard.writeText(text); say('Copied: paste it anywhere to keep it or send it.'); } catch (x) { window.prompt('Copy this:', text); } }), ...(ed.kind === 'mine' ? [btn('Make a copy', asMine), btn(sure ? 'Really delete it?' : 'Delete', async () => { if (!sure) { sure = true; ed.dirty = true; setTimeout(() => { if (sure) { sure = false; ed.dirty = true; } }, 4000); return; } sure = false; clearTimeout(later); later = null; const gone = ed.move; await moveBox.del(gone.id); ed.move = null; const l = moveBox.all()[0]; if (l) openMine(l.id); else openBasic('Swing'); ed.note = `Deleted “${gone.name}”.`; heads(); $('mvSub').append(' ', btn('Undo', async () => { await moveBox.put(gone); openMine(gone.id); list(); })); list(); })] : [])));
+    return out;
+  }
+  function side() { ed.dirty = false; const box = $('mvSide'), top = box.scrollTop, had = document.activeElement && box.contains(document.activeElement) ? [...box.querySelectorAll('button, input, select, textarea')].indexOf(document.activeElement) : -1; box.replaceChildren(...(ed.tab === 'path' ? sidePath() : ed.tab === 'hands' ? sideHands() : sideFeet()), ...sideMove().filter(Boolean)); box.scrollTop = top; if (had >= 0) { const f = box.querySelectorAll('button, input, select, textarea')[had]; if (f) f.focus({ preventScroll: true }); } sideAt = Math.round(ed.t * 4); }
+  let sideAt = 0;
+
+  // --- Playing, and every frame ---
+  let tipUntil = 0; const say = text => { $('mvTip').textContent = text; tipUntil = performance.now() + 5000; };
+  const HINTS = { path: 'Go to a beat, then drag a dancer to where they should be. Drag a line to bend it, or a node to move it.', hands: 'Drag a hand to put it somewhere at this beat. Take hands with the buttons.', feet: 'Drag a footprint to move a step; the handle turns the toes.' };
+  function play(on) { if (on && ed.move && ed.t >= B() - 0.01) ed.t = 0; if (ed.playing !== on) ed.dirty = true; ed.playing = on; $('mvPlay').textContent = on ? 'Pause' : 'Play'; $('mvPlay').setAttribute('aria-pressed', String(on)); }
+  function tick(dt, bps) {
+    if (!showing() || !ed.move) return; const n = B(); if (ed.playing) { ed.t += dt * bps * +$('mvSpeed').value; if (ed.t > n + 1.2) ed.t = 0; } const t = Math.min(ed.t, n), c = stage(), was = ed.t; ed.t = t;
+    if (in3D && (three || make()).on) three.draw(c, t, { trailFrom: t, focusId: c.dancers[ed.i].id, bounds: ed.bounds }); else drawFloor($('mvCanvas'), c, t, { trailFrom: t, bounds: shown(), pad: PAD, hands: true });
+    ink(); drawTime(); $('mvBeat').textContent = t >= n - 0.01 ? 'The end' : `Beat ${Math.floor(t + 1e-6) + 1} of ${n}`; const now = performance.now(); if (now > tipUntil) { const h = ed.playing || drag || ed.undo.length > 4 ? '' : HINTS[ed.tab]; if ($('mvTip').textContent !== h) $('mvTip').textContent = h; }
+    // (The panel is made again when what's chosen changes, not while something in it is being dragged or typed in.)
+    const typing = document.activeElement && $('mvSide').contains(document.activeElement) && (document.activeElement.type === 'range' && ed.token || /^(text|number|textarea)$/.test(document.activeElement.type) && !ed.dirty); if (!drag && !slide && !typing && (ed.dirty && !ed.token || !ed.playing && Math.round(t * 4) !== sideAt)) side(); ed.t = was;
+  }
+  let three = null, in3D = false;
+  const make = () => { three = make3D($('mvFloor'), { stage: false, before: $('mvInk'), keep: 'contra.view3d.moves', onPick: () => null }); three.show(true); return three; };
+  const show3D = on => { in3D = on; $('mvFloor').classList.toggle('in3d', on); $('mv3d').setAttribute('aria-pressed', String(on)); $('mv3d').disabled = $('view3d').disabled; if (three) three.show(on); };
+  const zoom = k => { if (in3D && three) three.nearer(k); else ed.zoom = Math.max(1, Math.min(5, ed.zoom * k)); };
+
+  // --- A new one ---
+  const DEF = Contra.DEFAULTS, gx = DEF.partnerGap / 2, gy = DEF.neighborGap / 2, up = Math.PI / 2, turn4 = (x, y, a, k) => { const c = Math.cos(k * up), s = Math.sin(k * up); return [x * c - y * s, x * s + y * c, a + k * up]; };
+  const STARTS = { 1: [['Facing up the hall', [[0, 0, up]]]], 2: [['Facing each other', [[-gx * 0.9, 0, 0], [gx * 0.9, 0, Math.PI]]], ['Side by side', [[-0.32, 0, up], [0.32, 0, up]]], ['Close, as for a swing', [[-0.24, 0, 0], [0.24, 0, Math.PI]]]], 3: [['In a line of three', [[-0.7, 0, up], [0, 0, up], [0.7, 0, up]]], ['In a ring', [0, 1, 2].map(k => [0.75 * Math.cos(up + k * 2.094), 0.75 * Math.sin(up + k * 2.094), up + k * 2.094 + Math.PI])]],
+    4: [['Facing across, in a hands-four', [[gx, gy, Math.PI], [-gx, gy, 0], [-gx, -gy, 0], [gx, -gy, Math.PI]]], ['In a ring', [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([x, y]) => [x * 0.68, y * 0.68, Math.atan2(-y, -x)])], ['Facing their neighbors', [[gx, gy, -up], [-gx, gy, -up], [-gx, -gy, up], [gx, -gy, up]]], ['In a line of four', [[-0.35, 0, up], [0.35, 0, up], [1.05, 0, up], [-1.05, 0, up]].map(([x, y, a], i) => [[-1.05, -0.35, 1.05, 0.35][i], y, a])]], 8: [['In a square', null]] };
+  const square = () => { const c = Contra.compile(Contra.parseDance('FormationBase: Square\nA1\n(8) Circle left once'), { lines: 1, sets: 1, passes: 1, loop: false }), all = c.dancers.map(d => c.start[d.id]), x = all.reduce((s, p) => s + p.x, 0) / 8, y = all.reduce((s, p) => s + p.y, 0) / 8; return Contra.MOVE_KEYS[8].map(k => { const p = c.start[c.dancers.find(d => d.num === +k[1] && (d.role === 'lark') === (k[0] === 'L')).id]; return [p.x - x, p.y - y, p.a]; }); };
+  let size = 2; const ENDS = { same: 'Where they began', trade: 'In each other’s places', left: 'One place to the left', right: 'One place to the right', across: 'Opposite where they began' };
+  function newForm() {
+    $('mnSize').replaceChildren(...[[1, 'One'], [2, 'Two'], [3, 'Three'], [4, 'Four'], [8, 'A square']].map(([n, t]) => btn(t, () => { size = n; newForm(); }, { 'aria-pressed': String(n === size) }))); $('mnFrom').replaceChildren(...STARTS[size].map(([t], i) => new Option(t, i))); $('mnTo').replaceChildren(...(size === 1 ? ['same'] : size === 2 ? ['same', 'trade'] : size === 3 ? ['same', 'left', 'right'] : ['same', 'left', 'right', 'across']).map(k => new Option(ENDS[k], k)));
+  }
+  function openNew() { $('mnName').value = ''; $('mnBeats').value = 8; $('mnPaste').value = ''; $('mnSays').textContent = ''; newForm(); $('moveNewDialog').showModal(); $('mnName').focus(); }
+  async function makeNew() {
+    const from = STARTS[size][+$('mnFrom').value][1] || square(), to = $('mnTo').value, beats = Math.max(1, Math.min(64, +$('mnBeats').value || 8)), n = from.length, at = from.map((p, i) => ({ i, a: Math.atan2(p[1], p[0]) })).sort((x, y) => x.a - y.a).map(q => q.i), go = i => { if (to === 'same' || n === 1) return i; if (n === 2) return 1 - i; const k = at.indexOf(i), by = n === 8 ? 2 : 1; return at[(k + (to === 'left' ? -by : to === 'right' ? by : n / 2) + n) % n]; }, why = $('mnName').value.trim() && nameTrouble($('mnName').value, '');
+    if (why) { $('mnName').focus(); $('mnName').setCustomValidity(why); $('mnName').reportValidity(); return; }
+    const people = from.map((p, i) => { const e = from[go(i)], node = (q, a) => ({ x: q[0], y: q[1], a }), P = [node(p, p[2]), node(e, p[2] + wrapA(e[2] - p[2]))]; if (go(i) !== i && n === 2) { const dx = e[0] - p[0], dy = e[1] - p[1], l = Math.hypot(dx, dy) || 1; P.splice(1, 0, { x: (p[0] + e[0]) / 2 - dy / l * 0.3, y: (p[1] + e[1]) / 2 + dx / l * 0.3, t: beats / 2, pin: true }); } if (go(i) !== i && n > 3 && to === 'across') P.splice(1, 0, { x: (p[0] + e[0]) / 2 - (e[1] - p[1]) * 0.33, y: (p[1] + e[1]) / 2 + (e[0] - p[0]) * 0.33, t: beats / 2, pin: true }); return { key: Contra.MOVE_KEYS[n][i], path: P }; });
+    const m = Contra.tidyMove({ id: newMoveId(), name: freeName($('mnName').value || 'My move'), beats, size: n, people, sym: false }); if (canMatch(m) && $('mnFrom').selectedIndex !== 3) { const s = structuredClone(m), i = 0; match(s, i); if (n > 2) match(s, s.people.findIndex(p => p.key[0] === 'R')); if (s.people.every((p, k) => p.path.every((q, j) => m.people[k].path[j] && Math.hypot(q.x - m.people[k].path[j].x, q.y - m.people[k].path[j].y) < 0.03))) m.sym = true; }
+    $('moveNewDialog').close(); const mm = Contra.tidyMove(m); await moveBox.put(mm); start(mm, 'mine'); play(false); ed.saved = 'Saved on this device'; heads(); list();
+  }
+  $('mvNew').onclick = openNew; $('moveNewClose').onclick = () => $('moveNewDialog').close(); $('mnMake').onclick = makeNew; $('mnName').oninput = () => $('mnName').setCustomValidity('');
+  $('mnTake').onclick = () => { const q = $('mnPaste').value.match(/[A-Za-z0-9_-]{12,}/g) || [], m = q.map(Contra.unpackMove).find(Boolean); if (!m) { $('mnSays').textContent = 'That isn’t a move, or part of it is missing. Check that all of it was copied.'; return; } $('moveNewDialog').close(); gift(m); };
+  // A move from a link: looked at first, kept if it's wanted.
+  function gift(m) { setMode('moves', false); $('mvGift').hidden = false; if (!m) { document.body.classList.add('at-move'); $('mvGiftName').textContent = 'That link to a move is incomplete.'; $('mvGiftSays').textContent = ' Ask for it again, and check that all of it was copied.'; $('mvGiftKeep').hidden = true; return; } const had = moveBox.get(m.id); $('mvGiftName').textContent = m.name; $('mvGiftSays').textContent = had && Contra.packMove(had) === Contra.packMove(m) ? ' You have this move already.' : ' Someone shared this move with you.'; $('mvGiftKeep').hidden = !!had && Contra.packMove(had) === Contra.packMove(m); start(m, 'theirs'); ed.gift = m; }
+  $('mvGiftKeep').onclick = async () => { const m = ed.gift, had = moveBox.get(m.id), k = Contra.tidyMove({ ...m, ...(had ? { id: newMoveId() } : {}), name: freeName(m.name) }); $('mvGift').hidden = true; await moveBox.put(k); start(k, 'mine'); list(); }; $('mvGiftNo').onclick = () => { $('mvGift').hidden = true; if (ed.kind === 'theirs' && ed.move === ed.gift) openBasic('Swing'); };
+
+  // --- The page's own controls ---
+  $('mvSearch').addEventListener('input', list); $('mvUndo').onclick = () => step(-1); $('mvRedo').onclick = () => step(1); for (const b of $('mvTabs').children) b.onclick = () => { ed.tab = b.dataset.tab; ed.dirty = true; heads(); };
+  $('mvPlay').onclick = () => play(!ed.playing); const beat = by => { play(false); const t = ed.t + 1e-6; ed.t = Math.max(0, Math.min(B(), by > 0 ? Math.floor(t) + 1 : Math.ceil(ed.t - 1e-6) - 1)); }; $('mvPrev').onclick = () => beat(-1); $('mvNext').onclick = () => beat(1); $('mvIn').onclick = () => zoom(1.35); $('mvOut').onclick = () => zoom(1 / 1.35); $('mv3d').onclick = () => $('view3dBtn').click();
+  $('mvBack').onclick = () => { document.body.classList.remove('at-move'); play(false); }; $('mvSnap').value = recall('contra.moves.snap') || '0.5'; if (!$('mvSnap').value) $('mvSnap').value = '0.5'; $('mvSnap').onchange = () => store('contra.moves.snap', $('mvSnap').value);
+  $('mvCanvas').addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+  addEventListener('keydown', e => {
+    if (!showing() || !ed.move || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox' || document.querySelector('dialog[open]') || !$('tour').hidden) return; const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), nudge = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, 1], arrowdown: [0, -1] }[k];
+    if (mod && k === 'z') step(e.shiftKey ? 1 : -1); else if (mod && k === 'y') step(1); else if (mod) return;
+    else if (e.altKey && nudge && ed.tab === 'path' && ed.node != null) { const d = e.shiftKey ? 0.1 : 0.02; change(m => { const q = m.people[ed.i].path[ed.node]; q.x += nudge[0] * d; q.y += nudge[1] * d; }, { token: 'nudge' }); } else if (e.target.type === 'range') return;
+    else if (k === ' ') { if (e.target.tagName === 'BUTTON') return; play(!ed.playing); } else if (k === 'arrowleft' || k === 'arrowright') { if (three && e.target === three.cv) return; beat(k === 'arrowright' ? 1 : -1); } else if (k === 'delete' || k === 'backspace') { remove(); ed.dirty = true; } else if (k === 'escape') { ed.node = ed.key = ed.step = ed.hold = null; ed.dirty = true; } else if (k === 'n' && e.target.tagName !== 'BUTTON') { play(false); ed.t = snap(ed.t); addHere(); } else return; e.preventDefault(); });
+  async function enter() { await moveBox.ready(); if (!showing()) return; list(); if (!ed.move) { const l = recall('contra.moves.last') || ''; if (l.startsWith('my:') && moveBox.get(l.slice(3))) openMine(l.slice(3)); else openBasic(l.startsWith('basic:') && POOL.some(d => d.label === l.slice(6)) ? l.slice(6) : 'Do-si-do'); if (PHONE.matches && !ed.gift) $('mvBack').onclick(); } else { heads(); ed.dirty = true; } }
+  const leave = () => { if (ed.playing) play(false); flush(); };
+  return { ed, enter, leave, tick, show3D, open: openMine, basic: (label, m) => { setMode('moves'); openBasic(label, m); }, start, gift, list, change, addNode, view: () => three, redress: () => { if (three) three.redraw(); }, find, hits: () => hits, set: o => { Object.assign(ed, o); ed.dirty = true; heads(); }, save, problems };
 })();
 // ----- Windows (December 2026, Ryan) -----
 // Every panel and window can be moved by its title, resized by any edge or corner, and closed with its ✕; double-click the
@@ -17330,7 +17819,7 @@ function makeWindow(el, o) {
 function openBeside(id) { const d = $(id); if (d.open) d.close(); if (PHONE.matches) d.showModal(); else d.show(); }
 
 for (const [id, title] of [['menu', 'the menu'], ['dances', 'Check many dances'], ['checksDialog', 'Checks'], ['shareDialog', 'the link'], ['saveDialog', 'Share or save'], ['sheetDialog', 'Sheet music'],
-  ['clothesDialog', 'Clothes'], ['backupDialog', 'Back up and restore'], ['feedbackDialog', 'Send feedback'], ['helpDialog', 'Help'], ['refsDialog', 'References and thanks'], ['leaveDialog', 'this question']]) makeWindow($(id), { name: id, title, head: $(id).querySelector('.refshead') });
+  ['clothesDialog', 'Clothes'], ['moveNewDialog', 'Make a new move'], ['backupDialog', 'Back up and restore'], ['feedbackDialog', 'Send feedback'], ['helpDialog', 'Help'], ['refsDialog', 'References and thanks'], ['leaveDialog', 'this question']]) makeWindow($(id), { name: id, title, head: $(id).querySelector('.refshead') });
 makeWindow($('cardBox'), { name: 'cardBox', title: 'Dances', head: $('cardBox').querySelector('.boxhead'), min: [340, 260] });
 makeWindow($('explorer'), { name: 'explorer', title: 'the move', head: $('exHead'), min: [340, 260] });
 const sideFree = on => { if (on && document.body.classList.contains('mode-call')) callerView.alone(false); const k = document.body.classList.contains('mode-call') ? 'callerView' : 'side'; document.body.classList.toggle('side-free', !!(WINS[k] && WINS[k].el.classList.contains('win-free'))); };
@@ -17424,7 +17913,7 @@ var floor3 = make3D(canvas.parentElement, { before: $('nerds'), keep: 'contra.vi
   // (Through someone's eyes: somebody has to be followed.)
   onView: v => { if (v === 'eyes' && state.c && !state.highlight && floor3 && floor3.on) followDancer(state.c.dancers[Math.floor(state.c.dancers.length / 2)]); } });
 const show3D = () => {
-  const on = $('view3d').checked, ok = floor3.show(on); learn.show3D(on && ok);
+  const on = $('view3d').checked, ok = floor3.show(on); learn.show3D(on && ok); moveLab.show3D(on && ok);
   if (!ok) { $('view3d').checked = false; $('view3dNote').textContent = 'This browser or device can’t draw 3D, so the floor stays as it is'; }
   for (const id of ['view3dBtn', 'learn3d']) { $(id).setAttribute('aria-pressed', String($('view3d').checked)); if (!ok) { $(id).disabled = true; $(id).title = $('view3dNote').textContent; } }
   canvas.parentElement.classList.toggle('in3d', $('view3d').checked); $('learnFloor').classList.toggle('in3d', $('view3d').checked); setZoom(state.zoom);
@@ -17988,5 +18477,7 @@ if (sharedIn()) cardBox.ready().catch(() => {}).then(() => openShared(true));   
 if (tuneIn()) openTune();
 requestAnimationFrame(frame);
 if (document.body.classList.contains('mode-learn')) learn.enter();   // (the page opened on Learn)
+moveBox.ready(); if (document.body.classList.contains('mode-moves')) moveLab.enter();
+if (moveIn()) openMove();
 </script>
 </body></html><!--wrap-->

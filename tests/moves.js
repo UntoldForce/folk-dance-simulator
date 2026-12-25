@@ -78,4 +78,12 @@ ok(traced > 150 && most <= 48, `${traced} basic moves open as nodes (furthest ou
   ok(wideOf(b, 0) > wideOf(a, 0) * 1.4, `my do-si-do is danced where one comes up (${wideOf(a, 0).toFixed(2)} → ${wideOf(b, 0).toFixed(2)} m)`); ok(near(wideOf(b, 8), wideOf(a, 8), 1e-6), 'and not where a different one does'); ok(b.calls[0].fig === 'dosido' && near(wideOf(again, 0), wideOf(a, 0), 1e-9), 'it’s still a do-si-do, and putting it away puts it back'); }
 // The engine's own steps, written out, are the same steps.
 { const { c, k, ids } = trace('Duple Minor - Improper', '', 4, 'Neighbor balance'), S = C.writtenSteps(c, ids[0], k.t0, k.t1); ok(S.length >= 3 && S.every(q => q.t >= 0 && q.t < 4 && Math.abs(q.f) < 0.5 && Math.abs(q.s) < 0.5), `a balance’s steps can be written out (${S.map(q => q.h + q.t.toFixed(1)).join(' ')})`); }
+// --- Moves in a dance's link ---
+{ const text = C.serialize(C.parseDance(card('Improper', '(4) Partner bramble trade\n(4) Partner bramble trade\n(8) Neighbor do-si-do', [TRADE]))), link = C.packDance(text), back = C.unpackDance(link), one = t => t.replace(/\n+/g, '\n').trim();
+  ok(back && one(back) === one(text) && C.parseDance(back).parts[0].calls[0].fig === 'made', 'a dance’s link carries its moves'); ok(link.split('.').length === 2, 'once each'); ok(C.unpackDance(link.slice(0, -3)) === null, 'a link cut short isn’t a dance');
+  const plain = C.packDance(card('Improper', '(16) Neighbor swing', [])); ok(!plain.includes('.') && C.unpackDance(plain), 'a dance without any has the link it always had'); }
+// --- My way of a move that ends where it began: danced across the set as well as along it ---
+{ const text = 'Title: T\nFormation: Improper\n\nA1\n(8) Neighbor do-si-do\n(8) Partner do-si-do\nA2\n(16) Circle left once', c = C.compile(C.parseDance(text)), k = c.calls[0], ids = C.tracers(c, k), m = structuredClone(C.traceMove(c, k, ids, { name: 'x' })); m.people.forEach(p => p.path.forEach((q, i) => { if (i && i < p.path.length - 1) { q.x *= 1.25; q.y *= 1.25; } }));
+  C.useMine([{ sig: C.sayOf(k), move: m }]); const b = C.compile(C.parseDance(text)); C.useMine([]); const wider = i => ids.some(id => far(C.planAt(c, id, c.calls[i].t0 + 3), C.planAt(b, id, c.calls[i].t0 + 3)) > 0.03); ok(wider(0), 'my do-si-do, with neighbors'); ok(b.dancers.some(d => far(C.planAt(c, d.id, 11), C.planAt(b, d.id, 11)) > 0.03), 'and with partners, the other way round'); }
+
 console.log(`${n} checks of made moves, ${bad} failed`); process.exit(bad ? 1 : 0);
