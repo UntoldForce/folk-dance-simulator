@@ -1709,6 +1709,9 @@ has one thing for each place: head, glasses, neck, over the top, and legs. `PATT
 - **Things on the hair fit the haircut**: a bandana, flower crown, flower and bow are each made once for every cut, from that cut's own
   shape. Things round the body are made for each build. Flat caps, straw hats and cowboy hats use the hair that's tucked in for holiday hats.
 - **Holiday hats** (☰ Menu › Fun) go on over whatever the hall's set chose, but not over a hat somebody picked themselves.
+- **In their role's colour** (`inRole`, Ryan): top to toe, the skirt or trousers a shade darker and anything extra a shade lighter, patterns and all. It's
+  always so in Learn and the move editor, where telling the roles apart matters most (`make3D(…, { roles: true })`). On the floor it's a tick box in
+  Clothes (`WARDROBE.roles`), off to begin with. The colours somebody chose are kept for when it's unticked.
 - **Sets** (`CLOTHES_SETS`): a bit of everything, cèilidh, barn dance, garden party, morris dancers, and the plainer ones. `Surprise me`
   dresses everyone afresh; `No extras` takes off every pattern and extra. Role colour stays the default for tops everywhere.
 - **To add something**: a line in `EXTRAS`, a `part` in `bodyMesh` (named as `garments` asks for it), and a chance of it in a set or two.

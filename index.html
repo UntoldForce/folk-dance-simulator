@@ -861,7 +861,7 @@ body.mode-moves #movesPage { display: grid; grid-template-columns: 232px minmax(
 .clkinds button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink, var(--panel)); }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; } .chips button { padding: 5px 10px; font-size: 13px; border-radius: 999px; } .chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink, var(--panel)); } .swatches + .chips { margin-top: 8px; } .clfoot { flex-wrap: wrap; margin-top: 14px; }
 .swatches { display: flex; flex-wrap: wrap; gap: 6px; } .swatches button { width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1px solid var(--muted); background: var(--sw); } .swatches button.role { background: linear-gradient(135deg, var(--sw) 50%, var(--sw2) 50%); } .swatches button[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
-#clothesDialog { position: fixed; width: min(380px, 94vw); margin: 0; inset: 76px 14px auto auto; max-height: calc(100vh - 90px); overflow: hidden auto; overscroll-behavior: contain; z-index: 40; } #clWho select { flex: 1 0 100%; padding: 6px 8px; font-size: 14px; } #clothesDialog .off { display: none; }
+#clothesDialog { position: fixed; width: min(380px, 94vw); margin: 0; inset: 76px 14px auto auto; max-height: calc(100vh - 90px); overflow: hidden auto; overscroll-behavior: contain; z-index: 40; } #clWho select { flex: 1 0 100%; padding: 6px 8px; font-size: 14px; } #clothesDialog .faded { opacity: 0.35; } #clothesDialog .off { display: none; }
 /* (On a phone, along the bottom, so the dancers can be seen above it.) */
 @media (max-width: 760px) { #clothesDialog { inset: auto 0 0 0; width: 100%; max-width: none; max-height: 46vh; padding: 10px 14px; border-radius: 14px 14px 0 0; } #clothesDialog .refshead { top: -10px; margin: -10px -14px 6px; padding: 10px 14px 8px; } #clothesDialog .clkinds button { font-size: 11.5px; } }
 .askbox > label:not(.check) { display: block; font-weight: 600; font-size: 14px; margin: 10px 0 4px; }
@@ -1637,6 +1637,8 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <div class="refshead"><h2 id="clothesTitle">Clothes</h2><button type="button" id="clothesClose" aria-label="Close">✕</button></div>
   <label for="clSet">The whole hall</label>
   <select id="clSet"></select>
+  <label class="check"><input type="checkbox" id="clRoles"> <span>Everyone in their role’s colour</span></label>
+  <p class="small" id="clRolesSay"></p>
   <label id="clWhoL">Change it for</label>
   <div class="seg" id="clWho" role="group" aria-labelledby="clWhoL"></div>
   <p class="small" id="clSay" role="status"></p>
@@ -16016,7 +16018,7 @@ function setMode(m, remember = true) {
   if (state.doc) callerView.enter(m === 'call');
   if (m === 'learn') { if (state.playing) setPlaying(false); if (typeof layoutReady !== 'undefined') learn.enter(); }
   if (m === 'music') maker.enter(); else maker.leave();
-  if (typeof layoutReady !== 'undefined') { if (m === 'moves') { if (state.playing) setPlaying(false); moveLab.enter(); } else moveLab.leave(); }
+  if (typeof layoutReady !== 'undefined') { if (m === 'moves') { if (state.playing) setPlaying(false); moveLab.enter(); } else moveLab.leave(); clothes.render(); }
   if (typeof layoutReady !== 'undefined') layoutFor(m);
   if (m !== 'edit' && STACKED.matches && remember) window.scrollTo(0, 0);   // back to the floor, or the card, from the editor below
   if (m === 'edit' && STACKED.matches && remember) requestAnimationFrame(() => document.querySelector('.side').scrollIntoView({ behavior: 'smooth', block: 'start' }));
@@ -16557,7 +16559,7 @@ const CLOTHES_SETS = [
   ['ball', 'Long dresses for all', r => ({ kind: 'gown', sleeves: r(8) < 0.5 ? 'none' : 'full', neck: one(r(16), 'none', 1, 'beads', 1), head: one(r(14), 'none', 3, 'bloom', 1, 'ribbon', 1) })]];
 const dice = (i, lark) => n => ((i * 7919 + (lark ? 0 : 4099) + n * 104729) * 2654435761 >>> 0) / 4294967296;
 // WARDROBE: the set, and what's been chosen on top of it: `lark`, `robin`, and `one` by the dancer's id. Each is some of { kind, sleeves, top, topPat, bottom, bottomPat, head, face, neck, over, legs, trim }.
-const WARDROBE = { set: 'mix', lark: {}, robin: {}, one: {}, v: 0 };
+const WARDROBE = { set: 'mix', lark: {}, robin: {}, one: {}, roles: false, v: 0 };   // (`roles`: everyone in their role's colour, whatever colours are chosen)
 // Shoes, and their soles (and the socks above them).
 const SHOES = [['#2c2a30', '#8d7b66'], ['#6d4327', '#c9ab84'], ['#e9e4da', '#b9b2a6'], ['#8a3b32', '#e6dccb'], ['#39465c', '#dfe3e8']];
 function outfit(i, lark, more) {
@@ -16568,6 +16570,10 @@ function outfit(i, lark, more) {
   return { ...base, topPat: 'plain', bottomPat: 'plain', head: 'none', face: 'none', neck: 'none', over: 'none', legs: 'none', trim: TRIMS[Math.floor(r(19) * TRIMS.length)], ...w, ...kilt, ...more, chosen: !!(more && more.head && more.head !== 'none'), top: w.top || 'role', bottom: w.bottom || (kilt ? TARTANS : DRAPE[w.kind] ? SKIRTS : PANTS)[Math.floor(r(3) * 8)] };
 }
 const wearing = d => { const lark = d.role === 'lark'; return outfit(d.num + 40 * (d.line || 0), lark, { ...WARDROBE[lark ? 'lark' : 'robin'], ...WARDROBE.one[d.id] }); };
+// The same clothes in the role's colour from top to toe (Ryan: so it's easy to tell who's who): the skirt or trousers a shade darker, anything
+// extra a shade lighter. Always in Learn and the move editor; on the floor when it's ticked in Clothes (`WARDROBE.roles`).
+const shadeOf = (c, k) => '#' + rgb(c).map(v => Math.round(k < 1 ? v * k : v + (255 - v) * (k - 1)).toString(16).padStart(2, '0')).join('');
+const inRole = (L, role) => ({ ...L, top: 'role', bottom: shadeOf(role, 0.8), trim: shadeOf(role, 1.45) });
 // What to draw for an outfit: the parts of the body, their colours, and the skirt if there is one. `M` is the dancer's bones, `f` their figure.
 function garments(L, role, M, f, hat = ['#000000', '#000000', false]) {
   const hex = s => rgb(s === 'role' ? role : s).map(v => v / 255), dim = (c, k, add = 0) => c.map(v => v * k + add), skin = hex(L.skin), top = hex(L.top), dress = L.kind === 'dress' || L.kind === 'gown', bottom = dress ? top : hex(L.bottom), drape = DRAPE[L.kind], bare = drape || L.kind === 'shorts', shoe = SHOES[L.shoe || 0].map(hex);
@@ -16985,7 +16991,7 @@ function make3D(host, o = {}) {
     // Everybody's bones, once.
     const people = F.map(f => { const M = f.M || new Float32Array(BONES * 12), hd = figure(M, { ...f, look: f.look0 }); return { ...f, M, hd }; }), hat = q.hats && q.hats !== 'none';
     const cast = people.map(f => { const L = f.look, kind = !hat || L.chosen ? '' : q.hats === 'mixed' ? (((f.d.num >> 1) + (f.lark ? 0 : 1)) % 2 ? 'santa' : 'elf') : q.hats, hc = { santa: ['#d8232f', '#ffffff'], elf: ['#1f9a4c', '#d8232f'], party: [['#8a5cf0', '#f0569b', '#2fb0d8', '#f2a52b'][f.d.num % 4], '#ffd24a'] }[kind]; if (hc) hc[2] = true;
-      return { ...garments(L, f.lark ? tokens.lark : tokens.robin, f.M, f, hc), more: kind ? ['hat'] : [], dim: q.focus && f.d.couple !== q.focus && me.view !== 'eyes' ? 0.45 : 0, hide: goal.who && f.d.id === goal.who.d.id }; });
+      const role = f.lark ? tokens.lark : tokens.robin; return { ...garments(o.roles || WARDROBE.roles ? inRole(L, role) : L, role, f.M, f, hc), more: kind ? ['hat'] : [], dim: q.focus && f.d.couple !== q.focus && me.view !== 'eyes' ? 0.45 : 0, hide: goal.who && f.d.id === goal.who.d.id }; });
     if (stage) cast.push(...band(b, t, hall && { y: top + 0.55, z: hall.h.deck }));
     for (const k of [...cast]) if (k.sporran) cast.push({ ...k, M: k.sporran, parts: ['sporran'], arms: [], more: [], hair: null, skirt: null });
     const P = G.body, Q2 = G.cloth, use = (p, v, ix, size, list) => { gl.useProgram(p.p); gl.bindBuffer(gl.ARRAY_BUFFER, v); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ix); for (const n in p.a) { gl.enableVertexAttribArray(p.a[n]); } for (const [n, k, at] of list) gl.vertexAttribPointer(p.a[n], k, gl.FLOAT, false, size, at); gl.uniformMatrix4fv(p.u.VP, false, VP); gl.uniform3fv(p.u.eye, A.eye); gl.uniform1f(p.u.px, 2 * A.tan / Hh); };
@@ -17353,7 +17359,7 @@ const learn = (() => {
   // In 3D: made the first time a lesson is looked at that way.
   let three = null, in3D = false;
   const show3D = on => { in3D = on; if (three) three.show(on); };
-  const make = () => { three = make3D($('learnFloor'), { stage: false, keep: 'contra.view3d.learn', onPick: id => { if (clothes.pick(id)) return; const d = id && me.pv.c.dancers.find(z => z.id === id); if (d) be(d); } }); three.show(true); return three; };
+  const make = () => { three = make3D($('learnFloor'), { stage: false, roles: true, keep: 'contra.view3d.learn', onPick: id => { if (clothes.pick(id)) return; const d = id && me.pv.c.dancers.find(z => z.id === id); if (d) be(d); } }); three.show(true); return three; };
   addEventListener('keydown', e => {
     if (!document.body.classList.contains('mode-learn') || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || document.querySelector('dialog[open]') || !$('tour').hidden) return;
     if (e.key === ' ') { if (e.target.tagName !== 'BUTTON') { e.preventDefault(); $('learnPlay').click(); } }
@@ -17681,7 +17687,7 @@ const moveLab = (() => {
     const typing = document.activeElement && $('mvSide').contains(document.activeElement) && (document.activeElement.type === 'range' && ed.token || /^(text|number|textarea)$/.test(document.activeElement.type) && !ed.dirty); if (!drag && !slide && !typing && (ed.dirty && !ed.token || !ed.playing && Math.round(t * 4) !== sideAt)) side(); ed.t = was;
   }
   let three = null, in3D = false;
-  const make = () => { three = make3D($('mvFloor'), { stage: false, before: $('mvInk'), keep: 'contra.view3d.moves', onPick: () => null }); three.show(true); return three; };
+  const make = () => { three = make3D($('mvFloor'), { stage: false, roles: true, before: $('mvInk'), keep: 'contra.view3d.moves', onPick: () => null }); three.show(true); return three; };
   const show3D = on => { in3D = on; $('mvFloor').classList.toggle('in3d', on); $('mv3d').setAttribute('aria-pressed', String(on)); $('mv3d').disabled = $('view3d').disabled; if (three) three.show(on); };
   const zoom = k => { if (in3D && three) three.nearer(k); else ed.zoom = Math.max(1, Math.min(5, ed.zoom * k)); };
 
@@ -17944,13 +17950,13 @@ const show3D = () => {
 const clothes = (() => {
   const KEY = 'contra.clothes', PLACES = Object.keys(EXTRAS), PARTS = ['kind', 'sleeves', 'top', 'topPat', 'bottom', 'bottomPat', ...PLACES, 'trim'], TINTS = WEAR_COLORS.slice(1), OK = { ...Object.fromEntries(PLACES.map(k => [k, EXTRAS[k].map(e => e[0])])), topPat: PATTERNS.slice(0, 5).map(k => k[0]), bottomPat: PATTERNS.map(k => k[0]), trim: TINTS.map(k => k[0]), kind: KINDS.map(k => k[0]), sleeves: SLEEVES.map(k => k[0]), top: WEAR_COLORS.map(k => k[0]), bottom: WEAR_COLORS.map(k => k[0]) }, me = { who: 'all', open: false };
   const clean = o => Object.fromEntries(PARTS.filter(k => o && OK[k].includes(o[k])).map(k => [k, o[k]]));
-  const putOn = w => { if (CLOTHES_SETS.some(s => s[0] === w.set)) WARDROBE.set = w.set; WARDROBE.lark = clean(w.lark); WARDROBE.robin = clean(w.robin); for (const [id, o] of Object.entries(w.one || {}).slice(0, 200)) if (/^[\d.]+[LR]$/.test(id)) WARDROBE.one[id] = clean(o); };
+  const putOn = w => { if (CLOTHES_SETS.some(s => s[0] === w.set)) WARDROBE.set = w.set; WARDROBE.lark = clean(w.lark); WARDROBE.robin = clean(w.robin); WARDROBE.roles = w.roles === true; for (const [id, o] of Object.entries(w.one || {}).slice(0, 200)) if (/^[\d.]+[LR]$/.test(id)) WARDROBE.one[id] = clean(o); };
   try { putOn(JSON.parse(recall(KEY) || '{}')); } catch (e) { /* nothing kept, or not ours */ }
-  const floor = () => (document.body.classList.contains('mode-learn') ? learn.me.pv && learn.me.pv.c : state.c) || state.c, find = id => floor().dancers.find(d => d.id === id);
+  const on = m => document.body.classList.contains('mode-' + m), floor = () => (on('learn') ? learn.me.pv && learn.me.pv.c : on('moves') ? moveLab.ed.c : state.c) || state.c, find = id => floor().dancers.find(d => d.id === id);
   const people = () => (me.who === 'all' ? floor().dancers : me.who === 'lark' || me.who === 'robin' ? floor().dancers.filter(d => d.role === me.who) : [find(me.who)].filter(Boolean));
   const homes = () => (me.who === 'all' ? [WARDROBE.lark, WARDROBE.robin] : WARDROBE[me.who] && me.who !== 'set' ? [WARDROBE[me.who]] : [WARDROBE.one[me.who] || (WARDROBE.one[me.who] = {})]);
   const inside = id => me.who === 'all' || id === me.who || (me.who === 'lark' && /L$/.test(id)) || (me.who === 'robin' && /R$/.test(id));
-  const done = () => { WARDROBE.v++; for (const id in WARDROBE.one) if (!Object.keys(WARDROBE.one[id]).length) delete WARDROBE.one[id]; const { set, lark, robin, one } = WARDROBE; store(KEY, JSON.stringify({ set, lark, robin, one })); render(); floor3.redraw(); learn.redress(); };
+  const done = () => { WARDROBE.v++; for (const id in WARDROBE.one) if (!Object.keys(WARDROBE.one[id]).length) delete WARDROBE.one[id]; store(KEY, JSON.stringify(me.kept())); render(); floor3.redraw(); learn.redress(); moveLab.redress(); };
   const choose = (part, v) => { for (const id in WARDROBE.one) if (inside(id)) delete WARDROBE.one[id][part]; for (const o of homes()) o[part] = v; done(); };
   // Small pictures of what there is to wear.
   const PIC = { trousers: 'M11 4h12l1.500 34h-6L17 15l-1.500 23h-6z', shorts: 'M11 6h12l3 17h-7.500L17 15l-1.500 8H8z', skirt: 'M12 5h10l7 20q-3 2.500-6 0t-6 0-6 0-6 0z', long: 'M12 3h10l7 34q-3 2-6 0t-6 0-6 0-6 0z', dress: 'M12.500 3l2 3h5l2-3 1.500 1-1 11 6 13q-2.800 2.500-5.500 0t-5.500 0-5.500 0-5.500 0l6-13-1-11z', gown: 'M12.500 2l2 3h5l2-3 1.500 1-1 10 7 25q-3 2-6 0t-6 0-6 0-6 0l7-25-1-10z', kilt: 'M11 7h12l4 18H7zM15 14h4v5h-4zM11 29h3.500l-.5 8h-2.500zM19.500 29H23l-.5 8H20z' };
@@ -17959,6 +17965,9 @@ const clothes = (() => {
   function render() {
     if (!$('clothesDialog').open) return;
     const set = $('clSet'); if (!set.options.length) { for (const [v, name] of CLOTHES_SETS) set.add(new Option(name, v)); set.onchange = () => { Object.assign(WARDROBE, { set: set.value, lark: {}, robin: {}, one: {} }); done(); }; } set.value = WARDROBE.set;
+    // (In their role's colours, a colour chosen here wouldn't show: the colours wait, faded, until it's unticked.)
+    const always = on('learn') || on('moves'), plain = always || WARDROBE.roles; $('clRoles').checked = plain; $('clRoles').disabled = always; $('clRoles').onchange = e => { WARDROBE.roles = e.target.checked; done(); };
+    $('clRolesSay').textContent = always ? `Always, in ${on('learn') ? 'Learn' : 'Moves'}, so it’s easy to tell who’s who.` : ''; $('clRolesSay').hidden = !always; for (const id of ['clTop', 'clBottom', 'clTrim', 'clTrimL']) $(id).classList.toggle('faded', plain); for (const id of ['clTop', 'clBottom', 'clTrim']) $(id).inert = plain;
     const who = fill('clWho', [['all', 'Everyone'], ['lark', 'Larks'], ['robin', 'Robins']], (b, it) => { b.textContent = it[1]; }, v => { me.who = v; render(); });
     who.children[1].textContent = roleWords('Larks'); who.children[2].textContent = roleWords('Robins');
     let one = who.querySelector('select'); if (!one) { one = document.createElement('select'); one.id = 'clOne'; one.setAttribute('aria-label', 'One dancer'); one.onchange = () => { me.who = one.value || 'all'; render(); }; who.append(one); }
@@ -17967,14 +17976,14 @@ const clothes = (() => {
     press(who, me.who); one.value = find(me.who) ? me.who : ''; one.classList.toggle('on', !!find(me.who));
     $('clSay').textContent = find(me.who) ? 'Tap another dancer to dress them.' : 'Or tap a dancer to dress just that one.';
     // What they have on now; nothing is marked where they differ.
-    const on = people().map(wearing), same = part => (on.length && on.every(o => o[part] === on[0][part]) ? on[0][part] : ''), dress = on.length && on.every(o => o.kind === 'dress' || o.kind === 'gown');
+    const worn = people().map(wearing), same = part => (worn.length && worn.every(o => o[part] === worn[0][part]) ? worn[0][part] : ''), dress = worn.length && worn.every(o => o.kind === 'dress' || o.kind === 'gown');
     press(fill('clKind', KINDS, (b, it) => { b.innerHTML = `<svg viewBox="0 0 34 40" aria-hidden="true"><path d="${PIC[it[0]]}" fill="currentColor" fill-rule="evenodd"/></svg>`; b.append(it[1]); }, v => choose('kind', v)), same('kind'));
     press(fill('clSleeves', SLEEVES, (b, it) => { b.textContent = it[1]; }, v => choose('sleeves', v)), same('sleeves'));
     for (const [id, part] of [['clTop', 'top'], ['clBottom', 'bottom']]) { const box = fill(id, WEAR_COLORS, (b, it) => { b.title = it[1]; b.setAttribute('aria-label', it[1]); if (it[0] !== 'role') b.style.setProperty('--sw', it[0]); else b.className = 'role'; }, v => choose(part, v)); press(box, same(part));
       const L = me.who === 'robin' || (find(me.who) || {}).role === 'robin' ? tokens.robin : tokens.lark; box.children[0].style.setProperty('--sw', L); box.children[0].style.setProperty('--sw2', me.who === 'all' ? tokens.robin : L); }
     const chips = (id, list, part) => press(fill(id, list, (b, it) => { b.textContent = it[1]; }, v => choose(part, v)), same(part));
     $('clHats').classList.toggle('off', $('hats').value === 'none');
-    chips('clTopPat', PATTERNS.slice(0, 5), 'topPat'); chips('clBottomPat', PATTERNS, 'bottomPat'); $('clBottomPat').lastChild.classList.toggle('off', !on.some(o => DRAPE[o.kind])); for (const k of PLACES) chips('cl' + k[0].toUpperCase() + k.slice(1), EXTRAS[k], k);
+    chips('clTopPat', PATTERNS.slice(0, 5), 'topPat'); chips('clBottomPat', PATTERNS, 'bottomPat'); $('clBottomPat').lastChild.classList.toggle('off', !worn.some(o => DRAPE[o.kind])); for (const k of PLACES) chips('cl' + k[0].toUpperCase() + k.slice(1), EXTRAS[k], k);
     press(fill('clTrim', TINTS, (b, it) => { b.title = it[1]; b.setAttribute('aria-label', it[1]); b.style.setProperty('--sw', it[0]); }, v => choose('trim', v)), same('trim'));
     $('clTopL').textContent = dress ? 'Dress' : 'Top'; for (const id of ['clBottomL', 'clBottom', 'clBottomPat']) $(id).classList.toggle('off', !!dress);
     $('clUndo').disabled = !(homes().some(o => Object.keys(o).length) || Object.entries(WARDROBE.one).some(([id, o]) => inside(id) && Object.keys(o).length));
@@ -17986,7 +17995,7 @@ const clothes = (() => {
   me.show = () => { if (!$('view3d').checked && !$('view3d').disabled) { $('view3d').checked = true; $('view3d').dispatchEvent(new Event('change')); } if ($('menu').open) $('menu').close(); if (!$('clothesDialog').open) $('clothesDialog').show(); render(); };
   me.pick = id => { if (!$('clothesDialog').open) return false; if (id) { me.who = id; render(); } return true; };
   // (For backups: what everyone has on, and putting it back on. Only clothes we know are worn: `clean`.)
-  me.kept = () => { const { set, lark, robin, one } = WARDROBE; return { set, lark, robin, one }; }; me.wear = w => { WARDROBE.one = {}; putOn(w); done(); };
+  me.kept = () => { const { set, lark, robin, one, roles } = WARDROBE; return { set, lark, robin, one, roles }; }; me.wear = w => { WARDROBE.one = {}; putOn(w); done(); };
   me.render = render; $('clothesClose').onclick = () => $('clothesDialog').close(); for (const id of ['clothesBtn', 'learnClothes', 'menuClothes']) $(id).onclick = me.show;
   return me;
 })();
