@@ -1,18 +1,23 @@
-// Feet (Ryan: dancers step instead of gliding). A foot on the floor doesn't slide; feet land on the beat, one after the
+// Feet (Ryan: dancers step instead of gliding, and carry their weight on their feet). A foot on the floor doesn't slide; feet land on the beat, one after the
 // other; nobody's legs are pulled further than legs go; and standing dancers stand. Run: node tests/feet.js
 const fs = require('fs'), path = require('path');
 const Contra = require('./cases').Contra || (() => { const vm = require('vm'), b = {}; vm.createContext(b); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/)[1] + '\nthis.Contra = Contra;', b); return b.Contra; })();
 let failures = 0; const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if (!ok) failures++; };
 const dance = (text, o) => Contra.compile(Contra.parseDance(text), { lines: 1, sets: 3, passes: 2, loop: false, ...o });
 // Every dance in dances/, everyone in it, sampled eight times a beat.
-const dir = path.join(__dirname, '..', 'dances'), worst = { slide: 0, reach: 0, air: 0, n: 0, off: 0, steps: 0, same: 0, pairs: 0, cross: 0 }, where = {};
+const dir = path.join(__dirname, '..', 'dances'), worst = { slide: 0, reach: 0, air: 0, n: 0, off: 0, steps: 0, same: 0, pairs: 0, on: 0, load: 0, sway: 0, jump: 0, drift: 0, held: 0 }, where = {};
 for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.txt'))) {
   const c = dance(fs.readFileSync(path.join(dir, f), 'utf8')); if (!c.calls.length) continue;
   for (const d of c.dancers.filter(d => d.id.startsWith('0.')).slice(0, 8)) {
-    let was = null;
+    let was = null, gone = null, sum = { x: 0, y: 0, n: 0 };
     for (let t = 0; t <= c.total; t += 0.125) {
       const F = Contra.feetAt(c, d.id, t), p = Contra.poseAt(c, d.id, t); worst.n++;
       if (F.L.up > 0.02 && F.R.up > 0.02) worst.air++;
+      // The weight: all of it is on the two feet together, and none on a foot in the air.
+      worst.load = Math.max(worst.load, Math.abs(F.L.load + F.R.load - 1)); for (const k of ['L', 'R']) if (F[k].up > 0.5) worst.held = Math.max(worst.held, F[k].load);
+      if (!F.L.up && !F.R.up && Math.hypot(F.L.x - F.R.x, F.L.y - F.R.y) < 0.09) worst.on++;
+      const w = Contra.swayAt(c, d.id, t), far = Math.hypot(w.x, w.y); if (!(far <= worst.sway)) worst.sway = far; sum.x += w.x; sum.y += w.y; sum.n++;
+      if (gone) worst.jump = Math.max(worst.jump, Math.hypot(w.x - gone.x, w.y - gone.y)); gone = w;
       for (const k of ['L', 'R']) {
         const r = Math.hypot(F[k].x - p.x, F[k].y - p.y); if (!(r <= worst.reach)) { worst.reach = r; where.reach = `${f} ${d.id} beat ${t} (${c.calls[Contra.callIndexAt(c, t)].text})`; }
         if (r > 0.65) worst.far = (worst.far || 0) + 1;
@@ -20,6 +25,7 @@ for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.txt'))) {
       }
       was = F;
     }
+    worst.drift = Math.max(worst.drift, Math.hypot(sum.x, sum.y) / sum.n);
     const st = Contra.stepsOf(c, d.id), all = [...st.L.map(q => ({ ...q, k: 'L' })), ...st.R.map(q => ({ ...q, k: 'R' }))].sort((a, b) => a.t1 - b.t1);
     all.forEach((q, i) => { worst.steps++; if (Math.abs(q.t1 * 2 - Math.round(q.t1 * 2)) > 1e-6) worst.off++;
       if (i && q.t1 - all[i - 1].t1 < 1.01 && !all[i - 1].touch) { worst.pairs++; if (all[i - 1].k === q.k) worst.same++; } });
@@ -35,6 +41,9 @@ check(worst.reach < 1.05 && worst.far / worst.n / 2 < 0.02, `legs stay under the
 check(worst.off / worst.steps < 0.02, `${worst.steps} steps, on the beat or half way between (${pc(worst.off, worst.steps)} aren't)`);
 check(worst.same / worst.pairs < 0.03, `right, left, right, left (${pc(worst.same, worst.pairs)} are the same foot twice)`);
 check(worst.air / worst.n < 0.02, `one foot is on the floor (both are up ${pc(worst.air, worst.n)} of the time)`);
+check(worst.on / worst.n < 0.01, `nobody stands on their own foot (${pc(worst.on, worst.n)} of the time)`);
+check(worst.load < 1e-6 && worst.held < 0.05, `the weight is on the feet that are down (off by ${worst.load.toFixed(4)}; at most ${pc(worst.held, 1)} on one in the air)`);
+check(worst.sway > 0.01 && worst.sway <= 0.0401 && worst.jump < 0.04 && worst.drift < 0.01, `bodies sway over their feet: at most ${(worst.sway * 100).toFixed(1)} cm, ${(worst.jump * 100).toFixed(1)} cm in an eighth of a beat, and never drift off (${(worst.drift * 100).toFixed(1)} cm)`);
 // The steps of particular moves.
 const stepsIn = (c, id, a, b) => { const st = Contra.stepsOf(c, id); return [...st.L.map(q => [q.t1, 'L', q.touch]), ...st.R.map(q => [q.t1, 'R', q.touch])].filter(q => q[0] >= a - 1e-6 && q[0] < b - 1e-6).sort((x, y) => x[0] - y[0]); };
 const say = l => l.map(q => `${q[1]}${q[2] ? ' touch' : ''} on ${q[0] % 8 + 1}`).join(', ');
