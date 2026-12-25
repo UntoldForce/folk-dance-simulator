@@ -1749,6 +1749,23 @@ taken from, is in [HALLS.md](HALLS.md). What was decided:
 - **Light is worked out once** and kept in the room's colours, so a hall costs about a tenth more drawing than a bare floor.
 - **Boards even out far away**, or thin lines shimmer as you move.
 
+## The caller's card (December 2026)
+Ryan: notes "and other things" should be seen and changed on the card itself, and the beats at the right were cut off.
+- **Handwriting leans out past its own box**, so a line must never trim its edge (`overflow` on `.iline`): the last beat lost its
+  right side. The beats have a column of their own, with room to lean. `tests/card-browser.js` measures the ink, in three fonts.
+- **Writing on a card** (`cardPen`): the same on an open card and in Call (✎ Write, `callerView`). What's written on the moves is
+  `card.marks`: `{ p: 'A1', i: 1, t: the move's words, say: the caller's words, note }`. It belongs to a move by its part and its words, so it
+  follows the move when others change. If the move itself changes, it's kept under the dance (`.ileft`) and never put on another
+  move: a caller must not read out the wrong words. The simulator never reads any of it, and it's never in a share link.
+- **When it was called** is `card.called`: `[{ on: '2026-12-25', at: 'Greenfield' }]`. In a card's text file: `Called: 2026-12-25 | Greenfield`,
+  `Your words: A1.2 | …` and `Move note: A1.2 | …` (the second move of A1).
+- **Looking never makes a card; writing does** (`cardBox.forFloor`, which finds the dance's card if there is one).
+- **The writing sizes itself** (`fit`): as big as shows the whole dance, never so big that lines wrap that needn't, never under 22 (20 on a
+  phone). A− and A+ go from there. It doesn't change size while someone is writing.
+- One strip for the next call (`#cvNextBox`), with a big countdown. "Now" is gone: the yellow line says it. Before the dance starts the
+  card stays at its top, so the notes can be read. In Call only, the screen is kept on (`awake`).
+- ⛶ shows only the card (`body.card-only`), with the phone's play bar.
+
 ## Nicole's caller notes, backups and plain names (December 2026)
 From Nicole's pull request 83, whose menu and layout were left out (the menu stays as it is; Nicole and Ryan agreed).
 - **Caller notes** are written on the open card itself, above the moves, and kept half a second after the last key. Their

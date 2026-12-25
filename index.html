@@ -440,7 +440,7 @@ ul.checks li.passed { color: var(--muted); }
 .steplist .sh { color: var(--muted); font-size: 12px; }
 .chipw { display: inline-block; min-width: 26px; text-align: center; border-radius: 8px; color: #fff; font: 700 11px var(--font-body); padding: 1px 6px; }
 /* In the caller's card: each line's steps, small, under it. */
-.cvcard .isteps { grid-column: 1 / -1; font: 14px/1.4 var(--font-body); margin: 2px 0 8px; color: #232a33; background: #fffdf5; border-radius: 4px; padding: 2px 8px; }
+.cvcard .isteps { flex: 0 0 100%; box-sizing: border-box; font: 14px/1.4 var(--font-body); margin: 2px 0 8px; color: #232a33; background: #fffdf5; border-radius: 4px; padding: 2px 8px; }
 .cvcard .isteps summary { cursor: pointer; font-weight: 600; color: #3a6ea5; }
 .cvcard .isteps .idancer { margin: 6px 0 0; }
 .cvcard .isteps .idancer > b { display: block; }
@@ -456,24 +456,25 @@ body.mode-call .callpanel { display: flex; flex-direction: column; gap: 10px; pa
 body:not(.mode-edit) .side { display: none; }
 body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 .cvhead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
-.cvhead h2 { margin: 0; font: 600 18px var(--font-display); }
+#cvTitle { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); } #cvWhere { font: 600 16px/1.2 var(--font-display); align-self: center; min-width: 0; }
 .callpanel .cvbody { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
-.callpanel .cvprompt { flex: none; flex-direction: row; } .callpanel .cvprompt > div { flex: 1; min-width: 0; }
-.callpanel .icard.cvcard { font-size: 24px; --rule-h: 38px; }
-.callpanel .cvhint { margin: 0; color: var(--muted); }
-.icard.cvcard { flex: 1 1 auto; overflow-y: auto; font-size: 30px; --rule-h: 46px; cursor: default; min-height: 0; }
-.icard.cvcard .iline { white-space: normal; border-radius: 4px; transition: background .2s; }
+/* The bar over the card: how big the writing is, only the card, and the pen. */
+.cvtools { display: inline-flex; gap: 4px; align-self: center; } .cvtools button { min-width: 36px; min-height: 34px; padding: 0 9px; font: 600 14px var(--font-body); display: inline-flex; align-items: center; justify-content: center; gap: 5px; } .cvtools button[aria-pressed="true"], .cvtools button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); } .cvtools button:disabled { opacity: .45; }
+.callpanel.win-free #cvAlone, .callpanel.writing .cvnext { display: none; }
+.cvhint { flex: none; margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.4; } .cvhint[hidden] { display: none; }
+.icard.cvcard { flex: 1 1 auto; overflow: hidden auto; font-size: 24px; --rule-h: 36px; cursor: default; min-height: 0; }
+.icard.cvcard .iline { white-space: normal; transition: background .2s; }
 .icard.cvcard .ilines { flex: none; overflow: visible; }   /* the card itself scrolls, so no line is cut off */
 .callpanel .icard.cvcard { min-height: 0; }
-.cvcard .iline.cur { background: rgba(255, 225, 90, .55); }
+.cvcard .iline.cur { background-color: rgba(255, 225, 90, .55); }
 .cvcard .iline.next { box-shadow: inset 4px 0 0 #6aa0d8; }
-.cvprompt { flex: 0 0 300px; display: flex; flex-direction: column; gap: 12px; }
-.cvnow, .cvnext { border-radius: 10px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--rule); display: flex; flex-direction: column; gap: 4px; }
-.cvnow small, .cvnext small { font: 600 12px var(--font-body); color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
-.cvnow span { font: 600 20px var(--font-display); }
-.cvnext span { font: 700 26px var(--font-display); }
-.cvnext.soon { background: #fff3c4; border-color: #e6b800; color: #2b2300; }
-.cvnext.soon small { color: #6b5600; }
+.cvnext { flex: none; border-radius: 10px; padding: 8px 14px 9px; background: var(--bg); border: 1px solid var(--rule); display: flex; align-items: center; gap: 14px; }
+.cvnext > div { flex: 1; min-width: 0; } .cvnext small { display: block; font: 600 12px/1.4 var(--font-body); color: var(--muted); }
+#cvNext { display: block; font: 700 22px/1.2 var(--font-display); overflow-wrap: anywhere; } #cvCue { display: block; font: 500 15px/1.35 var(--font-body); } #cvCue:empty { display: none; }
+#cvIn { flex: none; min-width: 48px; text-align: center; font: 600 12px/1.2 var(--font-body); color: var(--muted); } #cvIn span { display: block; font: 700 32px/1 var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.cvnext.soon { background: #fff3c4; border-color: #e6b800; color: #2b2300; } .cvnext.soon small, .cvnext.soon #cvIn { color: #6b5600; } .cvnext.soon #cvIn span { color: #2b2300; }
+/* Only the card, without the floor: the play bar comes along, as on a phone. */
+@media (min-width: 641px) { body.mode-call.card-only .stage, body.mode-call.card-only #splitSide { display: none; } body.mode-call.card-only .app { grid-template-columns: minmax(0, 1fr) !important; } body.mode-call.card-only .playbar { display: flex !important; justify-content: center; } body.mode-call.card-only .callpanel { height: var(--floorCap, 75vh) !important; } body.mode-call.card-only { padding-bottom: 70px; } body.mode-call.card-only .cvbody { width: 100%; max-width: 900px; margin: 0 auto; } }
 /* Where the page stacks in one column (a phone, or a narrow window such as Claude's side panel), the Watch · Edit · Call
    switch stays on screen while the page scrolls: the top bar sticks with as little above the switch as it can
    (--stickTop, set by fitFloor()). Call puts the card at the top, above the floor; Edit scrolls down to the editor. */
@@ -487,12 +488,11 @@ body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
 @media (max-width: 640px) {
   body.mode-call .stage { display: none; }
   body.mode-call .callpanel { height: max(var(--floorCap, 60vh), 300px); overflow: hidden; padding: 8px 10px; gap: 6px; }
-  .callpanel .cvhead h2 { font-size: 15px; } .callpanel .cvbody { gap: 8px; }
-  .callpanel .cvnow, .callpanel .cvhint { display: none; }
-  .callpanel .cvnext { padding: 6px 10px; gap: 0; border-radius: 8px; }
-  .callpanel .cvnext small { font-size: 11px; } .cvnext span { font-size: 18px; line-height: 1.25; }
-  .callpanel .icard.cvcard { overflow-y: auto !important; font-size: 20px; --rule-h: 30px; padding: 6px 12px 10px; }
-  .icard.cvcard .ipart { width: 1.4em; }
+  .callpanel .cvbody { gap: 8px; }
+  .callpanel #cvAlone { display: none; } .cvtools button { min-width: 40px; min-height: 40px; }
+  .callpanel .cvnext { padding: 5px 10px 6px; border-radius: 8px; } .callpanel .cvnext small { font-size: 11px; } #cvNext { font-size: 18px; } #cvIn span { font-size: 26px; }
+  .callpanel .icard.cvcard { padding: 6px 12px 10px; }
+  .icard.cvcard { --pw: 1.4; }
 }
 @media (min-width: 641px) { .phoneonly, .checkdot, .playbar { display: none !important; } }
 /* Windows (December 2026, Ryan): every panel and window can be moved by its title, resized by its edges (or its corner) and
@@ -795,11 +795,25 @@ body.mode-learn #learn { display: grid; grid-template-columns: var(--learnL, 232
 .icard .iform, .icard .iby { font-size: 0.85em; color: #4a5562; white-space: nowrap; }
 .icard:not(.full) .ilines { -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
 .icard .ilines { flex: 1; background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--rule-h) - 1px), #a9c6e8 calc(var(--rule-h) - 1px), #a9c6e8 var(--rule-h)); overflow: hidden; }
-.icard .iline { display: flex; gap: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.icard.full .iline { white-space: normal; }
-.icard .ipart { width: 1.6em; flex: none; color: #b2464e; font-weight: 700; }
-.icard .itext { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.icard .ibeats { color: #8a94a0; font-size: 0.8em; }
+.icard .iline { display: flex; column-gap: 8px; white-space: nowrap; }
+/* (A line isn't trimmed at its edge: handwriting leans out past its own box, and the beats lost their right side.) */
+.icard.full .iline { white-space: normal; flex-wrap: wrap; } .icard.full .ilines { overflow: visible; background: none; } .icard.full .iline { background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--rule-h) - 1px), #a9c6e8 calc(var(--rule-h) - 1px), #a9c6e8 var(--rule-h)); }
+.icard.full .iline.first:not(:first-child) { box-shadow: 0 -1px 0 #6f9bcb; } .cvcard .iline.first.next:not(:first-child) { box-shadow: 0 -1px 0 #6f9bcb, inset 4px 0 0 #6aa0d8; }
+.icard .ipart { width: calc(var(--pw, 1.6) * 1em); flex: none; color: #b2464e; font-weight: 700; }
+.icard .itext { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .icard.full .itext { overflow: visible; overflow-wrap: anywhere; }
+.icard button.itext { border: 0; border-radius: 3px; background: none; box-shadow: none; padding: 0; min-height: 0; font: inherit; line-height: inherit; color: inherit; text-align: left; white-space: normal; cursor: pointer; }
+.icard .ibeats { flex: none; min-width: 1.5em; padding-right: 0.3em; text-align: right; color: #56616d; font-size: 0.9em; }
+/* What the caller wrote: a note under a move, the boxes to write in, and what's left from moves that changed. */
+.icard .imark { flex: 0 0 100%; box-sizing: border-box; padding-left: calc(var(--pw, 1.6) * 1em / 0.85 + 8px); font-size: 0.85em; line-height: var(--rule-h); color: #8a4b00; overflow-wrap: anywhere; } .icard .imark[hidden] { display: none; } .icard:not(.full) .imark { display: none; }
+.icard .ipen { flex: 0 0 100%; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; margin: 2px 0 8px; padding: 8px 10px 10px; border: 1px solid #c9b98a; border-radius: 6px; background: #fbf1cb; color: #4a3a08; font: 600 13px/1.4 var(--font-body); }
+.ipen label { flex: 1 1 210px; min-width: 0; } .icard input, .icard textarea { box-sizing: border-box; width: 100%; min-height: 36px; padding: 4px 8px; border: 1px solid #a08a4a; border-radius: 4px; background: #fffdf5; color: #232a33; font: 500 max(20px, .85em)/1.3 "Caveat", "Segoe Print", "Bradley Hand", cursive; } .ipen input { display: block; margin-top: 3px; font-size: 21px; scroll-margin: 30px 0 14px; } .icard ::placeholder { color: #6b7480; opacity: 1; }
+.ipen button, .ileft button, .cvfoot button { min-height: 36px; background: #fffdf5; color: #232a33; border-color: #a08a4a; }
+.icard .ileft { margin: 8px 0 0; padding: 4px 10px 6px; border-left: 3px solid #b98a00; background: #fbf1cb; color: #4a3a08; font-size: 0.8em; line-height: 1.35; overflow-wrap: anywhere; } .icard .ileft[hidden] { display: none; } .ileft b { display: block; font: 600 12px/1.5 var(--font-body); } .ileft button { min-height: 28px; margin-left: 8px; padding: 0 8px; }
+.writing .cvcard .iline:not(.penned) .itext, #detailCard .iline:not(.penned) .itext { text-decoration: underline dotted #a08a4a 1.5px; text-underline-offset: 0.22em; } .cvcard:not(:hover) { scrollbar-width: thin; }
+.icard.cvcard .cvfoot { gap: 4px 12px; font-size: 14px; padding-top: 8px; } .cvfoot[hidden] { display: none; } .writing .cvfoot { flex-direction: column; gap: 8px; margin-top: 10px; padding: 10px; border: 1px solid #c9b98a; border-radius: 6px; background: #fbf1cb; color: #4a3a08; }
+.cvrow { display: flex; align-items: center; gap: 10px; } .cvrow > span { flex: 0 0 92px; font: 600 13px var(--font-body); } .cvrow > .called { flex: 1; min-width: 0; } .cvrow .stars button { border: 0; background: none; color: #8d7328; } .cvrow .stars button[aria-pressed="true"] { color: #a87400; }
+.detailside input[type=text] { min-height: 36px; padding: 6px 9px; border: 1px solid var(--rule); border-radius: 6px; background: var(--bg); color: var(--ink); font: 500 15px var(--font-body); } .detailside .calledrow input[type=text] { flex-basis: 60%; } .cvrow:has(> .called) { align-items: flex-start; } .cvrow:has(> .called) > span { padding-top: 9px; }
+.called { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; } .calledrow { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; } .calledrow input { min-width: 0; } .calledrow input[type=date] { flex: 0 0 136px; width: 136px; font: 500 14px var(--font-body); padding: 4px 6px; border: 1px solid var(--rule); border-radius: 6px; background: var(--bg); color: var(--ink); } .icard .calledrow input[type=date] { background: #fffdf5; color: #232a33; border-color: #a08a4a; color-scheme: light; font: 500 14px var(--font-body); } .calledrow input[type=text] { flex: 1 1 110px; } .calledrow button { min-width: 34px; padding: 0; }
 .icard footer { display: flex; gap: 10px; font: 500 12px var(--font-body); color: #5b6673; padding-top: 4px; flex-wrap: wrap; }
 .icard .itag { background: #eef2f7; border-radius: 999px; padding: 0 7px; }
 .icard .istar { color: #c99700; }
@@ -807,6 +821,7 @@ body.mode-learn #learn { display: grid; grid-template-columns: var(--learnL, 232
 .icard .inotes { flex: none; margin: 4px 0 2px; padding: 0 8px; border-left: 3px solid #b98a00; background: #fbf1cb; color: #4a3a08; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
 #detailNotesBox { display: block; margin: 8px 0 6px; padding: 6px 10px 8px; border-left: 3px solid #b98a00; background: #fbf1cb; color: #4a3a08; } #detailNotesBox label { display: block; font: 600 13px/1.4 var(--font-body); }
 #detailNotes { display: block; width: 100%; box-sizing: border-box; height: auto; min-height: 40px; padding: 4px 6px; border: 1px dashed #a08a4a; border-radius: 4px; background: #fffdf5; color: #232a33; font: 500 21px/1.25 "Caveat", "Segoe Print", "Bradley Hand", cursive; resize: none; overflow: hidden; } #detailNotes::placeholder { color: #5b6673; opacity: 1; }
+.cvcard .inotes textarea { display: block; resize: none; overflow: hidden; border-style: dashed; } .writing .inotes > span { display: none; } .callpanel:not(.writing) .cvcard .inotes { cursor: text; }
 .icard.cvcard .inotes { display: block; -webkit-line-clamp: none; font-size: 0.8em; padding: 4px 10px 6px; } .icard .inotes[hidden] { display: none; } .icard .inotes b { display: block; font: 600 12px/1.4 var(--font-body); }
 .icard .ibits:empty, .icard .ilevel:empty, .icard .isim:empty { display: none; }
 .icard .isim { flex-basis: 100%; }
@@ -1159,15 +1174,13 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 
   <div id="splitSide" class="splitter" role="separator" aria-orientation="vertical" tabindex="0" aria-label="The size of the editor: arrow keys, or drag" title="Drag to make this side wider or narrower"></div>
   <section id="callerView" class="card callpanel" aria-labelledby="cvTitle">
-    <div class="cvhead"><h2 id="cvTitle">Calling</h2><span class="small" id="cvWhere"></span></div>
+    <div class="cvhead"><h2 id="cvTitle">Calling</h2><span id="cvWhere"></span>
+      <span class="cvtools" role="group" aria-label="The card"><button type="button" id="cvSmaller" aria-label="Smaller writing" title="Smaller writing">A−</button><button type="button" id="cvBigger" aria-label="Bigger writing" title="Bigger writing">A+</button><button type="button" id="cvAlone" data-ic="alone" aria-pressed="false" aria-label="Only the card" title="Only the card, without the floor"></button><button type="button" id="cvWrite" data-ic="edit" title="Write on the card: notes, your own words for a move, tags, when you called it">Write</button></span></div>
     <div class="cvbody">
-      <div class="cvprompt" aria-live="polite">
-        <div class="cvnow"><small>Now</small><span id="cvNow"></span></div>
-        <div class="cvnext" id="cvNextBox"><small>Call next <b id="cvIn"></b></small><span id="cvNext"></span></div>
-      </div>
+      <div class="cvnext" id="cvNextBox" title="Give the next call in the last few beats, when this lights up"><div><small id="cvWhen">Call next</small><span id="cvNext" aria-live="polite"></span><em id="cvCue"></em></div><b id="cvIn"></b></div>
+      <div class="cvhint" id="cvHint" hidden><span>Tap a move to reword it or add a note. It’s all kept on the dance’s card in your card box as you write.</span> <button type="button" id="cvMoves" class="textlink">Change the moves themselves</button></div>
       <div id="cvCard" class="icard full cvcard"></div>
     </div>
-    <p class="small cvhint">The highlighted line is being danced. Give the next call in the last few beats, when its box lights up.</p>
   </section>
 </div>
 
@@ -1315,6 +1328,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <option value="added">Newest first</option><option value="title">Title</option><option value="author">Choreographer</option>
       <option value="form">Type of dance</option><option value="diff">Your difficulty (easiest first)</option><option value="flow">Flow (best first)</option>
       <option value="level">Progression (easiest first)</option>
+      <option value="called">Called (most recent first)</option><option value="rested">Not called for longest (or never)</option>
       <option value="simDiff">Simulator: difficulty (easiest first)</option><option value="simFlow">Simulator: flow (smoothest first)</option><option value="simSpeed">Simulator: speed (most relaxed first)</option></select></label>
     <select id="boxForm" aria-label="Type of dance"></select><select id="boxWho" aria-label="Choreographer"></select><select id="boxTag" aria-label="Tag"></select>
   </div>
@@ -1330,6 +1344,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
         <span class="blabel">Your difficulty</span><div class="stars" id="detailDiff" role="group" aria-label="Your difficulty"></div>
         <span class="blabel">Flow</span><div class="stars" id="detailFlow" role="group" aria-label="Flow"></div>
         <label for="detailTags">Tags <span class="small">(commas between)</span></label><input type="text" id="detailTags" placeholder="e.g. easy, wedding, gender-free">
+        <span class="blabel">When you called it</span><div class="called" id="detailCalled"></div>
         <p class="small" id="detailLevel"></p>
         <p class="small" id="detailSim"></p>
         <div class="row"><button type="button" id="detailShare">Share a link</button><button type="button" id="detailEmail">Email this card</button><button type="button" id="detailExport">Save as a file</button><button type="button" id="detailDelete">Delete</button></div>
@@ -1537,6 +1552,14 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li>On the public website photos can't be read; use the link there to open the simulator in Claude.</li>
     </ul>
   </details>
+  <details><summary>Calling from the card (Call)</summary>
+    <ul>
+      <li>The yellow line is being danced; the strip at the top has the next call and the beats until it, and lights up when it’s time to say it. The numbers at the right are each move’s beats.</li>
+      <li>Tap a move to go to it. <i>A−</i> and <i>A+</i> make the writing smaller or bigger (to begin with, it’s as big as shows the whole dance). ⛶ shows only the card, for a tablet or laptop beside you.</li>
+      <li>✎ <i>Write</i> lets you write on the card: notes, your own words, tags, and when you called it. If the dance isn’t in your card box yet, writing on it puts it there.</li>
+      <li>The screen stays on while the card is up, on devices that allow it.</li>
+    </ul>
+  </details>
   <details><summary>Your card box (Dances › My card box)</summary>
     <ul>
       <li>Your own dances, each on its own index card, kept on this device and separate from the featured dances.</li>
@@ -1544,7 +1567,8 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li><b>Finding cards</b>: search titles, choreographers, moves, tags, and notes; sort by title, choreographer, type of dance, your difficulty, flow, how hard the progression is, or the simulator's own difficulty, flow or speed; or show just one type of dance, choreographer, or tag.</li>
       <li><b>The simulator's stars</b>: each card also shows the simulator's own ratings (difficulty, flow and speed, in blue), worked out in the background as cards are added. Your own difficulty and flow stars (gold) are yours to set; the two sit side by side. The featured dances show the simulator's stars too.</li>
       <li><b>On a card</b>: tap it to see it full size (and the photo, if it has one), rate its difficulty and flow, add tags, <i>Dance it</i> on the floor, export it, or delete it. A dance you open from the box and change is saved back onto its card.</li>
-      <li><b>Caller notes</b> are written on the card itself, above the moves: tap a card and type. They’re kept as you write, their first lines show on the small card, and <b>Call</b> shows them while you call.</li>
+      <li><b>Writing on a card</b>: tap a card, or press ✎ <i>Write</i> in <b>Call</b>. <i>Caller notes</i> go above the moves. Tap a move to put it in your own words (“Robins, left hand, once and a half”) or to add a note under it (“look for your shadow”). It’s all kept as you write. The dance itself doesn’t change, and none of it goes in a link you share.</li>
+      <li><b>When you called it</b>: <i>I called it today</i> adds the date, and you can say where. Sort by <i>Not called for longest</i> to find a dance your crowd hasn’t had lately.</li>
       <li><b>Your cards are kept only on this device</b>, in this browser: nobody else can see them, and nothing is sent anywhere. But clearing the browser’s data, or losing the device, loses them, so back them up now and then.</li>
       <li><b>Backing up by email</b>: in My card box, tap <i>email a backup to yourself</i>. On a phone your share sheet opens with the backup file: choose Mail and send it to yourself. On a computer the file is saved and a new email opens: attach the file and send it. <i>Email this card</i> on a card sends just that one, to yourself or to a friend.</li>
       <li><b>Getting cards back</b> (or onto a new device): open the email, save the attached file, and use <i>Import…</i> in My card box (or <i>Import a file of cards…</i> in ＋ Add a dance). Your ratings, tags, and notes come back too. Photos of cards aren't in the backup.</li>
@@ -9459,7 +9483,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 99, date: '2026-12-25', commit: '' };
+const BUILD = { number: 100, date: '2026-12-25', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -9590,6 +9614,7 @@ const state = { c: null, t: 0, playing: false, highlight: null, last: 0 };
 // data-ic="name". (The moves have pictures of their own: SIGNS.)
 const RING = 'M10 17.5a7.5 7.500 0 1 0 0-15 7.500 7.500 0 0 0 0 15Z';
 const UI_ICONS = {
+  alone: 'M7.500 3H3v4.500M12.500 3H17v4.500M7.500 17H3v-4.500M12.500 17H17v-4.500',
   side: 'M6.5 5.5h7l4 9.5h-15ZM5 9.5h10M10 5.5V15', door: 'M5 17V3h10v14M2.5 17h15M12 10.200v.01',
   hall: 'M2.500 8.500 10 3l7.500 5.500M4 8.500V17h12V8.500M7.500 17v-4a2.500 2.500 0 0 1 5 0v4',
   clothes: 'M7.300 3 3 5.300l1.300 3.500L6 8.200V17h8V8.200l1.700.6L17 5.300 12.700 3a2.700 2.700 0 0 1-5.400 0Z',
@@ -11025,6 +11050,77 @@ function loadDance(text, fromList = false, cardId = null) {
   $('danceText').value = text; state.sel = null; state.addTo = null; state.t = 0; build(); commit(true); $('dances').close(); if ($('cardBox').open) $('cardBox').close(); renderBulkStep();
 }
 
+// ---------- Writing on a card (December 2026, Ryan): a caller's own words for a move, and a note under it ----------
+// Kept on the card as `marks`: [{ p: 'A1', i: 0, t: the move's words in the dance, say: the caller's words, note }]. They belong to a
+// move by its part and its words, so they follow it when moves around it change; if the move itself changes, they're kept under
+// the dance (`left`) and never put on another move. They change nothing the simulator dances. Everything here is shown with
+// textContent: a card can come from someone else's file.
+const cardPen = (() => {
+  const key = t => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  const flat = parts => parts.flatMap(p => p.calls.map((k, i) => ({ p: p.name, i, t: k.text, beats: k.beats })));
+  function match(marks, lines) {
+    const at = new Map(), done = new Set();
+    for (const exact of [true, false]) for (const m of marks || []) {
+      if (done.has(m)) continue;
+      const l = lines.filter(l => !at.has(l) && l.p === m.p && key(l.t) === key(m.t) && (!exact || l.i === m.i)).sort((a, b) => Math.abs(a.i - m.i) - Math.abs(b.i - m.i))[0];
+      if (l) { at.set(l, m); done.add(m); }
+    }
+    return { at, left: (marks || []).filter(m => !done.has(m)) };
+  }
+  function put(c, lines, l, k, v) {
+    let m = match(c.marks, lines).at.get(l);
+    if (!m) { m = { p: l.p, i: l.i, t: l.t, say: '', note: '' }; c.marks = [...(c.marks || []), m]; }
+    m[k] = v.trim(); m.i = l.i; if (!m.say && !m.note) c.marks = c.marks.filter(x => x !== m);
+  }
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (tag === 'button') e.type = 'button'; return e; };
+  // The moves, a line each, into `body`. o.card() is the card they're on (if any); o.save(change) makes a change to it; o.tap(line, n)
+  // is what tapping a move does (none: just words); o.pen: tapping opens the boxes to write in instead.
+  function draw(body, parts, o = {}) {
+    const lines = flat(parts), rest = mk('div', 'ileft'); let pen = null;
+    lines.forEach((l, n) => {
+      const el = l.el = mk('div', 'iline' + (l.i ? '' : ' first')), tx = l.tx = mk(o.tap || o.pen ? 'button' : 'span', 'itext'); l.nt = mk('div', 'imark');
+      el.append(mk('span', 'ipart', l.i ? '' : l.p), tx, mk('span', 'ibeats', l.beats), l.nt); body.append(el);
+      if (o.tap || o.pen) el.onclick = e => { if (e.target.closest('.ipen, .isteps')) return; if (o.pen && o.pen()) write(l); else if (o.tap) o.tap(l, n); };
+    });
+    function paint() {
+      const { at, left } = match((o.card && o.card() || {}).marks, lines);
+      for (const l of lines) { const m = at.get(l) || {}; l.words = m.say || roleWords(l.t); l.note = m.note || ''; l.tx.textContent = l.words; l.tx.title = m.say ? `The dance says: ${roleWords(l.t)}` : ''; l.nt.textContent = l.note; l.nt.hidden = !l.note; l.say = m.say || ''; }
+      rest.replaceChildren(); rest.hidden = !left.length; if (!left.length) return;
+      rest.append(mk('b', '', 'Written on moves that have changed'));
+      for (const m of left) { const row = mk('div', '', `${m.p}, ${roleWords(m.t)}: ${[m.say, m.note].filter(Boolean).join(' · ')}`); if (o.pen && o.pen()) { const x = mk('button', '', '✕'); x.setAttribute('aria-label', 'Remove this note'); x.onclick = () => o.save(c => { c.marks = (c.marks || []).filter(q => q !== m); }); row.append(x); } rest.append(row); }
+    }
+    function shut() { if (pen) { pen.box.remove(); pen.l.el.classList.remove('penned'); pen = null; } }
+    function write(l) {
+      const again = pen && pen.l === l; shut(); if (again) return;
+      const box = mk('div', 'ipen'); pen = { l, box }; l.el.classList.add('penned');
+      for (const [k, name, hint] of [['say', 'Your words', roleWords(l.t)], ['note', 'A note under it', 'e.g. look for your shadow']]) {
+        const lab = mk('label', '', name), inp = mk('input'); inp.type = 'text'; inp.maxLength = 300; inp.dataset.k = k; inp.placeholder = hint; inp.value = k === 'say' ? l.say : l.note;
+        inp.oninput = () => { const v = inp.value; o.save(c => put(c, lines, l, k, v)).then(() => inp.scrollIntoView({ block: 'nearest' })); };
+        inp.onkeydown = e => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); shut(); l.tx.focus(); } };
+        lab.append(inp); box.append(lab);
+      }
+      const ok = mk('button', '', 'Done'); ok.onclick = () => { shut(); l.tx.focus(); }; box.append(ok); l.el.append(box);
+      box.querySelector('input').focus({ preventScroll: true }); box.scrollIntoView({ block: 'nearest' });
+    }
+    paint(); return { lines, rest, paint, shut };
+  }
+  // When and where it was called: c.called = [{ on: '2026-12-25', at: 'Greenfield' }], newest first.
+  const day = on => { const [y, m, d] = on.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { dateStyle: 'medium' }); };
+  const today = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
+  const lastCalled = c => (c.called || []).reduce((a, q) => q.on > a ? q.on : a, '');
+  const calledText = c => { const on = lastCalled(c), n = (c.called || []).length, at = on && c.called.find(q => q.on === on).at; return on ? `Called ${day(on)}${at ? ', ' + at : ''}${n > 1 ? ` (${n} times)` : ''}` : ''; };
+  function calledIn(el, card, save) {
+    const add = mk('button', '', '＋ I called it today'); el.replaceChildren(add);
+    add.onclick = () => save(c => { c.called = [{ on: today(), at: '' }, ...(c.called || [])]; }, true).then(() => { calledIn(el, card, save); const q = el.querySelector('input[type=text]'); if (q) q.focus(); });
+    for (const q of [...((card() || {}).called || [])].sort((a, b) => a.on < b.on ? 1 : a.on > b.on ? -1 : 0)) {
+      const row = mk('div', 'calledrow'), on = mk('input'), at = mk('input'), x = mk('button', '', '✕'); on.type = 'date'; on.value = q.on; at.type = 'text'; at.value = q.at; at.maxLength = 120; at.placeholder = 'Where'; on.setAttribute('aria-label', 'The day you called it'); at.setAttribute('aria-label', 'Where you called it'); x.setAttribute('aria-label', 'Remove this one');
+      on.onchange = () => { if (on.value) save(() => { q.on = on.value; }); else on.value = q.on; }; at.oninput = () => save(() => { q.at = at.value; });
+      x.onclick = () => save(c => { c.called = c.called.filter(z => z !== q); }, true).then(() => calledIn(el, card, save)); row.append(on, at, x); el.append(row);
+    }
+  }
+  return { flat, match, draw, mk, calledIn, calledText, lastCalled };
+})();
+
 // ---------- My card box (Christine Merryman's idea): a caller's own dances, each on an index card ----------
 // Kept on this device (IndexedDB, so card photos fit; plain browser storage, without photos, if that isn't
 // available), separate from the featured dances. Searchable and sortable by type of dance, choreographer, tags and the
@@ -11098,18 +11194,30 @@ const cardBox = (() => {
   const formName = key => { const o = $('formation').querySelector(`option[value="${key}"]`); return o ? o.textContent.replace(/ \(.*\)$/, '') : key; };
   // A card from a dance's text: its ratings, tags and notes come from extra lines, if it has them (an imported card).
   function fromText(text, extra = {}) {
-    const lines = String(text).replace(/\r/g, '').split('\n'), meta = {}, keep = [];
-    for (const l of lines) { const m = l.match(/^(Difficulty|Flow|Tags|Notes|Added)\s*:\s*(.*)$/i); if (m) { const k = m[1].toLowerCase(); meta[k] = k === 'notes' && meta[k] ? meta[k] + '\n' + m[2] : m[2]; } else keep.push(l); }
-    const clean = keep.join('\n').trim() + '\n', d = Contra.parseDance(clean);
+    const lines = String(text).replace(/\r/g, '').split('\n'), meta = {}, keep = [], marks = [], called = [];
+    for (const l of lines) {
+      const was = l.match(/^Called\s*:\s*(\d{4}-\d\d-\d\d)\s*(?:\|\s*(.*))?$/i), pen = l.match(/^(Your words|Move note)\s*:\s*(\S+)\.(\d+)\s*\|\s*(.+)$/i);
+      if (was) { called.push({ on: was[1], at: (was[2] || '').trim() }); continue; }
+      if (pen) { const i = +pen[3] - 1, k = /^y/i.test(pen[1]) ? 'say' : 'note'; let q = marks.find(x => x.p === pen[2] && x.i === i); if (!q) marks.push(q = { p: pen[2], i, t: '', say: '', note: '' }); q[k] = pen[4].trim(); continue; }
+      const m = l.match(/^(Difficulty|Flow|Tags|Notes|Added)\s*:\s*(.*)$/i); if (m) { const k = m[1].toLowerCase(); meta[k] = k === 'notes' && meta[k] ? meta[k] + '\n' + m[2] : m[2]; } else keep.push(l);
+    }
+    const clean = keep.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n', d = Contra.parseDance(clean);
+    for (const q of marks) { const p = d.parts.find(p => p.name === q.p); q.t = p && p.calls[q.i] ? p.calls[q.i].text : ''; }
     return { id: extra.id || 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), text: clean, title: d.title || 'Untitled dance', author: d.author || '',
-      form: d.formation, difficulty: +meta.difficulty || 0, flow: +meta.flow || 0, tags: (meta.tags || '').split(',').map(t => t.trim()).filter(Boolean), notes: meta.notes || '',
+      form: d.formation, difficulty: +meta.difficulty || 0, flow: +meta.flow || 0, tags: (meta.tags || '').split(',').map(t => t.trim()).filter(Boolean), notes: meta.notes || '', marks, called,
       added: meta.added ? Date.parse(meta.added) || Date.now() : Date.now(), updated: Date.now(), ...extra, ...(extra.text ? {} : {}) };
+  }
+  // (What's written on the moves: "Your words: A1.2 | …" is for the second move of A1. What's left from moves that changed goes with the notes.)
+  function penLines(c) {
+    if (!(c.marks || []).length) return [];
+    const { at, left } = cardPen.match(c.marks, cardPen.flat(linesOf(c.text)));
+    return [...[...at].flatMap(([l, m]) => [m.say && `Your words: ${l.p}.${l.i + 1} | ${m.say}`, m.note && `Move note: ${l.p}.${l.i + 1} | ${m.note}`]).filter(Boolean), ...left.map(m => `Notes: (${[m.p, m.t].filter(Boolean).join(' ')}) ${[m.say, m.note].filter(Boolean).join(' · ')}`)];
   }
   // The card as text, for export: the dance, with its ratings, tags and notes after the heading.
   function toText(c) {
     const lines = c.text.trim().split('\n'), first = lines.findIndex(l => /^2?[A-D][1-4]?\b/.test(l.trim()) && !/^2?[A-D][1-4]?\s*:/.test(l.trim()));
     const meta = [c.difficulty ? `Difficulty: ${c.difficulty}` : '', c.flow ? `Flow: ${c.flow}` : '', c.tags.length ? `Tags: ${c.tags.join(', ')}` : '',
-      ...(c.notes ? c.notes.split('\n').map(n => `Notes: ${n}`) : []), `Added: ${new Date(c.added).toISOString().slice(0, 10)}`].filter(Boolean);
+      ...(c.notes ? c.notes.split('\n').map(n => `Notes: ${n}`) : []), ...(c.called || []).map(q => `Called: ${q.on}${q.at ? ' | ' + q.at : ''}`), ...penLines(c), `Added: ${new Date(c.added).toISOString().slice(0, 10)}`].filter(Boolean);
     const at = first < 0 ? lines.length : first;
     return [...lines.slice(0, at), ...meta, '', ...lines.slice(at)].join('\n').replace(/\n{3,}/g, '\n\n') + '\n';
   }
@@ -11167,16 +11275,10 @@ const cardBox = (() => {
     const head = document.createElement('header'); head.setAttribute('role', 'presentation');
     for (const [cls, t] of [['ititle', c.title], ['iform', formName(c.form)], ['iby', c.author]]) if (t) { const sp = document.createElement('span'); sp.className = cls; sp.textContent = roleWords(t); head.appendChild(sp); }
     const body = document.createElement('div'); body.className = 'ilines';
-    for (const part of linesOf(c.text)) part.calls.forEach((k, i) => {
-      const line = document.createElement('div'); line.className = 'iline';
-      const pl = document.createElement('span'); pl.className = 'ipart'; pl.textContent = i ? '' : part.name;
-      const tx = document.createElement('span'); tx.className = 'itext'; tx.textContent = roleWords(k.text);
-      const bt = document.createElement('span'); bt.className = 'ibeats'; bt.textContent = k.beats;
-      line.append(pl, tx, bt); body.appendChild(line);
-    });
+    const pen = cardPen.draw(body, linesOf(c.text), { card: () => c, ...(full ? { pen: () => true, save: async fn => { fn(c); pen.paint(); keepSoon(c); callerView.refresh(); } } : {}) });
     const foot = document.createElement('footer'); foot.setAttribute('role', 'presentation');
     const bits = [c.difficulty ? `Difficulty <span class="istar">${'★'.repeat(c.difficulty)}</span>` : '', c.flow ? `Flow <span class="istar">${'★'.repeat(c.flow)}</span>` : '',
-      c.photo ? '📷' : ''].filter(Boolean);
+      cardPen.calledText(c).replace(/[&<]/g, x => x === '&' ? '&amp;' : '&lt;'), c.photo ? '📷' : ''].filter(Boolean);
     const bs = document.createElement('span'); bs.className = 'ibits'; bs.innerHTML = bits.join(' · ');
     const lv = document.createElement('span'); lv.className = 'ilevel'; lv.textContent = c.level ? `Progression: ${c.level}` : '';
     const sm = document.createElement('span'); sm.className = 'isim'; simLine(sm, c.sim);
@@ -11184,10 +11286,22 @@ const cardBox = (() => {
     for (const t of c.tags) { const sp = document.createElement('span'); sp.className = 'itag'; sp.textContent = t; foot.appendChild(sp); }
     // (The caller's notes, above the moves. On an open card openCard puts the box to write them in there.)
     const says = !full && (c.notes || '').trim(), nt = document.createElement('div'); nt.className = 'inotes'; nt.textContent = says || '';
-    el.append(head, ...(says ? [nt] : []), body, foot);
+    el.append(head, ...(says ? [nt] : []), body, ...(full ? [pen.rest] : []), foot);
     if (!full) { el.setAttribute('aria-label', `${c.title}${c.author ? ' by ' + c.author : ''}${says ? '. Caller notes: ' + says : ''}`); el.onclick = () => openCard(c.id); el.dataset.id = c.id; }
     return el;
   }
+  // Kept a moment after the last key, each card on its own.
+  const soon = new Map(), keepSoon = c => { clearTimeout(soon.get(c)); c.updated = Date.now(); soon.set(c, setTimeout(() => { soon.delete(c); if (cards.includes(c)) store.put(c); }, 400)); };
+  addEventListener('pagehide', () => { for (const [c, t] of soon) { clearTimeout(t); if (cards.includes(c)) store.put(c); } soon.clear(); });
+  // The card of the dance on the floor; writing on a dance that has none makes one (or finds the one that's already there).
+  let making = null;
+  const forFloor = () => {
+    const c = state.cardId && cards.find(x => x.id === state.cardId); if (c) return Promise.resolve(c);
+    return making || (making = (async () => {
+      await load(); const text = $('danceText').value; let k = cards.find(x => sameDance(x.text, text));
+      if (!k) k = await add(fromText(text)); state.cardId = k.id; showStar(); return k;
+    })().finally(() => { making = null; }));
+  };
   // The lines written on a card, remembered for each dance's text, so a box of hundreds of cards draws quickly.
   const linesCache = new Map();
   function linesOf(text) {
@@ -11218,10 +11332,11 @@ const cardBox = (() => {
     const q = $('boxSearch').value.trim().toLowerCase(), f = $('boxForm').value, w = $('boxWho').value, tg = $('boxTag').value, sort = $('boxSort').value;
     const words = q.split(/\s+/).filter(Boolean);
     let list = cards.filter(c => (!f || c.form === f) && (!w || c.author === w) && (!tg || c.tags.includes(tg))
-      && words.every(x => [c.title, c.author, formName(c.form), c.tags.join(' '), c.notes, c.text].join(' ').toLowerCase().includes(x)));
+      && words.every(x => [c.title, c.author, formName(c.form), c.tags.join(' '), c.notes, c.text, ...(c.marks || []).flatMap(m => [m.say, m.note]), ...(c.called || []).map(q => q.at)].join(' ').toLowerCase().includes(x)));
     const by = { added: (a, b) => b.added - a.added, title: (a, b) => a.title.localeCompare(b.title), author: (a, b) => (a.author || '~').localeCompare(b.author || '~') || a.title.localeCompare(b.title),
       form: (a, b) => formName(a.form).localeCompare(formName(b.form)) || a.title.localeCompare(b.title), diff: (a, b) => (a.difficulty || 9) - (b.difficulty || 9) || a.title.localeCompare(b.title),
       flow: (a, b) => b.flow - a.flow || a.title.localeCompare(b.title), level: (a, b) => (LEVEL_ORDER[a.level] ?? 9) - (LEVEL_ORDER[b.level] ?? 9) || a.title.localeCompare(b.title),
+      called: (a, b) => cardPen.lastCalled(b).localeCompare(cardPen.lastCalled(a)) || a.title.localeCompare(b.title), rested: (a, b) => cardPen.lastCalled(a).localeCompare(cardPen.lastCalled(b)) || a.title.localeCompare(b.title),
       simDiff: simBy('difficulty', 1), simFlow: simBy('flow', -1), simSpeed: simBy('speed', 1) };
     list = list.sort(by[sort] || by.added);
     const grid = $('boxGrid'); grid.innerHTML = '';
@@ -11254,8 +11369,8 @@ const cardBox = (() => {
       leveling = false; queueLevels();
     });
   }
-  function stars(id, value, set) {
-    const box = $(id); box.innerHTML = '';
+  function stars(box, value, set) {
+    box.innerHTML = '';
     for (let i = 1; i <= 5; i++) { const b = document.createElement('button'); b.type = 'button'; b.textContent = i <= value ? '★' : '☆'; b.setAttribute('aria-pressed', String(i <= value)); b.setAttribute('aria-label', `${i} of 5`);
       b.onclick = () => set(i === value ? 0 : i); box.appendChild(b); }
   }
@@ -11268,15 +11383,17 @@ const cardBox = (() => {
     else holder.appendChild(cardEl(c, true));
     // (The caller's notes are written on the card itself, above the moves; above the photo, if that's showing.)
     const moves = holder.querySelector('.ilines'); if (moves) moves.before(notesBox); else holder.prepend(notesBox);
+    if (moves) holder.append(cardPen.mk('p', 'small', 'Tap a move to put it in your own words, or to add a note under it. The dance itself stays as it is.'));
     $('detailPhoto').hidden = !c.photo; $('detailPhoto').textContent = showPhoto ? 'Show the card' : 'Show the photo';
     const save = async () => { c.updated = Date.now(); await store.put(c); };
-    let wait = 0; const keep = () => { clearTimeout(wait); if (cards.includes(c)) save(); callerView.notes(); };   // (notes are kept as they're written)
-    stars('detailDiff', c.difficulty, v => { c.difficulty = v; save(); openCard(id); });
-    stars('detailFlow', c.flow, v => { c.flow = v; save(); openCard(id); });
+    let wait = 0; const keep = () => { clearTimeout(wait); if (cards.includes(c)) save(); callerView.refresh(); };   // (notes are kept as they're written)
+    stars($('detailDiff'), c.difficulty, v => { c.difficulty = v; save(); openCard(id); });
+    stars($('detailFlow'), c.flow, v => { c.flow = v; save(); openCard(id); });
     $('detailTags').value = c.tags.join(', '); $('detailNotes').value = c.notes || ''; growNotes(); requestAnimationFrame(growNotes);
     $('detailTags').onchange = () => { c.tags = $('detailTags').value.split(',').map(t => t.trim()).filter(Boolean); save(); openCard(id); };
     $('detailNotes').oninput = () => { c.notes = $('detailNotes').value; growNotes(); clearTimeout(wait); wait = setTimeout(keep, 500); };
     $('detailNotes').onchange = () => { c.notes = $('detailNotes').value; keep(); };
+    cardPen.calledIn($('detailCalled'), () => c, async fn => { fn(c); keepSoon(c); callerView.refresh(); });
     $('detailLevel').textContent = levelText(c); $('detailSim').textContent = simText(c);
     $('detailDance').onclick = afterAsking(() => { $('cardBox').close(); loadDance(c.text, false, c.id); });
     $('detailExport').onclick = async () => { const r = await saveFile(`${slug(c.title)}.txt`, toText(c)); $('boxNote').textContent = r === 'saved' ? `Exported “${c.title}”.` : r === 'declined' ? '' : 'Couldn’t export here.'; };
@@ -11296,9 +11413,9 @@ const cardBox = (() => {
   async function importText(text) {
     await load();
     // (All the new cards are saved together, in one go: one at a time, a big file took seconds.)
-    const seen = new Set(cards.map(x => x.text)), fresh = [];
+    const same1 = t => t.replace(/\n\s*\n/g, '\n'), seen = new Set(cards.map(x => same1(x.text))), fresh = [];   // (blank lines don't make it another dance)
     let same = 0;
-    for (const t of Contra.splitDances(text)) { const c = fromText(t); if (seen.has(c.text)) { same++; continue; } seen.add(c.text); fresh.push(c); }
+    for (const t of Contra.splitDances(text)) { const c = fromText(t); if (seen.has(same1(c.text))) { same++; continue; } seen.add(same1(c.text)); fresh.push(c); }
     if (fresh.length) { cards.push(...fresh); await req('readwrite', st => { for (const c of fresh) st.put(c); }).catch(() => {}); lsSave(); }
     return { added: fresh.length, same };
   }
@@ -11352,7 +11469,7 @@ const cardBox = (() => {
   for (const l of document.querySelectorAll('label[for="boxImport"]')) l.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('boxImport').click(); } };
   // (The editor asks which card a dance is on, and opens a card's details: its ratings, tags and notes.)
   const show = async id => { await open('box'); if (cards.some(c => c.id === id)) openCard(id); };
-  return { open, show, ready: load, openCardId: () => openId, cardOf: id => cards.find(c => c.id === id), showTab, cardEl, has: id => cards.some(c => c.id === id), saveFloor, allText, importFiles, saveFile, emailFile, emailNote, add: async (text, photo) => { await load(); const c = await add(fromText(text, photo ? { photo } : {})); return c; }, toText, fromText, importText, all: () => cards };
+  return { open, show, ready: load, openCardId: () => openId, cardOf: id => cards.find(c => c.id === id), showTab, cardEl, forFloor, keepSoon, stars, has: id => cards.some(c => c.id === id), saveFloor, allText, importFiles, saveFile, emailFile, emailNote, add: async (text, photo) => { await load(); const c = await add(fromText(text, photo ? { photo } : {})); return c; }, toText, fromText, importText, all: () => cards };
 })();
 
 // ---------- Back up and restore (Nicole: export the settings too): your dances, your settings, or both, in one file ----------
@@ -11389,7 +11506,7 @@ function useSettings(set) {
   };
   $('backupOpen').onclick = async () => {
     $('bkNote').textContent = ''; $('backupDialog').showModal(); await cardBox.ready(); const n = cardBox.all().length;
-    $('bkDancesSays').textContent = n ? `My dances: the ${n === 1 ? 'one card' : n + ' cards'} in my card box, with my ratings, tags and notes (not photos)` : 'My dances (your card box is empty so far)';
+    $('bkDancesSays').textContent = n ? `My dances: the ${n === 1 ? 'one card' : n + ' cards'} in my card box, with my ratings, tags, notes and words (not photos)` : 'My dances (your card box is empty so far)';
   };
   $('backupClose').onclick = () => $('backupDialog').close();
   $('backupDialog').onclick = e => { if (e.target === $('backupDialog')) $('backupDialog').close(); };
@@ -11546,7 +11663,7 @@ function leaving() {
 const afterAsking = fn => (...a) => leaving().then(ok => { if (ok) fn(...a); });
 function showStar() {
   store('contra.card', state.cardId || '');
-  renderEdCard(); callerView.notes();
+  renderEdCard(); callerView.refresh();
   const on = !!state.cardId;
   $('starSave').textContent = on ? '★' : '☆'; $('starSave').setAttribute('aria-pressed', String(on));
   $('starSave').title = on ? 'On a card in your card box: tap to save your changes onto it' : 'Save to my card box';
@@ -13395,49 +13512,99 @@ const detailView = (() => {
 })();
 
 const callerView = (() => {
-  let lines = [], last = '', stepsKey = '', noted = null;
-  // The caller's own notes, from the dance's card in the card box.
-  function notes() {
+  let lines = [], last = '', stepsKey = '', noted = null, foot = null, pen = null, writing = false, size = 1;
+  const mk = cardPen.mk, panel = $('callerView'), card = () => (state.cardId && cardBox.cardOf(state.cardId)) || null;
+  // A change to the card this dance is on (which is made, if it has none yet), kept as it's written.
+  // (`own`: the list at the foot of the card is drawing itself again, so it's left alone.)
+  let ownFoot = false;
+  const save = (fn, own) => { ownFoot = !!own; return cardBox.forFloor().then(c => { fn(c); cardBox.keepSoon(c); ownFoot = !!own; paint(); ownFoot = false; }); };
+  // The caller's own notes, from the dance's card in the card box; and what's written on the moves and under them.
+  function paint() {
     if (!noted) return;
-    const c = state.cardId && cardBox.cardOf(state.cardId), says = c && (c.notes || '').trim() || '';
-    noted.hidden = !says; noted.lastChild.textContent = says;
+    const c = card(), says = c && (c.notes || '').trim() || '', box = noted.querySelector('textarea');
+    noted.hidden = !says && !writing; noted.querySelector('span').textContent = says; if (box && document.activeElement !== box) { box.value = c && c.notes || ''; grow(box); }
+    pen.paint(); lines.forEach(q => { q.text = q.words; }); paintFoot(c); last = ''; update();
+  }
+  const grow = t => { t.style.height = 'auto'; if (t.scrollHeight) t.style.height = t.scrollHeight + 2 + 'px'; };
+  function paintFoot(c) {
+    if (ownFoot) return;
+    if (writing && foot.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;   // (being written in)
+    foot.replaceChildren(); c = c || {};
+    if (!writing) { for (const t of [c.difficulty && `Difficulty ${'★'.repeat(c.difficulty)}`, c.flow && `Flow ${'★'.repeat(c.flow)}`, cardPen.calledText(c)]) if (t) foot.append(mk('span', '', t)); for (const t of c.tags || []) foot.append(mk('span', 'itag', t)); foot.hidden = !foot.children.length; return; }
+    foot.hidden = false;
+    for (const [k, name] of [['difficulty', 'Your difficulty'], ['flow', 'Flow']]) { const row = mk('div', 'cvrow'), st = mk('div', 'stars'); st.setAttribute('role', 'group'); st.setAttribute('aria-label', name); cardBox.stars(st, c[k] || 0, v => save(q => { q[k] = v; })); row.append(mk('span', '', name), st); foot.append(row); }
+    const lab = mk('label', 'cvrow'), tags = mk('input'); tags.type = 'text'; tags.placeholder = 'e.g. easy, wedding, gender-free'; tags.value = (c.tags || []).join(', '); tags.oninput = () => { const v = tags.value; save(q => { q.tags = v.split(',').map(t => t.trim()).filter(Boolean); }); }; lab.append(mk('span', '', 'Tags'), tags); foot.append(lab);
+    const row = mk('div', 'cvrow'), list = mk('div', 'called'); cardPen.calledIn(list, card, save); row.append(mk('span', '', 'Called'), list); foot.append(row);
   }
   const formName = key => { const o = $('formation').querySelector(`option[value="${key}"]`); return o ? o.textContent : key; };
   function build() {
-    const d = state.doc, card = $('cvCard'); card.innerHTML = ''; lines = [];
+    const d = state.doc, el = $('cvCard'); el.innerHTML = ''; lines = [];
     const head = document.createElement('header'); head.setAttribute('role', 'presentation');
-    for (const [cls, t] of [['ititle', d.title || 'Untitled dance'], ['iform', formName(d.formation)], ['iby', d.author]]) if (t) { const sp = document.createElement('span'); sp.className = cls; sp.textContent = roleWords(t); head.appendChild(sp); }
-    const body = document.createElement('div'); body.className = 'ilines';
-    let t = 0;
-    for (const part of d.parts) part.calls.forEach((k, i) => {
-      const line = document.createElement('div'); line.className = 'iline';
-      line.innerHTML = `<span class="ipart"></span><span class="itext"></span><span class="ibeats"></span>`;
-      line.children[0].textContent = i ? '' : part.name; line.children[1].textContent = roleWords(k.text); line.children[2].textContent = k.beats;
-      body.appendChild(line); lines.push({ el: line, t0: t, t1: t + k.beats, text: roleWords(k.text), part: part.name }); t += k.beats;
+    for (const [cls, t] of [['ititle', d.title || 'Untitled dance'], ['iform', formName(d.formation)], ['iby', d.author]]) if (t) head.append(mk('span', cls, roleWords(t)));
+    const body = mk('div', 'ilines');
+    // (Tapping a move goes to it, this time through; while writing, it opens the boxes to write in.)
+    pen = cardPen.draw(body, d.parts, { card, save, pen: () => writing, tap: l => { const per = state.c.perPass || 1; seek(Math.min(Math.floor(state.t / per), Math.max(0, (state.c.passes || []).length - 1)) * per + l.t0); } });
+    let t = 0; lines = pen.lines;
+    for (const l of lines) {
+      l.t0 = t; t += l.beats; l.t1 = t; l.part = l.p; l.text = l.words;
       // (Step by step: the line's steps for each of the four, filled in by update() for the time through being danced.)
-      if ($('detail').checked) { const st = document.createElement('details'); st.className = 'isteps'; st.innerHTML = '<summary>Step by step</summary><div></div>'; line.appendChild(st); lines[lines.length - 1].steps = st; }
-    });
-    noted = document.createElement('div'); noted.className = 'inotes'; noted.innerHTML = '<b>Caller notes</b><span></span>';
-    card.append(head, noted, body); last = ''; stepsKey = ''; notes();
-    update();
+      if ($('detail').checked) { const st = l.steps = mk('details', 'isteps'); st.innerHTML = '<summary>Step by step</summary><div></div>'; l.el.append(st); }
+    }
+    noted = mk('div', 'inotes'); noted.append(mk('b', '', 'Caller notes'), mk('span'));
+    if (writing) { const box = mk('textarea'); box.rows = 1; box.setAttribute('aria-label', 'Caller notes'); box.placeholder = 'How to teach it, tunes, what to watch for…'; box.oninput = () => { const v = box.value; grow(box); save(c => { c.notes = v; }); }; noted.append(box); }
+    else noted.onclick = () => setWriting(true, true);
+    foot = mk('footer', 'cvfoot'); el.append(head, noted, body, pen.rest, foot); stepsKey = ''; paint(); fit();
   }
+  function setWriting(on, notes) {
+    if (on === writing) return; writing = on; panel.classList.toggle('writing', on); $('cvWrite').lastChild.textContent = on ? 'Done' : 'Write'; $('cvWrite').classList.toggle('on', on); $('cvHint').hidden = !on;
+    if (!state.doc) return; build(); const box = noted.querySelector('textarea'); if (box) { grow(box); if (notes) box.focus(); else $('cvCard').scrollTop = 0; }
+  }
+  // The writing is as big as lets the whole dance show at once, if that's a size to read by; A− and A+ go from there.
+  const SIZES = [0.7, 0.8, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2];
+  function fit() {
+    const el = $('cvCard'), room = el.clientHeight - 38; if (room < 60 || !lines.length) return;
+    const set = f => { el.style.fontSize = f + 'px'; el.style.setProperty('--rule-h', Math.round(f * 1.5) + 'px'); }, moves = el.querySelector('.ilines'), tall = () => el.querySelector('header').offsetHeight + moves.offsetHeight, rows = f => { set(f); return Math.round(moves.offsetHeight / Math.round(f * 1.5)); };
+    let lo = PHONE.matches ? 20 : 22, hi = 40;
+    if (!$('detail').checked && !el.querySelector('.ipen')) { const least = rows(lo); while (hi - lo > 0.5) { const f = (lo + hi) / 2; if (rows(f) <= least && tall() <= room) lo = f; else hi = f; } }   // (never so big that lines wrap that needn't)
+    set(Math.floor(lo * 2) / 2 * size); $('cvSmaller').disabled = size === SIZES[0]; $('cvBigger').disabled = size === SIZES[SIZES.length - 1];
+    last = ''; update();
+  }
+  const resize = by => { size = SIZES[Math.max(0, Math.min(SIZES.length - 1, SIZES.indexOf(size) + by))]; store('contra.cvsize', String(size)); fit(); };
+  if (SIZES.includes(+recall('contra.cvsize'))) size = +recall('contra.cvsize');
+  $('cvSmaller').onclick = () => resize(-1); $('cvBigger').onclick = () => resize(1); $('cvWrite').onclick = () => setWriting(!writing); $('cvMoves').onclick = () => setMode('edit');
+  if (window.ResizeObserver) { let was = ''; new ResizeObserver(() => { const el = $('cvCard'), now = el.offsetWidth + 'x' + el.offsetHeight; if (now !== was && !(writing && el.contains(document.activeElement))) { was = now; fit(); } }).observe($('cvCard')); }   // (not while someone is writing: a phone's keyboard changes the size)
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fit());
+  // Only the card, without the floor (for a laptop or tablet by the microphone); the play bar comes along.
+  function alone(on) { document.body.classList.toggle('card-only', on); $('cvAlone').setAttribute('aria-pressed', String(on)); $('cvAlone').title = on ? 'Show the floor again' : 'Only the card, without the floor'; store('contra.cvalone', on ? '1' : ''); requestAnimationFrame(() => { fitFloor(); if (state.c) draw(); }); }
+  $('cvAlone').onclick = () => alone(!document.body.classList.contains('card-only'));
+  // The screen stays on while the card is up: a phone that goes dark in the middle of a dance is no use to a caller.
+  let lock = null, asking = false;
+  async function awake() {
+    const want = () => document.body.classList.contains('mode-call') && !document.hidden;
+    if (!want()) { if (lock) { lock.release().catch(() => {}); lock = null; } return; }
+    if (lock || asking || !navigator.wakeLock) return; asking = true;
+    try { const l = await navigator.wakeLock.request('screen'); lock = l; l.addEventListener('release', () => { if (lock === l) lock = null; }); } catch (e) { /* not allowed here */ }
+    asking = false; if (!want()) awake();
+  }
+  document.addEventListener('visibilitychange', awake);
+  const enter = on => { if (on) build(); else setWriting(false); awake(); };
   function update() {
     const c = state.c; if (!c || !lines.length) return;
-    const per = c.perPass || 1, pass = Math.min(Math.floor(state.t / per), (c.passes || []).length - 1), local = state.t - pass * per;
-    const i = Math.max(0, lines.findIndex(q => local >= q.t0 - 1e-6 && local < q.t1 - 1e-6)), cur = lines[i], nx = lines[(i + 1) % lines.length];
+    const per = c.perPass || 1, times = (c.passes || []).length, pass = Math.max(0, Math.min(Math.floor(state.t / per), times - 1)), local = state.t - pass * per;
+    const i = Math.max(0, lines.findIndex(q => local >= q.t0 - 1e-6 && local < q.t1 - 1e-6)), cur = lines[i], again = i === lines.length - 1, over = again && pass === times - 1, nx = lines[(i + 1) % lines.length];
     const left = Math.max(0, Math.ceil(cur.t1 - local - 1e-6)), soon = left <= Math.min(4, Math.max(2, (cur.t1 - cur.t0) / 2));
     fillSteps(pass, i);
     const key = `${pass}|${i}|${left}`;
     if (key === last) return;
     const moved = !last || last.split('|')[1] !== String(i); last = key;
-    lines.forEach((q, j) => { q.el.classList.toggle('cur', j === i); q.el.classList.toggle('next', j === (i + 1) % lines.length && lines.length > 1); });
-    $('cvWhere').textContent = `Time ${pass + 1} of ${(c.passes || []).length} · ${cur.part} · beat ${Math.floor(local - (c.parts.find(p => p.name === cur.part) || { t0: 0 }).t0) + 1}`;
-    $('cvNow').textContent = `${cur.part}: ${cur.text}`;
-    $('cvNext').textContent = `${nx.part}: ${nx.text}`;
-    $('cvIn').textContent = i === lines.length - 1 ? `(next time through) in ${left} beat${left === 1 ? '' : 's'}` : `in ${left} beat${left === 1 ? '' : 's'}`;
+    lines.forEach((q, j) => { q.el.classList.toggle('cur', j === i); q.el.classList.toggle('next', !over && j === (i + 1) % lines.length && lines.length > 1); });
+    $('cvWhere').textContent = pass === times - 1 && times > 1 ? `Last time (${times} of ${times})` : `Time ${pass + 1} of ${times}`;
+    const say = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };   // (said aloud by a screen reader only when it changes)
+    say('cvWhen', over ? 'Last time through' : again ? 'Call next · next time through' : 'Call next'); say('cvNext', over ? 'The dance ends' : `${nx.part}: ${nx.text}`); say('cvCue', over ? '' : nx.note);
+    $('cvIn').replaceChildren(mk('span', '', left), ` beat${left === 1 ? '' : 's'}`);
     $('cvNextBox').classList.toggle('soon', soon);
-    // (Scroll the card itself, never the page: the switch and the play bar stay where they are.)
-    if (moved) { const card = $('cvCard'); card.scrollTo({ top: Math.max(0, cur.el.offsetTop - (cur.steps ? 12 : card.clientHeight / 2 - cur.el.offsetHeight / 2)), behavior: state.playing ? 'smooth' : 'auto' }); }
+    // (Scroll the card itself, never the page: the switch and the play bar stay where they are. Before the dance starts, the top of the card and its notes.)
+    if (moved && !writing) { const el = $('cvCard'), start = !state.playing && state.t < 1e-6; el.scrollTo({ top: start ? 0 : Math.max(0, cur.el.offsetTop - (cur.steps ? 12 : el.clientHeight / 2 - cur.el.offsetHeight / 2)), behavior: state.playing ? 'smooth' : 'auto' }); }
   }
   // Each line's steps, for the followed dancer and the others of their hands-four, this time through; the line being
   // danced is opened, the one before closed (unless opened by hand).
@@ -13461,7 +13628,8 @@ const callerView = (() => {
     if (cur !== fillSteps.cur) { const was = lines[fillSteps.cur]; if (was && was.steps && was.steps.dataset.auto) { was.steps.open = false; delete was.steps.dataset.auto; }
       const ln = lines[cur]; if (ln && ln.steps && !ln.steps.open) { ln.steps.open = true; ln.steps.dataset.auto = '1'; } fillSteps.cur = cur; }
   }
-  return { notes, build, update };
+  if (recall('contra.cvalone')) alone(true);
+  return { refresh: paint, build, update, enter, alone, writing: () => writing };
 })();
 
 // ---------- On a phone (Christine's first visit): watch first, everything else in one menu ----------
@@ -13479,7 +13647,7 @@ function setMode(m, remember = true) {
   if (!MODES[m]) m = 'watch';
   for (const [k, id] of Object.entries(MODES)) { document.body.classList.toggle('mode-' + k, k === m); $(id).setAttribute('aria-pressed', String(k === m)); }
   if (remember) store('contra.mode', m);
-  if (m === 'call' && state.doc) callerView.build();
+  if (state.doc) callerView.enter(m === 'call');
   if (m === 'learn') { if (state.playing) setPlaying(false); if (typeof layoutReady !== 'undefined') learn.enter(); }
   if (typeof layoutReady !== 'undefined') layoutFor(m);
   if (m !== 'edit' && STACKED.matches && remember) window.scrollTo(0, 0);   // back to the floor, or the card, from the editor below
@@ -14937,7 +15105,7 @@ for (const [id, title] of [['menu', 'the menu'], ['dances', 'Check many dances']
   ['clothesDialog', 'Clothes'], ['backupDialog', 'Back up and restore'], ['feedbackDialog', 'Send feedback'], ['helpDialog', 'Help'], ['refsDialog', 'References and thanks'], ['leaveDialog', 'this question']]) makeWindow($(id), { name: id, title, head: $(id).querySelector('.refshead') });
 makeWindow($('cardBox'), { name: 'cardBox', title: 'Dances', head: $('cardBox').querySelector('.boxhead'), min: [340, 260] });
 makeWindow($('explorer'), { name: 'explorer', title: 'the move', head: $('exHead'), min: [340, 260] });
-const sideFree = on => { const k = document.body.classList.contains('mode-call') ? 'callerView' : 'side'; document.body.classList.toggle('side-free', !!(WINS[k] && WINS[k].el.classList.contains('win-free'))); };
+const sideFree = on => { if (on && document.body.classList.contains('mode-call')) callerView.alone(false); const k = document.body.classList.contains('mode-call') ? 'callerView' : 'side'; document.body.classList.toggle('side-free', !!(WINS[k] && WINS[k].el.classList.contains('win-free'))); };
 makeWindow(document.querySelector('.side'), { name: 'side', title: 'the editor', head: document.querySelector('.dancecard .tabs'), min: [320, 260], onFree: sideFree, onClose: () => setMode('watch'), closeLabel: 'Close the editor (Edit opens it again)' });
 makeWindow($('callerView'), { name: 'callerView', title: 'the caller’s card', head: $('callerView').querySelector('.cvhead'), min: [300, 240], onFree: sideFree, onClose: () => setMode('watch'), closeLabel: 'Close the caller’s card (Call opens it again)' });
 makeWindow($('nerds'), { name: 'nerds', title: 'Stats for nerds', head: $('nerds').querySelector('.nhead'), min: [320, 200], docked: 'e', close: $('nerdCopy'),
