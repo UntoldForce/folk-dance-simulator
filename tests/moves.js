@@ -58,4 +58,24 @@ n++;
 { const m = C.tidyMove({ name: 'Wave Hello', beats: 4, size: 1, people: [{ key: 'L1', path: [{ x: 0, y: 0, a: up }, { x: 0, y: 0, a: up }], R: [{ t: 1, f: 0.2, s: 0.35, z: 1.7 }, { t: 3, f: 0.2, s: 0.5, z: 1.7 }], feet: [{ t: 1, h: 'L', f: 0.2, s: 0.1 }, { t: 2, h: 'L', f: 0, s: 0.1 }, { t: 3, h: 'R', f: 0.4, s: 0.1, kind: 'kick' }] }] }), c = C.stageMove(m), H = C.handsAt(c, 2).get ? null : C.handsAt(c, 2), id = c.dancers[0].id;
   ok(H && H[id].R.free && H[id].R.free.z > 1.6 && !H[id].L.free, 'a free hand goes where it’s sent'); ok(C.handsAt(c, 2)[id].R.x > 0.2, 'out to the right side'); const F = [0, 1.05, 2.05, 3].map(t => C.feetAt(c, id, t)); ok(F.every(f => f && f.L && f.R) && F[1].L.y > 0.12 && F[3].R.y > 0.25, 'the feet step where they’re told: ' + JSON.stringify(F.map(f => [f.L.y, f.R.y].map(y => +y.toFixed(2))))); }
 { const m = C.tidyMove({ name: 'Crash', beats: 2, size: 2, people: [{ key: 'L1', path: [{ x: 0, y: -2, a: up }, { x: 0, y: 2, a: up }] }, { key: 'R1', path: [{ x: 0, y: 2, a: -up }, { x: 0, y: -2, a: -up }] }], holds: [{ a: 0, ah: 'R', b: 1, bh: 'R', t0: 0, t1: 2 }] }), k = new Set(C.moveProblems(m).map(q => q.kind)); ok(k.has('fast') && k.has('bump') && k.has('stretch'), 'running, bumping and stretching are noticed: ' + [...k]); ok(!C.moveProblems(TRADE).length, 'and a good move has nothing said: ' + C.moveProblems(TRADE).map(q => q.text)); }
+
+// --- Basic moves, opened as nodes --- (contra corners is for six, which a made move can’t be)
+const { FIGS, LEADINS, SQUARE } = require('./cases'), turnOff = a => Math.abs((((a % 6.283185307) + 9.42477796) % 6.283185307) - Math.PI);
+let traced = 0, worst = { e: 0 }, most = 0;
+const trace = (form, lead, b, text) => {
+  const c = C.compile(C.parseDance(`Title: T\nFormation: ${form}\n\nA1\n${lead ? lead + '\n' : ''}(${b}) ${text}\n`), { lines: 1, sets: 1, passes: 1, loop: false }), k = c.calls[c.calls.length - 1], ids = C.tracers(c, k); if (!ids) return ok(false, `${text}: nobody to trace`);
+  const m = C.traceMove(c, k, ids); if (!m) return ok(false, `${text}: not traced (${ids})`); traced++; most = Math.max(most, ...m.people.map(p => p.path.length));
+  const S = C.solveMove(m), p0 = C.planAt(c, ids[0], k.t0 + 1e-6), o = { x: p0.x - S.people[0].start.x, y: p0.y - S.people[0].start.y }; let e = 0, a = 0;
+  ids.forEach((id, i) => { for (let t = 0.02; t < k.t1 - k.t0; t += 0.1) { const p = C.planAt(c, id, k.t0 + t), q = S.people[i].at(t); e = Math.max(e, Math.hypot(p.x - o.x - q.x, p.y - o.y - q.y)); a = Math.max(a, turnOff(p.a - q.a)); } }); if (e > worst.e) worst = { e, text };
+  ok(e < 0.2 && a < 0.5, `${text}: as nodes it’s the same move (${(e * 100).toFixed(0)} cm, ${(a * 57.3).toFixed(0)}°)`); return { c, k, ids, m };
+};
+for (const [b, text] of FIGS) if (b) trace('Duple Minor - Improper', '', b, text); for (const [f, l, b, text] of LEADINS) if (!/contra corners/.test(text)) trace(f, l, b, text); for (const [b, text] of SQUARE) trace('Square', '(8) Heads forward and back', b, text);
+ok(traced > 150 && most <= 48, `${traced} basic moves open as nodes (furthest out: ${worst.text}, ${(worst.e * 100).toFixed(1)} cm; at most ${most} nodes each)`);
+// Somebody's own way of a basic move: used where that move comes up, and nowhere else.
+{ const { c, k, m } = trace('Duple Minor - Improper', '', 8, 'Neighbor do-si-do once'), wide = C.tidyMove({ ...m, people: m.people.map(p => ({ ...p, path: p.path.map((q, i) => (i && i < p.path.length - 1 ? { ...q, x: q.x * 1.6 } : q)) })) }), text = card('Improper', '(8) Neighbor do-si-do once\n(8) Neighbor do-si-do 1 & 1/2', []);
+  const wideOf = (c, t0) => { let w = 0; const id = c.dancers[0].id, x = C.planAt(c, id, t0 + 1e-6).x; for (let t = 0.1; t < 7.9; t += 0.1) w = Math.max(w, Math.abs(C.planAt(c, id, t0 + t).x - x)); return w; };
+  const a = C.compile(C.parseDance(text)); C.useMine([{ sig: C.sayOf(k), move: wide }]); const b = C.compile(C.parseDance(text)); C.useMine([]); const again = C.compile(C.parseDance(text));
+  ok(wideOf(b, 0) > wideOf(a, 0) * 1.4, `my do-si-do is danced where one comes up (${wideOf(a, 0).toFixed(2)} → ${wideOf(b, 0).toFixed(2)} m)`); ok(near(wideOf(b, 8), wideOf(a, 8), 1e-6), 'and not where a different one does'); ok(b.calls[0].fig === 'dosido' && near(wideOf(again, 0), wideOf(a, 0), 1e-9), 'it’s still a do-si-do, and putting it away puts it back'); }
+// The engine's own steps, written out, are the same steps.
+{ const { c, k, ids } = trace('Duple Minor - Improper', '', 4, 'Neighbor balance'), S = C.writtenSteps(c, ids[0], k.t0, k.t1); ok(S.length >= 3 && S.every(q => q.t >= 0 && q.t < 4 && Math.abs(q.f) < 0.5 && Math.abs(q.s) < 0.5), `a balance’s steps can be written out (${S.map(q => q.h + q.t.toFixed(1)).join(' ')})`); }
 console.log(`${n} checks of made moves, ${bad} failed`); process.exit(bad ? 1 : 0);

@@ -6098,7 +6098,7 @@ const Contra = (() => {
   function tidyMove(o) {
     if (!o || typeof o !== 'object') return null;
     const size = [1, 2, 3, 4, 8].includes(+o.size) ? +o.size : null; if (!size || !Array.isArray(o.people) || o.people.length !== size) return null;
-    const beats = within(round(fin(o.beats, 8), 2), 1, MOVE_MAX.beats), far = MOVE_MAX.far, keys = new Set(), want = MOVE_KEYS[size === 3 ? 4 : size];
+    const beats = within(round(fin(o.beats, 8), 2), 1, MOVE_MAX.beats), far = MOVE_MAX.far, keys = new Set(), want = MOVE_KEYS[8];
     const people = [];
     for (const [i, w] of o.people.entries()) {
       const key = w && want.includes(w.key) && !keys.has(w.key) ? w.key : MOVE_KEYS[size][i]; if (keys.has(key)) return null; keys.add(key);
@@ -6204,6 +6204,61 @@ const Contra = (() => {
   }
   // What a made move's hands and feet do for a dancer at a time: which move, which part, and its beat.
   const actAt = (k, id, t) => { const z = k && k.acts && k.acts[id]; return z ? { ...z, t: (t - k.t0) / Math.max(1e-6, k.t1 - k.t0) * z.m.beats } : null; };
+
+  // --- A basic move, as nodes ---
+  // The steps the engine works out for somebody between two times, written from the body: ready to be changed by hand.
+  function writtenSteps(c, id, t0, t1) {
+    const S = stepsOf(c, id, Math.min(c.total, t1 + 1)), out = [];
+    for (const h of ['L', 'R']) for (const q of S[h]) if (q.t1 >= t0 - 1e-6 && q.t1 < t1 - 0.02) {
+      const to = q.kick || q.b, T = q.kick ? q.t0 + q.top * (q.t1 - q.t0) : q.t1, p = poseAt(c, id, T), x = to.x - p.x, y = to.y - p.y, f = x * Math.cos(p.a) + y * Math.sin(p.a), left = y * Math.cos(p.a) - x * Math.sin(p.a), a = wrap(to.a - p.a);
+      out.push({ t: T - t0, h, f, s: h === 'L' ? left : -left, a: h === 'L' ? a : -a, kind: q.kick ? 'kick' : q.touch ? 'touch' : 'step' });
+    }
+    return out.sort((p, q) => p.t - q.t);
+  }
+  // Call `k` of a compiled dance, danced by `ids`, as a move with as few nodes as follow it to within about 5 cm and 8°. The page can ask for the steps as well.
+  function traceMove(c, k, ids, o = {}) {
+    const beats = k.t1 - k.t0, who = ids.map(id => c.dancers.find(d => d.id === id)), n = ids.length, taken = new Set(), N = Math.max(16, Math.round(beats * 8)), at = (id, t) => planAt(c, id, Math.min(k.t1 - 1e-6, Math.max(k.t0 + 1e-9, k.t0 + t)));
+    const nums = [...new Set(who.map(d => d.num))].sort((a, b) => a - b), key = d => { const r = d.role === 'lark' ? 'L' : 'R', most = n === 8 || who.every(q => q.role === who[0].role) ? 4 : 2, first = n === 8 || most === 4 && n === 4 ? d.num : nums.indexOf(d.num) % 2 + 1; for (const i of [first, 1, 2, 3, 4]) if (i <= most && !taken.has(r + i)) { taken.add(r + i); return r + i; } return null; };
+    const keys = who.map(key); if (keys.includes(null) || !MOVE_KEYS[n]) return null;
+    const mid0 = centroid(ids.map(id => at(id, 0))), tr = ids.map(id => { let a = null; return [...Array(N + 1).keys()].map(i => { const p = at(id, beats * i / N); a = a == null ? wrap(p.a) : a + wrap(p.a - a); return { x: p.x - mid0.x, y: p.y - mid0.y, a }; }); });
+    // Do they look at one thing all the way through? (Then that's said once, instead of node by node.)
+    const looks = tr.map((q, i) => { const still = q.every(p => dist(p, q[0]) < 0.05) && q.every(p => Math.abs(p.a - q[0].a) < 0.05); if (still) return null;
+      const to = [...ids.keys()].filter(j => j !== i).map(j => [j, m => tr[j][m]]).concat([['mid', () => ({ x: 0, y: 0 })]]);
+      for (const [name, f] of to) if (q.every((p, m) => { const z = f(m); return dist(p, z) > 0.08 && Math.abs(wrap(angleTo(p, z) - p.a)) < 0.12; })) return name;
+      return null; });
+    const step = beats <= 2 ? 0.125 : 0.25, snap = i => Math.round(beats * i / N / step), node = (i, s, look) => { const p = tr[i][Math.round(s * step / beats * N)] || tr[i][N]; return { t: s * step, s, x: p.x, y: p.y, pin: true, ...(look != null ? { look } : { a: p.a }) }; }, last = Math.round(beats / step);
+    const paths = tr.map((q, i) => [node(i, 0, looks[i]), node(i, last, looks[i])]), whole = () => ({ beats, size: n, people: paths.map((p, i) => ({ key: keys[i], path: p })) });
+    const worst = (S, i) => { let e = 0, w = 0; for (let m = 1; m < N; m++) { const p = S.people[i].at(beats * m / N), q = tr[i][m], d = Math.max(dist(p, q) / 0.05, looks[i] != null ? 0 : Math.abs(p.a - q.a) / 0.14); if (d > e) { e = d; w = m; } } return { e, w }; };
+    // On the beats first, as few as will do: every four, two or one; then more between them, only where they're needed.
+    const every = n => { const s = n / step, q = i => [...Array(last + 1).keys()].filter(j => j % s === 0 || j === last).map(j => node(i, j, looks[i])); return q; }, spare = beats % 1 ? [] : [4, 2, 1].filter(n => n < beats);
+    for (const i of paths.keys()) for (const n of spare) { paths[i] = every(n)(i); if (worst(solveMove(whole()), i).e <= 1) break; }
+    for (let round = 0; round < 26; round++) { const S = solveMove(whole()); let more = false; for (const i of paths.keys()) { const { e, w } = worst(S, i); if (e <= 1) continue; const s = [snap(w), snap(w) + 1, snap(w) - 1].find(s => s > 0 && s < last && !paths[i].some(q => q.s === s)); if (s == null) continue; paths[i] = [...paths[i], node(i, s, looks[i])].sort((a, b) => a.s - b.s); more = true; } if (!more) break; }
+    // (Nodes that turned out not to be needed go again.)
+    for (const i of paths.keys()) { let e0 = Math.max(1, worst(solveMove(whole()), i).e); for (let j = paths[i].length - 2; j > 0; j--) { const was = paths[i]; paths[i] = was.filter((q, m) => m !== j); if (worst(solveMove(whole()), i).e > e0) paths[i] = was; } }
+    const holds = (k.holds || []).filter(h => ids.includes(h.a) && (h.b == null || ids.includes(h.b))).map(h => ({ a: ids.indexOf(h.a), ah: h.ah, b: h.b == null ? null : ids.indexOf(h.b), bh: h.bh, t0: Math.max(0, h.t0 - k.t0), t1: Math.min(beats, h.t1 - k.t0), ...(o.height || h.z ? { z: h.z || o.height(k, h) } : {}) }));
+    const people = paths.map((p, i) => ({ key: keys[i], path: p, ...(o.feet && o.feet(k) ? { feet: writtenSteps(c, ids[i], k.t0, k.t1) } : {}) }));
+    const half = j => tr[j], twin = i => { for (const j of ids.keys()) if (j !== i && who[i].role === who[j].role || n === 2 && j !== i) if (half(i).every((p, m) => { const q = half(j)[m]; return Math.hypot(p.x + q.x, p.y + q.y) < 0.03; })) return j; return -1; };
+    return tidyMove({ name: o.name || k.text, about: o.about, beats, size: n, who: MOVE_WHO[n].includes(k.who) ? k.who : MOVE_WHO[n][0], people, holds, any: n === 2 && who[0].role === who[1].role, sym: (n === 2 || n === 4) && ids.every((id, i) => twin(i) >= 0), from: o.from });
+  }
+  // The people to trace a call by: one pair, one hands-four, or a whole square.
+  function tracers(c, k) {
+    const far = ids => { let m = 0; for (const id of ids) for (let u = 0; u <= 1; u += 0.125) { const p = planAt(c, id, k.t0 + 1e-6), q = planAt(c, id, k.t0 + u * (k.t1 - k.t0) - 1e-6 * u); m = Math.max(m, dist(p, q), Math.abs(wrap(p.a - q.a)) / 3); } return m; };
+    const lists = [...(k.together || []), ...(k.fours || []), ...(c.dancers.length <= 8 ? [c.dancers.map(d => d.id)] : [])].filter(q => MOVE_KEYS[q.length] && q.length > 1), going = lists.filter(q => far(q) > 0.05);
+    return going[0] || lists[0] || null;
+  }
+
+  // --- My version of a basic move ---
+  // A made move that takes a basic one's place wherever it comes up as it was drawn: danced by people standing the same way round. What the move is
+  // called, how it's read and how it's checked stay as they were; only the way it's danced changes.
+  let mine = [];
+  const NOT_SAID = new Set(['text', 'beats', 'part', 'pass', 'src', 'flagged', 'shared', 't0', 't1', 'line', 'upTo', 'note']);
+  const sayOf = k => { const pair = FIGURES[k.fig] && FIGURES[k.fig].group === 'pair', o = Object.keys(k).filter(q => !NOT_SAID.has(q) && ['string', 'number', 'boolean'].includes(typeof k[q]) && !(q === 'who' && pair && k.who !== 'larks' && k.who !== 'robins')).sort().map(q => q + '=' + k[q]); return o.join('|'); };
+  const useMine = list => { mine = (list || []).map(m => ({ sig: m.sig, move: tidyMove(m.move) })).filter(m => m.move && typeof m.sig === 'string'); };
+  function mineFor(call, ps, keys) {
+    const sig = sayOf(call); let best = null;
+    for (const m of mine) if (m.sig === sig && m.move.size === ps.length) { const f = fitMove(m.move, ps, keys); if (f && f.off < 0.3 && Math.abs(Math.sin(f.th)) < 0.35 && f.cost < 0.5 && (!best || f.cost < best.f.cost)) best = { f, move: m.move }; }
+    return best && best.move;
+  }
 
   // --- Can it be danced? ---
   // What to look at again: { level: 'bad' or 'warn', kind, who (people's numbers), t (the beat), text }. One of each kind for each person or pair.
@@ -7850,9 +7905,9 @@ const Contra = (() => {
       const { call, fig, who, crew, couples: named } = e, fns = {}, notes = new Set(), holds = [], together = [], acts = {};
       // (`together`: who this figure has dancing with whom, for the page's outlines of each hands-four.)
       // Holds come back with dancer ids and times in beats.
-      const addHolds = (name, ps, ctx, ids) => {
+      const addHolds = (name, ps, ctx, ids, as) => {
         if (!HOLDS[name] || /\bno hands\b|\bhands free\b|\bwithout hands\b|\bweave the ring\b/i.test(call.text || '')) return;   // ("circle left 4 places - no hands": none)
-        for (const h of HOLDS[name](ps, call, ctx)) holds.push({ fig: name, a: ids[h.a], ah: h.ah, b: h.b == null ? null : ids[h.b], bh: h.bh,
+        for (const h of HOLDS[name](ps, as || call, ctx)) holds.push({ fig: as ? call.fig : name, a: ids[h.a], ah: h.ah, b: h.b == null ? null : ids[h.b], bh: h.bh,
           center: h.center ? ids : null, t0: t0 + h.u0 * call.beats, t1: t0 + h.u1 * call.beats, ...(h.quiet ? { quiet: true } : {}), ...(h.z ? { z: h.z } : {}) });
       };
       // On a diagonal: each couple's half on one side with the next group's half on the other side (see diagGroups).
@@ -7982,8 +8037,10 @@ const Contra = (() => {
           if (call.fig === 'contraCorners' && ids.length < 6) notes.add('contra corners needs both corners in the group (a triple minor or a three-couple set); the corners from the next hands-four are not included yet');
           if ((call.fig === 'heyThree' || call.fig === 'crossoverMirrorHey') && ids.length < 6) notes.add('a hey for three needs three dancers on each side (a hands-six or a three-couple set); dancers stand still');
           const half = P.partnerGap / 2, planCall = act ? { ...call, ...act } : properRows ? { ...call, places: [{ x: ctx.cx - half, y: properRows[pi] }, { x: ctx.cx + half, y: properRows[pi] }] } : call;
-          fig.plan(ps, planCall, ctx).forEach((f, i) => (fns[ids[i]] = frame ? u => toWorld(frame, f(u)) : f));
-          addHolds(call.fig, ps, ctx, ids);
+          // (Danced their own way, by somebody who has changed this move: see "My version of a basic move".)
+          const own2 = mine.length && call.fig !== 'made' && !act ? mineFor(call, ps, ctx.keys) : null, dance = own2 ? { ...planCall, made: own2 } : planCall;
+          (own2 ? planMade(own2, ps, dance, ctx) : fig.plan(ps, planCall, ctx)).forEach((f, i) => (fns[ids[i]] = frame ? u => toWorld(frame, f(u)) : f));
+          addHolds(own2 ? 'made' : call.fig, ps, ctx, ids, own2 ? dance : null);
           if (ctx.made) for (const z of ctx.made.acts) acts[ids[z.i]] = z.act;
         }
         // (Likewise two pairs allemanding at once: "larks allemande left while robins allemande right".)
@@ -10044,7 +10101,7 @@ const Contra = (() => {
   // Several dances in one piece of text, one after another, separated by a line of ===== (or more).
   const splitDances = text => text.split(/^\s*={5,}\s*$/m).map(t => t.trim()).filter(Boolean);
 
-  return { DEFAULTS, FORMATIONS, FIGURE_INFO, beatsFor, usualBeats, SETUP, LEVEL_NAMES, progressionLevel, parseDance, parseFigure, tidyMove, packMove, unpackMove, solveMove, stageMove, moveProblems, handLimit, footLimit, useMoves, madeIn, madeOf, sayMade, moveName, MOVE_KEYS, MOVE_WHO, MOVE_MAX, LIMBS, fromCard, expandShorthand, serialize, callText, packDance, unpackDance, qrCode, SHARE_WORDS, compile, poseAt, planAt, handsAt, feetAt, swayAt, stepsOf, highFives, callIndexAt, meetings, relations, progressesIn, rate, rateDance, rateMeasures, handClash, MOVE_SKILL, STAR_AT, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
+  return { DEFAULTS, FORMATIONS, FIGURE_INFO, beatsFor, usualBeats, SETUP, LEVEL_NAMES, progressionLevel, parseDance, parseFigure, tidyMove, packMove, unpackMove, solveMove, stageMove, moveProblems, traceMove, tracers, writtenSteps, sayOf, useMine, handLimit, footLimit, useMoves, madeIn, madeOf, sayMade, moveName, MOVE_KEYS, MOVE_WHO, MOVE_MAX, LIMBS, fromCard, expandShorthand, serialize, callText, packDance, unpackDance, qrCode, SHARE_WORDS, compile, poseAt, planAt, handsAt, feetAt, swayAt, stepsOf, highFives, callIndexAt, meetings, relations, progressesIn, rate, rateDance, rateMeasures, handClash, MOVE_SKILL, STAR_AT, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
 })();
 </script>
 
