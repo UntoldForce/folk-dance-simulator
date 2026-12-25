@@ -207,6 +207,20 @@ let PAGE;
   check(!(await p.evaluate(() => $('explorer').open)), 'Escape closes the explorer');
   const opened = await p.evaluate(() => POOL.filter(d => { openExplorer(d, { ...d.d }, d.beats || 4); const ok = $('explorer').open; $('explorer').close(); return ok; }).length);
   const total = await p.evaluate(() => POOL.length);
+  check((await p.evaluate(() => POOL.filter(d => !DESCRIPTIONS[d.label]).map(d => d.label))).length === 0, 'every move has a description');
+  // Zig zag and promenade around the set: each choice reads back as the same choice, and a dance's own line keeps its ending.
+  const kept = await p.evaluate(() => {
+    const bad = [];
+    for (const label of ['Zig zag', 'Promenade around the set']) {
+      const def = POOL.find(d => d.label === label);
+      for (const side of ['L', 'R']) for (const who of def.who || [undefined]) for (const amt of def.amount ? [0.25, 0.5, 1] : [undefined]) for (const meet of 'meet' in def.d ? [true, false] : [undefined]) {
+        const m = { ...def.d, side, ...(who && { who }), ...(amt && { amt }), ...(meet !== undefined && { meet }) }, k = newCall(def, m), back = readMods(def, k);
+        if (moveOf(k) !== def || Object.keys(m).some(q => back[q] !== m[q])) bad.push(`${k.text}: ${JSON.stringify(back)}`);
+      }
+    }
+    return bad;
+  });
+  check(!kept.length, `zig zag and promenade around the set read back as chosen${kept.length ? ': ' + kept.join('; ') : ''}`);
   check(opened === total, `every move opens in the explorer (${opened} of ${total})`);
 
   // Collisions: every move in the list, with each choice of who and side, as its preview plays it and again on a

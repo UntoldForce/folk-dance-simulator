@@ -93,7 +93,9 @@
   let a = await cam(); await q.pull('.floorwrap .v3gl', 160, 30); let b = await cam(); check(Math.abs(b[3] - a[3]) > 0.4 && Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.5, 'Dragging goes round the dance'); check(await q.evaluate(() => state.highlight == null), 'and a drag isn’t taken for a tap');
   await q.focus('.floorwrap .v3gl'); const beat = await q.evaluate(() => state.t); await q.keyboard.press('ArrowLeft'); a = await cam(); check(Math.abs(a[3] - b[3]) > 0.1 && await q.evaluate(t => state.t === t, beat), 'The arrow keys go round it too');
   await q.click('#zoomIn'); b = await cam(); check(b[4] > 1.2, '＋ comes closer'); await q.click('#zoomOut'); await q.click('.floorwrap .v3views [data-view="hall"]');
-  await q.waitForTimeout(700); const spot = await q.evaluate(() => { const r = floor3.cv.getBoundingClientRect(), z = [...floor3.spots].sort((m, n) => m.far - n.far).find(k => k.x > 40 && k.x < r.width - 90 && k.y > 60 && k.y < r.height - 70); return { x: r.x + z.x, y: r.y + z.y, id: z.id }; });
+  // (The camera glides to its place, slowly on a busy computer: tap only once it's there.)
+  for (let i = 0, was = ''; i < 60; i++) { await q.waitForTimeout(250); const now = (await cam()).map(v => v.toFixed(3)).join(); if (now === was && i > 2) break; was = now; }
+  const spot = await q.evaluate(() => { const r = floor3.cv.getBoundingClientRect(), z = [...floor3.spots].sort((m, n) => m.far - n.far).find(k => k.x > 40 && k.x < r.width - 90 && k.y > 60 && k.y < r.height - 70); return { x: r.x + z.x, y: r.y + z.y, id: z.id }; });
   await q.mouse.click(spot.x, spot.y); check(await q.evaluate(id => state.focusId === id, spot.id), 'Tapping a dancer follows them');
   // Paused, nothing is drawn again and again.
   await q.waitForTimeout(900); check(await q.evaluate(async () => { const gl = floor3.cv.getContext('webgl'), was = gl.drawElements; let n = 0; gl.drawElements = function () { n++; return was.apply(gl, arguments); }; await new Promise(r => setTimeout(r, 400)); delete gl.drawElements; return n === 0; }), 'Paused, it rests instead of drawing the same picture again');
