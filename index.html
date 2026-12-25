@@ -8406,8 +8406,8 @@ const Contra = (() => {
   // slowing down, behind somebody setting off, outside somebody going round a bend. Read the other way, it says how a
   // body moves over the feet it has (`swayAt`): from side to side over each foot, and a little faster between them than over them.
   // The dance leads and the feet follow (poseAt), so a dance itself is unchanged, and nothing that checks or rates it looks here.
-  //   Walking: one step a beat, right and left in turn, for as long as somebody is going anywhere. Very fast, or turning
-  //     very quickly: two.
+  //   Walking: one step a beat, right and left in turn, for as long as somebody is going anywhere. Fast, turning quickly, or
+  //     when a single step would leave a foot out of reach of the body: two quick ones.
   //   Swings: a buzz step. The right foot comes down on every beat close to the middle of the pair, and the left pushes
   //     round on every half beat.
   //   Balances: step on the right, touch the left beside it, step on the left, touch the right beside it.
@@ -8415,9 +8415,10 @@ const Contra = (() => {
   // Feet that are where they should be stay put. Standing dancers begin with the right foot on an odd-numbered beat, unless
   // they're setting off to the left.
   //   half, wide: how far a foot is from the middle, standing and walking. fast, spin: metres and radians in a beat that need two steps.
+  //   reach: how far from the body's middle a foot may be left before it takes two steps instead of one.
   //   near, turn: how far out of place a foot must be before somebody standing moves it. going, turning: what counts as going somewhere, and as turning. pivot: how far somebody turns on the ball of a foot before taking another step.
   //   toe, twist: how far a hip and an ankle turn out. apart: the least room between two feet side by side. lean: how far a foot goes out for a bend.
-  const FEET = { half: 0.1, wide: 0.075, fast: 0.85, spin: 1.9, near: 0.075, turn: 0.4, going: 0.13, turning: 0.45, pivot: 0.9, twist: 0.6, toe: 0.95, toeIn: 0.35, hip: 1.3, apart: 0.125, lean: 0.12 };
+  const FEET = { half: 0.1, wide: 0.075, fast: 0.72, spin: 1.5, reach: 0.4, near: 0.075, turn: 0.4, going: 0.13, turning: 0.45, pivot: 0.9, twist: 0.6, toe: 0.95, toeIn: 0.35, hip: 1.3, apart: 0.125, lean: 0.12 };
   // w: how quickly a body falls, for each beat: √(9.8 ÷ 0.92 m) at 108 beats a minute. held: how much of a bend is left to the feet when hands are pulling round it.
   const SWAY = { w: 1.81, held: 0.35, most: 0.04, grid: 8 };
   const BALANCES = /^(balance|balanceRing|balanceWave)$/;
@@ -8500,6 +8501,8 @@ const Contra = (() => {
       for (const s of still < 2 ? [-last, last] : [1, -1]) { const h = footHome(c, id, s, T + len / 2); if (dist(at[s], h) > FEET.near || Math.abs(wrap(h.a - at[s].a)) > FEET.turn) { put(s, T, len, h); return; } }
       still += len;
     };
+    // Whether one step from T would leave the foot out of reach of the body: as it lands, or before the other one has taken over.
+    const strides = (T, len) => { const g = goingAt(c, id, T, len), z = restAt(c, id, T, len, g); return g.far > FEET.going * len && Math.max(dist(z, g.p), dist(z, poseAt(c, id, Math.min(c.total, T + len + 0.1)))) > FEET.reach || (still < 1 && dist(at[last], poseAt(c, id, Math.min(c.total, T + Math.max(0.14, len - 0.65)))) > FEET.reach + 0.04); };
     const far = (a, b) => dist(poseAt(c, id, Math.max(0, a)), poseAt(c, id, Math.min(c.total, b)));
     let T = 0, i = 0;
     out.more = to => { for (; i < c.calls.length && T < to; i++) {
@@ -8509,18 +8512,20 @@ const Contra = (() => {
       if (moves > 0.04 && moves < 0.5) {
         for (let b = k.t0; b < k.t1 - 0.5; b += 4) {
           if (k.fig === 'set') for (const [dt, s] of [[0, 1], [0.5, -1], [1, 1], [2, -1], [2.5, 1], [3, -1]]) put(s, b + dt, 0.5, footHome(c, id, s, b + dt + 0.5));
-          else for (const [dt, s] of [[0, 1], [1, -1], [2, -1], [3, 1]]) {
+          else { let off = false; for (const [dt, s] of [[0, 1], [1, -1], [2, -1], [3, 1]]) {
             if (b + dt >= k.t1) break;
-            put(s, b + dt, 1, footHome(c, id, s, dt < 2 ? b + 2 : Math.min(k.t1, b + 4)), dt % 2 === 1); }
+            // (Somebody already on their way into the next move walks out of the balance, instead of stepping to where it would have ended.)
+            const to = footHome(c, id, s, dt < 2 ? b + 2 : Math.min(k.t1, b + 4)); if (dt > 1 && dist(to, poseAt(c, id, b + dt)) > FEET.reach) { T = b + dt; if (!off) { off = true; still = 0; last = -s; } if (far(T, T + 1) > FEET.reach) { walk(T, 0.5); walk(T + 0.5, 0.5); } else walk(T, 1); continue; }
+            put(s, b + dt, 1, to, dt % 2 === 1); } }
         }
-        T = k.t1; last = -1; still = 0; continue;   // (the right foot only touched: it goes next)
+        if (out.R.length && out.R[out.R.length - 1].touch) last = -1; else if (k.fig === 'set') last = -1; T = k.t1; still = 0; continue;   // (the right foot only touched: it goes next)
       }
       for (T = Math.max(T, k.t0); T < k.t1 - 1e-6 && T < to;) {
         const next = Math.min(k.t1, Math.floor(T + 1e-6) + 1), len = next - T;
         const pair = mate ? dist(poseAt(c, id, T + len / 2), poseAt(c, mate, T + len / 2)) : 9;
         if (mate && pair < 0.75 && T > k.t0 + 0.5 && T < k.t1 - 1 && len > 0.9) {
           put(1, T, 0.5, footSwing(c, id, mate, 1, T + 0.3)); put(-1, T + 0.5, 0.5, footSwing(c, id, mate, -1, T + 0.8));
-        } else if (len > 0.9 && (far(T, next) > FEET.fast || Math.abs(goingAt(c, id, T, len).turn) > FEET.spin)) { walk(T, 0.5); walk(T + 0.5, 0.5); }
+        } else if (len > 0.9 && ((mate && T < k.t0 + 1e-6) || far(T, next) > FEET.fast || Math.abs(goingAt(c, id, T, len).turn) > FEET.spin || strides(T, len))) { walk(T, 0.5); walk(T + 0.5, 0.5); }
         else if (len > 0.3) walk(T, len);
         T = next;
       }
@@ -9442,7 +9447,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 92, date: '2026-12-25', commit: '' };
+const BUILD = { number: 93, date: '2026-12-25', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -12866,7 +12871,7 @@ function drawDancers(g, v, c, t, o) {   // (`o.hats`: see drawHat; `o.fives`: hi
 
   // Their feet, under them (Contra.feetAt). The body is drawn a little smaller, so the shoes show as they step.
   const feet = $('feet').checked && !o.noFeet && v.s > 22, rad = Math.max(5, (feet ? 0.168 : 0.19) * v.s);
-  if (feet) for (const d of c.dancers) drawFeet(g, v, Contra.feetAt(c, d.id, t), d.role === 'lark', focus && d.couple !== focus ? 0.35 : 1);
+  if (feet) for (const d of c.dancers) drawFeet(g, v, Contra.feetAt(c, d.id, t), d.role === 'lark', focus && d.couple !== focus ? 0.35 : 1, Contra.poseAt(c, d.id, t), Contra.swayAt(c, d.id, t));
   g.globalAlpha = 1;
   for (const d of c.dancers) {
     // (With their feet showing, they sway over them.)
@@ -12937,9 +12942,12 @@ function drawDancers(g, v, c, t, o) {   // (`o.hats`: see drawHat; `o.fives`: hi
 // Two shoes from above: round toes, a narrower waist, the heel. A foot in the air is a little bigger (nearer to you) and casts a
 // shadow. One that's down is flat on the floor, more in the dancer's colour the more weight is on it, and shorter as its heel or its toes come up.
 let shoePath = null;
-function drawFeet(g, v, F, lark, dim) {
+function drawFeet(g, v, F, lark, dim, p, sw) {
   shoePath = shoePath || new Path2D('M.15 0C.15 .05 .1 .056 .04 .052C0 .049 -.03 .036 -.07 .04C-.115 .042 -.125 .02 -.125 0C-.125 -.02 -.115 -.042 -.07 -.04C-.03 -.036 0 -.049 .04 -.052C.1 -.056 .15 -.05 .15 0Z');
   const col = lark ? tokens.larkShoe : tokens.robinShoe;
+  // The legs, softly, from the hips to the heels, so a long step is somebody's step and not a stray shoe. (The body covers the rest.)
+  if (p) { g.save(); g.globalAlpha = 0.4 * dim; g.strokeStyle = col; g.lineCap = 'round'; g.lineWidth = 0.075 * v.s;
+    for (const [k, m] of [['L', 1], ['R', -1]]) { const f = F[k]; g.beginPath(); g.moveTo(v.X(p.x + sw.x - m * 0.07 * Math.sin(p.a || 0)), v.Y(p.y + sw.y + m * 0.07 * Math.cos(p.a || 0))); g.lineTo(v.X(f.x - 0.07 * Math.cos(f.a)), v.Y(f.y - 0.07 * Math.sin(f.a))); g.stroke(); } g.restore(); }
   for (const k of ['L', 'R']) {
     const f = F[k], z = v.s * (1.08 + 0.14 * f.up), r = f.roll || 0, short = Math.cos(r), on = r > 0 ? 0.1 : -0.1, at = on * (1 - short) * z, x = v.X(f.x) + Math.cos(f.a) * at, y = v.Y(f.y) - Math.sin(f.a) * at;
     if (f.up > 0.04) { g.save(); g.globalAlpha = 0.28 * dim; g.translate(x + 0.035 * f.up * v.s, y + 0.05 * f.up * v.s); g.rotate(-f.a); g.scale(v.s * 1.08 * short, v.s * 1.08); g.fillStyle = '#000000'; g.fill(shoePath); g.restore(); }

@@ -20,7 +20,7 @@ for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.txt'))) {
       if (gone) worst.jump = Math.max(worst.jump, Math.hypot(w.x - gone.x, w.y - gone.y)); gone = w;
       for (const k of ['L', 'R']) {
         const r = Math.hypot(F[k].x - p.x, F[k].y - p.y); if (!(r <= worst.reach)) { worst.reach = r; where.reach = `${f} ${d.id} beat ${t} (${c.calls[Contra.callIndexAt(c, t)].text})`; }
-        if (r > 0.65) worst.far = (worst.far || 0) + 1;
+        if (r > 0.65) worst.far = (worst.far || 0) + 1; if (r > 0.42) worst.loose = (worst.loose || 0) + 1;
         if (was && was[k].up === 0 && F[k].up === 0 && was[k].land === F[k].land) { const s = Math.hypot(F[k].x - was[k].x, F[k].y - was[k].y); if (s > worst.slide) { worst.slide = s; where.slide = `${f} ${d.id} beat ${t}`; } }
       }
       was = F;
@@ -38,6 +38,7 @@ for (const f of fs.readdirSync(dir).filter(f => f.endsWith('.txt'))) {
 const pc = (a, b) => `${(100 * a / b).toFixed(2)}%`;
 check(worst.slide === 0, `a foot on the floor never slides (${worst.slide.toFixed(3)} m ${where.slide || ''})`);
 check(worst.reach < 1.05 && worst.far / worst.n / 2 < 0.02, `legs stay under their dancers: at most ${worst.reach.toFixed(2)} m from the middle (${where.reach}), over 0.65 m ${pc(worst.far, worst.n * 2)} of the time`);
+check(worst.loose / worst.n / 2 < 0.015, `and nobody lunges: a foot is over 0.42 m from the body's middle ${pc(worst.loose, worst.n * 2)} of the time`);
 check(worst.off / worst.steps < 0.02, `${worst.steps} steps, on the beat or half way between (${pc(worst.off, worst.steps)} aren't)`);
 check(worst.same / worst.pairs < 0.03, `right, left, right, left (${pc(worst.same, worst.pairs)} are the same foot twice)`);
 check(worst.air / worst.n < 0.02, `one foot is on the floor (both are up ${pc(worst.air, worst.n)} of the time)`);
