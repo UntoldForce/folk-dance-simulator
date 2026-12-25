@@ -10,7 +10,7 @@ module.exports = async () => {
   const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if (!ok) failures++; };
   // A new visitor's page (its own saved settings), with the tour out of the way.
   const page = async (opts = { viewport: { width: 1360, height: 850 } }) => {
-    const ctx = await b.newContext(opts), q = await ctx.newPage(); q.setDefaultTimeout(8000);
+    const ctx = await b.newContext(opts), q = await ctx.newPage(); q.setDefaultTimeout(8000); q.setDefaultNavigationTimeout(30000);
     q.on('pageerror', e => errs.push(e.message));
     await q.goto(url + '?notour'); await q.waitForFunction(() => window.Contra !== undefined || typeof state !== 'undefined'); await q.waitForTimeout(500);
     // Drag from the middle of something by so many pixels.

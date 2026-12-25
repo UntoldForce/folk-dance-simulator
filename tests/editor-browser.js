@@ -751,7 +751,7 @@ let PAGE;
       'an imported card keeps its ratings, tags and notes');
     await r.click('#detailDance'); await r.waitForTimeout(400);
     check(!(await r.isVisible('#cardBox')) && (await r.evaluate(() => state.doc.title)) === '111' && (await r.textContent('#starSave')) === '★', '"Dance it" puts the card\'s dance on the floor, with ★ by its name');
-    { const called = await r.evaluate(() => { setMode('call'); const n = $('cvCard').querySelector('.inotes'), seen = { text: n.lastChild.textContent, above: n.getBoundingClientRect().bottom <= $('cvCard').querySelector('.ilines').getBoundingClientRect().top + 1, shown: n.offsetHeight > 0 };
+    { const called = await r.evaluate(() => { setMode('call'); const n = $('cvCard').querySelector('.inotes'), seen = { text: n.querySelector('span').textContent, above: n.getBoundingClientRect().bottom <= $('cvCard').querySelector('.ilines').getBoundingClientRect().top + 1, shown: n.offsetHeight > 0 };
         const id = state.cardId; state.cardId = null; showStar(); seen.none = n.hidden; state.cardId = id; showStar(); seen.back = !n.hidden; setMode('edit'); return seen; });
       check(called.text === 'Good first dance\nTeach the allemande' && called.above && called.shown && called.none && called.back, `Call shows the caller's notes above the moves, for a dance on a card (${JSON.stringify(called)})`); }
     // From Add a dance, a typed card goes straight into the box.
@@ -842,13 +842,13 @@ let PAGE;
     await q.click('#modeCall'); await q.waitForTimeout(300);
     const lines = q.locator('#cvCard .iline');
     check(await q.isVisible('#callerView') && await q.isVisible('#floor') && await q.isHidden('.side') && (await lines.count()) === 12 && /111/.test(await q.textContent('#cvCard header')), 'Call: the dance on a card, every line');
-    check(/In long lines/.test(await q.textContent('#cvNow')) && /Robins allemande/.test(await q.textContent('#cvNext')) && /in 8 beats/.test(await q.textContent('#cvIn')), `Call: now, and the next call with the beats until it (${await q.textContent('#cvIn')})`);
+    check(/In long lines/.test(await q.textContent('#cvCard .iline.cur')) && /Robins allemande/.test(await q.textContent('#cvNext')) && /^8 beats/.test(await q.textContent('#cvIn')), `Call: the line being danced, and the next call with the beats until it (${await q.textContent('#cvIn')})`);
     for (let i = 0; i < 5; i++) await q.click('#fwd');
     await q.waitForTimeout(150);
-    check(/in 3 beats/.test(await q.textContent('#cvIn')) && /soon/.test(await q.getAttribute('#cvNextBox', 'class')), 'Call: the next call lights up in the last beats before it');
+    check(/^3 beats/.test(await q.textContent('#cvIn')) && /soon/.test(await q.getAttribute('#cvNextBox', 'class')), 'Call: the next call lights up in the last beats before it');
     for (let i = 0; i < 4; i++) await q.click('#fwd');
     await q.waitForTimeout(150);
-    check((await lines.nth(1).getAttribute('class')).includes('cur') && /Robins allemande/.test(await q.textContent('#cvNow')), 'Call: the highlight moves on to the next line');
+    check((await lines.nth(1).getAttribute('class')).includes('cur') && /Partner balance/.test(await q.textContent('#cvNext')), 'Call: the highlight moves on to the next line');
     await q.click('#play'); await q.waitForTimeout(600);
     check(await q.evaluate(() => state.playing) && (await lines.nth(1).getAttribute('class')).includes('cur'), 'Call: plays along with the floor beside it');
     await q.click('#play');
