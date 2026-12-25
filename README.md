@@ -22,7 +22,7 @@ The Folk Dance Simulator shows folk dances from above: contra dances first of al
 ## What you can do
 
 - **Watch** any dance, with old dance tunes from the 1700s to go with it.
-- **See it in 3D**, danced by people: from the hall, from the caller's place, or through a dancer's own eyes.
+- **See it in 3D**, danced by people: from the hall, from the caller's place, or through a dancer's own eyes. Dance in a famous hall: the Spanish Ballroom at Glen Echo Park, or the Guiding Star Grange ([about the halls](docs/HALLS.md)).
 - **Learn** any move, from either role, slowly and step by step.
 - **Edit**: drag moves into place, change their beats, or type the dance in as you'd write it on a card.
 - **Call**: the dance as an index card, with each call lit up in time to give it.
