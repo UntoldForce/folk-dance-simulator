@@ -1497,6 +1497,12 @@ Ryan asked for quadruple and quintuple progressions, with 40 Years of Penguin Pa
 - **The pet** hatches from an egg in the corner of the floor. Its kind, colours and name are random, and kept on the
   device (`contra.pet`). Its eyes follow the cursor, or a dancer when the cursor is still. `PET_SAYS` has its lines for each
   move: keep them short, kind and in contra words, and never at a dancer's expense.
+- **The pet in 3D** (`pet3`, Ryan): when the floor goes 3D, so does the pet, or its egg. The model is made from the drawing
+  itself: each piece in `petSvg` has a `data-3` saying how it fills out (turned like a pot, blown up like a cushion, painted on),
+  so a change to the drawing changes both. Only backs and tails, which the drawing can't have, are added (`PET_TAILS`). Going
+  to 3D it springs out of the page; going back it's squashed flat. It twirls, jumps, flips and cartwheels (`TRICKS`) when it's
+  happy: when it's clicked, hatches or goes 3D, and at the moves in `PET_LOVES`. Pressing the 3D button gets a joke about
+  dimensions (`PET_UP`, `PET_DOWN`; keep the math true), but opening the page doesn't. With less motion asked for, it doesn't spin.
 
 ## A tune-up: speed, ease of use and sharing (December 2026, Ryan)
 Ryan asked for the whole system to be looked over "from the ground up for performance, usability, and ease of sharing".
