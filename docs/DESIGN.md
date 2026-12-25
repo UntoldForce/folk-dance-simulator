@@ -1503,6 +1503,12 @@ Ryan asked for quadruple and quintuple progressions, with 40 Years of Penguin Pa
   to 3D it springs out of the page; going back it's squashed flat. It twirls, jumps, flips and cartwheels (`TRICKS`) when it's
   happy: when it's clicked, hatches or goes 3D, and at the moves in `PET_LOVES`. Pressing the 3D button gets a joke about
   dimensions (`PET_UP`, `PET_DOWN`; keep the math true), but opening the page doesn't. With less motion asked for, it doesn't spin.
+  A browser can take a page's 3D away at any moment; the pet is then the drawing until a new picture works (`gone`, `retry`), and
+  now and then it checks that there's a tummy in the picture. It must never just vanish (Ryan saw it do that).
+- **The buttons on the floor** (`.fbar`, Ryan: "they appear to just kind of exist") are two bars made like the Watch · Edit · Call ·
+  Learn switch. At the side (`.zoomctl`): clothes, hall and 3D, a line, closer and farther; on a low floor (`squat`) in two columns.
+  At the bottom (`.v3views`): where to watch from, each with an icon; with little room the icon goes over the word, and on a
+  phone the bar goes right across with the pet standing on it. Learn has its own small one. A new button goes in one of these bars.
 
 ## A tune-up: speed, ease of use and sharing (December 2026, Ryan)
 Ryan asked for the whole system to be looked over "from the ground up for performance, usability, and ease of sharing".

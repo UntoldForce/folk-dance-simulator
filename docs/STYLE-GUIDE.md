@@ -60,6 +60,7 @@ the words or make them smaller.
 - Corners: 6 to 9 for small things, 11 to 13 for cards. Fully round for the pill buttons.
 - One thin line round a card. No shadows, except on things that float.
 - **Things to tap are at least 40 high** on a phone.
+- **Buttons over the floor** live in a bar (`.fbar`), never loose: a pill with a thin line and a soft shadow, the chosen one filled in.
 - Check at **360, 390, 820 and 1280** wide. Nothing should scroll sideways.
 - A thing's size should follow the **room it has**, not the size of the screen: the same rows are 340 wide on a phone, 700 beside the editor
   and 1100 in Watch. `fitRows` is the example.
