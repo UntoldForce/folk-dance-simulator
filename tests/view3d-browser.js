@@ -136,9 +136,31 @@
   await q.reload(); await q.waitForTimeout(700); s = await on(q); check(s.on && s.shown, 'It’s remembered for next time');
   await q.click('#view3dBtn'); s = await on(q); check(!s.on && !s.shown && await q.evaluate(() => { draw(); const d = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data; return d.some(v => v > 200); }), 'Turned off, the flat floor is back');
 
+  // The pet goes 3D with the floor, has something to say about it, and twirls when it's happy.
+  { const p = await page(), st = () => p.evaluate(() => ({ on: pet3.on, d: pet3.d, say: $('petSay').hidden ? '' : $('petSay').textContent, canvas: !pet3.cv.hidden, svg: getComputedStyle($('petBtn').querySelector('.ppet')).visibility, spins: pet3.spins })), settle = d => p.waitForFunction(d => pet3.d === d && (d || !pet3.on), d, { timeout: 8000 });
+    await p.evaluate(() => { setPlaying(false); $('hats').value = 'none'; $('pet').checked = true; pet.me = { hue: 200, hue2: 150, kind: 'cat', coat: 'spots', name: 'Jig', out: false }; petDraw(); petShow(); });
+    await p.click('#view3dBtn'); await settle(1); let v = await st(); check(v.canvas && v.svg === 'hidden' && await p.evaluate(s => PET_EGGY.up.includes(s), v.say), `The egg goes 3D with the floor, and something inside has noticed (${v.say})`);
+    await p.click('#petBtn'); await p.waitForFunction(() => pet.me.out, null, { timeout: 6000 }); await p.waitForTimeout(200); v = await st(); check(/Jig/.test(v.say) && v.spins === 1, 'It hatches in 3D, and jumps for joy');
+    await p.click('#view3dBtn'); await settle(0); v = await st(); check(!v.canvas && v.svg === 'visible' && await p.evaluate(s => PET_DOWN.includes(s), v.say), `Back to flat, it’s the drawing again (${v.say})`);
+    await p.click('#view3dBtn'); await settle(1); v = await st(); check(v.canvas && v.spins === 2 && await p.evaluate(s => PET_UP.includes(s), v.say), `and in 3D again it twirls (${v.say})`);
+    // Every pet, coat and hat: its colours are in the picture, front and back, nothing is anywhere silly, and it's the size of the drawing.
+    const odd = await p.evaluate(() => { const out = [], gl = pet3.cv.getContext('webgl'); for (const kind of PET_KINDS) for (const coat of PET_COATS) for (const hat of ['none', 'santa', 'elf', 'party']) { if (hat !== 'none' && coat !== 'plain') continue;
+      pet.me = { hue: 200, hue2: 150, kind, coat, name: 'Jig', out: true }; petDraw(); $('hats').value = hat; petShow();
+      for (const half of [0, 1]) { pet3.tricks = half ? [{ name: 'twirl', t: 0.3264 * 1150 - 50 }] : []; pet3.last = performance.now() - 50; pet3.tick(performance.now()); const w = pet3.cv.width, d = new Uint8Array(w * w * 4); gl.readPixels(0, 0, w, w, gl.RGBA, gl.UNSIGNED_BYTE, d); let n = 0, blue = 0, edge = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { n++; if (d[i + 2] > d[i] + 40) blue++; const x = i / 4 % w, y = Math.floor(i / 4 / w); if (!x || !y || x === w - 1 || y === w - 1) edge++; }
+        const say = `${kind}, ${coat}, ${hat}${half ? ', from behind' : ''}`; if (n / w / w < 0.15 || n / w / w > 0.45) out.push(`${say}: fills ${(n / w / w).toFixed(2)}`); if (blue / n < 0.45) out.push(`${say}: only ${(blue / n).toFixed(2)} its colour`); if (edge) out.push(`${say}: cut off`); if (gl.getError()) out.push(say + ': an error'); } } pet3.tricks = []; return out; });
+    check(!odd.length, `Every pet, coat and hat is drawn, front and back (${odd.slice(0, 4).join('; ') || 'all'})`);
+    const jokes = await p.evaluate(() => { const all = [...PET_UP, ...PET_DOWN, ...PET_SOLID, ...PET_FRACTAL, ...PET_EGGY.up, ...PET_EGGY.down], said = []; let same = 0; for (let i = 0; i < 24; i++) { $('view3dBtn').click(); const s = $('petSay').textContent; if (said.slice(-6).includes(s)) same++; said.push(s); } return { long: all.filter(s => s.length > 110), same, n: new Set(said).size, frac: said.some(s => PET_FRACTAL.includes(s)) }; });
+    check(!jokes.long.length && !jokes.same && jokes.n > 12 && jokes.frac, `It has plenty of jokes, and doesn’t repeat itself; to and fro all day makes it a fractal (${jokes.n} in 24 presses${jokes.long.length ? '; too long: ' + jokes.long[0] : ''})`);
+    // It spins for a swing.
+    const love = await p.evaluate(() => { const r = Math.random; Math.random = () => 0.5; $('hats').value = 'none'; petShow(); const i = state.c.calls.findIndex((k, i) => i && k.fig === 'swing'), n = pet3.spins; pet3.tricks = []; state.playing = true; state.t = state.c.calls[i].t0 - 0.1; petCheer(); state.t = state.c.calls[i].t0 + 0.1; petCheer(); state.playing = false; Math.random = r; return pet3.spins - n; });
+    check(love >= 1, 'A swing sets it twirling');
+    await p.reload(); await p.waitForTimeout(500); v = await st(); check(v.on && v.d === 1 && !v.say && !v.spins, 'Next time it’s 3D from the start, without a fuss');
+    await p.emulateMedia({ reducedMotion: 'reduce' }); await p.click('#petBtn'); v = await st(); check(v.say && !v.spins, 'Where the device asks for less motion, it talks but doesn’t spin');
+    await p.click('#view3dBtn'); v = await st(); check(!v.on && v.say, 'and goes flat at once'); }
+
   // Without 3D graphics.
   const n = await page(); await n.evaluate(() => { const was = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k) { return /webgl/.test(k) ? null : was.apply(this, arguments); }; }); await n.click('#view3dBtn'); s = await on(n);
-  check(!s.on && !s.box && !s.shown && await n.evaluate(() => /can’t draw 3D/.test($('view3dNote').textContent) && $('view3dBtn').disabled), 'Where 3D can’t be drawn, it says so and the flat floor stays');
+  check(!s.on && !s.box && !s.shown && await n.evaluate(() => /can’t draw 3D/.test($('view3dNote').textContent) && $('view3dBtn').disabled && !pet3.on), 'Where 3D can’t be drawn, it says so and the flat floor (and pet) stays');
 
   // On a phone the buttons keep out of each other's way.
   for (const phone of ['iPhone 13', 'iPhone SE']) {

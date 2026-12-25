@@ -52,7 +52,7 @@ It's one long file, in this order. Search for the words in `code letters`; line 
 | · in 3D | The same dance with bodies: the shapes, the skeleton, the camera | `bodyMesh`, `function figure`, `make3D` |
 | · Learn | A lesson for every move | `LESSONS` |
 | · Call mode | The card a caller reads | `callerView` |
-| · themes and fun | Colors, falling snow, hats, the pet | `LOOKS`, `SKIES`, `PET_SAYS` |
+| · themes and fun | Colors, falling snow, hats, the pet | `LOOKS`, `SKIES`, `PET_SAYS`, `pet3` |
 
 **From a dance to the screen:** words → `parseDance` → moves → `compile` → a path for each dancer → `poseAt` → `drawFloor`.
 
