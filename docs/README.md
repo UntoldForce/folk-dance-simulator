@@ -49,7 +49,7 @@ It's one long file, in this order. Search for the words in `code letters`; line 
 | · my card box | A caller's own dances, kept on the device | `My card box` |
 | · the rows | Blocks, sizes, dragging | `renderRows`, `fitRows` |
 | · a move up close | The preview, the big view, the settings | `DESCRIPTIONS`, `renderBuilder` |
-| · music | The tune the dancers dance to | `tuneFor`, `playBeat` |
+| · music | The tune the dancers dance to, and the band that plays it | `tuneFor`, `danceSong`, `playBeat` |
 | · the band | The sounds of the music editor's instruments | `const Band` |
 | · the music editor | Tracks, the grid of notes, playing, your own tunes | `const maker`, `musicBox` |
 | · drawing | The floor and the dancers | `function drawFloor` |

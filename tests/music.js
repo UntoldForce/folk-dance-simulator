@@ -91,7 +91,7 @@ for (const [what, bytes] of [['nothing', []], ['words', str('Hello, this is not 
   check(!odd.length, `any band can play any of them: ${n} arrangements, every note of the tune in each, and nobody out of range${odd.length ? ': ' + odd.slice(0, 6).join('; ') : ''}`);
   const wrong = []; for (const [id, b] of Object.entries(BANDS)) if (!b.name || !['dance', 'gentle', 'loud'].includes(b.kind) || b.players.some(([i, w]) => !K.has(i) || !PLAYS[w])) wrong.push(id);
   const list = SAMPLES.flatMap(([, l]) => l); for (const [id, band] of list) if (!pieceOf(id) || (band && !BANDS[band]) || (!band && !pieceOf(id).players && !BANDS[pieceOf(id).band])) wrong.push(id);
-  check(!wrong.length && new Set(list.map(l => l[0])).size === list.length && Object.keys(BANDS).every(b => b === 'small' || list.some(([id, x]) => x === b || (!x && pieceOf(id).band === b))), `the ${list.length} samples are all there, and every band has one ${wrong.join(' ')}`);
+  check(!wrong.length && new Set(list.map(l => l[0])).size === list.length && Object.keys(BANDS).every(b => b === 'small' || b === 'duo' || list.some(([id, x]) => x === b || (!x && pieceOf(id).band === b))), `the ${list.length} samples are all there, and every band has one ${wrong.join(' ')}`);
   // The three fiddles of the canon really are in canon: each has the same notes, eight beats after the last.
   { const [a, b, c] = sampleSong('canon').tracks, from = (q, d) => q.notes.slice(0, 200).map(x => [x.t - d * B, x.m]); check(same(from(b, 8), from(a, 0)) && same(from(c, 16), from(a, 0)), 'the canon is a canon'); }
   // Swing makes the first of a pair longer, and leaves the beats where they were.

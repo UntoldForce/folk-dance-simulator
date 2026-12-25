@@ -1069,11 +1069,11 @@ let PAGE;
     await q.click('#shareClose');
     await q.selectOption('#musicMode', 'full');
     check(await q.evaluate(() => $('music').checked && $('melody').checked && $('musicSet').value === 'full' && recall('contra.set.music') === 'on'), 'the music menu: melody and beat turns the music on, in Settings too, and it is remembered');
-    const heard = async v => { await q.selectOption('#musicMode', v); return q.evaluate(() => { const n = { tone: 0, fiddle: 0 }, was = tone, wasF = fiddle; tone = () => { n.tone++; }; fiddle = () => { n.fiddle++; }; if ($('music').checked) for (let b = 0; b < 16; b++) playBeat(b, 0, 2); tone = was; fiddle = wasF; return [n.tone > 0, n.fiddle > 0, $('musicSet').value].join(); }); };
+    // Who plays, for 16 beats: nothing is sounded, only written down.
+    await q.evaluate(() => { window.heardBy = (from, to) => { const was = floorBand.play, out = []; floorBand.play = (song, b, pass, per, when, rate, only) => { for (const t of song.tracks) if (!only || only.includes(t.inst)) for (const n of t.notes) if (n.t >= b * 480 && n.t < b * 480 + 480) out.push([t.inst, n.m]); }; if ($('music').checked) for (let b = from; b < to; b++) playBeat(b, 0, 2); floorBand.play = was; return out; }; });
+    const heard = async v => { await q.selectOption('#musicMode', v); return q.evaluate(() => { const l = heardBy(0, 16).map(x => x[0]); return [l.includes('piano') && l.includes('bass'), l.includes('fiddle'), $('musicSet').value].join(); }); };
     check((await heard('beat')) === 'true,false,beat' && (await heard('off')) === 'false,false,off' && (await heard('full')) === 'true,true,full', 'beat only has no melody, no music has neither, and melody and beat has both');
-    const made = await q.evaluate(() => { const out = []; const was = tone, wasF = fiddle; tone = (m, w, l) => { out.push(m); }; fiddle = (m, w, l) => { out.push(m); };
-      for (const o of $('tune').options) { $('tune').value = o.value; const n = out.length; for (let b = 0; b < 192; b++) playBeat(b, 0, 2); if (out.length - n < 200) return o.value; }
-      tone = was; fiddle = wasF; return out.every(m => Number.isFinite(m) && m >= 36 && m <= 90) ? 'ok' : 'a note out of range'; });
+    const made = await q.evaluate(() => { const all = []; for (const o of $('tune').options) { $('tune').value = o.value; const l = heardBy(0, 192); if (l.length < 200) return o.value; all.push(...l); } return all.every(([i, m]) => Number.isFinite(m) && (i === 'drums' ? Score.DRUMS[m] : m >= Score.INSTRUMENTS[i].lo && m <= Score.INSTRUMENTS[i].hi)) ? 'ok' : 'a note out of range'; });
     // A dance of 96 beats gets a 48-bar tune whichever is chosen, a jig for a jig, and any other dance a 32-bar one.
     const fits = await q.evaluate(() => { const was = $('danceText').value, out = [], ask = v => { $('tune').value = v; $('tune').dispatchEvent(new Event('change')); const t = tuneFor(0); return t ? t.id : 'own'; };
       loadDance(EXAMPLES[5]); out.push(...['soldier', 'haste', 'own', 'brush', 'medley'].map(ask)); ask('soldier'); out.push(/48 bars long, so it plays Chorus Jig/.test($('tuneAbout').textContent));

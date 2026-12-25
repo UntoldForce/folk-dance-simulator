@@ -1782,9 +1782,9 @@ From Nicole's pull request 83, whose menu and layout were left out (the menu sta
 
 ## The Music Update (December 2026, Ryan)
 Ryan: a small music editor, where people make, change, save and play their own music on many instruments, in layers (drums,
-strings, horns), and open and save MIDI files. ☰ Menu › Music › Make your own music.
+strings, horns), and open and save MIDI files. (Now the Music tab: below.)
 - **Three pieces.** `Score` (its own script, no page and no sound) is a tune as plain facts, with MIDI files in and out; `Band` makes the
-  sounds; `maker` is the window (`#musicDialog`). `musicBox` keeps the tunes, in IndexedDB (`contra-music`).
+  sounds; `maker` is the page (`#musicPage`). `musicBox` keeps the tunes, in IndexedDB (`contra-music`).
 - **A beat is a dancer's step.** In a reel it's cut in four, in a jig in three (`feel`). A MIDI file in 6/8 has a beat of a dotted quarter
   note, one in 2/2 a half note, so an imported tune's tempo and bars mean what a dancer would say. A jig is saved in 6/8.
 - **A song is never changed in place**: every edit makes a new one that shares what's the same. Undo is a list of songs.
@@ -1802,9 +1802,22 @@ strings, horns), and open and save MIDI files. ☰ Menu › Music › Make your 
 - **Inside Claude** a page isn't allowed to save a MIDI file, so it says to use the website. Back up and restore works there, and has your music in it.
 - Not done: playing it in from a piano keyboard, changes of tempo or meter within a tune, sheet music, saving it as sound, sharing a tune by link.
 
+### A Music tab, and a band for the dancers (Ryan)
+"Add the band choice to the regular music menu and add the music menu to the main tabs." So Music is a fifth way to use the page, after
+Learn, and the window it used to be is gone. At the top is the music for the dance on the floor (tune, band, tempo); then your tunes, the samples,
+and starting something new. Opening a tune puts the editor in its place.
+- **One choice in two places.** ☰ Menu › Music has the same three settings, for changing them while the dance goes on. Each follows the
+  other (`TWINS`). Choosing one while you listen, or while they dance, changes what's playing.
+- **One way to make the dancers' music**: `danceSong` gives the tune to the band with `arrange`, as the samples and the editor do, so all three sound
+  the same. The page's first, simpler sound (a fiddle and a piano of its own) is gone; `duo` takes its place, and the simulator's own
+  reel is a tune like the others. Everyone begins with the contra dance band. "Beat only" is the band without the tune, its harmony or its answers.
+- **Your own tune** has its own instruments, so the band can't be chosen for it.
+- **Only one thing plays**: going to Music stops the dance, and leaving it stops the listening.
+- On a phone slowed to a quarter of its speed, seven instruments were never late, and the dance was drawn as smoothly as with two.
+
 ### Tunes, bands and samples (Ryan: more old music, and samples for many instruments)
 "Having a bunch of multi-instrument samples might make this more fun, and easier for people to approach." So the editor opens on 21 samples
-with a ▶, and "any tune, any band" under them. Opening one shows its parts, ready to change; it's kept from the first change, not before.
+with a ▶, and any band can take one over while it plays. Opening one shows its parts, ready to change; it's kept from the first change, not before.
 - **One list of tunes, one list of bands.** A band (`BANDS`) is a list of players, each with something to do (`PLAYS`: the tune, a harmony
   under it, a slow line, chords after the beat, a walking bass, a drum pattern…), worked out from the tune and its chords. `on` says which
   times through they play, so a band builds. A new tune gets every band, and a new band every tune, with nothing more to write.
