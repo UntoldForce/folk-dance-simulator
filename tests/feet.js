@@ -44,6 +44,11 @@ check(worst.air / worst.n < 0.02, `one foot is on the floor (both are up ${pc(wo
 check(worst.on / worst.n < 0.01, `nobody stands on their own foot (${pc(worst.on, worst.n)} of the time)`);
 check(worst.load < 1e-6 && worst.held < 0.05, `the weight is on the feet that are down (off by ${worst.load.toFixed(4)}; at most ${pc(worst.held, 1)} on one in the air)`);
 check(worst.sway > 0.01 && worst.sway <= 0.0401 && worst.jump < 0.04 && worst.drift < 0.01, `bodies sway over their feet: at most ${(worst.sway * 100).toFixed(1)} cm, ${(worst.jump * 100).toFixed(1)} cm in an eighth of a beat, and never drift off (${(worst.drift * 100).toFixed(1)} cm)`);
+// Going round in a circle, feet pass each other instead of crossing (judged from the way the feet point).
+{ let n = 0, x = 0; const w = a => Math.atan2(Math.sin(a), Math.cos(a));
+  for (const text of ['Formation: improper\nA1\n(6) Circle left 3/4\n(10) Partners swing\nA2\n(8) Circle left\n(8) Circle right', 'Formation: becket\nA1\n(8) Circle left\n(8) Neighbors swing\nA2\n(6) Circle left 3/4\n(10) Neighbors swing']) { const c = dance(text);
+    for (const k of c.calls.filter(k => k.fig === 'circle')) for (const d of c.dancers.filter(d => d.id.startsWith('0.')).slice(0, 8)) for (let t = k.t0 + 0.125; t < k.t1; t += 0.25) { const F = Contra.feetAt(c, d.id, t), m = F.R.a + w(F.L.a - F.R.a) / 2; n++; if (-Math.sin(m) * (F.L.x - F.R.x) + Math.cos(m) * (F.L.y - F.R.y) < -0.02) x++; } }
+  check(x / n < 0.12, `in a circle the feet pass each other and seldom cross (${pc(x, n)} of the time)`); }
 // The steps of particular moves.
 const stepsIn = (c, id, a, b) => { const st = Contra.stepsOf(c, id); return [...st.L.map(q => [q.t1, 'L', q.touch]), ...st.R.map(q => [q.t1, 'R', q.touch])].filter(q => q[0] >= a - 1e-6 && q[0] < b - 1e-6).sort((x, y) => x[0] - y[0]); };
 const say = l => l.map(q => `${q[1]}${q[2] ? ' touch' : ''} on ${q[0] % 8 + 1}`).join(', ');
@@ -56,5 +61,6 @@ const say = l => l.map(q => `${q[1]}${q[2] ? ' touch' : ''} on ${q[0] % 8 + 1}`)
   check(r < 0.25 && l > r, `in a swing the right foot is the middle (within ${r.toFixed(2)} m), the left goes round it (${l.toFixed(2)} m)`); }
 { const c = dance('Formation: improper\nA1\n(8) Robins chain\n(4) Set to partner\n(4) Turn alone\nA2\n(8) Robins allemande right 1 & 1/2', { passes: 1 });
   const s = stepsIn(c, '0.1L', 8, 12); check(s.map(q => q[1]).join('') === 'RLRLRL', `setting: right left right, left right left (${say(s)})`);
+  const q = stepsIn(c, '0.1L', 12, 16); check(q.length >= 2 && q.length <= 3, `turning alone is a step or two and a pivot, not a shuffle (${say(q)})`);
   check(stepsIn(c, '0.1L', 18, 24).length === 0, 'someone standing out stands still'); }
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed'); process.exit(failures ? 1 : 0);
