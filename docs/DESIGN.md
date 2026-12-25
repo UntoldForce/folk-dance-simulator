@@ -1860,3 +1860,39 @@ with a ▶, and any band can take one over while it plays. Opening one shows its
 - **The settings are ours**, checked against the Nottingham Music Database (the tunes) and Mutopia's free scores (Pachelbel, Petzold, Beethoven, Grieg,
   Joplin). The Canon is cut to its first twenty bars of tune; the Mountain King is Grieg's tune and bass in our own arrangement.
 - **Left out on purpose**: Turkey in the Straw, Buffalo Gals and Oh! Susanna, which were blackface minstrel songs; and tunes whose age we couldn't find.
+
+## The move editor (December 2026, Ryan)
+
+Ryan asked for a node-based editor for moves, like the ones for video effects: paths to bend, for one dancer up to a whole square, in 2D and 3D, with
+hands and feet, within what a body can do; moves that can be named, shared and used in any dance; and every basic move in it too, so that one that
+looks wrong can be put right without programming. It's the sixth place at the top, **Moves**.
+
+**What a move is.** Plain facts, never changed in place: `{ id, name, about, beats, size (1, 2, 3, 4 or 8), who, sym, any, people, holds }`. Each person has a
+`path` of nodes (`t` the beat, `x`, `y` in metres from the middle, and a facing: an angle `a`, or `look`: the way they're going, backwards, the middle, or a person),
+hands that go somewhere (`L`, `R`: forward, out, up, from their own body) and, if they're written out, `feet` (steps, touches and kicks). `holds` are joined hands
+from one beat to another. All of it is in the engine ("Moves people make"), which never touches the page; `tests/moves.js`.
+
+- **Smoothing.** Through the nodes goes the path with the least jerk (Flash and Hogan's finding about how people move their arms, and it suits walking to music):
+  quintic pieces, smooth in speed and acceleration, still at both ends and at a stop. A node is **pinned** to its beat, or **free**, and then it's timed by how
+  far it has to go. So an even walk needs no beats set at all.
+- **Fitting a dance.** A move is laid where its dancers are standing: turned and shifted to the best fit, with the difference at each end blended in. The next
+  move starts from where they end up. Partners, neighbors, a role, or a hands-four: `partsFor` finds everybody who can dance it at once.
+- **What a body can do.** `handLimit` and `footLimit` keep a hand within the shoulder and elbow's range (less behind, less across, none through the body) and a foot within a
+  stride and the hip's turn, from published joint ranges (the CDC's Joint Range of Motion Study; Soucie and others, 2010). The 3D skeleton reaches for the same
+  places. A pose out of range slides to the nearest one in it. `moveProblems` says who would have to run, spin, bump or let go, and when.
+- **In a dance's text.** The words are the move's name, as for any move ("Partner bramble twirl"). The move itself is a line at the end, `Move:` and its letters
+  (`packMove`: about 200 for two people, with a check that catches damage). So a dance needs nothing from the device it was made on. **Never change the order things
+  are packed in**; add a new kind instead. In a dance's link the moves come after the dance, each with a dot before it, so links without any are as they always were.
+- **A basic move as nodes** (`traceMove`): the dance is danced, and its path is written down with as few nodes as keep it within 5 cm and 8 degrees, on whole beats
+  where they can be. Its hands come with it, and the steps too for a balance, a set or a swing.
+- **Your way of a basic move** (`useMine`): kept with what the call says (`sayOf`: "do-si-do, once"), and danced wherever that's called and the dancers stand
+  the same way round, or any way round if everybody ends where somebody began. `TUNED` is the same list, built in for everybody: see ADDING-A-MOVE.md.
+
+**The page** (`moveLab`; `moveBox` keeps the moves, in IndexedDB, and tells the engine). The floor is the ordinary drawing, in 2D or 3D, with a clear sheet over it (`ink`)
+for the lines and handles; `geo` says where a place is on the screen and back again, for both views, so one set of tools works in both. A hand in 3D is dragged in
+the plane facing you. Everything that can be dragged can also be typed or chosen at the side, and every change can be undone.
+
+- **Easy first.** It opens dancing. The hint on the floor is one sentence. Everything has a name dancers use: *on beat*, *facing*, *take hands*.
+- **The same for the other half.** Most moves are the same for whoever's opposite, so changing one changes both, until you say not.
+- **It saves itself**, except a basic move, which is only changed once you say **Dance it this way**.
+- A dance keeps the version it was given. Changing a move later doesn't change dances behind your back: **Update it in the dance** does it for the one on the floor.

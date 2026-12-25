@@ -42,3 +42,8 @@ them.
 
 Sicilian circles are written as 60 beats on ContraDB (the Attleboro Reel, Celebration, Circle of Fun): the arch and
 dive is often shared as 4 beats where Nicole says it takes 8.
+
+## In the move editor
+
+- Moves for six dancers (contra corners, a hey for three couples) can't be opened or made there: a made move is for one, two, three, four or eight.
+- Lifts, claps on a beat with a sound, and bending or bowing. A made move is a path, a facing, two hands and two feet for each dancer.

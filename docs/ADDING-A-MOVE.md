@@ -187,6 +187,8 @@ wrong.
 
 ## Changing a move that's there
 
+- **The quick way:** open it in **Moves**, drag it right, and choose *Copy it as text*. Put the last two lines into `TUNED` in `index.html` as
+  `{ sig: '…', move: '…' }`, and everybody dances it that way. Good for a path or a hand; for how it fits other moves, change `FIGURES`.
 - **How it's danced:** `FIGURES`, then `node tests/figures.js`, then watch it. Does its picture still tell the truth?
 - **How long it takes:** `TYPICAL_BEATS` or `PACE`, and the table in FIGURES.md.
 - **What it's called:** the `label` is used in `POOL`, `SIGNS`, `DESCRIPTIONS`, `COMMON`, `APPROX`, `CAT_MOVE` and the tests. Change all of them. Keep
