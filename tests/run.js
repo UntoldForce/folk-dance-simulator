@@ -1751,23 +1751,6 @@ for (const k of c.calls) {
   check(k.together.length === 3 && k.together.every(q => q.every(id => q.some(o => o !== id && o.slice(-1) === id.slice(-1) && Math.hypot(Contra.planAt(h, id, k.t1 - 1e-6).x - Contra.planAt(h, o, k.t0).x, Contra.planAt(h, id, k.t1 - 1e-6).y - Contra.planAt(h, o, k.t0).y) < 0.05))), 'a half hey on the diagonal trades the two couples’ places');
 }
 
-// The old dance tunes (in the page script): every strain is eight whole bars, and every beat has a note and a chord.
-{
-  const a = html.indexOf('const TUNES = ['), z = html.indexOf('// Which tune plays in a time through');
-  const { TUNES, abcNotes, tuneBeats, CHORDS } = new Function(html.slice(a, z) + '; return { TUNES, abcNotes, tuneBeats, CHORDS };')(), bad = [];
-  for (const t of TUNES) {
-    const strains = t.C ? ['A', 'B', 'C'] : ['A', 'B'];
-    for (const k of strains) {
-      const bars = t[k].abc.split('|').map(b => abcNotes(b, t.key, t.n).beats), last = bars.pop();
-      if (bars.length !== 7 || bars.some(b => Math.abs(b - 2) > 1e-6) || strains.some(o => Math.abs(last + abcNotes(t[o].pick, t.key, t.n).beats - 2) > 1e-6)) bad.push(`${t.name} ${k}: ${bars.join(' ')} ${last}`);
-    }
-    const B = tuneBeats(t); if (B.length !== (t.C ? 96 : 64) || B.some(b => !b.notes.length || !CHORDS[b.ch])) bad.push(`${t.name}: a beat with no note or chord`);
-  }
-  // Sharps and naturals written into a strain (Chorus Jig: C sharp in its second strain, in G; C natural in its third, in D).
-  check(abcNotes('^c=cc', 'D', 4).notes.map(n => n.m).join() === '73,72,73' && abcNotes('c^c', 'G', 4).notes.map(n => n.m).join() === '72,73', 'music: a sharp or natural written before a note is played');
-  check(TUNES.length >= 8 && TUNES.filter(t => t.C).length >= 2 && !bad.length, `music: all ${TUNES.length} old tunes fill 64 beats exactly, or 96 with three strains${bad.length ? ': ' + bad.join('; ') : ''}`);
-}
-
 // "Shadow #2" and "2nd neighbors" say who, not how far (found by the ratings: a star called "rushed").
 {
   const one = t => Contra.parseDance('A1\n(8) ' + t).parts[0].calls[0].turns;

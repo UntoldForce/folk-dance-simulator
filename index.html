@@ -873,6 +873,17 @@ a.filebtn { text-decoration: none; }
 .mustart button { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 12px 14px; height: auto; text-align: left; white-space: normal; } .mustart small, .mutune small { color: var(--muted); font-size: 13px; font-weight: 400; }
 #muHome .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin: 10px 0; } #muHome label.btnlink { cursor: pointer; }
 .mutune { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--rule); } .mutune > div { flex: 1; min-width: 0; } .mutune b { display: block; overflow-wrap: anywhere; }
+#muHome { flex: 1; } #muHome > p:first-child { margin-top: 0; } #muHomeSays:empty { display: none; }
+/* The samples: small cards, each with a button to hear it. On a phone each group is a strip that scrolls sideways. */
+.mugroup { margin: 0 0 12px; } .mugroup h4 { margin: 0 0 6px; font: 600 14px var(--font-body); color: var(--muted); }
+.mucards { display: grid; grid-template-columns: repeat(auto-fill, minmax(272px, 1fr)); gap: 8px; }
+.mucard { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 10px; background: var(--panel); } .mucard > div { flex: 1; min-width: 0; } .mucard b { display: block; font-size: 15px; line-height: 1.25; } .mucard small { display: block; color: var(--muted); font-size: 13px; line-height: 1.3; }
+.mucard small span { white-space: nowrap; } .mucard .hear { flex: none; width: 40px; height: 40px; padding: 0; border-radius: 50%; } .mucard .open { flex: none; padding: 6px 10px; font-size: 13px; } .mucard.on { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); } .mucard.on .hear { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.mupair select { max-width: 100%; }
+.munow { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 10px 14px; border: 1px solid var(--accent); border-radius: 11px; background: var(--panel); box-shadow: 0 -4px 18px rgb(0 0 0 / .22); } .munow > div { flex: 1; min-width: 0; font-size: 14px; line-height: 1.4; } .munow button { flex: none; }
+.munow .bars { display: flex; align-items: flex-end; gap: 3px; height: 18px; flex: none; } .munow .bars i { width: 4px; height: 100%; background: var(--accent); border-radius: 2px; transform-origin: bottom; animation: mubars .9s ease-in-out infinite alternate; } .munow .bars i:nth-child(2) { animation-duration: .62s; } .munow .bars i:nth-child(3) { animation-duration: .77s; }
+@keyframes mubars { from { transform: scaleY(.25); } to { transform: scaleY(1); } } @media (prefers-reduced-motion: reduce) { .munow .bars i { animation: none; transform: scaleY(.6); } }
+@media (max-width: 760px) { .mucards { grid-template-columns: none; grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: 268px; overflow-x: auto; margin-right: -12px; padding: 0 12px 6px 0; scroll-snap-type: x proximity; } .mucard { scroll-snap-align: start; } .mucards.few { grid-template-rows: auto; } .munow { flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; } .munow > div { flex: 1 1 78%; } .munow button { flex: 1; } }
 #muEdit { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; }
 .mubar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; } .mubar label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; } .mugap { flex: 1; }
 .mubar .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
@@ -1279,7 +1290,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <label class="opt" for="musicSet"><span class="otext"><b>Music</b></span><select id="musicSet" class="musicmode"><option value="off">No music</option><option value="beat">Beat only</option><option value="full">Melody and beat</option></select></label>
       <label class="opt" for="tune"><span class="otext"><b>Tune</b></span><select id="tune"></select></label>
       <p class="hint" id="tuneAbout"></p>
-      <div class="opt"><span class="otext"><b>Make your own music</b><small>Write tunes for fiddles, horns, drums and more, and dance to them. Opens and saves MIDI files</small></span><button type="button" id="musicOpen">Open</button></div>
+      <div class="opt"><span class="otext"><b>Make your own music</b><small>Hear old tunes played by all sorts of bands, change them, or write your own. Opens and saves MIDI files</small></span><button type="button" id="musicOpen">Open</button></div>
       <label class="opt" for="tempo"><span class="otext"><b>Tempo</b><small>Beats a minute, at 1× speed</small></span><input id="tempo" type="number" min="40" max="200" step="1" value="108"></label>
       <input id="music" type="checkbox" hidden><input id="melody" type="checkbox" checked hidden>
     </section>
@@ -1427,7 +1438,13 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 <dialog id="musicDialog" class="refs musicbox" aria-labelledby="musicTitle">
   <div class="refshead"><h2 id="musicTitle">Make music</h2><button type="button" id="muClose" aria-label="Close">✕</button></div>
   <div id="muHome">
-    <p>Write your own tunes, one instrument at a time, and dance to them.</p>
+    <p>Listen to a band, change anything you like, or write a tune of your own. Then dance to it.</p>
+    <p class="small" id="muHomeSays" role="status"></p>
+    <div id="muMine"><h3>My music</h3><div id="muList"></div></div>
+    <h3>Ready to play</h3>
+    <div id="muSamples"></div>
+    <h3>Any tune, any band</h3>
+    <div class="row mupair"><label for="muOld">Tune</label><select id="muOld"></select><label for="muBand">played by</label><select id="muBand"></select><button type="button" id="muTry">▶ Listen</button><button type="button" id="muFromOld">Open it</button></div>
     <h3>Start something new</h3>
     <div class="mustart">
       <button type="button" data-new="reel"><b>Empty reel</b><small>Four quick notes to a beat</small></button>
@@ -1435,11 +1452,8 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <button type="button" data-new="reelband"><b>Reel with a backing band</b><small>Piano, bass and drums: add the tune</small></button>
       <button type="button" data-new="jigband"><b>Jig with a backing band</b><small>Piano, bass and drums: add the tune</small></button>
     </div>
-    <div class="row"><label for="muOld">Or change an old tune</label><select id="muOld"></select><button type="button" id="muFromOld">Start from it</button></div>
     <div class="row"><label class="btnlink" for="muFile" tabindex="0">Open a MIDI file…</label><input type="file" id="muFile" accept=".mid,.midi,audio/midi,audio/x-midi,audio/mid" hidden><span class="small">or drop one on this window</span></div>
-    <h3>My music</h3>
-    <div id="muList"></div>
-    <p class="small" id="muHomeSays" role="status"></p>
+    <div id="muNow" class="munow" hidden><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><div id="muNowSays" role="status"></div><button type="button" id="muNowOpen">Open it</button><button type="button" id="muNowStop">Stop</button></div>
   </div>
   <div id="muEdit" hidden>
     <div class="mubar mutop">
@@ -1572,7 +1586,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li><b>Hands</b> shows who is holding hands with whom.</li>
       <li><b>Feet</b>: dancers step on the beat. A foot goes down and stays put while the body moves over it, right and left in turn; a swing is buzz-stepped, and a balance goes step, touch, step, touch. (Prefer plain shapes? Turn it off in ☰ Menu › Dancers.)</li>
       <li><b>High fives</b>: when lines go forward and back, the dancers at the ends high five the person they meet, as real dancers do (you can turn it off in ☰ Menu › Dancers).</li>
-      <li><b>Make your own music</b> (☰ Menu › Music). Start with an empty reel or jig, a backing band, one of the old tunes, or a MIDI file. Pick an instrument on the left and write its notes on the grid: up is higher, and right is later. <b>Add an instrument</b> layers another on top, and its notes show faintly behind the others so you can write parts that fit. <b>Repeat to the end</b> turns one bar of drums into a whole tune of them. Everything is saved on this device as you go. <b>Dance to it</b> plays it for the dancers, and <b>Save as MIDI file</b> takes it to other music programs, such as MuseScore or GarageBand.</li>
+      <li><b>Make your own music</b> (☰ Menu › Music). Press ▶ to hear one of the samples, or pick any tune and any band to play it, and open it to change it. Or start with an empty reel or jig, a backing band, or a MIDI file. Pick an instrument on the left and write its notes on the grid: up is higher, and right is later. <b>Add an instrument</b> layers another on top, and its notes show faintly behind the others so you can write parts that fit. <b>Repeat to the end</b> turns one bar of drums into a whole tune of them. Everything is saved on this device as you go. <b>Dance to it</b> plays it for the dancers, and <b>Save as MIDI file</b> takes it to other music programs, such as MuseScore or GarageBand.</li>
       <li><b>♪ The music menu</b>, beside Speed, has three choices: no music, the beat only (bass and chords, good for calling over), or the melody and the beat. The tunes are old dance tunes from the 1700s, one at a time or as a medley. Choose the tune, and set the tempo, in Settings. A longer dance, like 40 Years of Penguin Pam, gets a longer tune by itself.</li>
     </ul>
   </details>
@@ -1746,7 +1760,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <dt><a href="https://fonts.google.com/" target="_blank" rel="noopener">Google Fonts</a></dt>
     <dd>Bricolage Grotesque, Instrument Sans, and JetBrains Mono. </dd>
     <dt>The old dance tunes</dt>
-    <dd>Soldier’s Joy, The White Cockade, Flowers of Edinburgh, Fisher’s Hornpipe, Haste to the Wedding, The Irish Washerwoman, Chorus Jig and Jackson’s Morning Brush (by Walker Jackson, a piper from County Limerick) are all from the 1700s, mostly by fiddlers long forgotten. Their notes were checked against the <a href="https://abc.sourceforge.net/NMD/" target="_blank" rel="noopener">Nottingham Music Database</a> (Eric Foxley; in ABC by James Allwright) and, for the last two, Andrew Kuntz’s <a href="https://www.ibiblio.org/fiddlers/" target="_blank" rel="noopener">Fiddler’s Companion</a>, which also gave their history. The simulator’s own reel and all the backing were written for it.</dd>
+    <dd>Soldier’s Joy, The White Cockade, Flowers of Edinburgh, Fisher’s Hornpipe, Haste to the Wedding, The Irish Washerwoman, Chorus Jig, Jackson’s Morning Brush (by Walker Jackson, a piper from County Limerick), Staten Island, The Devil’s Dream, The College Hornpipe, The Girl I Left Behind Me, Morpeth Rant and Off She Goes are from the 1700s, mostly by fiddlers long forgotten; Petronella, Speed the Plough, Smash the Windows and Hull’s Victory from the years 1800 to 1842; and Nonesuch and Greensleeves are older than any of them. Their notes were checked against the <a href="https://abc.sourceforge.net/NMD/" target="_blank" rel="noopener">Nottingham Music Database</a> (Eric Foxley; in ABC by James Allwright) and Andrew Kuntz’s <a href="https://www.ibiblio.org/fiddlers/" target="_blank" rel="noopener">Fiddler’s Companion</a>, which also gave most of their history. The pieces by Pachelbel, Petzold, Beethoven, Grieg and Joplin follow the free scores of the <a href="https://www.mutopiaproject.org/" target="_blank" rel="noopener">Mutopia Project</a>, some of them shortened. All of this music is out of copyright. The simulator’s own reel, the backing and the arrangements for bands were written for it.</dd>
   </dl>
   <h3>With help from</h3>
   <dl>
@@ -9763,6 +9777,255 @@ const Score = (() => {
 })();
 </script>
 
+<script id="songbook">
+// ---------- The songbook: old tunes, the bands that play them, and pieces for several instruments ----------
+// Like the score, this never touches the page or makes a sound: `tests/music.js` runs it in Node, after the score.
+//
+// TUNES are the dance tunes: the dancers can dance to each one as it is (☰ Menu › Music), and any band can play it in the
+// music editor. All are long out of copyright, set plainly here. Each strain (A and B, and C in a 48-bar tune, for dances
+// of 96 beats: 40 Years of Penguin Pam) is eight bars in ABC, the letters folk musicians write tunes in: capitals are the
+// lower octave and small letters the higher, a comma or ' puts a note an octave further down or up, z is a rest, a number
+// makes a note longer, / halves it. `pick` leads into the strain from the end of the one before, whose last bar leaves room
+// for it. `n` is the notes to a beat (a reel or hornpipe 4, a jig 3); the chords are one to a beat; ^ and = before a note
+// are a sharp and a natural, and a strain can have a `key` of its own. Dates: DESIGN.md "Music".
+const TUNES = [
+  { id: 'soldier', name: 'Soldier’s Joy', about: 'A reel, played on both sides of the Atlantic since about the 1760s.', key: 'D', n: 4,
+    A: { pick: 'FG', abc: 'AFDF AFDF|A2d2 d2cB|AFDF AFDF|G2E2 E2FG|AFDF AFDF|A2d2 d2g2|fafd egec|e2d2 d2', ch: 'D D D G D D Em A D D D G D A D D' },
+    B: { pick: 'de', abc: 'f2fd fagf|e2ec egfe|f2fd fagf|edcB A2de|fdfd fagf|ecec egfe|fafd egec|e2d2 d2', ch: 'D D A A D D Em A D D A A D A D D' } },
+  { id: 'cockade', name: 'The White Cockade', about: 'A Scottish tune in print by the 1770s, a favorite of fifers and fiddlers.', key: 'G', n: 4,
+    A: { pick: 'GA', abc: 'B2B2 B2AG|B2B2 B2g2|d2B2 B2AG|B2A2 A2GA|B2B2 cBAG|B2d2 g2ga|bagf agfe|d2B2 B2', ch: 'G G G G G G Am D G D G Em G D G G' },
+    B: { pick: 'Bc', abc: 'd2B2 g2Bc|d2d2 d2Bc|d2B2 g2fg|a2A2 A2GA|B2B2 cBAG|B2d2 g2ga|bagf agfe|d2B2 B2', ch: 'G G G G G G A D G D G Em G D G G' } },
+  { id: 'edinburgh', name: 'Flowers of Edinburgh', about: 'A Scottish reel printed in London about 1737.', key: 'G', n: 4,
+    A: { pick: 'D2', abc: 'G2G2 B2GB|d2B2 g3e|d2B2 BAGA|B2G2 E2D2|G2G2 B2GB|d2B2 g3e|d2B2 BAGA|B2G2 G2', ch: 'G G G C G G C D G G G C G D G G' },
+    B: { pick: 'f2', abc: 'g4 f3e|B2e2 e2ef|g2g2 fagf|B2e2 e4|dBGB d2d2|edef g2e2|d2B2 BAGA|B2G2 G2', ch: 'Em Em Em Em Em Em Em D G G C C G D G G' } },
+  { id: 'fisher', name: 'Fisher’s Hornpipe', about: 'From a London dancing master’s book of the 1770s.', key: 'D', n: 4,
+    A: { pick: 'A2', abc: 'dAFA GBAG|FDFD GBAG|FDFD GBAG|FEDF E2A2|dAFA GBAG|FDFD GBAG|FAdf gece|d2f2 d2', ch: 'D G D G D G D A D G D G D A D D' },
+    B: { pick: 'cd', abc: 'ecAc efge|fedf edcd|ecAc efge|fedB A2dc|BGDG BdcB|AFDF AFdA|BcdB cdec|d2f2 d2', ch: 'A A D D A A D A G G D D Em A D D' } },
+  { id: 'haste', name: 'Haste to the Wedding', about: 'A jig in print in London by 1759.', key: 'D', n: 3,
+    A: { pick: 'F/G/', abc: 'A2A A2f|ede fdB|A2A AGF|GFG EFG|A2A A2f|ede fdB|A2A a2g|fdd d2', ch: 'D D G G D D Em A D D G G D A D D' },
+    B: { pick: 'd/e/', abc: 'fga agf|gab bag|fga agf|gfg efg|a3 f3|ede fdB|A2A a2g|fdd d2', ch: 'D D Em A D Bm G A D Bm G G D A D D' } },
+  { id: 'washer', name: 'The Irish Washerwoman', about: 'A jig in print by 1790, and still the one everybody knows.', key: 'G', n: 3,
+    A: { pick: 'd/c/', abc: 'BGG DGG|BGB dcB|cAA EAA|cAc edc|BGG DGG|BGB dcB|cBc Adc|BGG G2', ch: 'G G G G Am Am D D G G G G C D G G' },
+    B: { pick: 'g', abc: 'gdg gdg|gdg bag|fdf fdf|fdf agf|egg dgg|cgg BgB|cBc Adc|BGG G2', ch: 'G G G G D D D D C G C G C D G G' } },
+  { id: 'petronella', name: 'Petronella', about: 'A Scottish tune printed by Nathaniel Gow around 1820. Its dance is where the petronella turn comes from.', key: 'D', n: 4,
+    A: { pick: 'dA', abc: 'F2AF E2AF|D2D2 D2FA|d2cd e2d2|cdBc A2dA|F2AF E2AF|D2D2 D2FA|d2cd e2c2|d4 d2', ch: 'D A D D G A A7 A D A D D G A7 D D' },
+    B: { pick: 'dA', abc: 'F2fd A2af|g2gf edcB|A2ec A2ge|f2fd AdAF|D2fd A2af|g2gf edcB|A2ec Agec|d4 d2', ch: 'D D Em Em A A7 D A D D Em Em A A7 D D' } },
+  { id: 'staten', name: 'Staten Island', about: 'A hornpipe printed in Glasgow in 1782, with a surprise in its second half: a C natural.', key: 'D', n: 4,
+    A: { pick: 'AG', abc: 'FDFG A2A2|dfed dcBA|B2GB A2FA|G2E2 E2AG|FDFG A2A2|dfed dcBA|d2d2 efge|f2d2 d2', ch: 'D D D D G D Em A D D D D G A D D' },
+    B: { pick: 'fg', abc: 'a2fa g2eg|f2df ecA2|=c2=c2 efge|=c2=c2 efge|a2fa g2eg|f2df ecA2|d2d2 efge|f2d2 d2', ch: 'D A D A C C C C D A D A D A D D' } },
+  { id: 'dream', name: 'The Devil’s Dream', about: 'A New England favorite. In Scotland, where it began about 1790, it’s The De’il Among the Tailors.', key: 'A', n: 4,
+    A: { pick: 'eg', abc: 'a2eg a2eg|a2ea fedc|dfBf dfBf|dfba gefg|a2eg a2eg|a2ea fedc|defd ecBA|E2G2 A2', ch: 'A A A A Bm Bm Bm E7 A A A A D A E7 A' },
+    B: { pick: 'ed', abc: 'ceAe ceAe|ceag fedc|dfBf dfBf|dfba gfed|ceAe ceAe|ceag fedc|defd ecBA|E2G2 A2', ch: 'A A A A Bm Bm Bm E7 A A A A D A E7 A' } },
+  { id: 'girl', name: 'The Girl I Left Behind Me', about: 'Also called Brighton Camp: a marching and dancing tune, in print in Dublin by 1791.', key: 'G', n: 4,
+    A: { pick: 'gf', abc: 'e2dc B2A2|B2G2 E2EF|G2G2 GABc|d2dc B2gf|e2dc B2A2|B2G2 E2G2|FGAF D2EF|G2G2 G2', ch: 'G G G C G G G D7 G G G C D D7 G G' },
+    B: { pick: 'dc', abc: 'B2d2 e2f2|g2dc BAG2|Bcd2 e2f2|g2g2 f2gf|e2dc B2A2|BAGF E2G2|FGAF DEFD|G2G2 G2', ch: 'G D7 G D7 G D7 A7 D G G G C D D7 G G' } },
+  { id: 'college', name: 'The College Hornpipe', about: 'Better known as the Sailor’s Hornpipe, and in Americans’ handwritten tune books by the 1760s.', key: 'G', n: 4,
+    A: { pick: 'gf', abc: 'g2G2 G2dc|Bdg2 gbag|a2A2 A2AG|FAd2 d2ef|gfed edcB|cBAG GFED|EGFA GBAc|B2G2 G2', ch: 'G G G G A7 A7 D D G C Am D7 C D7 G G' },
+    B: { pick: 'dc', abc: 'Bdgd Bdgd|e2c2 c2ed|^ceae ^ceae|f2d2 d2B2|c2e2 edcB|cBAG GFED|EGFA GBAc|B2G2 G2', ch: 'G G C C A7 A7 D D C C Am D7 C D7 G G' } },
+  { id: 'plough', name: 'Speed the Plough', about: 'A reel said to be by John Moorehead of Armagh, written about 1800.', key: 'A', n: 4,
+    A: { pick: 'E2', abc: 'ABcd efec|eaec efec|dfdB cecA|Bcdc BGEG|ABcd efec|eaec efec|dece BeAe|EGBG A2', ch: 'A A A A D A Bm E7 A A A A E7 E7 E7 A' },
+    B: { pick: 'e2', abc: 'a2ga aAce|a2gf ecA2|dfdB cecA|Bcdc BGE2|cAeA fAeA|fgaf ecAc|dece BeAe|EGBG A2', ch: 'A A A A D A Bm E7 A A D A E7 E7 E7 A' } },
+  { id: 'hull', name: 'Hull’s Victory', about: 'Named for a sea battle of 1812 (the Constitution beat the Guerriere), and in a Boston tune book of 1842.', key: 'F', n: 4,
+    A: { pick: 'c2', abc: 'f2fe f2fg|agfe f2AB|c2cd c2B2|ABGA F2c2|f2fe f2fa|g2g2 g2ag|fedc =Bcd=B|c2c2 c2', ch: 'F F F F C C7 F F F F C C Dm G7 C C' },
+    B: { pick: 'c2', abc: 'f2fg agfe|d2B2 B2ef|g2ga bagf|e2c2 c2de|f2fe f2fa|g2ge g2gb|agfa gfeg|f2a2 f2', ch: 'F F Bb Bb Gm Gm C C7 F F C C7 F C7 F F' } },
+  { id: 'morpeth', name: 'Morpeth Rant', about: 'From Northumberland, in the north of England: in fiddlers’ handwritten books by 1798.', key: 'D', n: 4,
+    A: { pick: 'A2', abc: 'd2AG FDFA|BGBd cAce|f2fd gfed|c2e2 e2A2|d2AG FDFA|BGBd cAce|f2fd gfed|A2d2 d2', ch: 'D D G A D G A A D D G A Bm A7 D D' },
+    B: { pick: 'fe', abc: 'dfaf dfaf|gfef g2ef|gfed cdeg|fefg f3f|dfaf dfaf|gfef g2ef|gfed ceag|f2d2 d2', ch: 'D D Em Em A A7 D A Bm Bm Em Em A A7 D D' } },
+  { id: 'offshe', name: 'Off She Goes', about: 'A jig in print by 1799.', key: 'D', n: 3,
+    A: { pick: 'A', abc: 'F2A G2B|ABc d3|F2A G2B|AFD E3|F2A G2B|ABc d2e|f2d g2f|edc d2', ch: 'D G A7 D D G D A D G A7 D D Em A7 D' },
+    B: { pick: 'g', abc: 'faf def|gbg efg|faf def|ecA A2g|faf def|gbg efg|fed g2f|edc d2', ch: 'D D Em A7 D D A A7 D D Em A7 D Em A7 D' } },
+  { id: 'smash', name: 'Smash the Windows', about: 'A jig in a London dance book for the year 1809. Dancers in England call it Roaring Jelly.', key: 'D', n: 3,
+    A: { pick: 'A', abc: 'DED F2A|d2f ecA|G2B F2A|E2F GFE|DED F2A|d2f ecA|Bgf edc|d3 d2', ch: 'D D D A G D Em A7 D D Bm A G A7 D D' },
+    B: { pick: 'f/g/', abc: 'a2f d2f|A2a agf|g2e c2e|A2g gfe|f2d g2e|a2f bag|fed edc|d3 d2', ch: 'D D D D A A7 A7 A D Em D G D A7 D D' } },
+  { id: 'greensleeves', name: 'Greensleeves', about: 'From the time of Queen Elizabeth the First. Slow it’s a love song; quick, it’s a jig.', key: 'Am', n: 3,
+    A: { pick: 'A', abc: 'c2d e3/f/e|d2B G3/A/B|c2A A3/^G/A|B2^G E2A|c2d e3/f/e|d2B G3/A/B|c3/B/A ^G3/^F/^G|A3 A2', ch: 'Am C G G Am F E E7 Am C G G Am E7 Am Am' },
+    B: { pick: '', abc: 'g3 g3/f/e|d2B G3/A/B|c2A A3/^G/A|B2^G E3|g3 g3/f/e|d2B G3/A/B|c3/B/A ^G3/^F/^G|A3 A2', ch: 'C C G G Am F E E7 C C G G Am E7 Am Am' } },
+  { id: 'nonesuch', name: 'Nonesuch', about: 'From the first English book of country dances, John Playford’s, in 1651.', key: 'Dm', n: 4,
+    A: { pick: 'A2', abc: 'A2F2 G2A2|F2EF D2A2|A2F2 G2A2|F4 F2A2|A2F2 G2A2|F2EF D2A2|A2F2 G2A2|F4 D2', ch: 'Dm Dm Dm Dm Dm C Dm Dm F C Dm Dm F C Dm Dm' },
+    B: { pick: 'E2', abc: 'E2C2 D2E2|F2EF D2E2|E2C2 D2E2|F4 D2E2|E2C2 D2E2|F2EF D2E2|E2C2 D2E2|F4 D2', ch: 'C C Dm Dm Am Am Dm Dm C C Dm Dm Am C Dm Dm' } },
+  // Three strains, AABBCC: 48 bars.
+  { id: 'chorus', name: 'Chorus Jig', about: 'A reel, despite its name, and a New England favorite: in an American manuscript of 1793.', key: 'D', n: 4,
+    A: { pick: 'AG', abc: 'F2DF ABAG|FADF A2d2|D3F ABAF|GFEF G2AG|F2DF ABAG|FADF A2d2|D3F ABAF|GFEF G2', ch: 'D D D D D D C C D D D D D D C C' },
+    B: { key: 'G', pick: 'Bc', abc: 'dBcA BGFG|Ad^cd A2Bc|dBcA BGFG|AcBA G2Bc|dBcA BGFG|ABcd efge|dBcA BGFG|AcBA G2', ch: 'G G D D G G D G G G Am C G G D G' },
+    C: { pick: 'ag', abc: 'fddd fddd|fdfg abag|fddd fddd|=cdef g2ag|fddd fddd|fdfg abag|fddd fddd|=cdef g2', ch: 'D D D A D D C C D D D A D D C C' } },
+  { id: 'brush', name: 'Jackson’s Morning Brush', about: 'A jig by the Irish piper Walker Jackson, about 1775. The brush is thought to be a fox’s tail.', key: 'D', n: 3,
+    A: { pick: 'D', abc: 'DFE EFD|DFA AFA|BAB d2f|gee e2D|DFE EFD|DFA AFA|BAB d2e|fdd d2', ch: 'D D D D G D Em A D D D D G A D D' },
+    B: { pick: 'g', abc: 'fed f/g/af|fda fdB|AFA dfa|gfg e2g|fed f/g/af|g/a/bg f/g/af|fed e/f/ge|fdd d2', ch: 'D D D Bm D D Em A D D G D D A D D' },
+    C: { pick: 'g', abc: 'fdf ece|dBd AGF|EFG dfa|gfg e2g|fdf edc|dB/c/d/B/ AFA|DFA d2e|fdd d2', ch: 'D A G D Em D Em A D A G D D A D D' } },
+];
+// The chords: [the bass note, the notes above it].
+const CHORDS = { D: [38, [62, 66, 69]], G: [43, [62, 67, 71]], A: [45, [61, 64, 69]], C: [36, [60, 64, 67]], E: [40, [59, 64, 68]], F: [41, [60, 65, 69]], Bb: [46, [62, 65, 70]], 'F#': [42, [61, 66, 70]],
+  Em: [40, [59, 64, 67]], Am: [45, [60, 64, 69]], Bm: [47, [62, 66, 71]], Dm: [38, [62, 65, 69]], Gm: [43, [62, 67, 70]], Fm: [41, [60, 65, 68]], 'F#m': [42, [61, 66, 69]],
+  A7: [45, [61, 64, 67]], D7: [38, [60, 66, 69]], E7: [40, [62, 64, 68]], G7: [43, [62, 65, 71]], C7: [36, [58, 64, 67]], B7: [47, [63, 66, 69]], 'D+': [38, [62, 66, 70]], 'F#5': [42, [61, 66]], 'F#dim': [42, [60, 66]] };
+// A strain of ABC as its notes: [when it starts and how long it lasts, in beats, and its pitch].
+function abcNotes(abc, key, n) {
+  const sharps = (Score.KEYS[key] || { sharps: 0 }).sharps, sharp = 'FCGDAEB'.slice(0, Math.max(0, sharps)), flat = 'BEADGCF'.slice(0, Math.max(0, -sharps)), step = { C: 60, D: 62, E: 64, F: 65, G: 67, A: 69, B: 71 }, out = [];
+  let at = 0;
+  for (const [, acc, ch, octave, num, half] of abc.matchAll(/([\^=]?)([A-Ga-gz])([,']*)(\d*)(\/?)/g)) {
+    const L = (num ? +num : 1) * (half ? 0.5 : 1) / n, up = ch.toUpperCase();
+    if (ch !== 'z') { let m = step[up] + (ch === up ? 0 : 12) + (acc ? (acc === '^' ? 1 : 0) : sharp.includes(up) ? 1 : flat.includes(up) ? -1 : 0); for (const c of octave) m += c === ',' ? -12 : 12; out.push({ at, len: L, m }); }
+    at += L;
+  }
+  return { notes: out, beats: at };
+}
+// A whole tune, strain by strain (`form`; AABB, or AABBCC with three), as notes and chords beat by beat.
+const tuneLength = t => (t.form ? tuneBeats(t).length : t.C ? 96 : 64), tuneForm = t => t.form || (t.C ? 'AABBCC' : 'AABB');
+const chordsOf = s => (s || '').split(' ').filter(Boolean).flatMap(c => { const [name, times] = c.split('*'); return Array(+times || 1).fill(name); });
+function tuneBeats(t) { return tuneLayout(t).beats; }
+// The same, with where each time through a strain begins: { beats, passes, voices }. A piece with a `lead` begins with a bar
+// that has only the first strain's pick-up in it; its strains are as long as their notes, to a whole bar.
+function tuneLayout(t) {
+  if (t.laid) return t.laid;
+  const form = [...tuneForm(t)], bar = t.bar || 2, lead = t.lead ? bar : 0, passes = [], beats = [], voices = {}, put = (to, x) => { const b = Math.floor(x.at + 1e-9); if (beats[b]) to(beats[b], { ...x, at: x.at - b }); };
+  const read = (S, abc) => abcNotes(abc || '', S.key || t.key, t.n);
+  let start = lead;
+  form.forEach((k, i) => {
+    const S = t[k], next = t[form[i + 1]] || (lead ? null : t[form[0]]), size = Math.ceil((read(S, S.abc).beats - 1e-6) / bar) * bar, run = i && form[i - 1] === k ? passes[i - 1].run + 1 : 0;
+    passes.push({ i, n: form.length, k, run, again: run % 2 === 1, last: i === form.length - 1, start, beats: size, next }); start += size;
+  });
+  for (let b = 0; b < start; b++) beats.push({ notes: [], ch: null });
+  const add = (b, x) => b.notes.push(x), pick = (S, end) => { if (!S || !S.pick) return; const p = read(S, S.pick); for (const x of p.notes) put(add, { ...x, at: end + x.at - p.beats }); };
+  if (lead) pick(t[form[0]], lead);
+  for (const p of passes) {
+    const S = t[p.k]; for (const x of read(S, S.abc).notes) put(add, { ...x, at: x.at + p.start }); pick(p.next, p.start + p.beats);
+    chordsOf(S.ch).forEach((c, j) => { if (beats[p.start + j]) beats[p.start + j].ch = c; });
+    for (const v in S.v || {}) for (const x of read(S, S.v[v]).notes) (voices[v] = voices[v] || []).push({ ...x, at: x.at + p.start, p });
+  }
+  return (t.laid = { beats, passes, voices, lead, bar });
+}
+
+// ----- What a player in a band does -----
+// Each takes the piece (`x`, from arrange) and the player's own settings (`o`), and gives notes: { t, d, m, v }, in beats.
+const PLAYS = {
+  // The tune itself, or one of a piece's own other parts.
+  tune: x => x.tune.map(n => ({ t: n.at, d: n.len * 0.95, m: n.m, v: Number.isInteger(n.at) ? 100 : 84 })),
+  part: (x, o) => (x.voices[o.part] || []).map(n => ({ t: n.at, d: n.len * (o.short || 0.96), m: n.m, v: Number.isInteger(n.at) ? 94 : 84 })),
+  // Under the tune, moving with it: the nearest note of the chord that's a third or more below, on every half beat (in a jig, every beat).
+  harmony: x => { const step = x.n === 3 ? 1 : 0.5, at = x.tune.filter(n => Math.abs(n.at / step - Math.round(n.at / step)) < 1e-6 && x.chord(n.at)); return at.map((n, i) => { const next = at[i + 1] ? at[i + 1].at : n.at + n.len, c = x.chord(n.at)[1].map(m => m % 12); let m = n.m - 3; while (!c.includes(m % 12)) m--; return { t: n.at, d: Math.min(next - n.at, 2) * 0.92, m, v: 76 }; }); },
+  // A line of long notes that steps from chord to chord as little as it can, but always moves when the chord does.
+  counter: (x, o) => { let was = o.near || 60; return x.changes(o.every || 2).map(({ at, len, c }) => { const all = []; for (const m of c[1]) for (let q = m % 12; q < 128; q += 12) if (Math.abs(q - (o.near || 60)) <= 9) all.push(q); const m = all.sort((a, b) => Math.abs(a - was) - Math.abs(b - was) || a - b)[at % 4 >= 2 && all.length > 1 ? 1 : 0]; was = m; return { t: at, d: len * 0.96, m, v: 78 }; }); },
+  // The chords: after the beat (boom-chuck), held, picked one note at a time, or rolled like a banjo.
+  chuck: (x, o) => x.each((b, c, k) => x.pulse(k) ? c[1].map(m => ({ t: b + (x.slow ? 0 : x.n === 3 ? 2 / 3 : 0.5), d: o.long || 0.25, m, v: x.slow && k ? 66 : 72 })) : []),
+  held: (x, o) => x.changes(o.every || 2).flatMap(({ at, len, c }) => c[1].map(m => ({ t: at, d: len * 0.97, m, v: 66 }))),
+  pick: x => x.each((b, c) => { const all = [c[0] + 12, ...c[1]], q = x.n === 3 ? 3 : 2, up = x.n === 3 ? [0, 1, 2, 3, 2, 1] : [0, 1, 2, 3]; return Array.from({ length: q }, (_, i) => ({ t: b + i / q, d: 1 / q * 1.6, m: all[up[((b % 2) * q + i) % up.length] % all.length], v: i ? 66 : 80 })); }),
+  roll: x => x.each((b, c) => { const all = [...c[1], c[1][0] + 12], q = x.n === 3 ? 3 : 4, r = (x.n === 3 ? [[0, 2, 3], [1, 2, 3]] : [[0, 1, 3, 0], [1, 3, 0, 2]])[b % 2]; return r.map((i, j) => ({ t: b + j / q, d: 1 / q, m: all[i % all.length], v: j ? 72 : 90 })); }),
+  // The bass: root and fifth, a line that walks from chord to chord, or long notes. A pulse on the electric bass is `pump`.
+  boom: x => x.each((b, c, k) => { if (x.slow && k && !(x.bar === 4 && k === 2)) return []; const other = x.slow ? k === 2 : b % 2 === 1 && x.chord(b - 1) === c, m = c[0] + (other ? (c[0] >= 43 ? -5 : 7) : 0); return [{ t: b, d: x.slow ? 0.9 : 0.5, m, v: b % 2 ? 80 : 94 }]; }),
+  walk: x => x.each((b, c) => { const next = x.chord(b + 1) || c, r = c[0], third = r + ((c[1].find(m => [3, 4].includes((m - r) % 12)) - r) % 12 || 4), to = next[0]; if (next === c) return (b % 2 ? [r + 7, third] : [r, third]).map((m, i) => ({ t: b + i / 2, d: 0.46, m, v: i ? 80 : 92 })); return [{ t: b, d: 0.46, m: b % 2 ? r + 7 : r, v: 92 }, { t: b + 0.5, d: 0.46, m: to > r + 1 ? to - 1 : to + 1, v: 80 }]; }),
+  low: (x, o) => x.changes(o.every || 2).map(({ at, len, c }) => ({ t: at, d: len * 0.97, m: c[0], v: 78 })),
+  pump: x => x.each((b, c) => (x.n === 3 ? [0, 2 / 3] : [0.5, 0.75]).map(q => ({ t: b + q, d: 0.22, m: c[0], v: q ? 84 : 96 }))),
+  // The keynote and its fifth, all the way through, as on a bagpipe.
+  drone: x => { const k = Score.KEYS[x.key] || { notes: [0], minor: false }, r = k.minor ? k.notes[5] : k.notes[0], out = []; for (let b = x.lead; b < x.total; b += 4) if (x.playing(b)) for (const m of [48 + r, 55 + r]) out.push({ t: b, d: Math.min(4, x.total - b), m, v: 60 }); return out; },
+  // Drums: `beat` has a line for each drum, two beats of a dance tune or a bar of anything slower, X loud, x medium, o soft. `fill`
+  // is what they play at the end of a strain, `crash` a cymbal at the start of the next, and `whole` one strain written out in full.
+  drums: (x, o) => {
+    const beat = x.n === 3 && o.jig ? o.jig : x.bar === 3 && o.waltz ? o.waltz : x.slow && o.slow ? o.slow : o.beat, span = x.slow ? x.bar : 2, out = [], V = { X: 108, x: 88, o: 58 };
+    const lay = (rows, at) => { for (const [m, row] of Object.entries(rows)) [...row.replace(/ /g, '')].forEach((c, i, all) => { if (V[c]) out.push({ t: at + i * span / all.length, d: 0.12, m: +m, v: V[c] }); }); };
+    for (const p of x.passes) { if (o.whole && o.whole[p.k]) { for (const [m, row] of Object.entries(o.whole[p.k])) [...row].forEach((c, i) => { if (V[c]) out.push({ t: p.start + i * p.beats / row.length, d: 0.12, m: +m, v: V[c] }); }); } else for (let b = p.start; b < p.start + p.beats; b += span) { const end = b + span >= p.start + p.beats; lay(end && o.fill && !(x.slow && !o.slow) ? { ...beat, ...(x.n === 3 ? o.fillJig || {} : x.bar === 3 ? {} : o.fill) } : beat, b); if (o.crash && b === p.start && p.i && !p.again) out.push({ t: b, d: 1, m: 49, v: 84 }); } }
+    return out;
+  },
+};
+// ----- The bands -----
+// Each player: [instrument, what they do (PLAYS), settings]. Settings: vol, pan; oct, octaves up or down; soft, how hard they play (1 is as
+// written); on, which times through the strains they play, so that a band can build: p.i is which (from 0) of p.n, p.k its letter,
+// p.again the second time in a row; swell, [from, to], how loud from beginning to end.
+const last = p => p.i >= p.n / 2, notFirst = p => p.i > 0;
+const BANDS = {
+  small: { name: 'Fiddle, piano, bass and drums', kind: 'dance', players: [['fiddle', 'tune', { vol: 90 }], ['piano', 'chuck', { vol: 62, pan: -14, soft: 0.86 }], ['bass', 'boom', { vol: 64 }], ['drums', 'drums', { vol: 48, pan: 10, beat: { 36: 'x...............', 37: '........o.......', 70: '..o...o...o...o.' }, jig: { 36: 'x.....', 37: '...o..', 70: '..o..o' }, fill: { 38: '..............o.' }, fillJig: { 38: '.....o' } }]] },
+  contra: { name: 'Contra dance band', kind: 'dance', players: [['fiddle', 'tune', { vol: 92, pan: -12 }], ['accordion', 'tune', { vol: 60, pan: 22, on: notFirst, soft: 0.85 }], ['mandolin', 'harmony', { vol: 56, pan: 34, on: last }], ['piano', 'chuck', { vol: 58, pan: -24 }], ['guitar', 'chuck', { vol: 42, pan: 14, long: 0.3, on: notFirst }], ['bass', 'boom', { vol: 64 }], ['drums', 'drums', { vol: 40, on: notFirst, beat: { 36: 'x...o...x...o...', 37: '....o.......o...', 70: 'o.xoo.xoo.xoo.xo' }, jig: { 36: 'x..o..', 70: 'o.xo.x' }, fill: { 38: '........o.o.xoxo' }, fillJig: { 38: '...oxx' } }]] },
+  oldtime: { name: 'Old-time string band', kind: 'dance', players: [['fiddle', 'tune', { vol: 92, pan: -10 }], ['banjo', 'roll', { vol: 58, pan: 24 }], ['mandolin', 'chuck', { vol: 50, pan: 36, long: 0.12, on: notFirst }], ['guitar', 'chuck', { vol: 60, pan: -26, long: 0.35 }], ['guitar', 'boom', { vol: 50, pan: -26, oct: 1 }], ['bass', 'boom', { vol: 64 }]] },
+  session: { name: 'Irish session', kind: 'dance', players: [['whistle', 'tune', { vol: 78, pan: 14, oct: 1 }], ['fiddle', 'tune', { vol: 80, pan: -20, on: notFirst }], ['pipes', 'tune', { vol: 48, pan: 30, on: last }], ['pipes', 'drone', { vol: 24, on: last }], ['guitar', 'pick', { vol: 54, pan: -8 }], ['bass', 'low', { vol: 58 }], ['drums', 'drums', { vol: 34, on: notFirst, beat: { 45: 'X.o.x.ooX.o.x.oo', 54: '......o.......o.' }, jig: { 45: 'Xooxoo', 54: '..o..o' }, fill: { 45: 'X.oox.ooXoxoxoXo' }, fillJig: { 45: 'XoxXxx' } }]] },
+  march: { name: 'Marching brass band', kind: 'loud', players: [['trumpet', 'tune', { vol: 84, pan: -12 }], ['flute', 'tune', { vol: 60, pan: 24, oct: 1, on: last }], ['horn', 'harmony', { vol: 60, pan: 18, on: notFirst }], ['trombone', 'counter', { vol: 62, pan: 28, near: 55, on: notFirst }], ['brass', 'chuck', { vol: 44, pan: -28, long: 0.2 }], ['tuba', 'boom', { vol: 64 }], ['drums', 'drums', { vol: 40, crash: true, beat: { 36: 'X.......X.......', 38: 'o.x.o.xoo.x.ooxo' }, jig: { 36: 'X..x..', 38: 'o.xoox' }, slow: { 36: 'X...X...', 38: '..x.ooxo' }, fill: { 38: 'oxoxoxoxxxxxXXXX' }, fillJig: { 38: 'xxxXXX' } }]] },
+  quartet: { name: 'String quartet and harpsichord', kind: 'gentle', players: [['fiddle', 'tune', { vol: 86, pan: -26 }], ['fiddle', 'harmony', { vol: 54, pan: -8, on: notFirst, soft: 0.85 }], ['strings', 'held', { vol: 40, pan: 16, on: last }], ['cello', 'counter', { vol: 58, pan: 20, near: 52, on: notFirst }], ['cello', 'low', { vol: 62, pan: 28 }], ['harpsichord', 'pick', { vol: 46, pan: 6 }]] },
+  winds: { name: 'Flute, oboe, clarinet and horn', kind: 'gentle', players: [['flute', 'tune', { vol: 82, pan: -16, oct: 1, on: p => p.k !== 'B' || p.again }], ['oboe', 'tune', { vol: 72, pan: 10, on: p => p.k === 'B' }], ['oboe', 'harmony', { vol: 46, pan: 10, on: p => p.k !== 'B' && p.again }], ['clarinet', 'pick', { vol: 48, pan: 24 }], ['horn', 'held', { vol: 40, pan: -26, oct: -1, on: notFirst }], ['bass', 'boom', { vol: 54 }]] },
+  jazz: { name: 'Jazz combo', kind: 'loud', swing: true, players: [['clarinet', 'tune', { vol: 86, pan: -16 }], ['sax', 'harmony', { vol: 54, pan: 18, on: notFirst }], ['trumpet', 'counter', { vol: 40, pan: 30, near: 67, on: last }], ['piano', 'chuck', { vol: 50, pan: -28, long: 0.2 }], ['bass', 'walk', { vol: 56 }], ['drums', 'drums', { vol: 48, crash: true, beat: { 51: 'x...x..ox...x..o', 36: 'o.......o.......', 38: '...o......o.....', 42: '....x.......x...' }, jig: { 51: 'x.ox.o', 42: '...x..' }, fill: { 38: '......o.o.xoX.X.', 47: '.........x......' }, fillJig: { 38: '..oxxx' } }]] },
+  rock: { name: 'Bagpipes and rock band', kind: 'loud', players: [['pipes', 'tune', { vol: 84, pan: -12 }], ['pipes', 'drone', { vol: 30, pan: -12 }], ['fiddle', 'tune', { vol: 78, pan: 24, oct: 1, on: last }], ['guitar', 'chuck', { vol: 52, pan: 30, long: 0.4 }], ['organ', 'held', { vol: 34, pan: -30, on: notFirst }], ['ebass', 'pump', { vol: 62 }], ['drums', 'drums', { vol: 40, crash: true, on: notFirst, beat: { 36: 'X.....x.X.x.....', 38: '....X.......X...', 42: 'x.o.x.o.x.o.x.o.' }, jig: { 36: 'X....x', 38: '...X..', 42: 'xoxxox' }, fill: { 38: '....X...X.X.....', 50: '............X...', 47: '.............X..', 45: '..............XX' }, fillJig: { 38: 'X.X...', 50: '...X..', 47: '....X.', 45: '.....X' } }]] },
+  synths: { name: 'Synths and drum machine', kind: 'loud', players: [['lead', 'tune', { vol: 80, pan: -8 }], ['bells', 'tune', { vol: 46, pan: 26, oct: 1, on: last }], ['pad', 'held', { vol: 46, every: 4 }], ['harp', 'roll', { vol: 44, pan: -28, oct: 1, on: notFirst }], ['ebass', 'pump', { vol: 60 }], ['drums', 'drums', { vol: 37, crash: true, on: p => p.i > 0, beat: { 36: 'X...X...X...X...', 39: '....x.......x...', 42: 'o.o.o.o.o.o.o.o.', 46: '..x...x...x...x.' }, jig: { 36: 'X..X..', 39: '...x..', 46: '..x..x' }, fill: { 38: '....x...x.x.xxXX' }, fillJig: { 38: 'x.xxXX' } }]] },
+  candle: { name: 'Harp, bells and choir', kind: 'gentle', players: [['harp', 'tune', { vol: 74, pan: -8 }], ['harp', 'pick', { vol: 50, pan: -8 }], ['bells', 'tune', { vol: 40, pan: 22, oct: 1, on: p => p.again }], ['choir', 'held', { vol: 44, on: last }], ['cello', 'low', { vol: 54, pan: 20, on: notFirst }]] },
+  playford: { name: 'Recorders, lute and hand drum', kind: 'gentle', players: [['flute', 'tune', { vol: 84, pan: -14, oct: 1 }], ['oboe', 'harmony', { vol: 44, pan: 20, on: notFirst }], ['cello', 'drone', { vol: 40, pan: 10 }], ['guitar', 'pick', { vol: 54, pan: 26 }], ['harpsichord', 'chuck', { vol: 38, pan: -30, on: last }], ['drums', 'drums', { vol: 37, on: notFirst, beat: { 41: 'X.......x...x...', 54: '....x...x...x...' }, jig: { 41: 'X..x.x', 54: '..o..o' }, slow: { 41: 'X...x.x.', 54: '..x...x.' }, waltz: { 41: 'X...x.', 54: '..x.x.' } }]] },
+  orchestra: { name: 'Orchestra', kind: 'loud', players: [['strings', 'tune', { vol: 90, pan: -24, oct: 1 }], ['flute', 'tune', { vol: 60, pan: 4, oct: 1, on: p => p.again }], ['clarinet', 'harmony', { vol: 44, pan: 14, on: notFirst }], ['horn', 'held', { vol: 44, pan: -14, oct: -1, on: notFirst }], ['trumpet', 'harmony', { vol: 44, pan: 26, on: p => p.last }], ['trombone', 'counter', { vol: 44, pan: 32, near: 53, on: last }], ['cello', 'chuck', { vol: 48, pan: 22, oct: -1 }], ['bass', 'boom', { vol: 58, pan: 28 }], ['drums', 'drums', { vol: 40, crash: true, on: last, beat: { 41: 'X.......x.......', 81: '....o.......o...', 38: '..........o.o.oo' }, jig: { 41: 'X..x..', 81: '...o..' }, slow: { 41: 'X...x...', 81: '..o...o.' }, waltz: { 41: 'X.....', 81: '..o.o.' }, fill: { 41: 'x.x.x.x.x.x.xxXX' }, fillJig: { 41: 'x.xxXX' } }]] },
+};
+// A tune, played by a band: a song for the music editor. A piece has a band of its own (`players`), but any band can play it.
+function arrange(t, band, more = {}) {
+  const laid = tuneLayout(t), { beats, passes, voices, lead } = laid, bar = laid.bar, slow = bar > 2, total = beats.length, B = Score.BEAT, playing = new Set();
+  const tune = beats.flatMap((b, i) => b.notes.map(n => ({ ...n, at: i + n.at }))), passAt = b => { let p = passes[0]; for (const q of passes) if (q.start <= b + 1e-6) p = q; return p; };
+  const chord = b => (beats[b = Math.floor(b + 1e-9)] ? CHORDS[beats[b].ch] : null) || null;
+  const x = { n: t.n, key: t.key, bar, slow, lead, total, beats, passes, voices, tune, chord, playing: b => playing.has(passAt(b).i),
+    each: f => { const out = []; for (let b = lead; b < total; b++) { const c = chord(b); if (c) out.push(...f(b, c, (b - lead) % bar)); } return out; },
+    // Which beats the chords come on: after every beat of a dance tune; in a waltz the second and third; in anything in four, two and four.
+    pulse: k => !slow || (bar === 3 ? k > 0 : k % 2 === 1),
+    // Where the chord changes, or every so many beats if it doesn't.
+    changes: every => { const out = []; if (slow) every = bar === 3 ? 3 : Math.max(every, 2); for (let b = lead; b < total; b++) { const c = chord(b), o = out[out.length - 1]; if (!c) continue; if (o && o.c === c && o.at + o.len === b && (b - lead) % every) o.len++; else out.push({ at: b, len: 1, c }); } return out; } };
+  // Swing: of each pair of notes, the first is longer.
+  const swing = band.swing && t.n !== 3 ? (span => q => { const w = Math.floor(q / span + 1e-9), h = q / span - w; return (w + (h < 0.5 ? h * 4 / 3 : 2 / 3 + (h - 0.5) * 2 / 3)) * span; })(t.n === 4 ? 0.5 : 1) : q => q;
+  const tracks = band.players.filter(([, play]) => more.melody !== false || play !== 'tune').map(([inst, play, o = {}]) => {
+    playing.clear(); for (const p of passes) if (!o.on || passes.length < 2 || o.on(p)) playing.add(p.i);   // (in a piece played once through, everybody plays)
+    const I = Score.INSTRUMENTS[inst], notes = [];
+    for (const n of PLAYS[play](x, o)) {
+      if (n.t < lead - 1e-6 ? !playing.has(0) : !playing.has(passAt(n.t).i)) continue;
+      let m = n.m + 12 * (o.oct || 0); if (inst !== 'drums') { while (m < I.lo) m += 12; while (m > I.hi) m -= 12; }
+      const at = swing(n.t), end = Math.min(total, swing(n.t + n.d)), loud = (o.soft || 1) * (o.swell ? o.swell[0] + (o.swell[1] - o.swell[0]) * n.t / total : 1);
+      notes.push({ t: Math.round(at * B), d: Math.max(20, Math.round((end - at) * B)), m, v: Math.max(1, Math.min(127, Math.round(n.v * loud))) });
+    }
+    return Score.track(inst, { ...(o.name ? { name: o.name } : {}), vol: o.vol || 80, pan: o.pan || 0, notes: notes.sort(Score.byTime) });
+  }).filter(q => q.notes.length);
+  return Score.tidy(Score.blank({ name: t.name, bpm: t.bpm || 112, feel: t.n === 3 ? 3 : 4, bar, bars: Math.ceil(total / bar), key: t.key, tracks, ...(more.name ? { name: more.name } : {}) }));
+}
+
+// ----- Pieces for several instruments -----
+// Written like the tunes, with some more: `form` (the order of the strains, each as long as its notes), `bar` (beats in a bar), `bpm`,
+// `v` (a strain's other parts by name, for a player who does 'part'), and `players`, a band of its own. C*4 is four beats of C.
+const CANON = 'f4e4d4c4|B4A4B4c4|d4c4B4A4|G4F4G4E4|D2F2A2G2F2D2F2E2|D2B,2D2A2G2B2A2G2|F2D2E2c2d2f2a2A2|B2G2A2F2D2d2d3c|dcdDCAEFDdcBcfab|gfegfedcBAGFEGFE|DEFGAEAGFBAGAGFE|DB,BcdcBAGFEBABAG|F2f2e4z2d2f4|b4a4b4c\'4|'
+  + 'd\'2d2c4z2B2d4|d6d2d2g2e2a2|af/g/af/g/a/A/B/c/d/e/f/g/fd/e/fF/G/A/B/A/G/A/F/G/A/|GB/A/GF/E/F/E/D/E/F/G/A/B/GB/A/Bc/d/A/B/c/d/e/f/g/a/|fd/e/fe/d/e/c/d/e/f/e/d/c/dB/c/dD/E/F/G/F/E/F/d/c/d/|Bd/c/BA/G/A/G/F/G/A/B/c/d/Bd/c/dc/B/c/d/e/d/c/d/B/c/|';
+const PIECES = [
+  { id: 'canon', name: 'Canon in D', by: 'Johann Pachelbel, late 1600s', about: 'Three fiddles play the same tune, each starting two bars after the last, over eight bass notes that go round and round.', key: 'D', n: 4, bar: 4, bpm: 58, form: 'A',
+    A: { abc: 'z32' + CANON + CANON.split('|').slice(0, 4).join('') + 'f16', ch: ('D A Bm F#m G D G A '.repeat(13)) + 'D*4', v: { two: 'z64' + CANON + CANON.split('|').slice(0, 2).join('') + 'd16', three: 'z96' + CANON + 'A16', bass: 'D,4A,,4B,,4F,,4G,,4D,,4G,,4A,,4'.repeat(13) + 'D,16' } },
+    players: [['fiddle', 'tune', { vol: 74, pan: -30, name: 'First fiddle' }], ['fiddle', 'part', { part: 'two', vol: 74, pan: 0, name: 'Second fiddle' }], ['fiddle', 'part', { part: 'three', vol: 74, pan: 30, name: 'Third fiddle' }], ['cello', 'part', { part: 'bass', vol: 76, pan: 12 }], ['harpsichord', 'pick', { vol: 38, pan: -12 }]] },
+  { id: 'minuet', name: 'Minuet in G', by: 'Christian Petzold, about 1725', about: 'From the notebook of Anna Magdalena Bach, and long thought to be her husband’s.', key: 'G', n: 2, bar: 3, bpm: 132, form: 'AABB',
+    A: { abc: 'd2GABc|d2G2G2|e2cdef|g2G2G2|c2dcBA|B2cBAG|F2GABG|A6|d2GABc|d2G2G2|e2cdef|g2G2G2|c2dcBA|B2cBAG|A2BAGF|G6', ch: 'G*6 C*3 G*3 Am*3 G*3 D7*3 D*3 G*6 C*3 G*3 Am*3 G*3 D7*3 G*3', v: { bass: 'G,4A,2|B,6|C6|B,6|A,6|G,6|D2B,2G,2|D2D,CB,A,|B,4A,2|G,2B,2G,2|C6|B,2CB,A,G,|A,4F,2|G,4B,2|C2D2D,2|G,4G,,2' } },
+    B: { abc: 'b2gabg|a2defd|g2efgd|^c2B^cA2|AB^cdef|g2f2e2|f2A2^c2|d6|d2GFG2|e2GFG2|d2c2B2|AGFGA2|DEFGAB|c2B2A2|BdG2F2|G6', ch: 'G*3 D*3 Em*3 A7*3 A7*3 Em Bm A7 D D A7 D*3 G*3 C*3 G*3 D*3 D7*3 C G D7 G G D7 G*3', v: { bass: 'G,6|F,6|E,2G,2E,2|A,4A,,2|A,6|B,2D2^C2|D2F,2A,2|D2D,2C2|B,6|C6|B,2A,2G,2|D4z2|D,6|E,2G,2F,2|G,2B,,2D,2|G,2D,2G,,2' } },
+    players: [['harpsichord', 'tune', { vol: 62, pan: -10, name: 'Right hand' }], ['harpsichord', 'part', { part: 'bass', vol: 56, pan: 10, name: 'Left hand' }], ['flute', 'tune', { vol: 58, pan: -24, oct: 1, on: p => p.again }], ['cello', 'part', { part: 'bass', vol: 60, pan: 26, on: p => p.again }]] },
+  { id: 'joy', name: 'Ode to Joy', by: 'Ludwig van Beethoven, 1824', about: 'From the Ninth Symphony. Low strings begin, then the woodwinds, and then everybody.', key: 'G', n: 2, bar: 4, bpm: 132, form: 'AAA',
+    A: { abc: 'B2B2c2d2|d2c2B2A2|G2G2A2B2|B3AA4|B2B2c2d2|d2c2B2A2|G2G2A2B2|A3GG4|A2A2B2G2|A2BcB2G2|A2BcB2A2|G2A2D4|B2B2c2d2|d2c2B2A2|G2G2A2B2|A3GG4',
+      ch: 'G*4 C C G D G G D G G D D D G*4 C C G D G G D G D D G G D D G G D D G G D D B7 B7 Em A7 D D G G F G C C G C C G D7 G D7 D7 G G',
+      v: { alto: 'G2G2A2G2|G3AG2F2|D2D2F2G2|G3FF4|G2G2A2G2|G3AG2F2|D2D2F2G2|G2F2D4|D2D2D2D2|D2D2D2D2|D2D2F2F2|E2^C2D4|D2G2A2A2|B2GAG2E2|E2D2F2G2|G2F2G4', tenor: 'D2D2C2B,2|E3DD2D2|B,2B,2D2D2|D3DD4|D2D2C2B,2|E3DD2D2|B,2B,2D2D2|D2D2B,4|F,2F,2G,2E,2|F,2G,A,G,2E,2|F,2F,2F,2B,2|B,2A,2G,2F,2|G,2D2=F2=F2|G3DD2C2|G,2G,2C2D2|D2D2B,4',
+        bass: 'G,2G,2G,2G,2|E,3F,G,2D,2|B,2B,2A,2G,2|D,3D,D,4|G,2G,2G,2G,2|E,3F,G,2D,2|B,2B,2A,2G,2|D,2D,2G,,4|D,2D,2D,2D,2|D,2D,2D,2D,2|D,2D,2^D,2^D,2|E,2A,,2D,4|G,2G,2=F,2=F,2|E,3F,G,2C,2|C,2B,,2A,,2G,,2|D,2D,2G,,4' } },
+    players: [['cello', 'tune', { vol: 84, pan: 18, oct: -1, on: p => p.i === 0 }], ['bass', 'part', { part: 'bass', vol: 48, pan: 28, on: notFirst }], ['clarinet', 'tune', { vol: 66, pan: -14, on: notFirst }], ['oboe', 'part', { part: 'alto', vol: 50, pan: 6, on: notFirst }], ['horn', 'part', { part: 'tenor', vol: 54, pan: 20, on: notFirst }], ['cello', 'part', { part: 'bass', vol: 62, pan: 24, on: notFirst }], ['strings', 'tune', { vol: 84, pan: -28, oct: 1, on: p => p.last }], ['trumpet', 'tune', { vol: 62, pan: 30, on: p => p.last }], ['choir', 'tune', { vol: 54, on: p => p.last }], ['choir', 'part', { part: 'tenor', vol: 48, on: p => p.last }], ['tuba', 'part', { part: 'bass', vol: 50, oct: -1, on: p => p.last }],
+      ['drums', 'drums', { vol: 44, on: p => p.last, crash: true, beat: { 41: 'X...X...', 38: '..o...oo' }, slow: { 41: 'X...X...', 38: '..o...oo' }, fill: { 41: 'x.x.xxXX' } }]] },
+  { id: 'king', name: 'In the Hall of the Mountain King', by: 'Edvard Grieg, 1875', about: 'It creeps in on low strings and ends with everybody. Turn the tempo up as far as you dare.', key: 'Bm', n: 2, bar: 4, bpm: 152, form: 'AABBAAAABBAAC',
+    A: { abc: 'B,CDEFDF2|^EC^E2E=CE2|B,CDEFDFB|AFDFA4', ch: 'Bm*4 F#5*2 F#dim*2 Bm*4 D*4', v: { bass: 'B,,,2F,,2B,,,2F,,2|B,,,2F,,2B,,,2F,,2|B,,,2F,,2B,,,2F,,2|D,,2A,,2D,,2A,,2' } },
+    B: { abc: 'F^G^ABc^Ac2|d^Ad2c^Ac2|F^G^ABc^Ac2|d^Ad2c4', ch: 'F#*4 D+*2 F#*2 F#*4 D+*2 F#*2', v: { bass: 'F,,2C,2F,,2C,2|D,,2^A,,2F,,2C,2|F,,2C,2F,,2C,2|D,,2^A,,2F,,2C,2' } },
+    C: { abc: 'b2z6|b2z6|B,CDEFDFB|^AF^AcB4|b2z6|b2z6|B,CDEFDFB|^AF^AcB4', ch: 'Bm*12 F#*2 Bm*14 F#*2 Bm*2', v: { bass: 'B,,2z6|B,,2z6|B,,2z2B,,2z2|F,,2F,,2B,,4|B,,2z6|B,,2z6|B,,2z2B,,2z2|F,,2F,,2B,,4', hit: 'F2z6|F2z6|z8|C2C2D4|F2z6|F2z6|z8|C2C2D4' } },
+    players: [['cello', 'tune', { vol: 76, pan: 22, oct: -1, swell: [0.6, 1.2], on: p => p.i !== 4 && p.i !== 5 }], ['bass', 'part', { part: 'bass', vol: 56, pan: 28, oct: 1, short: 0.5, swell: [0.7, 1.2] }], ['clarinet', 'tune', { vol: 66, pan: -6, swell: [0.6, 1.1], on: p => p.i >= 4 && p.i < 8 }], ['strings', 'chuck', { vol: 56, pan: -20, long: 0.3, on: p => p.i >= 2 && p.k !== 'C', swell: [0.6, 1.2] }], ['oboe', 'tune', { vol: 54, pan: 10, on: p => p.i >= 6, swell: [0.6, 1.1] }],
+      ['strings', 'tune', { vol: 88, pan: -28, oct: 1, on: p => p.i >= 8, swell: [0.5, 1.2] }], ['flute', 'tune', { vol: 64, pan: 4, oct: 2, on: p => p.i >= 10 }], ['horn', 'chuck', { vol: 50, pan: -14, long: 0.3, on: p => p.i >= 8 && p.k !== 'C' }], ['trumpet', 'tune', { vol: 60, pan: 26, on: p => p.i >= 10 }], ['trombone', 'part', { part: 'bass', vol: 60, pan: 32, oct: 1, on: p => p.i >= 8 }], ['brass', 'part', { part: 'hit', vol: 62, on: p => p.k === 'C' }],
+      ['drums', 'drums', { vol: 46, on: p => p.i >= 8, crash: true, whole: { C: { 36: 'X.......X...............X.X.X...X.......X...............X.X.X...', 49: 'X.......X...................X...X.......X...................X...', 41: '................o.o.x.x...................' + '......o.o.x.x.........' } }, slow: { 41: 'x...x...', 49: '..o...o.', 38: '..x...x.' }, beat: {}, fill: { 41: 'x.x.xxXX', 38: 'x.x.xxXX' } }]] },
+  { id: 'entertainer', name: 'The Entertainer', by: 'Scott Joplin, 1902', about: 'A rag for piano, played here by a small band. “Not fast”, he wrote at the top.', key: 'C', n: 4, bar: 2, bpm: 80, form: 'AABB', lead: true,
+    A: { pick: 'D^D', abc: 'Ec2Ec2Ec6cd^d|ecde2Bd2c6D^D|Ec2Ec2Ec7AG|^FAce2dcAd6D^D|Ec2Ec2Ec6cd^d|ecde2Bd2c6cd|ecde2cdcecde2cdc|ecde2Bd2c5', ch: 'C C7 F C C G7 C C C C7 F C D7 D7 G G C C7 F C C G7 C C C C7 F Fm C G7 C C' },
+    B: { pick: 'ef^f', abc: 'g2ag2ef^fg2ag2ecG|ABcdedcdGefgagfe|g2ag2ef^fg2ag2ga^a|bb2b2a^fdg5ef^f|g2ag2ef^fg2ag2ecG|ABcdedcdc5G^FG|c2Ac2AcAGceg2ecG|A2c2ed2c5', ch: 'C C C C F Fm C C C C C C G D7 G G7 C C C C F Fm C C7 F D7 C C D7 G7 C C' },
+    players: [['clarinet', 'tune', { vol: 86, pan: -14 }], ['piano', 'chuck', { vol: 54, pan: 14 }], ['banjo', 'chuck', { vol: 40, pan: 30, long: 0.15, on: notFirst }], ['trumpet', 'harmony', { vol: 42, pan: -30, on: p => p.k === 'B' }], ['trombone', 'counter', { vol: 48, pan: 24, near: 53, on: p => p.k === 'B' }], ['tuba', 'boom', { vol: 56 }], ['drums', 'drums', { vol: 40, on: notFirst, crash: true, beat: { 36: 'x.......x.......', 38: '....o..o....o.oo', 76: 'o.o.o.o.o.o.o.o.' }, fill: { 38: 'o.oox.oox.x.X...' } }]] },
+  { id: 'irwin', name: 'Planxty Irwin', by: 'Turlough O’Carolan, about 1713', about: 'By the blind Irish harper, for Colonel Irwin of Sligo. Played now as a waltz.', key: 'D', n: 2, bar: 3, bpm: 126, form: 'AABB', lead: true, band: 'candle',
+    A: { pick: 'A2', abc: 'd4c2|B2c2d2|A4G2|F2E2D2|G4E2|F2G2A2|C4D2|E4A2|d4c2|B2c2d2|A4G2|F2E2D2|G4E2|F2G2A2|D4C2|D4', ch: 'D*3 G*3 D*3 Bm*3 Em*3 D*3 A*3 A7*3 D*3 G*3 D*3 Bm*3 Em*3 D*3 A7*3 D*3' },
+    B: { pick: 'A2', abc: 'd4d2|d2c2d2|e4e2|e2c2A2|f4f2|e4d2|d2c2B2|A2B2c2|d4c2|B2c2d2|A4G2|F2E2D2|G4E2|F2G2A2|D4C2|D4', ch: 'D*6 A*6 D*3 A*3 E7*3 A7*3 D*3 G*3 D*3 Bm*3 Em*3 D*3 A7*3 D*3' } },
+  { id: 'deck', name: 'Deck the Halls', by: 'Welsh, in print by the 1790s', about: 'Its Welsh name is Nos Galan, New Year’s Eve.', key: 'F', n: 2, bar: 4, bpm: 168, form: 'AABAAABA', band: 'march',
+    A: { abc: 'c3BA2G2|F2G2A2F2|GABGA3G|F2E2F4', ch: 'F*4 F C7 F F C7 C7 F C7 F C7 F F' }, B: { abc: 'G3AB2G2|A3Bc2G2|ABc2def2|e2d2c4', ch: 'C7*4 F F C C F F Bb Bb C G7 C C' } },
+  { id: 'merry', name: 'God Rest You Merry, Gentlemen', by: 'English, 1700s or earlier', about: 'A carol that was sung for generations before anyone printed its tune.', key: 'Em', n: 2, bar: 4, bpm: 144, form: 'AABAAB', lead: true, band: 'playford',
+    A: { pick: 'E2', abc: 'E2B2B2A2|G2F2E2D2|E2F2G2A2|B6', ch: 'Em*4 Em B7 Em D Em B7 Em Am B7*4' },
+    B: { pick: 'B2', abc: 'c2A2B2c2|d2e2B2A2|G2E2F2G2|A4G2A2|B4c2B2|B2A2G2F2|E4GFE2|A4G2A2|B2c2d2e2|B2A2G2F2|E6', ch: 'Am*4 G G B7 B7 Em Em A7 A7 D*4 G G C C G D7 Em B7 Em*4 D*4 G C G Em G Am Em B7 Em*4' } },
+  { id: 'jingle', name: 'Jingle Bells', by: 'James Pierpont, 1857', about: 'A song about racing a sleigh, with the chorus as everyone sings it now.', key: 'G', n: 2, bar: 4, bpm: 200, form: 'ABAB', band: 'jazz',
+    A: { abc: 'D2B2A2G2|D6DD|D2B2A2G2|E8|E2c2B2A2|F8|d2d2c2A2|B8|D2B2A2G2|D8|D2B2A2G2|E6E2|E2c2B2A2|d2d2d2d2|e2d2c2A2|G4d4', ch: 'G*12 C*4 Am*4 D7*8 G*8 G*4 G*4 C*4 Am*4 D7*8 G*2 D7*2' },
+    B: { abc: 'B2B2B4|B2B2B4|B2d2G3A|B8|c2c2c3c|c2B2B2BB|B2A2A2B2|A4d4|B2B2B4|B2B2B4|B2d2G3A|B8|c2c2c3c|c2B2B2BB|d2d2c2A2|G8', ch: 'G*16 C*4 G*4 A7*4 D7*4 G*16 C*4 G*4 D7*4 G*4' } },
+];
+// ----- Ready to play -----
+// The samples on the music editor's first page: [group, tune or piece, band].
+const SAMPLES = [
+  ['To dance to', [['soldier', 'contra'], ['washer', 'session'], ['plough', 'oldtime'], ['girl', 'march'], ['dream', 'jazz'], ['smash', 'rock'], ['morpeth', 'synths'], ['petronella', 'orchestra'], ['college', 'winds'], ['edinburgh', 'quartet'], ['nonesuch', 'playford'], ['greensleeves', 'candle']]],
+  ['To listen to', [['canon'], ['minuet'], ['joy'], ['king'], ['entertainer'], ['irwin']]],
+  ['For winter', [['deck'], ['merry'], ['jingle']]],
+];
+const pieceOf = id => TUNES.find(t => t.id === id) || PIECES.find(t => t.id === id);
+const sampleSong = (id, band) => { const t = pieceOf(id); return arrange(t, BANDS[band] || BANDS[t.band] || t, {}); };
+</script>
+
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
@@ -13130,64 +13393,6 @@ function tone(m, when, dur, level, type) {
   osc.start(when); osc.stop(when + dur + 0.02);
 }
 
-// Old dance tunes, all from the 1700s and long out of copyright, set plainly for the fiddle. Each strain (A and B, and C
-// in a 48-bar tune, for dances of 96 beats: 40 Years of Penguin Pam) is
-// eight bars in ABC, the letters folk musicians write tunes in: capitals are the lower octave, a number makes a note
-// longer, / halves it. `pick` leads into the strain from the end of the one before, whose last bar leaves room for it.
-// `n` is the notes to a beat (a reel or hornpipe 4, a jig 3); the chords are one to a beat; ^ and = before a note are a
-// sharp and a natural, and a strain can have a `key` of its own. Dates: DESIGN.md "Music".
-const TUNES = [
-  { id: 'soldier', name: 'Soldier’s Joy', about: 'A reel, played on both sides of the Atlantic since about the 1760s.', key: 'D', n: 4,
-    A: { pick: 'FG', abc: 'AFDF AFDF|A2d2 d2cB|AFDF AFDF|G2E2 E2FG|AFDF AFDF|A2d2 d2g2|fafd egec|e2d2 d2', ch: 'D D D G D D Em A D D D G D A D D' },
-    B: { pick: 'de', abc: 'f2fd fagf|e2ec egfe|f2fd fagf|edcB A2de|fdfd fagf|ecec egfe|fafd egec|e2d2 d2', ch: 'D D A A D D Em A D D A A D A D D' } },
-  { id: 'cockade', name: 'The White Cockade', about: 'A Scottish tune in print by the 1770s, a favorite of fifers and fiddlers.', key: 'G', n: 4,
-    A: { pick: 'GA', abc: 'B2B2 B2AG|B2B2 B2g2|d2B2 B2AG|B2A2 A2GA|B2B2 cBAG|B2d2 g2ga|bagf agfe|d2B2 B2', ch: 'G G G G G G Am D G D G Em G D G G' },
-    B: { pick: 'Bc', abc: 'd2B2 g2Bc|d2d2 d2Bc|d2B2 g2fg|a2A2 A2GA|B2B2 cBAG|B2d2 g2ga|bagf agfe|d2B2 B2', ch: 'G G G G G G A D G D G Em G D G G' } },
-  { id: 'edinburgh', name: 'Flowers of Edinburgh', about: 'A Scottish reel printed in London about 1737.', key: 'G', n: 4,
-    A: { pick: 'D2', abc: 'G2G2 B2GB|d2B2 g3e|d2B2 BAGA|B2G2 E2D2|G2G2 B2GB|d2B2 g3e|d2B2 BAGA|B2G2 G2', ch: 'G G G C G G C D G G G C G D G G' },
-    B: { pick: 'f2', abc: 'g4 f3e|B2e2 e2ef|g2g2 fagf|B2e2 e4|dBGB d2d2|edef g2e2|d2B2 BAGA|B2G2 G2', ch: 'Em Em Em Em Em Em Em D G G C C G D G G' } },
-  { id: 'fisher', name: 'Fisher’s Hornpipe', about: 'From a London dancing master’s book of the 1770s.', key: 'D', n: 4,
-    A: { pick: 'A2', abc: 'dAFA GBAG|FDFD GBAG|FDFD GBAG|FEDF E2A2|dAFA GBAG|FDFD GBAG|FAdf gece|d2f2 d2', ch: 'D G D G D G D A D G D G D A D D' },
-    B: { pick: 'cd', abc: 'ecAc efge|fedf edcd|ecAc efge|fedB A2dc|BGDG BdcB|AFDF AFdA|BcdB cdec|d2f2 d2', ch: 'A A D D A A D A G G D D Em A D D' } },
-  { id: 'haste', name: 'Haste to the Wedding', about: 'A jig in print in London by 1759.', key: 'D', n: 3,
-    A: { pick: 'F/G/', abc: 'A2A A2f|ede fdB|A2A AGF|GFG EFG|A2A A2f|ede fdB|A2A a2g|fdd d2', ch: 'D D G G D D Em A D D G G D A D D' },
-    B: { pick: 'd/e/', abc: 'fga agf|gab bag|fga agf|gfg efg|a3 f3|ede fdB|A2A a2g|fdd d2', ch: 'D D Em A D Bm G A D Bm G G D A D D' } },
-  { id: 'washer', name: 'The Irish Washerwoman', about: 'A jig in print by 1790, and still the one everybody knows.', key: 'G', n: 3,
-    A: { pick: 'd/c/', abc: 'BGG DGG|BGB dcB|cAA EAA|cAc edc|BGG DGG|BGB dcB|cBc Adc|BGG G2', ch: 'G G G G Am Am D D G G G G C D G G' },
-    B: { pick: 'g', abc: 'gdg gdg|gdg bag|fdf fdf|fdf agf|egg dgg|cgg BgB|cBc Adc|BGG G2', ch: 'G G G G D D D D C G C G C D G G' } },
-  // Three strains, AABBCC: 48 bars.
-  { id: 'chorus', name: 'Chorus Jig', about: 'A reel, despite its name, and a New England favorite: in an American manuscript of 1793.', key: 'D', n: 4,
-    A: { pick: 'AG', abc: 'F2DF ABAG|FADF A2d2|D3F ABAF|GFEF G2AG|F2DF ABAG|FADF A2d2|D3F ABAF|GFEF G2', ch: 'D D D D D D C C D D D D D D C C' },
-    B: { key: 'G', pick: 'Bc', abc: 'dBcA BGFG|Ad^cd A2Bc|dBcA BGFG|AcBA G2Bc|dBcA BGFG|ABcd efge|dBcA BGFG|AcBA G2', ch: 'G G D D G G D G G G Am C G G D G' },
-    C: { pick: 'ag', abc: 'fddd fddd|fdfg abag|fddd fddd|=cdef g2ag|fddd fddd|fdfg abag|fddd fddd|=cdef g2', ch: 'D D D A D D C C D D D A D D C C' } },
-  { id: 'brush', name: 'Jackson’s Morning Brush', about: 'A jig by the Irish piper Walker Jackson, about 1775. The brush is thought to be a fox’s tail.', key: 'D', n: 3,
-    A: { pick: 'D', abc: 'DFE EFD|DFA AFA|BAB d2f|gee e2D|DFE EFD|DFA AFA|BAB d2e|fdd d2', ch: 'D D D D G D Em A D D D D G A D D' },
-    B: { pick: 'g', abc: 'fed f/g/af|fda fdB|AFA dfa|gfg e2g|fed f/g/af|g/a/bg f/g/af|fed e/f/ge|fdd d2', ch: 'D D D Bm D D Em A D D G D D A D D' },
-    C: { pick: 'g', abc: 'fdf ece|dBd AGF|EFG dfa|gfg e2g|fdf edc|dB/c/d/B/ AFA|DFA d2e|fdd d2', ch: 'D A G D Em D Em A D A G D D A D D' } },
-];
-const CHORDS = { D: [38, [62, 66, 69]], G: [43, [62, 67, 71]], A: [45, [61, 64, 69]], C: [36, [60, 64, 67]], Em: [40, [59, 64, 67]], Am: [45, [60, 64, 69]], Bm: [47, [62, 66, 71]] };
-// A strain of ABC as its notes: [when it starts and how long it lasts, in beats, and its pitch].
-function abcNotes(abc, key, n) {
-  const sharp = { G: 'F', D: 'FC' }[key] || '', step = { C: 60, D: 62, E: 64, F: 65, G: 67, A: 69, B: 71 }, out = [];
-  let at = 0;
-  for (const [, acc, ch, num, half] of abc.matchAll(/([\^=]?)([A-Ga-g])(\d?)(\/?)/g)) {
-    const L = (num ? +num : 1) * (half ? 0.5 : 1) / n, up = ch.toUpperCase();
-    out.push({ at, len: L, m: step[up] + (ch === up ? 0 : 12) + (acc ? (acc === '^' ? 1 : 0) : sharp.includes(up) ? 1 : 0) }); at += L;
-  }
-  return { notes: out, beats: at };
-}
-// A whole tune, AABB (64 beats) or AABBCC (96), as notes and chords beat by beat.
-const tuneLength = t => (t.C ? 96 : 64);
-function tuneBeats(t) {
-  if (t.beats) return t.beats;
-  const beats = Array.from({ length: tuneLength(t) }, () => ({ notes: [], ch: null })), order = t.C ? ['A', 'A', 'B', 'B', 'C', 'C'] : ['A', 'A', 'B', 'B'];
-  order.forEach((k, i) => {
-    const S = t[k], next = t[order[(i + 1) % order.length]], main = abcNotes(S.abc, S.key || t.key, t.n), pick = abcNotes(next.pick, next.key || t.key, t.n);
-    for (const x of [...main.notes, ...pick.notes.map(q => ({ ...q, at: q.at + 16 - pick.beats }))]) beats[i * 16 + Math.floor(x.at + 1e-9)].notes.push({ ...x, at: x.at - Math.floor(x.at + 1e-9) });
-    S.ch.split(' ').forEach((c, j) => { beats[i * 16 + j].ch = c; });
-  });
-  return (t.beats = beats);
-}
 // Which tune plays in a time through: the one chosen, or in a medley a new one every other time. It has to be as long as
 // the dance: a dance of 96 beats gets a 48-bar tune, any other a 32-bar one, of the same kind as the one chosen (a jig for
 // a jig). The simulator's own reel (null) is 32 bars.
@@ -13571,17 +13776,27 @@ const maker = (() => {
   const toStart = () => { if (player.on) player.seek(0); else ed.head = 0; wandered = 0; grid.scrollLeft = 0; paint(); };
 
   // ----- Beginning, opening, closing -----
-  // One of the simulator's old tunes as a song: the fiddle has the tune; piano, bass and drums play along with its chords.
-  function fromTune(t, melody = true) {
-    const beats = tuneBeats(t), jig = t.n === 3, st = B / t.n, F = [], P = [], S = [], D = [], N = (l, at, d, m, v) => l.push({ t: Math.round(at), d: Math.round(d), m, v });
-    beats.forEach((b, i) => {
-      const [root, chord] = CHORDS[b.ch], at = i * B; if (melody) for (const n of b.notes) N(F, at + n.at * B, n.len * B * 0.95, n.m, n.at ? 84 : 100);
-      N(S, at, B * 0.45, root, i % 2 ? 78 : 92); for (const m of chord) N(P, at + (jig ? 2 * st : B / 2), B * 0.25, m, 62);
-      N(D, at, st, i % 2 ? 37 : 36, i % 2 ? 50 : 80); N(D, at + (jig ? 2 * st : B / 2), st, 70, 55); if (i % 16 === 15) N(D, at + (jig ? 2 * st : B / 2), st, 38, 55);
-    });
-    const k = Score.track, tr = [k('fiddle', { notes: F.sort(Score.byTime) }), k('piano', { vol: 62, pan: -14, notes: P.sort(Score.byTime) }), k('bass', { vol: 72, notes: S }), k('drums', { vol: 48, pan: 10, notes: D.sort(Score.byTime) })];
-    return Score.tidy(Score.blank({ name: melody ? `${t.name} (my version)` : jig ? 'New jig' : 'New reel', feel: jig ? 3 : 4, bars: beats.length / 2, key: t.key, tracks: tr }));
-  }
+  // One of the old tunes as a song to change: played by any of the BANDS, or for a piece by its own players.
+  const bandFor = (t, id) => BANDS[id] || BANDS[t.band] || (t.players ? t : BANDS.small);
+  const fromTune = (t, melody = true, band = '') => arrange(t, bandFor(t, band), { melody, name: melody ? `${t.name} (my version)` : t.n === 3 ? 'New jig' : 'New reel' });
+  // Hearing one before opening it: played straight through, once.
+  const taste = { key: '', timer: 0, chans: [], ends: [],
+    async play(t, band, key) {
+      this.stop(); const D = player.room(); if (!D) { $('muHomeSays').textContent = 'This browser can’t play sound.'; return; }
+      const s = arrange(t, bandFor(t, band)), ac = music.ctx, rate = s.bpm / 60 * B, end = Score.endOf(s); this.key = key; this.show(t, bandFor(t, band));
+      await Promise.all([ac.resume().catch(() => {}), Band.ready(ac, s)]); if (this.key !== key) return;
+      this.chans = s.tracks.map(q => Band.channel(D, q.inst, q.vol, q.pan)); const t0 = ac.currentTime + 0.08; let next = 0;
+      const more = () => { const far = Math.min(end, (ac.currentTime - t0 + (document.hidden ? 1.6 : 0.25)) * rate); if (far > next) { playSpan(s, this.chans, next, far, t0 + next / rate, rate, false); next = far; } if ((ac.currentTime - t0) * rate > end + rate * 0.8) this.stop(); };
+      more(); this.timer = setInterval(more, 40);
+    },
+    stop() { this.key = ''; clearInterval(this.timer); this.timer = 0; for (const c of this.chans) { c.stop(); setTimeout(() => c.close(), 400); } this.chans = []; this.show(); },
+    show(t, band) {
+      $('muNow').hidden = !t; if (t) { $('muNowSays').replaceChildren(el('b', { textContent: t.name }), ` ${t.by ? `by ${t.by}. ` : ''}${t.about} ${band.name && t.players !== band.players ? `Played by: ${band.name.toLowerCase()}.` : ''}`); $('muNowOpen').onclick = () => take(t, Object.keys(BANDS).find(k => BANDS[k] === band)); }
+      for (const c of document.querySelectorAll('.mucard')) { const on = c.dataset.key === this.key && !!t, b = c.querySelector('.hear'); c.classList.toggle('on', on); b.textContent = on ? '■' : '▶'; b.setAttribute('aria-label', `${on ? 'Stop' : 'Listen to'} ${c.dataset.name}`); }
+      $('muTry').textContent = this.key === 'pair' && t ? '■ Stop' : '▶ Listen';
+    } };
+  // (It's kept in My music from the first change, not before: looking round doesn't fill the box.)
+  const take = (t, band) => { taste.stop(); edit(fromTune(t, true, band), 'Change anything you like. Your version is saved from the first change.'); };
   const NEW = { reel: () => Score.blank({ name: 'New reel', key: 'D' }), jig: () => Score.blank({ name: 'New jig', feel: 3, key: 'D' }), reelband: () => fromTune(TUNES.find(t => t.id === 'soldier'), false), jigband: () => fromTune(TUNES.find(t => t.id === 'haste'), false) };
   function edit(song, note = '') {
     player.stop(); Object.assign(ed, { song, at: 0, undo: [], redo: [], head: 0, ppb: view.w && view.w < 500 ? 44 : 56 }); ed.sel.clear(); lastSame = null; made = lens = '';
@@ -13589,14 +13804,14 @@ const maker = (() => {
     says(note || (song.tracks.some(t => t.notes.length) ? '' : coarse() ? 'Tap the grid to add a note. Drag a note to move it, or its right-hand end to stretch it. Tap it twice to delete it.' : 'Click the grid to add a note, and drag to make it longer. Drag a note to move it, or its right-hand end to stretch it. Click it twice to delete it.'));
     if (music.ctx) Band.ready(music.ctx, song);
   }
-  function begin(song, note) { edit(song, note); ed.song = song; save(); }
+  function begin(song, note) { taste.stop(); edit(song, note); ed.song = song; save(); }
   let gone = null;
   async function home(note = '') {
-    player.stop(); if (saveSoon) await save(); ed.song = null; $('muEdit').hidden = true; $('muHome').hidden = false; $('musicDialog').scrollTop = 0; await musicBox.ready();
+    player.stop(); taste.stop(); if (saveSoon) await save(); ed.song = null; $('muEdit').hidden = true; $('muHome').hidden = false; $('musicDialog').scrollTop = 0; await musicBox.ready();
     const all = musicBox.all(); $('muHomeSays').textContent = note;
     if (gone && note) $('muHomeSays').append(' ', el('button', { type: 'button', textContent: 'Undo', onclick: async () => { const s = gone; gone = null; await musicBox.put(s); tuneList(); home(); } }));
-    $('muList').replaceChildren(...(all.length ? all.map(s => { const b = Score.beatsOf(s), u = new Set(s.tracks.map(t => I[t.inst].name.toLowerCase())), say = [...u].slice(0, 4).join(', ') + (u.size > 4 ? ` and ${u.size - 4} more` : '');
-      return el('div', { className: 'mutune' }, el('div', {}, el('b', { textContent: s.name }), el('small', { textContent: `${plural(b / s.bar, 'bar')}, ${say}` })), el('button', { type: 'button', textContent: 'Open', 'aria-label': `Open ${s.name}`, onclick: () => edit(s) }), el('button', { type: 'button', textContent: 'Copy', 'aria-label': `Make a copy of ${s.name}`, onclick: async () => { await musicBox.put({ ...s, id: Score.newId(), name: Score.words(s.name.slice(0, 52) + ' (copy)'), updated: Date.now() }); tuneList(); home(); } }), el('button', { type: 'button', textContent: 'Delete', 'aria-label': `Delete ${s.name}`, onclick: async () => { await musicBox.del(s.id); gone = s; tuneList(); home(`Deleted “${s.name}”.`); } })); }) : [el('p', { className: 'small', textContent: 'Nothing yet. Tunes you make are kept here, on this device.' })]));
+    $('muMine').hidden = !all.length; $('muList').replaceChildren(...(all.length ? all.map(s => { const b = Score.beatsOf(s), u = new Set(s.tracks.map(t => I[t.inst].name.toLowerCase())), say = [...u].slice(0, 4).join(', ') + (u.size > 4 ? ` and ${u.size - 4} more` : '');
+      return el('div', { className: 'mutune' }, el('div', {}, el('b', { textContent: s.name }), el('small', { textContent: `${plural(b / s.bar, 'bar')}, ${say}` })), el('button', { type: 'button', textContent: 'Open', 'aria-label': `Open ${s.name}`, onclick: () => { taste.stop(); edit(s); } }), el('button', { type: 'button', textContent: 'Copy', 'aria-label': `Make a copy of ${s.name}`, onclick: async () => { await musicBox.put({ ...s, id: Score.newId(), name: Score.words(s.name.slice(0, 52) + ' (copy)'), updated: Date.now() }); tuneList(); home(); } }), el('button', { type: 'button', textContent: 'Delete', 'aria-label': `Delete ${s.name}`, onclick: async () => { await musicBox.del(s.id); gone = s; tuneList(); home(`Deleted “${s.name}”.`); } })); }) : []));
   }
   async function openFile(f) {
     const tell = t => { if ($('muHome').hidden) says(t); else $('muHomeSays').textContent = t; };
@@ -13610,15 +13825,28 @@ const maker = (() => {
   }
   async function danceTo() { const s = ed.song; player.stop(); await save(); tuneList(); $('tune').value = 'song:' + s.id; $('tune').dispatchEvent(new Event('change')); for (const m of MUSIC_MODES) { m.value = 'full'; } MUSIC_MODES[0].dispatchEvent(new Event('change')); close(); setPlaying(true); }
   async function open() { if (state.playing) setPlaying(false); if (!$('musicDialog').open) $('musicDialog').showModal(); if (!ed.song) await home(); else refresh(); }
-  function close() { player.stop(); if (saveSoon) save(); $('musicDialog').close(); }
-  $('musicDialog').addEventListener('close', () => { player.stop(); if (saveSoon) save(); });
+  function close() { player.stop(); taste.stop(); if (saveSoon) save(); $('musicDialog').close(); }
+  $('musicDialog').addEventListener('close', () => { player.stop(); taste.stop(); if (saveSoon) save(); });
   addEventListener('pagehide', () => { if (saveSoon) save(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && saveSoon) save(); if (document.hidden && player.on) player.more(); });
 
   $('muBar').append(...Array.from({ length: 12 }, (_, i) => new Option(i + 1, i + 1)));
   { const g = (label, minor) => { const o = document.createElement('optgroup'); o.label = label; o.append(...Object.keys(Score.KEYS).filter(k => Score.KEYS[k].minor === minor && Math.abs(Score.KEYS[k].sharps) < 7).map(k => new Option(k.replace('m', '').replace('#', '♯').replace('b', '♭') + (minor ? ' minor' : ' major'), k))); return o; }; $('muKey').append(new Option('Not set', ''), g('Major', false), g('Minor', true)); }
-  $('muOld').append(...TUNES.map(t => new Option(t.name, t.id)));
+  {
+    const g = (label, list) => { const o = document.createElement('optgroup'); o.label = label; o.append(...list.map(([v, n]) => new Option(n, v))); return o; }, name = t => [t.id, t.name];
+    $('muOld').append(g('Dance tunes', TUNES.map(name)), g('Pieces for listening', PIECES.map(name)));
+    $('muBand').append(...[['dance', 'For a dance'], ['gentle', 'Gentle'], ['loud', 'Loud']].map(([k, label]) => g(label, Object.entries(BANDS).filter(([, b]) => b.kind === k).map(([id, b]) => [id, b.name]))));
+    const length = t => { const s = Math.round(tuneLength(t) / (t.bpm || 112) * 60); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+    $('muSamples').append(...SAMPLES.map(([label, list]) => el('section', { className: 'mugroup' }, el('h4', { textContent: label }), el('div', { className: 'mucards' + (list.length < 7 ? ' few' : '') }, ...list.map(([id, band]) => {
+      const t = pieceOf(id), key = `${id} ${band || ''}`, c = el('div', { className: 'mucard' }, el('button', { type: 'button', className: 'hear', textContent: '▶', 'aria-label': `Listen to ${t.name}`, onclick: () => (taste.key === key ? taste.stop() : taste.play(t, band, key)) }), el('div', {}, el('b', { textContent: t.name }), el('small', {}, t.by && !BANDS[band] ? t.by : bandFor(t, band).name, ', ', el('span', { textContent: length(t) }))), el('button', { type: 'button', className: 'open', textContent: 'Open', 'aria-label': `Open ${t.name}`, onclick: () => take(t, band) }));
+      c.dataset.key = key; c.dataset.name = t.name; return c;
+    })))));
+    const pair = () => [pieceOf($('muOld').value), $('muBand').value]; $('muOld').value = 'petronella'; $('muBand').value = 'contra';
+    // A piece written for several instruments can be played as it was written.
+    const own = () => { const t = pieceOf($('muOld').value), was = $('muBand').querySelector('[value="own"]'); if (t.players && !was) { $('muBand').prepend(new Option('Its own players', 'own')); $('muBand').value = 'own'; } else if (!t.players && was) { const on = was.selected; was.remove(); if (on) $('muBand').value = 'contra'; } };
+    for (const id of ['muOld', 'muBand']) $(id).onchange = () => { own(); if (taste.key === 'pair') taste.play(...pair(), 'pair'); };
+    $('muTry').onclick = () => (taste.key === 'pair' ? taste.stop() : taste.play(...pair(), 'pair')); $('muFromOld').onclick = () => take(...pair()); $('muNowStop').onclick = () => taste.stop();
+  }
   for (const b of document.querySelectorAll('.mustart [data-new]')) b.onclick = () => begin(NEW[b.dataset.new]());
-  $('muFromOld').onclick = () => begin(fromTune(TUNES.find(t => t.id === $('muOld').value)));
   $('muFile').onchange = e => { const f = e.target.files[0]; openFile(f); e.target.value = ''; };
   document.querySelector('label[for="muFile"]').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('muFile').click(); } });
   $('musicDialog').addEventListener('dragover', e => { if ([...e.dataTransfer.types].includes('Files')) e.preventDefault(); }); $('musicDialog').addEventListener('drop', e => { if (e.dataTransfer.files.length) { e.preventDefault(); openFile(e.dataTransfer.files[0]); } });
@@ -13634,7 +13862,7 @@ const maker = (() => {
   number('muTempo', 'bpm', 20, 400); number('muBars', 'bars', 1, Score.MAX.bars); $('muKey').onchange = e => change({ ...ed.song, key: e.target.value }); $('muFeel').onchange = e => change({ ...ed.song, feel: +e.target.value });
   // (Other bars, the same music: as many as it takes to hold as many beats.)
   $('muBar').onchange = e => { const bar = +e.target.value; resize({ bar, bars: Math.min(Score.MAX.bars, Math.ceil(Score.beatsOf(ed.song) / bar)) }); };
-  return { ed, player, open, close, home, edit, begin, openFile, fromTune, act: ACTS };
+  return { ed, player, open, close, home, edit, begin, openFile, fromTune, taste, act: ACTS };
 })();
 
 // ---------- Drawing ----------

@@ -58,5 +58,45 @@ for (const [what, bytes] of [['nothing', []], ['words', str('Hello, this is not 
 // The lists agree with each other.
 { const I = Object.values(Score.INSTRUMENTS); check(I.every(i => i.name && i.group && i.prog >= 0 && i.prog < 128 && i.lo < i.hi) && Score.KIT.every(([m, n]) => Score.DRUMS[m] === n) && Object.keys(Score.DRUMS).length === 47, `${I.length} instruments, and all 47 General MIDI drums named`);
   check(same(Score.KEYS.D.notes.slice().sort((a, b) => a - b), [1, 2, 4, 6, 7, 9, 11]) && same(Score.KEYS.Em.notes.slice().sort((a, b) => a - b), Score.KEYS.G.notes.slice().sort((a, b) => a - b)) && Score.noteName(60) === 'C4' && Score.noteName(70, 'F') === 'B♭4', 'keys and the names of notes'); }
+// ----- The songbook: every tune adds up, every band can play every one of them, and nobody is given a note they can't play. -----
+{
+  const { TUNES, PIECES, BANDS, CHORDS, SAMPLES, PLAYS, arrange, tuneLayout, tuneBeats, tuneLength, tuneForm, abcNotes, chordsOf, sampleSong, pieceOf } = new Function('Score', html.match(/<script id="songbook">([\s\S]*?)<\/script>/)[1] + '\nreturn { TUNES, PIECES, BANDS, CHORDS, SAMPLES, PLAYS, arrange, tuneLayout, tuneBeats, tuneLength, tuneForm, abcNotes, chordsOf, sampleSong, pieceOf };')(Score);
+  const near = (a, b) => Math.abs(a - b) < 1e-6, bad = [], all = [...TUNES, ...PIECES], beatsIn = (s, t) => abcNotes(s || '', t.key, t.n).beats;
+  for (const t of all) {
+    const dance = TUNES.includes(t), bar = t.bar || 2, L = tuneLayout(t), form = [...tuneForm(t)];
+    if (!t.name || !t.about || !t.key || !Score.KEYS[t.key]) bad.push(`${t.id}: name, key or story`);
+    form.forEach((k, i) => {
+      const S = t[k], size = L.passes[i].beats, bars = S.abc.split('|').map(b => beatsIn(b, t)), next = form[i + 1] || (t.lead ? '' : form[0]), end = bars.pop();
+      if (bars.some(b => !near(b % bar, 0) && !near(b % bar, bar)) || dance && (bars.length !== 7 || !bars.every(b => near(b, 2)) || size !== 16)) bad.push(`${t.name} ${k}: a bar that isn't full (${bars.map(b => +b.toFixed(2))})`);
+      if (beatsIn(S.abc, t) + (next ? beatsIn(t[next].pick, t) : 0) > size + 1e-6) bad.push(`${t.name} ${k}: no room for the notes leading into ${next}`);
+      if (chordsOf(S.ch).length !== size) bad.push(`${t.name} ${k}: ${chordsOf(S.ch).length} chords for ${size} beats`);
+      for (const v in S.v || {}) if (!near(beatsIn(S.v[v], t), size)) bad.push(`${t.name} ${k}: the ${v} part is ${beatsIn(S.v[v], t)} beats of ${size}`);
+    });
+    const B = tuneBeats(t); if (B.some((b, i) => i >= L.lead && !CHORDS[b.ch]) || dance && (B.length !== (t.C ? 96 : 64) || B.some(b => !b.notes.length)) || B.length !== tuneLength(t)) bad.push(`${t.name}: a beat with no note or chord`);
+  }
+  check(TUNES.length >= 20 && TUNES.filter(t => t.C).length >= 2 && !bad.length && new Set(all.map(t => t.id)).size === all.length, `all ${TUNES.length} dance tunes fill 64 beats exactly, or 96, and ${PIECES.length} pieces add up, part by part${bad.length ? ': ' + bad.join('; ') : ''}`);
+  // Sharps, flats, naturals, octaves and rests.
+  const p = (s, k, n = 4) => abcNotes(s, k, n).notes.map(x => x.m).join();
+  check(p('^c=cc', 'D') === '73,72,73' && p('c^c', 'G') === '72,73' && p('B=Be', 'F') === '70,71,76' && p("C,,Cc'z2d,", 'C') === '36,60,84,62' && near(abcNotes('z2A3/', 'C', 4).beats, 0.875), 'music written in letters is read: sharps, naturals, flats, octaves, rests');
+  // Any band can play any of them.
+  const odd = [], K = new Set(Object.keys(Score.INSTRUMENTS)); let n = 0;
+  for (const t of all) for (const [id, b] of [...Object.entries(BANDS), ...(t.players ? [['own', t]] : [])]) {
+    const s = arrange(t, b), end = Score.endOf(s), say = w => odd.push(`${t.name} by ${id}: ${w}`); n++;
+    if (Score.beatsOf(s) !== tuneLength(t)) say('length'); if (!same(Score.tidy(s), s)) say('not a tidy song'); if (s.tracks.length < 3) say('hardly anybody plays');
+    for (const q of s.tracks) { const I = Score.INSTRUMENTS[q.inst]; if (!K.has(q.inst) || !q.notes.length) say(q.inst + ' has nothing to play'); if (q.notes.some(x => x.t + x.d > end || !(x.d > 0))) say(q.inst + ' plays past the end'); if (q.notes.some(x => q.inst === 'drums' ? !Score.DRUMS[x.m] : x.m < I.lo || x.m > I.hi)) say(q.inst + ' has a note it can’t play'); }
+    // The tune is all there: somebody plays every note of it.
+    const had = new Set(s.tracks.filter(q => q.inst !== 'drums').flatMap(q => q.notes.map(x => `${x.t}|${x.m % 12}`))), swung = b.swing && t.n !== 3;
+    if (!swung) { const lost = tuneBeats(t).flatMap((x, i) => x.notes.map(y => `${Math.round((i + y.at) * B)}|${y.m % 12}`)).filter(x => !had.has(x)); if (lost.length) say(`${lost.length} notes of the tune are lost`); }
+  }
+  check(!odd.length, `any band can play any of them: ${n} arrangements, every note of the tune in each, and nobody out of range${odd.length ? ': ' + odd.slice(0, 6).join('; ') : ''}`);
+  const wrong = []; for (const [id, b] of Object.entries(BANDS)) if (!b.name || !['dance', 'gentle', 'loud'].includes(b.kind) || b.players.some(([i, w]) => !K.has(i) || !PLAYS[w])) wrong.push(id);
+  const list = SAMPLES.flatMap(([, l]) => l); for (const [id, band] of list) if (!pieceOf(id) || (band && !BANDS[band]) || (!band && !pieceOf(id).players && !BANDS[pieceOf(id).band])) wrong.push(id);
+  check(!wrong.length && new Set(list.map(l => l[0])).size === list.length && Object.keys(BANDS).every(b => b === 'small' || list.some(([id, x]) => x === b || (!x && pieceOf(id).band === b))), `the ${list.length} samples are all there, and every band has one ${wrong.join(' ')}`);
+  // The three fiddles of the canon really are in canon: each has the same notes, eight beats after the last.
+  { const [a, b, c] = sampleSong('canon').tracks, from = (q, d) => q.notes.slice(0, 200).map(x => [x.t - d * B, x.m]); check(same(from(b, 8), from(a, 0)) && same(from(c, 16), from(a, 0)), 'the canon is a canon'); }
+  // Swing makes the first of a pair longer, and leaves the beats where they were.
+  { const t = pieceOf('dream'), on = arrange(t, BANDS.jazz).tracks[0].notes, off = arrange(t, { ...BANDS.jazz, swing: false }).tracks[0].notes; check(on.length === off.length && on.every((x, i) => (off[i].t % (B / 2) ? x.t > off[i].t : x.t === off[i].t)), 'jazz swings: the beats stay put and the notes between them come late'); }
+  { const s = sampleSong('king'), r = back(s).song; check(same(s.tracks.map(q => [q.inst, q.notes]), r.tracks.map(q => [q.inst, q.notes])) && r.bpm === s.bpm, 'an orchestra goes into a MIDI file and comes back whole'); }
+}
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
