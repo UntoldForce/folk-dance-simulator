@@ -905,11 +905,13 @@ body.mode-music .musicbox { display: flex; flex-direction: column; height: calc(
 #muGrid { flex: 1; min-height: 220px; overflow: auto; position: relative; border: 1px solid var(--rule); border-radius: 9px; background: var(--floor); overscroll-behavior: contain; }
 #muCanvas { position: sticky; left: 0; top: 0; display: block; } #muCanvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 #muSays { margin: 0; min-height: 1.35em; }
+.muband { flex: none; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 8px; border: 1px solid var(--rule); border-radius: 9px; background: color-mix(in srgb, var(--accent) 7%, var(--panel)); } .muband label { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; font-size: 14px; } .muband select { flex: 1; min-width: 0; } .muband button { padding: 6px 4px; font-size: 13px; } .mutrack.auto { border-style: dashed; border-left-style: solid; }
+.mupick { position: fixed; z-index: 30; width: 268px; max-width: calc(100vw - 16px); box-sizing: border-box; padding: 10px; display: grid; gap: 8px; background: var(--panel); border: 1px solid var(--accent); border-radius: 11px; box-shadow: 0 8px 24px rgb(0 0 0 / .35); font-size: 14px; } .pkhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .pkhead button { padding: 4px 9px; } .pkkeys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; } .pkkeys button { padding: 8px 2px; font-weight: 600; } .pkkeys button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); } .pkmore { display: flex; gap: 6px; } .pkmore input { flex: 1; min-width: 0; padding: 7px 9px; border: 1px solid var(--rule); border-radius: 8px; background: var(--bg); color: var(--ink); font: 15px var(--font-body); } .pkmore button { flex: none; font-size: 13px; } .pkmore button:only-child { flex: 1; } .mupick p { margin: 0; } .mupick p:empty { display: none; }
 /* On a phone: the instrument you're writing for in full, the others as buttons beside each other, and labels only where they're needed. */
 @media (max-width: 760px) {
   body.mode-music .musicbox { height: auto; min-height: 0; overflow: visible; padding: 12px 12px 8px; } body.mode-music { padding-bottom: 12px !important; } .mudance { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .mudance label { grid-column: 1 / -1; grid-template-columns: 58px minmax(0, 1fr); align-items: center; font-size: 14px; } .mudance select, .mudance input { width: 100%; min-height: 42px; } .mudance button { padding: 6px 4px; } .munowband { flex: 1 1 100%; min-width: 0; } .munowband select { flex: 1; min-width: 0; max-width: none; } #muNowSays span { display: none; }
-  .mumain { flex-direction: column; gap: 8px; } #muEdit, .mumain, .muright { flex: none; min-height: auto; } #muEdit { position: relative; } .mutrack button, .mubar button, .mubar select, .mutrack select, #muAdd, #muSettings summary, #muHome button, #muHome select { min-height: 40px; box-sizing: border-box; }
-  .mutracks { width: auto; flex: none; flex-direction: row; flex-wrap: wrap; gap: 6px; } #muTracks { display: contents; } .mutrack { padding: 0; } .mutrack.on { order: -1; width: 100%; padding: 6px 7px; } .mutrack.on .l1 select { flex: 1; width: auto; } .mutrack.on .l1 button { flex: none; }
+  .mumain { flex-direction: column; gap: 8px; } #muEdit, .mumain, .muright { flex: none; min-height: auto; } #muEdit { position: relative; } .mutrack button, .mubar button, .mubar select, .mutrack select, #muAdd, #muSettings summary, #muHome button, #muHome select, .muband button, .muband select, .mupick button, .mupick input { min-height: 40px; box-sizing: border-box; }
+  .muband { width: 100%; box-sizing: border-box; order: -2; } .mutracks { order: 2; width: auto; flex: none; flex-direction: row; flex-wrap: wrap; gap: 6px; } #muTracks { display: contents; } .mutrack { padding: 0; } .mutrack.on { order: -1; width: 100%; padding: 6px 7px; } .mutrack.on .l1 select { flex: 1; width: auto; } .mutrack.on .l1 button { flex: none; }
   .mutrack:not(.on) .l1 > :not(.go), .mutrack:not(.on) .nm, .mutrack .wide { display: none; } .mutrack .thin { display: inline; } .mutrack .go { border: 0; background: none; font-size: 14px; } .mutrack.on:not(.more) .l2, .mutrack.on:not(.more) > .outb { display: none; }
   .mutools label span { display: none; } .mutools { gap: 6px; } #muVel { width: 84px; } #muChord { width: 122px; } .mutools .mugap { display: none; } #muSaved { font-size: 13px; }
   #muGrid { flex: none; height: clamp(270px, 50dvh, 620px); } #muSettings { position: static; } .muset { left: 0; right: 0; width: auto; max-width: none; top: 190px; }
@@ -1117,8 +1119,8 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <div class="mustart">
       <button type="button" data-new="reel"><b>Empty reel</b><small>Four quick notes to a beat</small></button>
       <button type="button" data-new="jig"><b>Empty jig</b><small>Three quick notes to a beat</small></button>
-      <button type="button" data-new="reelband"><b>Reel with a backing band</b><small>Piano, bass and drums: add the tune</small></button>
-      <button type="button" data-new="jigband"><b>Jig with a backing band</b><small>Piano, bass and drums: add the tune</small></button>
+      <button type="button" data-new="reelband"><b>Reel with a backing band</b><small>It has its chords: add the tune</small></button>
+      <button type="button" data-new="jigband"><b>Jig with a backing band</b><small>It has its chords: add the tune</small></button>
     </div>
     <div class="row"><label class="btnlink" for="muFile" tabindex="0">Open a MIDI file…</label><input type="file" id="muFile" accept=".mid,.midi,audio/midi,audio/x-midi,audio/mid" hidden><span class="small">or drop one on this page</span></div>
     <div id="muNow" class="munow" hidden><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><div id="muNowSays" role="status"></div><label class="munowband">Band <select id="muNowBand" aria-label="The band that’s playing"></select></label><button type="button" id="muNowDance">Dance to it</button><button type="button" id="muNowOpen">Open</button><button type="button" id="muNowStop">Stop</button></div>
@@ -1145,7 +1147,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       </div></details>
     </div>
     <div class="mumain">
-      <div class="mutracks"><div id="muTracks" role="list" aria-label="Instruments"></div><button type="button" id="muAdd">＋ Add an instrument</button></div>
+      <div class="mutracks"><div class="muband" id="muBandBox"><label>Band <select id="muBackBand" aria-label="A band to play along with your tune"></select></label><button type="button" id="muSuggest">Suggest chords</button><button type="button" id="muChordHere">Chord at the line…</button></div><div id="muTracks" role="list" aria-label="Instruments"></div><button type="button" id="muAdd">＋ Add an instrument</button></div>
       <div class="muright">
         <div class="mubar mutools">
           <div class="seg" id="muTool" role="group" aria-label="What a tap on the grid does"><button type="button" data-tool="draw">Draw</button><button type="button" data-tool="select">Select</button><button type="button" data-tool="erase">Erase</button></div>
@@ -1159,7 +1161,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
         <div class="mubar muacts">
           <button type="button" data-act="all">Select all</button><button type="button" data-act="copy">Copy</button><button type="button" data-act="paste">Paste</button><button type="button" data-act="twice">Repeat once</button><button type="button" data-act="fill">Repeat to the end</button><button type="button" data-act="up">Octave up</button><button type="button" data-act="down">Octave down</button><button type="button" data-act="del">Delete</button>
         </div>
-        <p class="small" id="muSays" role="status"></p>
+        <p class="small" id="muSays" role="status"></p><div id="muPick" class="mupick" role="dialog" aria-label="Choose a chord" hidden></div>
       </div>
     </div>
   </div>
@@ -9613,9 +9615,12 @@ const Contra = (() => {
 // Like the engine, this never touches the page or makes a sound, so `tests/music.js` can run it in Node. The sounds are the
 // Band and the window is the Music editor, both in the page script.
 //
-// A song: { v, id, name, bpm, feel, bar, bars, key, tracks, updated }
+// A song: { v, id, name, bpm, feel, bar, bars, key, chords, band, sits, tracks, updated }
 //   feel: how a beat divides, 4 (a reel) or 3 (a jig); bar: beats in a bar; bars: how many bars; key: see KEYS, or ''.
-// A track: { inst, name, vol (0–100), pan (-50 left to 50 right), mute, solo, notes }
+//   chords: the chord on each beat ('' for none), or empty; band: which of the BANDS plays along ('' for none), and sits: which
+//   of its players (counting from 1) have been sent home. The songbook's `withBand` writes what the rest play.
+// A track: { inst, name, vol (0–100), pan (-50 left to 50 right), mute, solo, notes }, and for one of the band's players `part`
+//   (which one) and `auto` (it's still the band's: it's written again whenever the tune or the chords change).
 // A note: { t, d, m, v }: when it starts and how long it lasts, in ticks (BEAT to a beat); its pitch, as MIDI counts them (60
 //   is middle C; on the drums, which drum); how hard it's played, 1–127.
 // Songs are never changed in place: an edit makes a new one that shares what didn't change, so undo is a list of songs.
@@ -9641,6 +9646,8 @@ const Score = (() => {
     KEYS[n + (minor ? 'm' : '')] = { sharps, minor, notes: [0, 2, 4, 5, 7, 9, 11].map(x => (major + x) % 12) };
   });
   const SHARP = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'], FLAT = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+  // A chord's name: a root, what kind of chord, and another note in the bass if it has one (D/F#).
+  const CHORD = /^([A-G][#b]?)(maj7|m7|m|7|6|dim|sus4|\+|5)?(?:\/([A-G][#b]?))?$/;
   const noteName = (m, key) => (KEYS[key] && KEYS[key].sharps < 0 ? FLAT : SHARP)[m % 12] + (Math.floor(m / 12) - 1);
 
   const clamp = (x, a, b, or = a) => { x = Number(x); return Number.isFinite(x) ? Math.max(a, Math.min(b, x)) : or; };
@@ -9649,12 +9656,15 @@ const Score = (() => {
   const byTime = (a, b) => a.t - b.t || a.m - b.m;
   const newId = () => 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const track = (inst, more = {}) => ({ inst, name: INSTRUMENTS[inst].name, vol: 80, pan: 0, mute: false, solo: false, notes: [], ...more });
-  const blank = (more = {}) => ({ v: 1, id: newId(), name: 'New tune', bpm: 108, feel: 4, bar: 2, bars: 32, key: '', tracks: [track('fiddle')], updated: Date.now(), ...more });
+  const blank = (more = {}) => ({ v: 1, id: newId(), name: 'New tune', bpm: 108, feel: 4, bar: 2, bars: 32, key: '', chords: [], band: '', sits: [], tracks: [track('fiddle')], updated: Date.now(), ...more });
   // Anything that claims to be a song (from the device's storage or somebody's file), made safe: every number in range, nothing extra.
   function tidy(s) {
     if (!s || typeof s !== 'object' || !Array.isArray(s.tracks)) return null;
     const out = blank({ id: typeof s.id === 'string' && /^[\w-]{1,40}$/.test(s.id) ? s.id : newId(), name: words(s.name, 'Untitled tune'), bpm: Math.round(clamp(s.bpm, 20, 400, 108) * 100) / 100, feel: +s.feel === 3 ? 3 : 4, bar: Math.round(clamp(s.bar, 1, 12, 2)), bars: Math.round(clamp(s.bars, 1, MAX.bars, 32)), key: Object.hasOwn(KEYS, s.key) ? s.key : '', updated: clamp(s.updated, 0, 8e15, 0) });
     let room = MAX.notes; const end = endOf(out);
+    if (Array.isArray(s.chords) && s.chords.some(Boolean)) out.chords = Array.from({ length: beatsOf(out) }, (_, i) => (typeof s.chords[i] === 'string' && s.chords[i].length < 12 && CHORD.test(s.chords[i]) ? s.chords[i] : ''));
+    if (typeof s.band === 'string' && /^[a-z]{1,16}$/.test(s.band)) out.band = s.band;
+    if (Array.isArray(s.sits)) out.sits = [...new Set(s.sits.slice(0, 16).map(n => Math.round(clamp(n, 0, 16, 0))))].filter(Boolean);
     out.tracks = s.tracks.slice(0, MAX.tracks).filter(t => t && typeof t === 'object').map(t => {
       const inst = Object.hasOwn(INSTRUMENTS, t.inst) ? t.inst : 'piano', notes = [];
       for (const n of Array.isArray(t.notes) ? t.notes : []) {
@@ -9663,7 +9673,7 @@ const Score = (() => {
         if (q.t < 0 || q.t >= end) continue;
         q.d = Math.min(q.d, end - q.t); notes.push(q); room--;
       }
-      return { inst, name: words(t.name, INSTRUMENTS[inst].name), vol: Math.round(clamp(t.vol, 0, 100, 80)), pan: Math.round(clamp(t.pan, -50, 50, 0)), mute: !!t.mute, solo: !!t.solo, notes: notes.sort(byTime) };
+      return { inst, name: words(t.name, INSTRUMENTS[inst].name), vol: Math.round(clamp(t.vol, 0, 100, 80)), pan: Math.round(clamp(t.pan, -50, 50, 0)), mute: !!t.mute, solo: !!t.solo, notes: notes.sort(byTime), ...(t.part > 0 && t.part <= 16 ? { part: Math.round(t.part), auto: !!t.auto } : {}) };
     });
     return out;
   }
@@ -9694,10 +9704,12 @@ const Score = (() => {
     const us = Math.round(60e6 / (s.bpm * (jig ? 1.5 : 1))), K = KEYS[s.key];
     const head = [[0, 0, meta(3, utf(s.name))], [0, 1, meta(0x7f, [0x7d, ...utf(OWN + 'song')])], [0, 2, meta(0x51, [us >> 16 & 255, us >> 8 & 255, us & 255])], [0, 3, meta(0x58, [jig ? s.bar * 3 : s.bar, jig ? 3 : 2, jig ? 36 : 24, 8])]];
     if (K) head.push([0, 4, meta(0x59, [K.sharps & 255, K.minor ? 1 : 0])]);
+    if (s.chords.length) head.push([0, 5, meta(0x7f, [0x7d, ...utf(OWN + 'chords:' + s.chords.join(' '))])]);
+    if (s.band) head.push([0, 6, meta(0x7f, [0x7d, ...utf(`${OWN}band:${s.band}:${s.sits.join()}`)])]);
     const chunks = [chunk(head)]; let next = 0;
     for (const t of s.tracks) {
       const drums = t.inst === 'drums', ch = drums ? 9 : (next === 9 ? ++next : next); if (!drums) next = (next + 1) % 16;
-      const ev = [[0, 0, meta(3, utf(t.name))], [0, 1, meta(0x7f, [0x7d, ...utf(OWN + t.inst + (t.mute ? ':muted' : ''))])], [0, 2, [0xc0 | ch, INSTRUMENTS[t.inst].prog]], [0, 3, [0xb0 | ch, 7, Math.round(t.vol * 1.27)]], [0, 4, [0xb0 | ch, 10, Math.max(0, Math.min(127, Math.round(64 + t.pan * 1.28)))]]];
+      const ev = [[0, 0, meta(3, utf(t.name))], [0, 1, meta(0x7f, [0x7d, ...utf(OWN + t.inst + (t.mute ? ':muted' : '') + (t.part ? `:${t.auto ? 'auto' : 'part'}${t.part}` : ''))])], [0, 2, [0xc0 | ch, INSTRUMENTS[t.inst].prog]], [0, 3, [0xb0 | ch, 7, Math.round(t.vol * 1.27)]], [0, 4, [0xb0 | ch, 10, Math.max(0, Math.min(127, Math.round(64 + t.pan * 1.28)))]]];
       // (The same note can't sound twice at once: the first stops where the next begins.)
       const next1 = {}; const notes = [...t.notes].sort(byTime), stop = notes.map(n => n.t + n.d);
       for (let i = notes.length - 1; i >= 0; i--) { const n = notes[i], q = next1[n.m]; if (q != null && q > n.t) stop[i] = Math.min(stop[i], q); next1[n.m] = n.t; }
@@ -9716,7 +9728,7 @@ const Score = (() => {
     if (B.length < 22 || tag(p) !== 'MThd') throw new Error(NOT);
     const format = u16(p + 8), div = u16(p + 12), said = []; p += 8 + u32(p + 4);
     // Read each track's events, with times in the file's own ticks.
-    const parts = [], tempos = [], sigs = []; let key = null, title = '', own = false, last = 0, cut = false, offset = 0;
+    const parts = [], tempos = [], sigs = []; let key = null, title = '', own = false, last = 0, cut = false, offset = 0; const also = {};
     for (let k = 0; p + 8 <= B.length && k < 1000; k++) {
       const name = tag(p), len = u32(p + 4), stop = Math.min(B.length, p + 8 + len); if (p + 8 + len > B.length && name === 'MTrk') cut = true; p += 8;
       if (name !== 'MTrk') { p = stop; continue; }
@@ -9731,7 +9743,7 @@ const Score = (() => {
           const kind = B[p++], n = read(), d = B.subarray(p, Math.min(stop, p + n)); p += n;
           if (kind === 3 && !label) label = words(text(d)); else if (kind === 0x51 && d.length > 2) tempos.push([t, d[0] << 16 | d[1] << 8 | d[2]]);
           else if (kind === 0x58 && d.length > 1) sigs.push([t, d[0], 2 ** d[1]]); else if (kind === 0x59 && d.length > 1 && !key) key = [d[0] << 24 >> 24, d[1]];
-          else if (kind === 0x7f && d[0] === 0x7d && text(d.subarray(1)).startsWith(OWN)) { mine = text(d.subarray(1)).slice(OWN.length); own = true; } else if (kind === 0x2f) break;
+          else if (kind === 0x7f && d[0] === 0x7d && text(d.subarray(1)).startsWith(OWN)) { const q = text(d.subarray(1)).slice(OWN.length); own = true; if (q.startsWith('chords:')) also.chords = q.slice(7).split(' '); else if (q.startsWith('band:')) { const [, band, sits] = q.split(':'); also.band = band; also.sits = (sits || '').split(',').map(Number); } else mine = q; } else if (kind === 0x2f) break;
           continue;
         }
         if (b === 0xf0 || b === 0xf7) { const n = read(); p += n; continue; }
@@ -9767,7 +9779,7 @@ const Score = (() => {
     let thirds = 0, fourths = 0; for (const q of ks) for (const n of q.notes) { const x = n.t % BEAT / BEAT; if (Math.min(Math.abs(x - 1 / 3), Math.abs(x - 2 / 3)) < 0.03) thirds++; else if (Math.min(Math.abs(x - 0.25), Math.abs(x - 0.75)) < 0.03) fourths++; }
     const asInst = q => { const [i] = q.mine.split(':'); return Object.hasOwn(INSTRUMENTS, i) ? i : q.c === 9 ? 'drums' : NEAREST[q.prog] || 'piano'; };
     const near = new Set();
-    let tracks = ks.map(q => { const inst = asInst(q); if (!q.mine && inst !== 'drums' && INSTRUMENTS[inst].prog !== q.prog) near.add(INSTRUMENTS[inst].name); return { ...track(inst), name: q.label || INSTRUMENTS[inst].name, vol: Math.round(q.vol / 1.27), pan: Math.max(-50, Math.min(50, Math.round((q.pan - 64) / 1.28))), mute: /:muted/.test(q.mine), notes: q.notes }; });
+    let tracks = ks.map(q => { const inst = asInst(q); if (!q.mine && inst !== 'drums' && INSTRUMENTS[inst].prog !== q.prog) near.add(INSTRUMENTS[inst].name); return { ...track(inst), name: q.label || INSTRUMENTS[inst].name, vol: Math.round(q.vol / 1.27), pan: Math.max(-50, Math.min(50, Math.round((q.pan - 64) / 1.28))), mute: /:muted/.test(q.mine), notes: q.notes, ...((m => m && { part: +m[2], auto: m[1] === 'auto' })(/:(auto|part)(\d+)/.exec(q.mine)) || {}) }; });
     if (near.size) said.push(`Some of its instruments aren’t in this band, so the nearest ones play: ${[...near].join(', ')}.`);
     if (ks.some(q => q.changed)) said.push('Some of its tracks change instrument halfway. Here each track keeps its first one.');
     if (ks.some(q => q.bent)) said.push('It slides between some notes. Here they’re played straight.');
@@ -9784,12 +9796,12 @@ const Score = (() => {
     if (count > MAX.notes) said.push(`It has ${count.toLocaleString('en')} notes, and only the first ${MAX.notes.toLocaleString('en')} fit here.`);
     if (count > MAX.notes) { const cutAt = tracks.flatMap(t => t.notes.map(n => n.t)).sort((a, b) => a - b)[MAX.notes]; for (const t of tracks) t.notes = t.notes.filter(n => n.t < cutAt); }
     const mode = key && Object.keys(KEYS).find(k => KEYS[k].sharps === key[0] && KEYS[k].minor === (key[1] === 1));
-    const song = tidy({ name: title || (parts.length === 1 && parts[0].label) || words(fileName.replace(/\.(midi?|kar|rmi)$/i, '').replace(/[_-]+/g, ' '), 'Untitled tune'), bpm, feel: jig || thirds > fourths ? 3 : 4, bar: B1, bars, key: mode || '', tracks, updated: Date.now() });
+    const song = tidy({ name: title || (parts.length === 1 && parts[0].label) || words(fileName.replace(/\.(midi?|kar|rmi)$/i, '').replace(/[_-]+/g, ' '), 'Untitled tune'), bpm, feel: jig || thirds > fourths ? 3 : 4, bar: B1, bars, key: mode || '', ...also, tracks, updated: Date.now() });
     if (!song.tracks.length) song.tracks.push(track('fiddle'));
     return { song, said };
   }
 
-  return { BEAT, MAX, INSTRUMENTS, KIT, DRUMS, KEYS, noteName, words, track, blank, tidy, heard, barOf, endOf, beatsOf, byTime, newId, toMidi, fromMidi };
+  return { CHORD, BEAT, MAX, INSTRUMENTS, KIT, DRUMS, KEYS, noteName, words, track, blank, tidy, heard, barOf, endOf, beatsOf, byTime, newId, toMidi, fromMidi };
 })();
 </script>
 
@@ -9877,6 +9889,14 @@ const TUNES = [
 const CHORDS = { D: [38, [62, 66, 69]], G: [43, [62, 67, 71]], A: [45, [61, 64, 69]], C: [36, [60, 64, 67]], E: [40, [59, 64, 68]], F: [41, [60, 65, 69]], Bb: [46, [62, 65, 70]], 'F#': [42, [61, 66, 70]],
   Em: [40, [59, 64, 67]], Am: [45, [60, 64, 69]], Bm: [47, [62, 66, 71]], Dm: [38, [62, 65, 69]], Gm: [43, [62, 67, 70]], Fm: [41, [60, 65, 68]], 'F#m': [42, [61, 66, 69]],
   A7: [45, [61, 64, 67]], D7: [38, [60, 66, 69]], E7: [40, [62, 64, 68]], G7: [43, [62, 65, 71]], C7: [36, [58, 64, 67]], B7: [47, [63, 66, 69]], 'D+': [38, [62, 66, 70]], 'F#5': [42, [61, 66]], 'F#dim': [42, [60, 66]] };
+// Any other chord somebody writes (Score.CHORD), made the same way: its root in the bass, and the rest near middle C.
+const PITCH = n => ({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 })[n[0]] + (n[1] === '#' ? 1 : n[1] === 'b' ? -1 : 0);
+const CHORD_KINDS = { '': [0, 4, 7], m: [0, 3, 7], 7: [4, 7, 10], m7: [3, 7, 10], maj7: [4, 7, 11], 6: [0, 4, 9], dim: [0, 3, 6], sus4: [0, 5, 7], '+': [0, 4, 8], 5: [0, 7] }, madeChords = new Map();
+function chordNotes(name) {
+  if (!name) return null; if (Object.hasOwn(CHORDS, name)) return CHORDS[name]; if (madeChords.has(name)) return madeChords.get(name);
+  const q = Score.CHORD.exec(name), root = q && (PITCH(q[1]) + 12) % 12, low = q && (q[3] ? (PITCH(q[3]) + 12) % 12 : root);
+  const made = q ? [36 + low, CHORD_KINDS[q[2] || ''].map(s => 60 + (root + s) % 12).sort((a, b) => a - b)] : null; madeChords.set(name, made); return made;
+}
 // A strain of ABC as its notes: [when it starts and how long it lasts, in beats, and its pitch].
 function abcNotes(abc, key, n) {
   const sharps = (Score.KEYS[key] || { sharps: 0 }).sharps, sharp = 'FCGDAEB'.slice(0, Math.max(0, sharps)), flat = 'BEADGCF'.slice(0, Math.max(0, -sharps)), step = { C: 60, D: 62, E: 64, F: 65, G: 67, A: 69, B: 71 }, out = [];
@@ -9970,7 +9990,7 @@ const BANDS = {
 function arrange(t, band, more = {}) {
   const laid = tuneLayout(t), { beats, passes, voices, lead } = laid, bar = laid.bar, slow = bar > 2, total = beats.length, B = Score.BEAT, playing = new Set();
   const tune = beats.flatMap((b, i) => b.notes.map(n => ({ ...n, at: i + n.at }))), passAt = b => { let p = passes[0]; for (const q of passes) if (q.start <= b + 1e-6) p = q; return p; };
-  const chord = b => (beats[b = Math.floor(b + 1e-9)] ? CHORDS[beats[b].ch] : null) || null;
+  const chord = b => (beats[b = Math.floor(b + 1e-9)] ? chordNotes(beats[b].ch) : null);
   const x = { n: t.n, key: t.key, bar, slow, lead, total, beats, passes, voices, tune, chord, playing: b => playing.has(passAt(b).i),
     each: f => { const out = []; for (let b = lead; b < total; b++) { const c = chord(b); if (c) out.push(...f(b, c, (b - lead) % bar)); } return out; },
     // Which beats the chords come on: after every beat of a dance tune; in a waltz the second and third; in anything in four, two and four.
@@ -9979,7 +9999,7 @@ function arrange(t, band, more = {}) {
     changes: every => { const out = []; if (slow) every = bar === 3 ? 3 : Math.max(every, 2); for (let b = lead; b < total; b++) { const c = chord(b), o = out[out.length - 1]; if (!c) continue; if (o && o.c === c && o.at + o.len === b && (b - lead) % every) o.len++; else out.push({ at: b, len: 1, c }); } return out; } };
   // Swing: of each pair of notes, the first is longer.
   const swing = band.swing && t.n !== 3 ? (span => q => { const w = Math.floor(q / span + 1e-9), h = q / span - w; return (w + (h < 0.5 ? h * 4 / 3 : 2 / 3 + (h - 0.5) * 2 / 3)) * span; })(t.n === 4 ? 0.5 : 1) : q => q;
-  const tracks = band.players.filter(([, play]) => more.melody !== false || !/^(tune|harmony|counter)$/.test(play)).map(([inst, play, o = {}]) => {
+  const tracks = band.players.map((p, i) => p && [...p.slice(0, 2), p[2] || {}, i + 1]).filter(p => p && (more.melody !== false || !/^(tune|harmony|counter)$/.test(p[1]))).map(([inst, play, o, part]) => {
     playing.clear(); for (const p of passes) if (!o.on || passes.length < 2 || o.on(p)) playing.add(p.i);   // (in a piece played once through, everybody plays)
     const I = Score.INSTRUMENTS[inst], notes = [];
     for (const n of PLAYS[play](x, o)) {
@@ -9988,9 +10008,80 @@ function arrange(t, band, more = {}) {
       const at = swing(n.t), end = Math.min(total, swing(n.t + n.d)), loud = (o.soft || 1) * (o.swell ? o.swell[0] + (o.swell[1] - o.swell[0]) * n.t / total : 1);
       notes.push({ t: Math.round(at * B), d: Math.max(20, Math.round((end - at) * B)), m, v: Math.max(1, Math.min(127, Math.round(n.v * loud))) });
     }
-    return Score.track(inst, { ...(o.name ? { name: o.name } : {}), vol: o.vol || 80, pan: o.pan || 0, notes: notes.sort(Score.byTime) });
+    return Score.track(inst, { ...(o.name ? { name: o.name } : {}), vol: o.vol || 80, pan: o.pan || 0, notes: notes.sort(Score.byTime), part, auto: false });
   }).filter(q => q.notes.length);
   return Score.tidy(Score.blank({ name: t.name, bpm: t.bpm || 112, feel: t.n === 3 ? 3 : 4, bar, bars: Math.ceil(total / bar), key: t.key, tracks, ...(more.name ? { name: more.name } : {}) }));
+}
+
+// ----- A band for a tune of your own -----
+// Your tune (the first track that's yours and isn't drums) laid out the way `arrange` wants it: 16 beats to a strain, A A B B.
+const leadOf = s => s.tracks.find(t => !t.auto && t.inst !== 'drums');
+function songLayout(s) {
+  const B = Score.BEAT, total = Score.beatsOf(s), lead = leadOf(s), bar = s.bar, first = s.chords.length && !s.chords[0] ? s.chords.findIndex(Boolean) : 0, from = first === bar && total > bar * 4 ? bar : 0;
+  const beats = Array.from({ length: total }, (_, b) => ({ notes: [], ch: s.chords[b] || null })), near = x => { const q = Math.round(x * 24) / 24; return Math.abs(q - x) < 0.004 ? q : x; };
+  // One note at a time: the highest, where there are several. A note that nearly reaches the next one is as long as the gap.
+  const top = []; for (const n of lead ? lead.notes : []) { const o = top[top.length - 1]; if (o && n.t - o.t < 20) { if (n.m > o.m) top[top.length - 1] = n; } else top.push(n); }
+  let line = top.map((n, i) => { const gap = top[i + 1] ? top[i + 1].t - n.t : total * B - n.t, d = Math.min(n.d, gap); return { at: near(n.t / B), len: near((d > gap * 0.75 ? gap : d) / B), m: n.m }; });
+  const mean = line.reduce((a, n) => a + n.m, 0) / (line.length || 1), oct = line.length ? (mean > 81 ? -Math.ceil((mean - 81) / 12) : mean < 60 ? Math.ceil((60 - mean) / 12) : 0) * 12 : 0;
+  // (A tune written with a swing is straightened here, and `arrange` swings everybody together.)
+  const span = s.feel === 4 ? 0.5 : 1, off = line.filter(n => { const h = n.at / span % 1; return h > 0.01; }), swung = s.feel === 4 && off.length > 3 && off.filter(n => Math.abs(n.at / span % 1 - 2 / 3) < 0.02).length > off.length * 0.6;
+  const straight = q => { const w = Math.floor(q / span + 1e-9), h = q / span - w; return (w + (h < 2 / 3 ? h * 0.75 : 0.5 + (h - 2 / 3) * 1.5)) * span; };
+  if (swung) line = line.map(n => { const at = near(straight(n.at)); return { ...n, at, len: near(straight(n.at + n.len) - at) }; });
+  for (const n of line) { const b = Math.floor(n.at + 1e-9); beats[b].notes.push({ at: n.at - b, len: n.len, m: n.m + oct }); }
+  const size = 16 % bar === 0 ? 16 : bar * 8, count = Math.max(1, Math.ceil((total - from) / size - 0.25)), passes = Array.from({ length: count }, (_, i) => ({ i, n: count, k: String.fromCharCode(65 + (i >> 1)), run: i % 2, again: i % 2 === 1, last: i === count - 1, start: from + i * size, beats: i === count - 1 ? total - from - i * size : size }));
+  return { beats, passes, voices: {}, lead: from, bar, swung };
+}
+// The song with its band's parts written (again). What you've written stays; if you have your own bass, the band's sits out.
+function withBand(s) {
+  const band = Object.hasOwn(BANDS, s.band) ? BANDS[s.band] : null, own = s.tracks.filter(t => !t.auto), had = s.tracks.filter(t => t.auto);
+  if (!band || !s.chords.some(Boolean)) return had.length ? { ...s, tracks: own.length ? own : [Score.track('fiddle')] } : s;
+  const lead = leadOf(s), first = band.players.findIndex(p => p[1] === 'tune'), laid = songLayout(s), old = n => had.find(t => t.part === n);
+  const players = band.players.map((p, i) => (i === first || s.sits.includes(i + 1) || own.some(t => t !== lead && (t.part ? t.part === i + 1 : t.inst === p[0] && t.notes.length)) ? null : old(i + 1) ? [old(i + 1).inst, ...p.slice(1)] : p));
+  const made = arrange({ name: s.name, key: s.key || 'C', n: s.feel, bar: s.bar, laid }, { players, swing: band.swing && (laid.swung || !lead || !lead.notes.length) }).tracks.map(t => ({ ...t, auto: true }));
+  // Everybody keeps their place in the list, and how loud they are.
+  const tracks = []; for (const t of s.tracks) { if (!t.auto) { tracks.push(t); continue; } const n = made.find(q => q.part === t.part); if (n) { tracks.push({ ...t, notes: n.notes }); made.splice(made.indexOf(n), 1); } }
+  return { ...s, tracks: [...tracks, ...made].slice(0, Score.MAX.tracks) };
+}
+// Which key a tune is in, from how long it spends on each note and where it ends.
+function guessKey(s) {
+  const w = Array(12).fill(0), lead = leadOf(s); if (!lead || !lead.notes.length) return ''; for (const n of lead.notes) w[n.m % 12] += Math.min(n.d, 960) * (n.t % Score.BEAT === 0 ? 1.4 : 1);
+  // (The note it ends on is the one on the last bar's last beat, or first in a slow bar: after it may come some that lead back to the beginning.)
+  const bar = Score.barOf(s), stop = Math.floor(lead.notes[lead.notes.length - 1].t / bar) * bar + (s.bar > 2 ? 0 : bar - Score.BEAT), end = lead.notes.filter(n => n.t <= stop).pop() || lead.notes[0], last = end.m % 12, all = w.reduce((a, b) => a + b, 0), score = k => { const K = Score.KEYS[k], home = K.minor ? K.notes[5] : K.notes[0], fifth = (home + 7) % 12, third = (home + (K.minor ? 3 : 4)) % 12; return (w.reduce((a, x, i) => a + (K.notes.includes(i) ? x : -3 * x), 0) + 0.7 * w[home] + 0.35 * w[fifth] + 0.3 * w[third]) / all + (last === home ? 0.6 : 0) - Math.abs(K.sharps) * 0.004 - (K.minor ? 0.2 : 0); };
+  return Object.keys(Score.KEYS).filter(k => Math.abs(Score.KEYS[k].sharps) < 7).sort((a, b) => score(b) - score(a))[0];
+}
+// The chords a key is mostly made of, the usual ones first.
+function keyChords(key) {
+  const K = Score.KEYS[key] || Score.KEYS.C, flat = K.sharps < 0, name = p => (flat ? 'C Db D Eb E F Gb G Ab A Bb B' : 'C C# D D# E F F# G G# A A# B').split(' ')[p], n = K.notes.map(name);
+  return K.minor ? [n[5] + 'm', n[4], n[1] + 'm', name((K.notes[2])) , n[0], n[3], n[2] + 'm', name((K.notes[2])) + '7'] : [n[0], n[4], n[3], n[5] + 'm', n[1] + 'm', n[4] + '7', n[2] + 'm', name((K.notes[0] + 10) % 12)];
+}
+
+// Chords that would go with a tune: { key, chords }. Each beat likes the chords that hold its notes, the long ones and those on the
+// beat most of all; the key's own three chords come before the rest; a chord would rather last a bar or two than one beat; and a
+// strain likes to end at home, by way of the fifth. The best way through all of that is found from the end backwards (Viterbi).
+function suggestChords(s) {
+  const key = s.key || guessKey(s); if (!key) return { key: '', chords: [] };
+  const K = Score.KEYS[key], names = keyChords(key).filter(n => !/7$/.test(n)), L = songLayout({ ...s, key }), total = L.beats.length, C = names.map(n => chordNotes(n)), pcs = C.map((c, i) => { const r = c[0] % 12, m = /m$/.test(names[i]); return [r, (r + (m ? 3 : 4)) % 12, (r + 7) % 12]; });
+  const like = K.minor ? [0.5, 0.25, 0.1, 0.25, 0.1, -0.1, -0.3] : [0.35, 0.25, 0.3, -0.3, -0.2, -0.7, -0.45], slow = s.bar > 2;
+  // How well each chord fits each beat.
+  const fit = L.beats.map((b, i) => C.map((_, k) => {
+    let w = like[k]; const all = [...b.notes]; for (let q = 1; q < 4 && i - q >= 0; q++) for (const n of L.beats[i - q].notes) if (n.at + n.len > q + 0.1) all.push({ at: 0, len: n.at + n.len - q, m: n.m });   // (notes still sounding)
+    for (const n of all) { const long = Math.min(n.len, 1 - n.at), on = n.at < 0.01 ? 1.65 : Math.abs(n.at - 0.5) < 0.01 ? 1.3 : 0.95, at = pcs[k].indexOf(n.m % 12); w += long * on * (at === 0 ? 2.1 : at > 0 ? 2 : n.m % 12 === (pcs[k][0] + 10) % 12 && k === 1 ? 0.3 : -1.5); } return w; }));
+  for (const p of L.passes) { const end = p.start + p.beats - 1; if (fit[end]) { fit[end][0] += p.again || p.last ? 1.2 : 0.7; if (fit[end - 1]) fit[end - 1][0] += slow ? 1 : 0.5; const v = K.minor ? 3 : 1, q = end - (slow ? s.bar : 2); if (fit[q]) { fit[q][v] += 0.8; if (K.minor) fit[q][1] += 0.6; } } if (fit[p.start]) fit[p.start][0] += 0.5; }
+  const cost = b => { const k = b - L.lead, z = L.passes.find(p => b >= p.start && b < p.start + p.beats), left = z ? z.start + z.beats - b : 0; if (!slow && left === 3) return 1; if (!slow && left === 2) return 0.4; return slow ? (k % s.bar === 0 ? 0.4 : s.bar === 4 && k % 4 === 2 ? 1.6 : 4) : k % 4 === 0 ? 0.5 : k % 2 === 0 ? 0.9 : 2.3; };
+  let best = fit[0].slice(); const from = [];
+  for (let b = 1; b < total; b++) { const c = cost(b), top = best.indexOf(Math.max(...best)); from.push(C.map((_, k) => (best[k] >= best[top] - c ? k : top))); best = C.map((_, k) => Math.max(best[k], best[top] - c) + fit[b][k]); }
+  let k = best.indexOf(Math.max(...best)); const path = [k]; for (let b = total - 2; b >= 0; b--) path.unshift(k = from[b][k]);
+  // A strain that comes round again with the same notes has the same chords.
+  const sig = p => L.beats.slice(p.start, p.start + p.beats - 1).map(b => b.notes.map(n => n.at.toFixed(2) + n.m).join()).join('|'); for (const p of L.passes) if (p.again) { const o = L.passes[p.i - 1]; if (o.beats === p.beats && sig(o) === sig(p)) for (let i = 0; i < p.beats; i++) path[o.start + i] = path[p.start + i]; }
+  const chords = path.map(q => names[q]); for (let b = 0; b < L.lead; b++) chords[b] = '';
+  // Beats after the tune has stopped have no chord.
+  const notes = leadOf(s) ? leadOf(s).notes : [], stop = notes.length ? Math.ceil(notes.reduce((a, n) => Math.max(a, n.t + n.d), 0) / Score.barOf(s) - 0.05) * s.bar : 0; for (let b = Math.max(stop, 0); b < total; b++) chords[b] = '';
+  return { key, chords };
+}
+// A tune from the songbook to work on: the tune written out, its chords, and the band following it.
+function tuneSong(t, band, more = {}) {
+  const B = BANDS[band] || BANDS.small, p = B.players.find(q => q[1] === 'tune'), laid = tuneLayout(t), one = arrange(t, { players: [[p[0], 'tune', { ...p[2], on: null }]], swing: B.swing }, more), { part, auto, ...lead } = one.tracks[0];
+  return withBand({ ...one, chords: laid.beats.map(b => b.ch || ''), band, tracks: [more.empty ? { ...lead, notes: [] } : lead] });
 }
 
 // ----- Pieces for several instruments -----
@@ -13477,16 +13568,23 @@ const maker = (() => {
   const coarse = () => matchMedia('(pointer: coarse)').matches, plural = (n, w) => `${n.toLocaleString('en')} ${w}${n === 1 ? '' : 's'}`;
   const COLOURS = ['--c9', '--c3', '--c4', '--c5', '--c2', '--c6', '--c1', '--c7', '--c8'], colourOf = i => COLOURS[i % COLOURS.length];
   const showing = () => document.body.classList.contains('mode-music');
-  const RULER = 26; let rows = [], rowAt = {}, view = { w: 0, h: 0 };
+  // Above the notes: the bars, then a lane for the chords.
+  const RULER = 26, LANE = () => (coarse() ? 32 : 24), lanesOn = () => ['chords'], TOP = () => RULER + lanesOn().length * LANE(), laneAt = y => lanesOn()[Math.floor((y - RULER) / LANE())]; let rows = [], rowAt = {}, view = { w: 0, h: 0 };
   const rowH = () => (coarse() ? 26 : drums() ? 22 : 18), keysW = () => (drums() ? (view.w < 500 ? 96 : 122) : 54);
 
   // ----- Changing the song -----
   // `same`: a name for a run of changes that undo should take back all at once (a slider being dragged).
   let lastSame = null, saveSoon = null;
   function change(song, same) {
-    if (song === ed.song) return;
+    if (song === ed.song) return; song = keepUp(song);
     if (!same || same !== lastSame) { ed.undo.push([ed.song, ed.at]); if (ed.undo.length > 200) ed.undo.shift(); }
     lastSame = same || null; ed.redo = []; put(song);
+  }
+  // The band's parts are written again when the tune, the chords or anything else they depend on has changed.
+  function keepUp(s) {
+    const was = ed.song, now = s.tracks[ed.at], mine = q => q.tracks.filter(t => !t.auto), a = mine(s), b = mine(was);
+    if (!s.band && !was.band || ['band', 'chords', 'sits', 'bars', 'bar', 'feel', 'key'].every(k => s[k] === was[k]) && a.length === b.length && a.every((t, i) => t.notes === b[i].notes && t.inst === b[i].inst)) return s;
+    const next = withBand(s); if (now && now.auto) ed.sel.clear(); const at = next.tracks.findIndex(t => t === now || now && now.auto && t.auto && t.part === now.part); ed.at = Math.max(0, at); return next;
   }
   function put(song) { ed.song = { ...song, updated: Date.now() }; $('muSaved').textContent = 'Saving…'; clearTimeout(saveSoon); saveSoon = setTimeout(save, 500); if (player.on) player.changed(); refresh(); }
   async function save() { clearTimeout(saveSoon); saveSoon = null; const s = ed.song; if (!s) return; const ok = await musicBox.put(s); if (ed.song === s) $('muSaved').textContent = ok ? 'Saved on this device' : window.claude ? 'It isn’t being kept here. Save it with ☰ Menu › This page › Back up.' : 'This browser isn’t keeping it. Save it as a MIDI file.'; tuneList(); }
@@ -13495,7 +13593,10 @@ const maker = (() => {
   const setTrack = (i, more, same) => change({ ...ed.song, tracks: ed.song.tracks.map((t, k) => (k === i ? { ...t, ...more } : t)) }, same);
   const total = () => ed.song.tracks.reduce((a, t) => a + t.notes.length, 0);
   // New notes for this track, put in order; what's chosen afterwards.
-  function setNotes(notes, sel, same) { ed.sel = new Set(sel || []); setTrack(ed.at, { notes: notes.sort(Score.byTime) }, same); }
+  function setNotes(notes, sel, same) {
+    ed.sel = new Set(sel || []); const t = track(), more = { notes: notes.sort(Score.byTime) }; if (t.auto) { more.auto = false; queueMicrotask(() => says(`The ${I[t.inst].name.toLowerCase()} is yours now, so the band leaves it as you write it. Remove it to have the band’s own back.`)); }
+    setTrack(ed.at, more, same);
+  }
   function add(list, same) {
     const room = Score.MAX.notes - total(); if (list.length > room) { says(`A tune can have ${Score.MAX.notes.toLocaleString('en')} notes, and this one is full.`); list = list.slice(0, Math.max(0, room)); }
     const end = Score.endOf(ed.song), have = new Set(track().notes.map(n => n.t + '/' + n.m)), fresh = list.filter(n => n.t >= 0 && n.t < end && n.m >= 0 && n.m < 128 && !have.has(n.t + '/' + n.m)).map(n => ({ ...n, d: Math.min(n.d, end - n.t) }));
@@ -13566,11 +13667,11 @@ const maker = (() => {
     else { let lo = 28, hi = 103; for (const n of t.notes) { lo = Math.min(lo, n.m); hi = Math.max(hi, n.m); } list = []; for (let m = hi; m >= lo; m--) list.push(m); }
     rows = list; rowAt = Object.fromEntries(rows.map((m, i) => [m, i]));
     const r = grid.getBoundingClientRect(), w = grid.clientWidth, h = grid.clientHeight, dpr = devicePixelRatio || 1; view = { w, h };
-    $('muSize').style.width = keysW() + s.bars * s.bar * ed.ppb + 'px'; $('muSize').style.height = Math.max(h, RULER + rows.length * rowH()) + 'px';
+    $('muSize').style.width = keysW() + s.bars * s.bar * ed.ppb + 'px'; $('muSize').style.height = Math.max(h, TOP() + rows.length * rowH()) + 'px';
     if (w && (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr))) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); cv.style.width = w + 'px'; cv.style.height = h + 'px'; }
     return r;
   }
-  const X = t => keysW() + t / B * ed.ppb - grid.scrollLeft, Y = i => RULER + i * rowH() - grid.scrollTop, T = x => (x - keysW() + grid.scrollLeft) / ed.ppb * B, R = y => Math.floor((y - RULER + grid.scrollTop) / rowH());
+  const X = t => keysW() + t / B * ed.ppb - grid.scrollLeft, Y = i => TOP() + i * rowH() - grid.scrollTop, T = x => (x - keysW() + grid.scrollLeft) / ed.ppb * B, R = y => Math.floor((y - TOP() + grid.scrollTop) / rowH());
   const isPart = () => { const b = Score.beatsOf(ed.song); return (b === 64 || b === 96) && 16 % ed.song.bar === 0; };   // (a tune the length of a dance shows its parts)
   let due = 0, box = null, wandered = 0;
   const paint = () => { if (!due) due = requestAnimationFrame(() => { due = 0; draw(); }); };
@@ -13580,12 +13681,12 @@ const maker = (() => {
     const ink = col('--ink'), muted = col('--muted'), rule = col('--rule'), floor = col('--floor'), panel = col('--panel'), accent = col('--accent');
     if (player.on && player.timer) { ed.head = player.now(); follow(); }
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = floor; g.fillRect(0, 0, w, h);
-    const r0 = Math.max(0, R(RULER)), r1 = Math.min(rows.length - 1, R(h)), t0 = Math.max(0, T(K)), t1 = Math.min(end, T(w)), black = m => [1, 3, 6, 8, 10].includes(m % 12);
+    const r0 = Math.max(0, R(TOP())), r1 = Math.min(rows.length - 1, R(h)), t0 = Math.max(0, T(K)), t1 = Math.min(end, T(w)), black = m => [1, 3, 6, 8, 10].includes(m % 12);
     // Rows: the black keys' darker, or, with a key chosen, the notes outside it.
     for (let i = r0; i <= r1; i++) { const m = rows[i], y = Y(i), out = drums() ? i % 2 : key ? !key.notes.includes(m % 12) : black(m); if (out) { g.globalAlpha = 0.5; g.fillStyle = col('--bg'); g.fillRect(K, y, w, H); g.globalAlpha = 1; } if (!drums() && m % 12 === (key ? key.notes[key.minor ? 5 : 0] : 0)) { g.fillStyle = muted; g.globalAlpha = 0.55; g.fillRect(K, y + H - 1, w, 1); g.globalAlpha = 1; } else { g.fillStyle = rule; g.globalAlpha = 0.5; g.fillRect(K, y + H - 1, w, 1); g.globalAlpha = 1; } }
-    const fine = ed.ppb / s.feel >= 9 ? st : B; for (let t = Math.ceil(t0 / fine) * fine; t <= t1; t += fine) { const x = Math.round(X(t)), big = t % bar === 0, beat = t % B === 0; if (beat && !big && ed.ppb < 12) continue; g.fillStyle = big ? muted : rule; g.globalAlpha = big ? 0.8 : beat ? 1 : 0.45; g.fillRect(x, RULER, 1, h); } g.globalAlpha = 1;
-    if (X(end) < w) { g.fillStyle = panel; g.fillRect(X(end), RULER, w, h); g.fillStyle = muted; g.fillRect(X(end), RULER, 2, h); }
-    g.save(); g.beginPath(); g.rect(K, RULER, w - K, h - RULER); g.clip();
+    const fine = ed.ppb / s.feel >= 9 ? st : B; for (let t = Math.ceil(t0 / fine) * fine; t <= t1; t += fine) { const x = Math.round(X(t)), big = t % bar === 0, beat = t % B === 0; if (beat && !big && ed.ppb < 12) continue; g.fillStyle = big ? muted : rule; g.globalAlpha = big ? 0.8 : beat ? 1 : 0.45; g.fillRect(x, TOP(), 1, h); } g.globalAlpha = 1;
+    if (X(end) < w) { g.fillStyle = panel; g.fillRect(X(end), TOP(), w, h); g.fillStyle = muted; g.fillRect(X(end), TOP(), 2, h); }
+    g.save(); g.beginPath(); g.rect(K, TOP(), w - K, h - TOP()); g.clip();
     // The other instruments' notes, faintly, so you can write one part to go with another; then this one's.
     const heard = Score.heard(s), name = H >= 16 && ed.ppb >= 40;
     if (!drums()) s.tracks.forEach((t, k) => { if (k === ed.at || t.inst === 'drums' || !heard[k]) return; g.fillStyle = col(colourOf(k)); g.globalAlpha = 0.28; for (const n of t.notes) { if (n.t > t1) break; if (n.t + n.d < t0 || rowAt[n.m] == null) continue; g.fillRect(X(n.t), Y(rowAt[n.m]) + 3, Math.max(2, n.d / B * ed.ppb - 1), H - 6); } }); g.globalAlpha = 1;
@@ -13599,16 +13700,17 @@ const maker = (() => {
     if (box) { const x = Math.min(X(box.t0), X(box.t1)), y = Math.min(box.y0, box.y1) - grid.scrollTop; g.fillStyle = accent; g.globalAlpha = 0.15; g.fillRect(x, y, Math.abs(X(box.t1) - X(box.t0)), Math.abs(box.y1 - box.y0)); g.globalAlpha = 1; g.strokeStyle = accent; g.lineWidth = 1; g.strokeRect(x, y, Math.abs(X(box.t1) - X(box.t0)), Math.abs(box.y1 - box.y0)); }
     g.restore();
     // The keys down the side, or the drums' names; bars and parts along the top; and the line that says where you are.
-    g.fillStyle = panel; g.fillRect(0, RULER, K, h);
+    g.fillStyle = panel; g.fillRect(0, TOP(), K, h);
     for (let i = r0; i <= r1; i++) {
       const m = rows[i], y = Y(i); g.textBaseline = 'middle';
       if (drums()) { g.fillStyle = ink; g.font = `${view.w < 500 ? 11 : 12.5}px system-ui, sans-serif`; g.fillText(Score.DRUMS[m] || `Drum ${m}`, 6, y + H / 2, K - 10); }
       else { const b = black(m); g.fillStyle = b ? '#20262b' : '#f4f1ea'; g.fillRect(0, y, b ? K * 0.62 : K - 1, H - (b ? 0 : 1)); if (b) { g.fillStyle = '#f4f1ea'; g.fillRect(K * 0.62, y, K * 0.38 - 1, H); g.fillStyle = '#b9b4a8'; g.fillRect(K * 0.62, y + H / 2, K * 0.38 - 1, 1); } g.fillStyle = b ? '#f4f1ea' : '#20262b'; g.font = `${m % 12 === 0 ? 700 : 400} 11px system-ui, sans-serif`; g.textAlign = b ? 'left' : 'right'; g.fillText(Score.noteName(m, s.key), b ? 4 : K - 5, y + H / 2); g.textAlign = 'left'; }
     }
-    g.fillStyle = rule; g.fillRect(K - 1, RULER, 1, h);
-    g.fillStyle = panel; g.fillRect(0, 0, w, RULER); g.fillStyle = rule; g.fillRect(0, RULER - 1, w, 1); g.save(); g.beginPath(); g.rect(K, 0, w - K, h); g.clip();
+    g.fillStyle = rule; g.fillRect(K - 1, TOP(), 1, h);
+    g.fillStyle = panel; g.fillRect(0, 0, w, TOP()); g.fillStyle = rule; g.fillRect(0, RULER - 1, w, 1); g.fillRect(0, TOP() - 1, w, 1); lanes(g, col, { ink, muted, rule, panel, accent, K, w, t0, t1 }); g.save(); g.beginPath(); g.rect(K, 0, w - K, h); g.clip();
     const wide = bar / B * ed.ppb, every = [1, 2, 4, 8, 16, 32, 64].find(k => k * wide >= 30) || 128; g.font = '12px system-ui, sans-serif'; g.textBaseline = 'middle';
-    for (let k = Math.floor(t0 / bar); k * bar < t1; k++) { if (k % every && !(isPart() && k * bar % (16 * B) === 0)) continue; const x = X(k * bar), part = isPart() && k * bar % (16 * B) === 0; g.fillStyle = muted; g.fillRect(x, part ? 0 : 14, 1, RULER); g.fillStyle = part ? ink : muted; g.font = part ? '700 13px system-ui, sans-serif' : '12px system-ui, sans-serif'; g.fillText(part ? 'A1 A2 B1 B2 C1 C2'.split(' ')[k * bar / (16 * B)] : k + 1, x + 4, RULER / 2); }
+    for (let k = Math.floor(t0 / bar); k * bar < t1; k++) { if (k % every && !(isPart() && k * bar % (16 * B) === 0)) continue; const x = X(k * bar), part = isPart() && k * bar % (16 * B) === 0; g.fillStyle = muted; g.fillRect(x, part ? 0 : 14, 1, RULER - (part ? 0 : 14)); g.fillStyle = part ? ink : muted; g.font = part ? '700 13px system-ui, sans-serif' : '12px system-ui, sans-serif'; g.fillText(part ? 'A1 A2 B1 B2 C1 C2'.split(' ')[k * bar / (16 * B)] : k + 1, x + 4, RULER / 2); }
+    g.restore(); g.fillStyle = col(colourOf(ed.at)); g.font = '600 12px system-ui, sans-serif'; g.textAlign = 'left'; g.fillText(I[track().inst].name, 6, RULER / 2, K - 10); g.save(); g.beginPath(); g.rect(K, 0, w - K, h); g.clip();
     const hx = Math.round(X(ed.head)); g.fillStyle = accent; g.fillRect(hx - 1, 0, 2, h); g.beginPath(); g.moveTo(hx - 6, 0); g.lineTo(hx + 6, 0); g.lineTo(hx, 9); g.fill(); g.restore();
     where(); if (player.on) paint();
   }
@@ -13617,24 +13719,24 @@ const maker = (() => {
   // The grid turns the page as the music reaches the edge, unless you've just scrolled away to look at something.
   function follow() { const x = X(ed.head), K = keysW(); if (performance.now() - wandered < 2500) return; if (x > view.w - 30 || x < K) { self = true; grid.scrollLeft = Math.max(0, ed.head / B * ed.ppb - 20); } }
   let self = false; grid.addEventListener('scroll', () => { if (!self) wandered = performance.now(); self = false; paint(); }, { passive: true });
-  function reveal(t, m) { const x = X(t), K = keysW(); if (x < K || x > view.w - 40) { self = true; grid.scrollLeft = Math.max(0, t / B * ed.ppb - (view.w - K) / 3); } if (m != null && rowAt[m] != null) { const y = Y(rowAt[m]); if (y < RULER) grid.scrollTop -= RULER - y; else if (y > view.h - rowH() * 2) grid.scrollTop += y - view.h + rowH() * 2; } paint(); }
+  function reveal(t, m) { const x = X(t), K = keysW(); if (x < K || x > view.w - 40) { self = true; grid.scrollLeft = Math.max(0, t / B * ed.ppb - (view.w - K) / 3); } if (m != null && rowAt[m] != null) { const y = Y(rowAt[m]); if (y < TOP()) grid.scrollTop -= TOP() - y; else if (y > view.h - rowH() * 2) grid.scrollTop += y - view.h + rowH() * 2; } paint(); }
   // Start looking where the notes are, or where this instrument plays.
-  function centre() { const n = track().notes, i = I[track().inst], m = n.length ? n.slice(0, 200).reduce((a, q) => a + q.m, 0) / Math.min(200, n.length) : Math.max(i.lo + 7, Math.min(i.hi - 7, 71)); grid.scrollTop = drums() ? 0 : Math.max(0, (rowAt[Math.round(m)] || 0) * rowH() - (view.h - RULER) / 2); ed.cur.m = drums() ? 38 : Math.round(m); }
+  function centre() { const n = track().notes, i = I[track().inst], m = n.length ? n.slice(0, 200).reduce((a, q) => a + q.m, 0) / Math.min(200, n.length) : Math.max(i.lo + 7, Math.min(i.hi - 7, 71)); grid.scrollTop = drums() ? 0 : Math.max(0, (rowAt[Math.round(m)] || 0) * rowH() - (view.h - TOP()) / 2); ed.cur.m = drums() ? 38 : Math.round(m); }
   const at = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   // The note under the pointer (the last drawn, if two overlap), and whether it's by its right-hand end, where it's stretched.
   function under(x, y, near = 0) {
-    if (x < keysW() || y < RULER) return null; const t = T(x), m = rows[R(y)], slack = near / ed.ppb * B; let got = null;
+    if (x < keysW() || y < TOP()) return null; const t = T(x), m = rows[R(y)], slack = near / ed.ppb * B; let got = null;
     for (const n of track().notes) { if (n.t > t + slack) break; if (n.m === m && t >= n.t - slack && t <= Math.max(n.t + n.d, n.t + 4 / ed.ppb * B) + slack) got = n; }
     if (!got) return null; const wide = got.d / B * ed.ppb, edge = !drums() && X(got.t + got.d) - x < Math.min(coarse() ? 14 : 8, wide / 3); return { n: got, edge };
   }
   let drag = null, tap = null;
   const grab = (e, how) => { drag = { how, id: e.pointerId, ...how2(e) }; try { cv.setPointerCapture(e.pointerId); } catch (x) { /* it has gone */ } }, how2 = e => { const [x, y] = at(e); return { x, y, t: T(x), r: R(y), song: ed.song, moved: false }; };
   // On a touch screen, a finger on an empty part of the grid scrolls it (while drawing); on a note, or with the other tools, it works on the notes.
-  cv.addEventListener('touchstart', e => { if (e.touches.length > 1 || !ed.song) return; const [x, y] = at(e.touches[0]); if (y < RULER || (x >= keysW() && (ed.tool !== 'draw' || under(x, y, 4)))) e.preventDefault(); }, { passive: false });
+  cv.addEventListener('touchstart', e => { if (e.touches.length > 1 || !ed.song) return; const [x, y] = at(e.touches[0]); if (y < TOP() || (x >= keysW() && (ed.tool !== 'draw' || under(x, y, 4)))) e.preventDefault(); }, { passive: false });
   cv.addEventListener('contextmenu', e => { const [x, y] = at(e), u = under(x, y); e.preventDefault(); if (u && !coarse()) remove(ed.sel.has(u.n) ? [...ed.sel] : [u.n]); });
   cv.addEventListener('pointerdown', e => {
     if (e.button || !ed.song || drag) return; const [x, y] = at(e), touch = e.pointerType === 'touch', u = under(x, y, touch ? 4 : 0); ed.key = false; lastSame = null;
-    if (y < RULER) { if (x >= keysW()) { grab(e, 'head'); headTo(x); } return; }
+    if (y < RULER) { if (x >= keysW()) { grab(e, 'head'); headTo(x); } return; } if (y < TOP()) { if (laneAt(y) === 'chords') { grab(e, 'chord'); } return; }
     if (x < keysW()) { if (rows[R(y)] != null) hear([{ m: rows[R(y)], v: ed.vel }]); return; }
     if (ed.tool === 'erase') { grab(e, 'erase'); if (u) remove([u.n]); return; }
     if (u) {
@@ -13656,12 +13758,12 @@ const maker = (() => {
   const headTo = x => { const t = Math.max(0, Math.min(Score.endOf(ed.song) - 1, Math.round(T(x) / B) * B)); if (player.on) player.seek(t); else ed.head = t; paint(); };
   cv.addEventListener('pointermove', e => {
     const [x, y] = at(e);
-    if (!drag || e.pointerId !== drag.id) { if (e.pointerType === 'mouse' && ed.song) { const u = under(x, y); cv.style.cursor = y < RULER ? 'col-resize' : x < keysW() ? 'pointer' : ed.tool === 'erase' ? 'cell' : u ? (u.edge ? 'ew-resize' : 'move') : ed.tool === 'draw' ? 'crosshair' : 'default'; } return; }
+    if (!drag || e.pointerId !== drag.id) { if (e.pointerType === 'mouse' && ed.song) { const u = under(x, y); cv.style.cursor = y < RULER ? 'col-resize' : y < TOP() ? (laneAt(y) === 'chords' && x >= keysW() ? 'pointer' : 'default') : x < keysW() ? 'pointer' : ed.tool === 'erase' ? 'cell' : u ? (u.edge ? 'ew-resize' : 'move') : ed.tool === 'draw' ? 'crosshair' : 'default'; } return; }
     if (!drag.moved && Math.hypot(x - drag.x, y - drag.y) < 4) return; drag.moved = true; const s = snap(), end = Score.endOf(ed.song);
-    if (drag.how === 'tap') { drag = null; return; }
+    if (drag.how === 'tap' || drag.how === 'chord') { drag = null; return; }
     if (drag.how === 'head') headTo(x); else if (drag.how === 'erase') { const u = under(x, y); if (u) remove([u.n]); }
     else if (drag.how === 'box') {
-      box.t1 = T(x); box.y1 = y + grid.scrollTop; const a = Math.min(box.t0, box.t1), z = Math.max(box.t0, box.t1), r0 = Math.floor((Math.min(box.y0, box.y1) - RULER) / rowH()), r1 = Math.floor((Math.max(box.y0, box.y1) - RULER) / rowH());
+      box.t1 = T(x); box.y1 = y + grid.scrollTop; const a = Math.min(box.t0, box.t1), z = Math.max(box.t0, box.t1), r0 = Math.floor((Math.min(box.y0, box.y1) - TOP()) / rowH()), r1 = Math.floor((Math.max(box.y0, box.y1) - TOP()) / rowH());
       ed.sel = new Set([...drag.had, ...track().notes.filter(n => n.t < z && n.t + n.d > a && rowAt[n.m] >= r0 && rowAt[n.m] <= r1)]); buttons(); paint();
     } else {
       const from = drag.from, same = 'drag' + drag.id + drag.t; let to;
@@ -13676,6 +13778,7 @@ const maker = (() => {
   const letGo = e => {
     if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; box = null; lastSame = null;
     if (e.type === 'pointerup' && d.how === 'tap') { const [x, y] = at(e); ed.sel.clear(); lay(null, x, y); lastSame = null; tap = { n: chosen()[0], at: e.timeStamp }; }
+    if (e.type === 'pointerup' && d.how === 'chord' && d.x >= keysW()) { pickChord(d.t); return; }
     if (d.how === 'move' && !d.moved && ed.sel.size > 1) ed.sel = new Set([d.lead]);
     refresh(); if (d.how === 'box') says(ed.sel.size ? `${plural(ed.sel.size, 'note')} chosen.` : '');
   };
@@ -13683,10 +13786,51 @@ const maker = (() => {
   grid.addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); zoom(e.deltaY < 0 ? 1.15 : 1 / 1.15, at(e)[0]); }, { passive: false });
   function zoom(k, x = view.w / 2) { const t = T(x); ed.ppb = Math.max(5, Math.min(200, ed.ppb * k)); layout(); self = true; grid.scrollLeft = t / B * ed.ppb + keysW() - x; paint(); }
 
+  // ----- Chords, and a band that follows them -----
+  const chordName = c => c.replace(/#/g, '♯').replace(/b/g, '♭'), runs = () => { const out = []; ed.song.chords.forEach((c, b) => { const o = out[out.length - 1]; if (o && o.c === c) o.to = b + 1; else out.push({ c, from: b, to: b + 1 }); }); return out; };
+  function lanes(g, col, { ink, muted, rule, accent, K, w, t0, t1 }) {
+    const H = LANE(); g.textBaseline = 'middle';
+    lanesOn().forEach((lane, k) => {
+      const y = RULER + k * H; g.fillStyle = muted; g.font = '12px system-ui, sans-serif'; g.textAlign = 'left'; g.fillText('Chords', 6, y + H / 2, K - 8); g.save(); g.beginPath(); g.rect(K, y, w - K, H); g.clip();
+      for (const r of runs()) { const a = X(r.from * B), z = X(r.to * B); if (!r.c || r.to * B < t0 || r.from * B > t1) continue; const on = pick1 && pick1.from < r.to && pick1.to > r.from; g.fillStyle = accent; g.globalAlpha = on ? 0.42 : 0.16; g.fillRect(a + 1, y + 2, z - a - 2, H - 5); g.globalAlpha = 1; g.fillStyle = ink; g.font = '600 13px system-ui, sans-serif'; if (z - a > 14) g.fillText(chordName(r.c), Math.max(a, K) + 5, y + H / 2, z - Math.max(a, K) - 7); }
+      if (!ed.song.chords.some(Boolean)) { g.fillStyle = muted; g.font = '13px system-ui, sans-serif'; g.fillText(coarse() ? 'Tap here to choose a chord' : 'Click here to choose a chord', K + 8, y + H / 2); }
+      if (pick1) { g.strokeStyle = accent; g.lineWidth = 2; g.strokeRect(X(pick1.from * B) + 1, y + 2, X(pick1.to * B) - X(pick1.from * B) - 2, H - 5); }
+      g.restore(); g.fillStyle = rule; g.fillRect(0, y + H - 1, w, 1); g.fillRect(K - 1, y, 1, H);
+    });
+  }
+  // Choosing one: it goes from the beat you tapped to wherever the next one starts. On a chord's name, it's that chord you change.
+  let pick1 = null;
+  function pickChord(t, byKey) {
+    const s = ed.song, b = Math.max(0, Math.min(Score.beatsOf(s) - 1, Math.floor(t / B + 1e-6))), all = runs(), at = all.find(r => b >= r.from && b < r.to), near = at && at.c && (b - at.from) * ed.ppb < 26 && !byKey, half = s.bar === 2 && ed.ppb < 20 ? 2 : 1;
+    const from = near ? at.from : Math.max(at ? at.from : 0, Math.floor(b / half) * half), to = at ? at.to : Score.beatsOf(s); pick1 = { from, to }; paint();
+    const say = q => `bar ${Math.floor(q / s.bar) + 1}${s.bar > 1 ? `, beat ${q % s.bar + 1}` : ''}`, box = $('muPick'), now = at && at.c || '', set = c => { closePick(); if (c === null) return; putChord(from, to, c); };
+    const button = (c, more = {}) => el('button', { type: 'button', textContent: chordName(c), 'aria-pressed': String(c === now), onclick: () => set(c), ...more }), text = el('input', { type: 'text', maxLength: 11, value: '', placeholder: 'Bm7, D/F#', 'aria-label': 'Another chord', autocomplete: 'off', spellcheck: false });
+    const other = () => { const c = tidyChord(text.value); if (c) set(c); else { bad.textContent = text.value.trim() ? 'That isn’t a chord I know. Try G, Em, A7 or D/F#.' : 'Type a chord first.'; text.focus(); } }, bad = el('p', { className: 'small', role: 'status' });
+    text.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); other(); } };
+    box.replaceChildren(el('div', { className: 'pkhead' }, el('b', { textContent: `From ${say(from)}` }), el('button', { type: 'button', textContent: '✕', 'aria-label': 'Close', onclick: closePick })), el('div', { className: 'pkkeys', role: 'group', 'aria-label': 'Chords in the key' }, ...keyChords(s.key || guessKey(s) || 'D').map(c => button(c))),
+      el('div', { className: 'pkmore' }, text, el('button', { type: 'button', textContent: 'Use it', onclick: other })), bad, el('div', { className: 'pkmore' }, ...(from > 0 && (near || now) ? [el('button', { type: 'button', textContent: 'Same as before it', onclick: () => set(s.chords[from - 1] || '') })] : []), el('button', { type: 'button', textContent: 'No chord', onclick: () => set('') })));
+    box.hidden = false; const r = grid.getBoundingClientRect(), W = box.offsetWidth, x = r.left + Math.max(keysW(), X(from * B)); box.style.left = Math.max(8, Math.min(innerWidth - W - 8, x)) + 'px'; box.style.top = Math.max(8, Math.min(innerHeight - box.offsetHeight - 8, r.top + TOP() + 4)) + 'px'; box.querySelector('.pkkeys button').focus({ preventScroll: true });
+  }
+  const tidyChord = t => { const c = t.trim().replace(/♯/g, '#').replace(/♭/g, 'b').replace(/^([a-g])/, x => x.toUpperCase()).replace(/\/([a-g])/, x => x.toUpperCase()).replace(/\s+/g, '').replace(/maj$|major$/i, '').replace(/min(or)?/i, 'm').replace(/aug/i, '+').replace(/°|o$/, 'dim'); return Score.CHORD.test(c) ? c : ''; };
+  function closePick() { if (!pick1) return; pick1 = null; const had = $('muPick').contains(document.activeElement); $('muPick').hidden = true; if (had) cv.focus({ preventScroll: true }); paint(); }
+  function putChord(from, to, c) { const s = ed.song, list = Array.from({ length: Score.beatsOf(s) }, (_, b) => (b >= from && b < to ? c : s.chords[b] || '')); change({ ...s, chords: list.some(Boolean) ? list : [] }); says(ed.song.band || !c ? '' : 'Choose a band, and it plays your chords.'); }
+  document.addEventListener('pointerdown', e => { if (pick1 && !$('muPick').contains(e.target)) closePick(); }, true); grid.addEventListener('scroll', closePick, { passive: true });
+  // Working them out from the tune; and a band to play them.
+  function suggest(more = {}) {
+    const s = { ...ed.song, ...more }, lead = leadOf(s); if (!lead || !lead.notes.length) return null; const got = suggestChords(s); if (!got.chords.some(Boolean)) return null; return { ...s, key: s.key || got.key, chords: got.chords };
+  }
+  const keyWords = k => k.replace('m', '').replace('#', '♯').replace('b', '♭') + (/m/.test(k) ? ' minor' : ' major');
+  function setBand(id) {
+    const s = ed.song, more = { band: id, sits: [], tracks: s.tracks.map(t => { if (t.auto || !t.part) return t; const { part, auto, ...rest } = t; return rest; }) };
+    if (!id) { change({ ...s, ...more }); says('The band has gone home. What you wrote is still here.'); return; }
+    const own = s.chords.some(Boolean), next = own ? { ...s, ...more } : suggest(more); change(next || { ...s, ...more }); const yours = ed.song.tracks.filter(t => !t.auto && t !== leadOf(ed.song) && t.notes.length).length;
+    says(next ? `${own ? '' : `The chords are a suggestion, in ${keyWords(ed.song.key)}: ${coarse() ? 'tap' : 'click'} one to change it. `}The band follows your tune and its chords.${yours ? ' Your own other instruments still play: mute any you don’t want.' : ''}` : 'The band is ready. Write some of the tune and press Suggest chords, or choose chords yourself, above the notes.');
+  }
+
   // ----- The keyboard -----
-  const spoken = () => { const n = track().notes.filter(q => q.m === ed.cur.m && q.t <= ed.cur.t && q.t + q.d > ed.cur.t).length, b = Math.floor(ed.cur.t / B), part = Math.round(ed.cur.t % B / step()); says(`${drums() ? Score.DRUMS[ed.cur.m] || 'Drum ' + ed.cur.m : Score.noteName(ed.cur.m, ed.song.key)}, bar ${Math.floor(b / ed.song.bar) + 1}, beat ${b % ed.song.bar + 1}${part ? `, step ${part + 1} of ${ed.song.feel}` : ''}${n ? ': a note' : ''}`); };
+  const spoken = () => { const n = track().notes.filter(q => q.m === ed.cur.m && q.t <= ed.cur.t && q.t + q.d > ed.cur.t).length, b = Math.floor(ed.cur.t / B), part = Math.round(ed.cur.t % B / step()); says(`${drums() ? Score.DRUMS[ed.cur.m] || 'Drum ' + ed.cur.m : Score.noteName(ed.cur.m, ed.song.key)}, bar ${Math.floor(b / ed.song.bar) + 1}, beat ${b % ed.song.bar + 1}${part ? `, step ${part + 1} of ${ed.song.feel}` : ''}${ed.song.chords[b] ? `, chord ${chordName(ed.song.chords[b])}` : ''}${n ? ': a note' : ''}`); };
   cv.addEventListener('keydown', e => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return; const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
+    if (e.ctrlKey || e.metaKey || e.altKey) return; if (e.key === 'c') { e.preventDefault(); pickChord(ed.cur.t, true); return; } const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key];
     if (d) {
       e.preventDefault(); ed.key = true; if (ed.sel.size) { shift(d[1] * (e.shiftKey ? 12 : 1), d[0] * (e.shiftKey ? Score.barOf(ed.song) : snap())); const f = chosen()[0]; if (f) { ed.cur = { m: f.m, t: f.t }; reveal(f.t, f.m); } return; }
       const r = Math.max(0, Math.min(rows.length - 1, (rowAt[ed.cur.m] ?? 0) - d[1] * (e.shiftKey && !drums() ? 12 : 1))), t = Math.max(0, Math.min(Score.endOf(ed.song) - snap(), ed.cur.t + d[0] * (e.shiftKey ? Score.barOf(ed.song) : snap()))); ed.cur = { m: rows[r], t }; reveal(t, ed.cur.m); spoken();
@@ -13695,7 +13839,7 @@ const maker = (() => {
   cv.addEventListener('focus', paint); cv.addEventListener('blur', paint);
   document.addEventListener('keydown', e => {
     if (!showing() || $('muEdit').hidden || !$('tour').hidden || e.target.closest('dialog') || document.querySelector('dialog:modal')) return; const typing = e.target.closest('input:not([type=range]):not([type=checkbox]), textarea, select'), k = e.key.toLowerCase(), cmd = e.ctrlKey || e.metaKey;
-    if (k === 'escape') { if ($('muSettings').open) $('muSettings').open = false; else if (ed.sel.size) { ed.sel.clear(); says(''); refresh(); } return; }   // (Esc closes the settings, or lets go of the chosen notes)
+    if (k === 'escape') { if (pick1) closePick(); else if ($('muSettings').open) $('muSettings').open = false; else if (ed.sel.size) { ed.sel.clear(); says(''); refresh(); } return; }   // (Esc closes the settings, or lets go of the chosen notes)
     if (typing) return;
     if (cmd && k === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo(); } else if (cmd && k === 'y') { e.preventDefault(); redo(); }
     else if (cmd && { c: 1, v: 1, a: 1, x: 1, d: 1 }[k]) { e.preventDefault(); if (k === 'x') { ACTS.copy(); ACTS.del(); } else ACTS[{ c: 'copy', v: 'paste', a: 'all', d: 'twice' }[k]](); }
@@ -13708,24 +13852,28 @@ const maker = (() => {
   const el = (tag, more = {}, ...kids) => { const x = document.createElement(tag); for (const [k, v] of Object.entries(more)) if (k in x && k !== 'list') x[k] = v; else x.setAttribute(k, v); x.append(...kids); return x; };
   let made = '', more = false;
   function tracks() {
-    const s = ed.song, sig = JSON.stringify([ed.at, s.id, s.tracks.map(t => [t.inst, t.name])]), heard = Score.heard(s), list = $('muTracks');
+    const s = ed.song, sig = JSON.stringify([ed.at, s.id, s.tracks.map(t => [t.inst, t.name, t.auto, t.part])]), heard = Score.heard(s), list = $('muTracks');
     if (sig !== made) {
       made = sig; const had = document.activeElement && list.contains(document.activeElement) ? document.activeElement.dataset.f : null;
       list.replaceChildren(...s.tracks.map((t, i) => {
-        const on = i === ed.at, name = I[t.inst].name, sel = el('select', { 'aria-label': 'Instrument', 'data-f': 'i' + i }); options(sel, t.inst); sel.onchange = () => { const inst = sel.value, own = t.name === I[t.inst].name; pick(i); if ((inst === 'drums') !== (t.inst === 'drums') && t.notes.length) says('Drums and notes don’t match up, so the notes may land in odd places. Undo puts them back.'); setTrack(i, { inst, name: own ? I[inst].name : t.name }); layout(); centre(); hear(track().notes.slice(0, 1).length ? track().notes.slice(0, 1) : [{ m: ed.cur.m }]); };
+        const on = i === ed.at, name = I[t.inst].name, sel = el('select', { 'aria-label': 'Instrument', 'data-f': 'i' + i }); options(sel, t.inst); sel.onchange = () => { const inst = sel.value, own = t.name === I[t.inst].name; pick(i); if ((inst === 'drums') !== (t.inst === 'drums') && t.notes.length) says('Drums and notes don’t match up, so the notes may land in odd places. Undo puts them back.'); setTrack(i, { ...((inst === 'drums') !== (t.inst === 'drums') && t.auto ? { auto: false } : {}), inst, name: own ? I[inst].name : t.name }); layout(); centre(); hear(track().notes.slice(0, 1).length ? track().notes.slice(0, 1) : [{ m: ed.cur.m }]); };
         const flag = (k, text, tip) => el('button', { type: 'button', textContent: text, title: tip, 'aria-label': `${text} ${name}`, 'data-k': k, 'data-f': k + i, onclick: () => setTrack(i, { [k]: !ed.song.tracks[i][k] }) }), row = el('div', { className: 'mutrack' + (on ? ' on' + (more ? ' more' : '') : ''), role: 'listitem' }, el('div', { className: 'l1' }, sel, flag('mute', 'Mute', 'Keep it quiet'), flag('solo', 'Solo', 'Hear only this one'), ...(on ? [el('button', { type: 'button', className: 'mo', textContent: 'More', 'aria-expanded': String(more), 'data-f': 'm' + i, onclick: e => { more = row.classList.toggle('more'); e.target.setAttribute('aria-expanded', String(more)); } })] : [])));
-        row.style.setProperty('--tk', `var(${colourOf(i)})`); if (t.name !== name) row.append(el('div', { className: 'nm', textContent: t.name }));
-        if (on) { const slide = (k, label, min, max) => { const x = el('input', { type: 'range', min, max, value: t[k], 'aria-label': label, 'data-k': k, 'data-f': k + i }); x.oninput = () => setTrack(i, { [k]: +x.value }, k + i); x.onchange = () => { lastSame = null; }; if (k === 'pan') x.ondblclick = () => setTrack(i, { pan: 0 }); return x; }; row.append(el('div', { className: 'l2' }, el('span', { textContent: 'Volume' }), slide('vol', 'Volume', 0, 100), el('span', { textContent: 'Left–right' }), slide('pan', 'Left to right', -50, 50)), el('button', { type: 'button', className: 'outb', textContent: 'Remove', 'aria-label': `Remove the ${name}`, 'data-f': 'x' + i, disabled: s.tracks.length < 2, onclick: () => takeOut(i) })); }
+        row.style.setProperty('--tk', `var(${colourOf(i)})`); if (t.auto) row.classList.add('auto'); if (t.auto || t.name !== name) row.append(el('div', { className: 'nm', textContent: t.auto ? 'Follows the tune' : t.name }));
+        if (on) { const slide = (k, label, min, max) => { const x = el('input', { type: 'range', min, max, value: t[k], 'aria-label': label, 'data-k': k, 'data-f': k + i }); x.oninput = () => setTrack(i, { [k]: +x.value }, k + i); x.onchange = () => { lastSame = null; }; if (k === 'pan') x.ondblclick = () => setTrack(i, { pan: 0 }); return x; }; row.append(el('div', { className: 'l2' }, el('span', { textContent: 'Volume' }), slide('vol', 'Volume', 0, 100), el('span', { textContent: 'Left–right' }), slide('pan', 'Left to right', -50, 50)), el('button', { type: 'button', className: 'outb', textContent: 'Remove', 'aria-label': `Remove the ${name}`, 'data-f': 'x' + i, disabled: s.tracks.length < 2 || !t.auto && s.tracks.filter(q => !q.auto).length < 2, onclick: () => takeOut(i) })); }
         else row.onclick = e => { if (!e.target.closest('button, select')) pick(i); };
         if (!on) { const b = el('button', { type: 'button', className: 'go', 'aria-label': `Edit the notes: ${name}`, 'data-f': 'e' + i, onclick: () => pick(i) }, el('span', { className: 'wide', textContent: 'Edit' }), el('span', { className: 'thin', textContent: name })); row.firstChild.append(b); } return row;
       }));
       if (had) { const f = list.querySelector(`[data-f="${had}"]`); if (f) f.focus(); }
     }
     [...list.children].forEach((row, i) => { const t = s.tracks[i]; row.classList.toggle('off', !heard[i]); for (const b of row.querySelectorAll('button[data-k]')) b.setAttribute('aria-pressed', String(t[b.dataset.k])); for (const x of row.querySelectorAll('input[data-k]')) if (+x.value !== t[x.dataset.k]) x.value = t[x.dataset.k]; });
+    if ($('muBackBand').value !== s.band) $('muBackBand').value = s.band; $('muSuggest').disabled = !(leadOf(s) && leadOf(s).notes.length);
     $('muAdd').disabled = s.tracks.length >= Score.MAX.tracks;
   }
   function pick(i) { if (i === ed.at) return; ed.at = i; ed.sel.clear(); refresh(); centre(); paint(); const r = $('muTracks').children[i]; if (r) r.scrollIntoView({ block: 'nearest' }); }
-  function takeOut(i) { const t = ed.song.tracks[i], s = { ...ed.song, tracks: ed.song.tracks.filter((_, k) => k !== i) }; ed.sel.clear(); change(s); ed.at = Math.min(ed.at, s.tracks.length - 1); refresh(); centre(); says(`Removed the ${I[t.inst].name.toLowerCase()}. Undo brings it back.`); }
+  function takeOut(i) {
+    const t = ed.song.tracks[i], s = { ...ed.song, sits: t.auto ? [...ed.song.sits, t.part] : ed.song.sits, tracks: ed.song.tracks.filter((_, k) => k !== i) }, name = I[t.inst].name.toLowerCase(); ed.sel.clear(); ed.at = Math.min(ed.at, s.tracks.length - 1); change(s); ed.at = Math.min(ed.at, ed.song.tracks.length - 1); refresh(); centre();
+    says(t.auto ? `The ${name} sits out. Choose the band again to have everybody back.` : t.part && ed.song.band ? `Removed your ${name}. The band plays its own again.` : `Removed the ${name}. Undo brings it back.`);
+  }
   // The next one to add: what a band is most likely missing.
   function addOne() { const s = ed.song, have = new Set(s.tracks.map(t => t.inst)), inst = ['fiddle', 'piano', 'bass', 'drums', 'guitar', 'strings', 'trumpet', 'flute', 'sax', 'trombone', 'banjo', 'accordion'].find(k => !have.has(k)) || 'piano'; change({ ...s, tracks: [...s.tracks, Score.track(inst)] }); pick(ed.song.tracks.length - 1); says(`Added: ${I[inst].name}. Choose another in its menu.`); }
   function buttons() {
@@ -13746,7 +13894,10 @@ const maker = (() => {
   // ----- Beginning, opening, closing -----
   // One of the old tunes as a song to change: played by any of the BANDS, or for a piece by its own players.
   const bandFor = (t, id) => BANDS[id] || BANDS[t.band] || (t.players ? t : BANDS.small);
-  const fromTune = (t, melody = true, band = '') => arrange(t, bandFor(t, band), { melody, name: melody ? `${t.name} (my version)` : t.n === 3 ? 'New jig' : 'New reel' });
+  function fromTune(t, melody = true, band = '') {
+    const name = melody ? `${t.name} (my version)` : t.n === 3 ? 'New jig' : 'New reel'; if (Object.hasOwn(BANDS, band) || !t.players) return tuneSong(t, Object.hasOwn(BANDS, band) ? band : t.band || 'small', { name, empty: !melody });
+    const s = arrange(t, t, { name }); return { ...s, chords: tuneLayout(t).beats.map(b => b.ch || ''), tracks: s.tracks.map(({ part, auto, ...q }) => q) };   // (a piece with parts of its own: they're all yours to change)
+  }
   // Hearing one before opening it: played straight through, once.
   const taste = { key: '', timer: 0, chans: [], ends: [],
     async play(t, band, key, bpm = 0) {
@@ -13827,16 +13978,18 @@ const maker = (() => {
   $('muBack').onclick = () => home(); $('muPlay').onclick = () => player.toggle(); $('muStart').onclick = toStart; $('muUndo').onclick = undo; $('muRedo').onclick = redo; $('muAdd').onclick = addOne; $('muExport').onclick = exportIt; $('muDance').onclick = danceTo; $('muIn').onclick = () => zoom(1.35); $('muOut').onclick = () => zoom(1 / 1.35);
   for (const b of $('muTool').children) b.onclick = () => { ed.tool = b.dataset.tool; buttons(); says({ draw: '', select: 'Drag a box round the notes you want.', erase: coarse() ? 'Tap or rub out notes.' : 'Click notes to rub them out, or drag across them.' }[ed.tool]); };
   for (const b of document.querySelectorAll('.muacts [data-act]')) b.onclick = () => ACTS[b.dataset.act]();
+  $('muBackBand').onchange = e => setBand(e.target.value);
+  $('muSuggest').onclick = () => { const s = suggest(); if (!s) { says('Write some of the tune first.'); return; } change(s); says(`Suggested chords, in ${keyWords(s.key)}. ${coarse() ? 'Tap' : 'Click'} one above the notes to change it.${s.band ? '' : ' Choose a band to hear them.'}`); }; $('muChordHere').onclick = () => { reveal(ed.head); if (grid.getBoundingClientRect().top < 0 || grid.getBoundingClientRect().top > innerHeight - 300) grid.scrollIntoView({ block: 'start' }); pickChord(ed.head, true); };
   $('muLen').onchange = e => { ed.len = +e.target.value; if (ed.sel.size) swap(n => ({ ...n, d: Math.min(ed.len, Score.endOf(ed.song) - n.t) })); }; $('muChord').onchange = e => { ed.chord = e.target.value; if (ed.chord === 'key' && !ed.song.key) says('No key is set, so these are major chords. Set one in Tempo, key and length.'); };
   $('muVel').oninput = e => { ed.vel = +e.target.value; if (ed.sel.size) swap(n => ({ ...n, v: ed.vel }), 'vel'); }; $('muVel').onchange = () => { lastSame = null; hear(chosen()); };
   $('muName').oninput = e => { change({ ...ed.song, name: Score.words(e.target.value, 'Untitled tune') }, 'name'); }; $('muName').onblur = () => { lastSame = null; $('muName').value = ed.song ? ed.song.name : ''; };
   const number = (id, k, min, max) => { $(id).onchange = e => { const v = Math.round(+e.target.value); if (!(v >= min && v <= max)) { e.target.value = Math.round(ed.song[k]); says(`${k === 'bpm' ? 'The tempo' : 'The number of bars'} goes from ${min} to ${max}.`); return; } if (v !== Math.round(ed.song[k])) resize({ [k]: v }); }; };
   // Shorter: notes past the new end go, and we say how many.
-  function resize(more) { const s = { ...ed.song, ...more }, was = total(), end = Score.endOf(s); s.tracks = s.tracks.map(t => (t.notes.some(n => n.t + n.d > end) ? { ...t, notes: t.notes.filter(n => n.t < end).map(n => (n.t + n.d > end ? { ...n, d: end - n.t } : n)) } : t)); ed.sel.clear(); ed.head = Math.min(ed.head, end - 1); change(s); const n = was - total(); if (n) says(`${plural(n, 'note')} past the new end ${n === 1 ? 'was' : 'were'} taken off. Undo brings ${n === 1 ? 'it' : 'them'} back.`); }
+  function resize(more) { const s = { ...ed.song, ...more }, was = total(); if (s.chords.length && Score.beatsOf(s) !== s.chords.length) s.chords = Array.from({ length: Score.beatsOf(s) }, (_, b) => s.chords[b] || ''); const end = Score.endOf(s); s.tracks = s.tracks.map(t => (t.notes.some(n => n.t + n.d > end) ? { ...t, notes: t.notes.filter(n => n.t < end).map(n => (n.t + n.d > end ? { ...n, d: end - n.t } : n)) } : t)); ed.sel.clear(); ed.head = Math.min(ed.head, end - 1); change(s); const n = was - total(); if (n) says(`${plural(n, 'note')} past the new end ${n === 1 ? 'was' : 'were'} taken off. Undo brings ${n === 1 ? 'it' : 'them'} back.`); }
   number('muTempo', 'bpm', 20, 400); number('muBars', 'bars', 1, Score.MAX.bars); $('muKey').onchange = e => change({ ...ed.song, key: e.target.value }); $('muFeel').onchange = e => change({ ...ed.song, feel: +e.target.value });
   // (Other bars, the same music: as many as it takes to hold as many beats.)
   $('muBar').onchange = e => { const bar = +e.target.value; resize({ bar, bars: Math.min(Score.MAX.bars, Math.ceil(Score.beatsOf(ed.song) / bar)) }); };
-  return { ed, player, enter, leave, again, listen, home, edit, begin, openFile, fromTune, taste, act: ACTS };
+  return { ed, player, enter, leave, again, listen, home, edit, begin, openFile, fromTune, taste, act: ACTS, top: TOP, setBand, pickChord };
 })();
 
 // ---------- Drawing ----------
@@ -14289,7 +14442,7 @@ function tuneList() {
   if (was) { $('tune').value = was; if (!$('tune').value) { $('tune').value = TUNES[0].id; $('tune').dispatchEvent(new Event('change')); } }   // (the song that was playing has been deleted)
   if ($('tune').value) tuneAbout(); musicTwins();
 }
-{ const g = (label, k) => { const o = document.createElement('optgroup'); o.label = label; o.append(...Object.entries(BANDS).filter(([, b]) => b.kind === k).map(([id, b]) => new Option(b.name, id))); return o; }; $('band').append(g('For a dance', 'dance'), g('Gentle', 'gentle'), g('Loud', 'loud')); $('band').value = DEFAULT_BAND; }
+{ const g = (label, k) => { const o = document.createElement('optgroup'); o.label = label; o.append(...Object.entries(BANDS).filter(([, b]) => b.kind === k).map(([id, b]) => new Option(b.name, id))); return o; }; $('band').append(g('For a dance', 'dance'), g('Gentle', 'gentle'), g('Loud', 'loud')); $('band').value = DEFAULT_BAND; $('muBackBand').append(new Option('No band', ''), ...[...$('band').children].map(c => c.cloneNode(true))); $('muBackBand').value = ''; }
 // The same choices in two places, ☰ Menu › Music and the Music page: each follows the other.
 const TWINS = { tune: 'muTune', band: 'muBand', tempo: 'muBpm' };
 function musicTwins() {

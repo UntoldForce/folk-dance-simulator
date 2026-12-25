@@ -60,7 +60,7 @@ for (const [what, bytes] of [['nothing', []], ['words', str('Hello, this is not 
   check(same(Score.KEYS.D.notes.slice().sort((a, b) => a - b), [1, 2, 4, 6, 7, 9, 11]) && same(Score.KEYS.Em.notes.slice().sort((a, b) => a - b), Score.KEYS.G.notes.slice().sort((a, b) => a - b)) && Score.noteName(60) === 'C4' && Score.noteName(70, 'F') === 'B♭4', 'keys and the names of notes'); }
 // ----- The songbook: every tune adds up, every band can play every one of them, and nobody is given a note they can't play. -----
 {
-  const { TUNES, PIECES, BANDS, CHORDS, SAMPLES, PLAYS, arrange, tuneLayout, tuneBeats, tuneLength, tuneForm, abcNotes, chordsOf, sampleSong, pieceOf } = new Function('Score', html.match(/<script id="songbook">([\s\S]*?)<\/script>/)[1] + '\nreturn { TUNES, PIECES, BANDS, CHORDS, SAMPLES, PLAYS, arrange, tuneLayout, tuneBeats, tuneLength, tuneForm, abcNotes, chordsOf, sampleSong, pieceOf };')(Score);
+  const { TUNES, PIECES, BANDS, CHORDS, SAMPLES, PLAYS, arrange, tuneLayout, tuneBeats, tuneLength, tuneForm, abcNotes, chordsOf, sampleSong, pieceOf, tuneSong, withBand, suggestChords, guessKey, chordNotes, keyChords, leadOf } = new Function('Score', html.match(/<script id="songbook">([\s\S]*?)<\/script>/)[1] + '\nreturn { TUNES, PIECES, BANDS, CHORDS, SAMPLES, PLAYS, arrange, tuneLayout, tuneBeats, tuneLength, tuneForm, abcNotes, chordsOf, sampleSong, pieceOf, tuneSong, withBand, suggestChords, guessKey, chordNotes, keyChords, leadOf };')(Score);
   const near = (a, b) => Math.abs(a - b) < 1e-6, bad = [], all = [...TUNES, ...PIECES], beatsIn = (s, t) => abcNotes(s || '', t.key, t.n).beats;
   for (const t of all) {
     const dance = TUNES.includes(t), bar = t.bar || 2, L = tuneLayout(t), form = [...tuneForm(t)];
@@ -97,6 +97,23 @@ for (const [what, bytes] of [['nothing', []], ['words', str('Hello, this is not 
   // Swing makes the first of a pair longer, and leaves the beats where they were.
   { const t = pieceOf('dream'), on = arrange(t, BANDS.jazz).tracks[0].notes, off = arrange(t, { ...BANDS.jazz, swing: false }).tracks[0].notes; check(on.length === off.length && on.every((x, i) => (off[i].t % (B / 2) ? x.t > off[i].t : x.t === off[i].t)), 'jazz swings: the beats stay put and the notes between them come late'); }
   { const s = sampleSong('king'), r = back(s).song; check(same(s.tracks.map(q => [q.inst, q.notes]), r.tracks.map(q => [q.inst, q.notes])) && r.bpm === s.bpm, 'an orchestra goes into a MIDI file and comes back whole'); }
+
+  // ----- A band for a tune of your own -----
+  { // A tune written out, with the band working from it alone, comes out as the band plays it from the book.
+    let off = 0, all2 = 0; for (const t of TUNES) for (const b in BANDS) { if (BANDS[b].swing) continue; const a = arrange(t, BANDS[b]), s = tuneSong(t, b), first = BANDS[b].players.findIndex(p => p[1] === 'tune') + 1; for (const q of a.tracks) { if (q.part === first) continue; const w = s.tracks.find(x => x.part === q.part), have = new Set((w ? w.notes : []).map(n => n.t + '/' + n.m)); all2 += q.notes.length; off += q.notes.filter(n => !have.has(n.t + '/' + n.m)).length; } }
+    check(off < all2 * 0.01, `a band following a written-out tune plays what it would from the book (${off} notes of ${all2} differ)`);
+    const s = tuneSong(pieceOf('soldier'), 'contra'), again = withBand(s); check(same(s, again) && s.tracks.filter(t => !t.auto).length === 1 && s.tracks.length === 7, 'doing it twice changes nothing');
+    const g = withBand({ ...s, chords: s.chords.map(() => 'G') }), bass = x => x.tracks.find(t => t.inst === 'bass').notes; check(bass(g).every(n => [7, 2].includes(n.m % 12)) && !bass(s).every(n => [7, 2].includes(n.m % 12)) && g.tracks[0] === s.tracks[0], 'other chords, another bass line, and your tune is left alone');
+    const mine = { ...s, tracks: s.tracks.map(t => (t.inst === 'bass' ? { ...t, auto: false, notes: [{ t: 0, d: 480, m: 40, v: 90 }] } : t)) }; check(bass(withBand(mine)).length === 1 && withBand(mine).tracks.length === 7, 'a bass you’ve changed stays yours');
+    check(!withBand({ ...s, sits: [7] }).tracks.some(t => t.inst === 'drums') && withBand({ ...s, tracks: [s.tracks[0], Score.track('drums', { notes: [{ t: 0, d: 60, m: 36, v: 90 }] })] }).tracks.filter(t => t.inst === 'drums').length === 1, 'a player can sit out, and two don’t play the same drums');
+    check(withBand({ ...s, band: '' }).tracks.length === 1 && withBand({ ...s, chords: [] }).tracks.length === 1 && withBand({ ...s, band: '__proto__' }).tracks.length === 1, 'no band, or no chords: just you');
+    const back = Score.fromMidi(Score.toMidi(s)).song; check(same([back.chords, back.band, back.sits, back.tracks], [s.chords, s.band, s.sits, s.tracks]), 'the chords and the band go into a MIDI file and come back');
+    const bad = Score.tidy({ ...s, chords: ['<b>', 'D', 7, 'H', 'constructor', 'Bb7'], band: '../x', sits: ['a', 3, 3, 99], tracks: [{ inst: 'bass', part: 1e9, auto: 'x', notes: [] }] }); check(same(bad.chords.slice(0, 7), ['', 'D', '', '', '', 'Bb7', '']) && bad.band === '' && same(bad.sits, [3, 16]) && bad.tracks[0].part === undefined, 'and nonsense in them is put right'); }
+  { // Chords worked out from the notes alone, against the ones the books give.
+    let same1 = 0, n = 0, keys = 0; const root = c => c && /^([A-G][#b]?)(m(?!aj))?/.exec(c).slice(1).join(' '); for (const t of TUNES) { const s = tuneSong(t, 'duo'), r = suggestChords({ ...s, chords: [] }); keys += guessKey(s) === t.key; s.chords.forEach((c, i) => { n++; same1 += root(c) === root(r.chords[i]); }); }
+    check(same1 / n > 0.73 && keys >= 19, `suggested chords are the books’ own ${Math.round(same1 / n * 100)}% of the time, and the key is right for ${keys} tunes of ${TUNES.length}`);
+    check(same(suggestChords(Score.blank()).chords, []) && same(keyChords('G').slice(0, 3), ['G', 'D', 'C']) && same(keyChords('Em').slice(0, 4), ['Em', 'D', 'Am', 'B']), 'no tune, no chords; and the chords of a key, the usual ones first');
+    const c = n => chordNotes(n) && [chordNotes(n)[0] % 12, chordNotes(n)[1].map(m => m % 12).sort((a, b) => a - b)]; check(same(c('D/F#'), [6, [2, 6, 9]]) && same(c('Ebm7'), [3, [1, 6, 10]]) && same(c('Asus4'), [9, [2, 4, 9]]) && c('H') === null && c('__proto__') === null && chordNotes('Ebm7') === chordNotes('Ebm7'), 'any chord by name'); }
 }
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
