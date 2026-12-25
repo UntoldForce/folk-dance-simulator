@@ -326,7 +326,7 @@ let PAGE;
   await p.evaluate(() => { loadDance('40 Years\nby: A Tester\n\nformation: Becket\n\n' + EXAMPLES[5].split('\n').slice(8).join('\n')); setMode('edit', false); }); await p.waitForTimeout(200);
   check(await p.evaluate(() => state.c.progression.expected === 5 && $('progression').value === '5' && /quintuple progression/.test($('setupSum').textContent) && state.doc.parts.map(q => q.name).join() === 'A1,A2,B1,B2,C1,C2'), 'a quintuple progression is counted from the dancing, named in the editor, and its six parts keep their order');
   await p.click('#dancesBtn'); await p.click('#dtFeatured'); await p.click('#exampleList .icard:has-text("Simple Square")'); await p.waitForTimeout(150);
-  check(await p.evaluate(() => state.c.kind === 'square' && !$('cardBox').open), '♫ Dances opens the dances; a featured dance (an index card) loads from there');
+  check(await p.evaluate(() => state.c.kind === 'square' && !$('cardBox').open), 'Choose a dance opens the dances; a featured dance (an index card) loads from there');
   check((await p.textContent('#starSave')) === '☆', 'a featured dance isn\'t in the card box: ☆');
   await p.click('#starSave'); await p.waitForTimeout(300);
   check(/Added “Simple Square.*” to your card box/.test(await p.textContent('#saveNote')) && (await p.textContent('#starSave')) === '★', '☆ by the name adds the dance to the card box, and turns to ★');
@@ -547,6 +547,9 @@ let PAGE;
   check(await p.evaluate(() => !$('music').checked && $('melody').checked), 'music starts off, with the fiddle ready to join in');
   await p.click('#hands'); await p.waitForTimeout(100); await p.click('#hands'); await p.waitForTimeout(100);
   check(await p.evaluate(() => $('hands').checked), 'the hands switch turns off and back on');
+  // Stats for nerds: every size the engine uses is named and has its unit.
+  { const ph = await p.evaluate(() => ({ missing: Object.keys(state.c.P).filter(k => !PHYSICS.some(([, l]) => l.some(q => q[0] === k))), extra: PHYSICS.flatMap(([, l]) => l.map(q => q[0])).filter(k => !(k in state.c.P)), html: physicsHtml(state.c.P).replace(/<[^>]+>/g, '|') }));
+    check(!ph.missing.length && !ph.extra.length && /Across the set, partner to partner\|+1\.2 m \|+\(3 ft 11 in\)/.test(ph.html), `Stats for nerds names every size and gives its unit (left out: ${ph.missing.concat(ph.extra).join(', ') || 'none'})`); }
   check(await p.evaluate(() => $('puzzled').checked && typeof drawPuzzled === 'function'), 'confused dancers say so, unless turned off in Settings');
   check(!(await p.locator('#refsDialog').isVisible()), 'references are hidden until asked for');
   await viaMenu(p, 'helpOpen'); await p.click('#helpRefs'); await p.waitForTimeout(150);
@@ -723,12 +726,15 @@ let PAGE;
     await q.locator('#detailDiff button').nth(2).click(); await q.locator('#detailFlow button').nth(4).click();
     await q.fill('#detailTags', 'classic, easy'); await q.locator('#detailTags').dispatchEvent('change');
     await q.fill('#detailNotes', 'Good first dance\nTeach the allemande'); await q.locator('#detailNotes').dispatchEvent('change'); await q.waitForTimeout(200);
+    { const at = await q.evaluate(() => { const y = e => e.getBoundingClientRect(), n = y($('detailNotes')), c = $('detailCard').querySelector('.icard'); return { onCard: c.contains($('detailNotes')), above: n.bottom <= y(c.querySelector('.ilines')).top, whole: $('detailNotes').scrollHeight <= $('detailNotes').clientHeight + 1, label: $('detailNotes').labels[0].textContent }; });
+      check(at.onCard && at.above && at.whole && at.label === 'Caller notes', `an open card has a Caller notes box, above the moves, that grows to hold them (${JSON.stringify(at)})`); }
     const [dl] = await Promise.all([q.waitForEvent('download'), q.click('#detailExport')]);
     const exported = require('fs').readFileSync(await dl.path(), 'utf8');
     check(dl.suggestedFilename() === '111.txt' && /Difficulty: 3/.test(exported) && /Flow: 5/.test(exported) && /Tags: classic, easy/.test(exported) && /Notes: Teach the allemande/.test(exported) && /\(8\) In long lines/.test(exported),
       'export one card: a text file with the dance, its ratings, tags and notes');
     await q.click('#detailBack'); await q.selectOption('#boxSort', 'diff'); await q.selectOption('#boxTag', 'easy'); await q.waitForTimeout(100);
     check((await q.locator('#boxGrid .icard').count()) === 1 && /★★★/.test(await q.textContent('#boxGrid')), 'filter by tag; the card shows its ratings');
+    check(await q.evaluate(() => { const c = document.querySelector('#boxGrid .icard'), n = c.querySelector('.inotes'); return n.textContent === 'Good first dance\nTeach the allemande' && n.getBoundingClientRect().bottom <= c.querySelector('.ilines').getBoundingClientRect().top && /Caller notes: Good first/.test(c.getAttribute('aria-label')); }), 'the caller\'s notes show on the small card, above the moves');
     await q.selectOption('#boxTag', '');
     const [all] = await Promise.all([q.waitForEvent('download'), q.click('#boxExport')]);
     const allText = require('fs').readFileSync(await all.path(), 'utf8');
@@ -745,6 +751,9 @@ let PAGE;
       'an imported card keeps its ratings, tags and notes');
     await r.click('#detailDance'); await r.waitForTimeout(400);
     check(!(await r.isVisible('#cardBox')) && (await r.evaluate(() => state.doc.title)) === '111' && (await r.textContent('#starSave')) === '★', '"Dance it" puts the card\'s dance on the floor, with ★ by its name');
+    { const called = await r.evaluate(() => { setMode('call'); const n = $('cvCard').querySelector('.inotes'), seen = { text: n.lastChild.textContent, above: n.getBoundingClientRect().bottom <= $('cvCard').querySelector('.ilines').getBoundingClientRect().top + 1, shown: n.offsetHeight > 0 };
+        const id = state.cardId; state.cardId = null; showStar(); seen.none = n.hidden; state.cardId = id; showStar(); seen.back = !n.hidden; setMode('edit'); return seen; });
+      check(called.text === 'Good first dance\nTeach the allemande' && called.above && called.shown && called.none && called.back, `Call shows the caller's notes above the moves, for a dance on a card (${JSON.stringify(called)})`); }
     // From Add a dance, a typed card goes straight into the box.
     await r.click('#nowBtn'); await r.click('#dtAdd'); await r.fill('#cardText', 'Sidmouth Swirl    4x4  Bob Isaacs\nA1 Lines F&B; all circle R ½\nA2 corner alle L; grand R&L (starting w/ P)\nB1 all 8 "spin the top": P alle R½, robins star, L orbit to meet P\n" " " " P alle R½, larks star, R " " "\nB2 P B&S');
     await r.click('#cardSave'); await r.waitForTimeout(300);
@@ -796,9 +805,11 @@ let PAGE;
     check(await q.isHidden('#builder') && await q.isHidden('#cardScrim'), 'phone: Done closes the card and the dimming');
     await q.evaluate(() => loadDance(EXAMPLES[1])); await q.waitForTimeout(200);
     const chipBox = await q.locator('#dancesBtn').boundingBox();
-    check(await q.isVisible('#dancesBtn') && chipBox.x + chipBox.width <= q.viewportSize().width, 'phone: ♫ Dances sits beside the name, on screen even with a long name (3, 33-33 by Steve Zakon-Anderson)');
+    check(await q.isVisible('#dancesBtn') && chipBox.x + chipBox.width <= q.viewportSize().width, 'phone: Choose a dance sits beside the name, on screen even with a long name (3, 33-33 by Steve Zakon-Anderson)');
+    { const at = () => q.evaluate(() => [$('danceTitle').getBoundingClientRect().width, $('dancesBtn').getBoundingClientRect().left, $('floor').getBoundingClientRect().top].map(Math.round).join()), was = await at(); await q.evaluate(() => { $('saveNote').textContent = 'Added “3, 33-33” to your card box ★'; }); const now = await at(), seen = await q.isVisible('#saveNote'); await q.evaluate(() => { $('saveNote').textContent = ''; });
+      check(seen && was === now && +was.split(',')[0] > 60, `phone: "Added to your card box" doesn't squeeze the dance's name or move the page (${was} then ${now})`); }
     await q.tap('#dancesBtn'); await q.waitForTimeout(200);
-    check(await q.isVisible('#cardBox'), 'phone: ♫ Dances opens the dances'); await q.tap('#boxClose');
+    check(await q.isVisible('#cardBox'), 'phone: Choose a dance opens the dances'); await q.tap('#boxClose');
     await q.tap('#modeCall'); await q.waitForTimeout(300);
     const cv = await q.locator('#callerView').boundingBox();
     check(await q.isVisible('#callerView') && await q.isHidden('#floor') && (await q.locator('#cvCard .iline.cur').count()) === 1 && cv.y + cv.height <= vh - 60, 'phone: 🎤 Call shows the dance card in place of the floor, on the screen above the play bar, with the current line highlighted');
@@ -1098,6 +1109,20 @@ let PAGE;
     check(await r.evaluate(() => state.doc.title === 'Mine' && $('sharedBar').hidden), '"Back to my dance" brings it back');
     await r.goto(L1.slice(0, -4)); await r.waitForTimeout(300);
     check(/incomplete/.test(await r.textContent('#sharedText')) && await r.evaluate(() => state.doc.title === 'Mine'), 'a link cut short says so and changes nothing');
+    // Back up and restore (Nicole): the settings and the dances in one file, brought back on another device; a file from
+    // a stranger can only set what the page's own controls accept.
+    {
+      await q.evaluate(async () => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); await saveDance(); $('trailLen').value = '5'; $('trailLen').dispatchEvent(new Event('change')); $('lines').value = '3'; $('lines').dispatchEvent(new Event('change')); store('contra.set.lines', '3'); setLook('barn', true); clothes.wear({ lark: { kind: 'kilt' } }); clothes.wear({ lark: { kind: 'kilt' }, robin: { kind: 'gown', top: 'red;}' } }); $('backupOpen').click(); await cardBox.ready(); });
+      const n = await q.evaluate(() => cardBox.all().length), [dl] = await Promise.all([q.waitForEvent('download'), q.click('#bkSave')]), text = require('fs').readFileSync(await dl.path(), 'utf8');
+      await r.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); $('backupOpen').click(); });
+      const had = await r.evaluate(async () => { await cardBox.ready(); return cardBox.all().length; });
+      await r.setInputFiles('#bkFile', { name: 'back.txt', mimeType: 'text/plain', buffer: Buffer.from(text) }); await r.waitForFunction(() => $('bkNote').textContent);
+      const got = await r.evaluate(() => ({ cards: cardBox.all().length, trail: $('trailLen').value, lines: $('lines').value, look: document.documentElement.dataset.look, kept: recall('contra.set.trailLen') === '5' && recall('contra.look') === 'barn', on: new Set(state.c.dancers.map(d => d.line)).size, says: $('bkNote').textContent, wear: JSON.stringify([WARDROBE.lark, WARDROBE.robin]) }));
+      check(n > 0 && got.cards > had && got.trail === '5' && got.lines === '3' && got.on === 3 && got.look === 'barn' && got.kept && got.wear === '[{"kind":"kilt"},{"kind":"gown"}]', `Back up and restore: ${n} card(s) and the settings go in one file and come back on another device (${JSON.stringify(got)})`);
+      const bad = await r.evaluate(() => { const was = JSON.stringify(mySettings()); const n = useSettings({ lines: '99', tempo: 'fast', tune: '<img>', flow: 'yes', theme: 'nope', hall: 'moon', constructor: 1, roleNames: '__proto__' }); return n === 0 && JSON.stringify(mySettings()) === was; });
+      check(bad, 'a backup with settings that make no sense changes nothing');
+      await r.evaluate(() => { setLook('dark', true); clothes.wear({ lark: {}, robin: {} }); $('backupDialog').close(); });
+    }
     // Shared text comes from strangers: nothing in it may run.
     const X = '<img src=x onerror=window.pwned=1>';
     await r.evaluate(() => { state.base = $('danceText').value; store('contra.base', state.base); });

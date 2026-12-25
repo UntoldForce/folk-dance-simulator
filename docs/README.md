@@ -7,6 +7,7 @@
 | Helping for the first time | [Working together](CONTRIBUTING.md) |
 | Adding or changing a move | [Adding a move](ADDING-A-MOVE.md) |
 | Drawing or fixing a move's picture | [Pictures of moves](ICONS.md) |
+| Building a dance hall for the 3D view | [Dance halls](HALLS.md) |
 | Changing how the page looks or what it says | [Style guide](STYLE-GUIDE.md) |
 | Wondering why something is the way it is | [Design](DESIGN.md) (long: search it) |
 

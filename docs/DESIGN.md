@@ -1593,15 +1593,35 @@ Dancers glided. Now they step: "I want the engine to add in feet so that movemen
 
 - **A foot on the floor doesn't move.** That's the whole difference between walking and gliding. It's put down on the beat, the body passes over it, and it's picked up when
   the other foot has the weight.
-- **The dance leads and the feet follow.** The steps are worked out from where each dancer's body goes (`poseAt`). A foot landing at beat T goes under where the body will be halfway to
-  the next step, so it reaches further ahead the faster the dancer moves. No move had to change, and nothing that checks or rates a dance looks at the feet.
+- **The dance leads and the feet follow.** The steps are worked out from where each dancer's body goes (`poseAt`). No move had to change, and nothing that checks or rates a dance looks at the feet.
 - **Right and left in turn, one step a beat.** From a standstill, the right foot goes on the odd-numbered beats. Very fast stretches take two light steps a beat. Going sideways, as in
   a circle, the hips and toes turn toward the way they're going.
 - **Some moves have a step of their own**: a swing is buzz-stepped (right foot on the beat near the middle, left pushing round between beats), a balance is step, touch, step, touch, and
   setting is right-left-right, left-right-left.
 - **Standing still is standing still**: feet that are where they belong don't shuffle.
-- Seen from above: two shoes in a lighter or darker shade of the dancer's color, a little bigger and with a shadow while they're in the air; the body is drawn a little smaller so they show. ☰ Menu ›
-  Dancers › Feet turns them off.
+- Seen from above: two shoes in a lighter or darker shade of the dancer's color. A foot in the air is a little bigger and has a shadow; one that's down shows more of the dancer's color the more
+  weight is on it, and looks shorter when its heel or toes are up. The body is drawn a little smaller so they show. ☰ Menu › Dancers › Feet turns them off.
+
+### Weight (build 89)
+Ryan: "Can you perhaps come up with a physical based movement system where dancers actually use their feet properly?" The first feet were put where the body would be, so they never explained why the body
+moved. Now they do. A walking body is a pole balanced on one foot (an inverted pendulum): it falls away from the foot it's standing on, so to stop, a foot goes out in front; to set off, the body falls
+ahead of its feet; to turn a corner, the foot lands on the outside of the bend. The same rule is used twice:
+- **From the dance to the feet** (`restAt`, `footFall`). How the body speeds up, slows and bends says where the weight has to be, and the next foot lands there. Joined hands do part of the work
+  (`SWAY.held`), so in a swing or an allemande the feet needn't go as far out. A foot never lands on the other one. Crossing over is only for walking, one foot past the other.
+- **From the feet to the body** (`swayAt`). With the weight on one foot and then the other, a body sways a little. It's an offset for drawing only, 4 cm at most, that never adds up to drifting off, fades
+  when someone turns fast, and comes out the same whether the dance is played or jumped into.
+- **Each foot has a job** (`feetAt`): `load`, how much of the weight is on it (the two always make 1, and a foot in the air has none), and `roll`: it lands on the heel going forward and on the toes going
+  back, and leaves by the ball and toes. A short step is quick and low, a long one takes longer, so between short steps both feet are down.
+- **Hips and toes don't match the shoulders.** In a circle people walk along the ring with the hips turned part of the way. Toes turn out easily and in only a little (`FEET.toe`, `toeIn`).
+- **Turning on the spot** (build 90): a foot goes down well round the turn and the body turns over it on the ball of the foot; the other one follows only when it would be twisted past `FEET.pivot`. Turning alone
+  is three steps, not five.
+- **Circles** (build 90): the hips turn most of the way toward the way they're going (`FEET.hip`) and the chest shares some of it, so the legs walk forward along the ring. A foot passes the standing foot on its own
+  side even when the short way, inside the bend, is the other side. Feet cross about one moment in twenty now, where it was one in five.
+- **Quick steps instead of lunges** (build 93; Ryan: "look at how far apart the feet are in the 2d version"). One step a beat was kept up until somebody went 85 cm in a beat, so in heys, pull bys, box the gnat and
+  sliding along the set the feet were left up to a metre apart, and on tight turns they landed in the middle of the turn, on the other dancer's feet. Now a beat has two quick steps whenever one would leave a foot
+  more than `FEET.reach` from the body (it lands too far ahead, or trails too long), as people do. A swing is stepped into, and somebody already moving off walks out of a balance. In the flat view, faint legs join
+  the shoes to the body.
+- `tests/feet.js` checks all of this. The numbers in `FEET` and `SWAY` were set by eye from footprint maps and from pictures taken at knee height, not by measuring real dancers.
 
 ## English and squares (December 2026, Ryan)
 The English and square moves were gone through again against the manuals (docs/REVIEW.md, "English country and square dance moves"). What was decided:
@@ -1622,14 +1642,68 @@ feet from `feetAt`, their hands from `handsAt`; the flat floor uses the same thr
 right in one and wrong in the other, and nothing in the engine changed for it.
 
 **The body** (`figure`) is 13 bones: hips, chest, head, and for each side an upper arm, forearm, thigh, shin and foot. The feet
-are put where the engine has them; the hips ride as high as the legs allow, so a long step dips the body and gathering lifts it;
-knees and elbows bend to fit. Left a long way behind, a foot comes up on its toes and is drawn along, instead of the dancer
-crouching. Arms swing a little against the step, or reach for the hand they hold. Swinging couples lean back and look at each
+are put where the engine has them; the hips ride as high as the leg with the weight on it allows, so they rise over each foot and dip between steps;
+knees and elbows bend to fit. Heels land first and toes leave last (`ankleOf`), pivoting on the heel or the ball so the foot
+doesn't slide. The body leans into a bend and against a stop, and the hips turn a little with each stride. Arms swing a little against the step, or reach for the hand they hold. Swinging couples lean back and look at each
 other. Joined hands are at waist height, or as `HOLD_UP` says for the move; they go up when somebody passes under or between, and
 never higher than both can reach.
 
-**What people look like** (`outfit`): the shirt is the role's colour, and nothing else goes with a role. Skirts, trousers, hair,
-beards, skin, height and build are shared out to everyone, and the same dancer always looks the same.
+**Bodies have weight** (`motionOf`; Ryan: "many of the moves are very jerky"). The engine is exact: a hand is held from this
+moment, a hip is as high as this foot allows. Drawn just like that, people twitch. So each dancer is worked out eight times a beat
+(`rowsAt`: where they are, facing, leaning, looking, how high the hips are, where each hand is) and what's drawn is a weighted
+average of the moments around it, over a time that suits each part (`WIDE`): short for where they are, so they're still on the
+beat, longer for hands and heads. Feet are never averaged: they stay where they're put down. A hand going from one hold to the next
+goes straight there without dropping. Knees and elbows give a little instead of locking, and the elbow has a rule for which way to
+point that holds for any arm. A foot in the air turns with the body, and one on the floor remembers which way round it has been
+turned. Everybody's steps are planned at different moments, so that no one picture has to wait for all of them. The browser
+test measures how suddenly each part of the body changes its speed, over every move, and fails if it goes up.
+
+**What people look like** (`outfit`): skin, hair, beards, shoes, height and build are shared out to everyone, whatever their role,
+and the same dancer always looks the same.
+
+**The look of the dancers** (`bodyMesh`; Ryan: hair and other things looked "blobby or otherwise silly"; low-poly is fine, but with "a
+nice stylized look and feel"). They should look carved from wood and painted: few, clean, flat faces, each one a plane you
+could cut. The rules, for anything added to them:
+- **Planes, not balls.** Everything is a sheet of flat faces (`sheet`, `loft`, `rope`). A ball stuck on (`gem`) is only for something round, such
+  as a bun or a bobble. Shading is rounded a little (`soft`) on skin and cloth, and hardly at all on hair.
+- **One piece.** Shoulders, elbows, hips, knees and the neck belong to two bones at once (`to`, `w`), so they bend without a gap. No limb
+  is a separate sausage.
+- **Hair is a shell** over the head with a hairline, a thickness and an edge (`HAIRCUTS`: `line` is how low it comes, `thick` how
+  thick it is, `ball` for a round head of hair). Short hair tapers at the nape; long hair goes with the shoulders. Each cut
+  is made a second time to go under a hat.
+- **Edges are darker**: hems, cuffs, collars, turn-ups and soles are the same colour a shade down. That, not more shapes, is what makes clothes
+  look made.
+- **Faces are small and calm**: eyes with a glint, brows, a nose, a slight smile. Heads are a little larger than life (`BODY.head`).
+- **Nothing says which role somebody is** but the colour of their top and their number: every cut, beard and build goes to both.
+- **Hands lie on people and skirts, not in them** (`rowsAt`, `figuresAt`).
+- **One light**: a warm lamp from up to one side, cool light from the rest of the room, and a brighter edge (`SHADERS.body`).
+
+**Clothes** (`WARDROBE`, `wearing`, the Clothes window; Ryan: "either individually or as a set", with skirts and dresses "for both
+roles"). A set for the whole hall, then anything different for everyone, a role, or one dancer (tap them while the window is
+open). The last choice wins, for just the part that was chosen. Any role can wear anything, and no set gives the roles different
+things. Tops and dresses are the role's colour unless another is picked; the numbers over heads show the role as well. Kept on the
+device, for the floor and Learn.
+
+**Kilts, patterns and extras** (Ryan: "kilts and other decorative items that might make the dancers look more interesting"). `EXTRAS`
+has one thing for each place: head, glasses, neck, over the top, and legs. `PATTERNS` are tartan, stripes, dots, flowers and a ribbon hem.
+- **A kilt** is the skirts' cloth, cut narrower, flat in front and pleated behind. It comes in tartan with knee socks unless
+  something else is chosen. Its sporran hangs on the cloth itself (`hung`), so it swings with the kilt instead of vanishing into it.
+- **Patterns are worked out in the shader** (`woven` in `SHADERS.body`), not kept as pictures. A line is never drawn thinner than the
+  screen can show, and from far off the pattern melts into one colour, so nothing shimmers. Threads that would be too close to the
+  cloth's own colour are swapped for one that shows (`threads` in `garments`).
+- **Things on the hair fit the haircut**: a bandana, flower crown, flower and bow are each made once for every cut, from that cut's own
+  shape. Things round the body are made for each build. Flat caps, straw hats and cowboy hats use the hair that's tucked in for holiday hats.
+- **Holiday hats** (☰ Menu › Fun) go on over whatever the hall's set chose, but not over a hat somebody picked themselves.
+- **Sets** (`CLOTHES_SETS`): a bit of everything, cèilidh, barn dance, garden party, morris dancers, and the plainer ones. `Surprise me`
+  dresses everyone afresh; `No extras` takes off every pattern and extra. Role colour stays the default for tops everywhere.
+- **To add something**: a line in `EXTRAS`, a `part` in `bodyMesh` (named as `garments` asks for it), and a chance of it in a set or two.
+  `tests/view3d-browser.js` tries every one on and fails if it can't be seen. There's room for 65,535 points; about 60,000 are used.
+
+**Skirts** are a shape of their own (`SHADERS.cloth`), not part of the body. From the hips, the cloth hangs at a slant (`DRAPE`: how
+long, how wide, how easily it flies). Its hem is a weight that follows the hips (`SWISH`, `hem` in `motionOf`): it trails when they set
+off, winds round behind a turn, swishes past when they stop, and flies out by how fast they've been spinning, as a real one does. It
+always goes round the knees and ankles inside it, and never through the floor. All of it is worked out from where the dancer has just been, so
+the same moment looks the same however you got to it: playing, dragging the slider or stepping back.
 
 **The hall**: boards, soft shadows, a polished floor's reflections, and a fiddler, a caller and a guitarist on a stage at the top,
 keeping time with the dance. Colours come from the theme.
@@ -1645,3 +1719,31 @@ nothing to build.
 
 **Being kind to phones**: paused, nothing is drawn again; on a slow machine the reflections and the finest detail go first; and
 where 3D can't be drawn at all, the setting says so and the flat floor stays.
+
+### Dance halls (build 91, Ryan)
+
+"Different styles to dance halls instead of just a blank hall… a series of famous dance halls." How to add one, and where each was
+taken from, is in [HALLS.md](HALLS.md). What was decided:
+
+- **The room is there from the start** (the Spanish Ballroom), because a real room says "dance" better than a bare floor. A plain
+  floor is still in the menu.
+- **True to size.** The Spanish Ballroom is as big as it really is, so a short set looks small in it, as it would there. A room only
+  grows when the dance needs it.
+- **Open on your side.** Walls between you and the dancers, and the ceiling from above, aren't drawn. The other choice, keeping the
+  camera inside the room, would have made the small hall impossible to see whole.
+- **Light is worked out once** and kept in the room's colours, so a hall costs about a tenth more drawing than a bare floor.
+- **Boards even out far away**, or thin lines shimmer as you move.
+
+## Nicole's caller notes, backups and plain names (December 2026)
+From Nicole's pull request 83, whose menu and layout were left out (the menu stays as it is; Nicole and Ryan agreed).
+- **Caller notes** are written on the open card itself, above the moves, and kept half a second after the last key. Their
+  first two lines show on the small card; Call shows them all, above the moves, for a dance that's on a card
+  (`#detailNotesBox`, `.inotes`, `callerView.notes`). They are never in a share link.
+- **Back up and restore** (☰ Menu › This page; `mySettings`, `useSettings`): dances, settings (with the theme and the
+  clothes) or both in one file. Dances alone are the card box's text file; with settings it's JSON. A file can come from
+  anyone, so a setting is used only if its own control accepts the value, and clothes only if we have them. A new setting
+  belongs in `REMEMBERED`, and is then backed up too.
+- **Sizes in plain words** at the end of Stats for nerds (`PHYSICS`): every number of the engine's `DEFAULTS` has a name
+  and a unit, metric and feet. A new one needs a line there; the browser test fails without it.
+- **Watch has an eye**, not an arrow that looked like Play. **Choose a dance** is the button beside the dance's name.
+- "Saved" messages float under the bar, so they never squeeze the dance's name.

@@ -49,7 +49,7 @@
   // Everything else: grip, ✕, and it moves.
   const names = await q.evaluate(() => { const out = []; for (const w of Object.values(WINS)) { const e = w.el, x = e.querySelector('[aria-label="Close"], .winx, #nerdClose'); if (!e.querySelector('.wingrip') || !x) out.push(w.name); } return { bad: out, n: Object.keys(WINS).length, dialogs: [...document.querySelectorAll('dialog')].filter(d => !d.dataset.win).map(d => d.id) }; });
   check(!names.bad.length && !names.dialogs.length, `all ${names.n} windows have a grip and a ✕ ${[...names.bad, ...names.dialogs].join(', ')}`);
-  for (const [open, id] of [['menuOpen', 'menu'], ['checksOpen', 'checksDialog'], ['helpOpen', 'helpDialog'], ['refsOpen', 'refsDialog'], ['dancesOpen', 'cardBox'], ['feedbackOpen', 'feedbackDialog'], ['nerdsBtn', 'nerds']]) {
+  for (const [open, id] of [['menuOpen', 'menu'], ['checksOpen', 'checksDialog'], ['helpOpen', 'helpDialog'], ['refsOpen', 'refsDialog'], ['dancesOpen', 'cardBox'], ['feedbackOpen', 'feedbackDialog'], ['backupOpen', 'backupDialog'], ['nerdsBtn', 'nerds']]) {
     await q.evaluate(i => $(i).click(), open); await q.waitForTimeout(120);
     const a = await q.box('#' + id); await q.pull(`#${id} .wingrip`, a.x > 300 || a.width > 1000 ? -120 : 120, 40);
     const c = await q.box('#' + id), moved = Math.abs(Math.abs(c.x - a.x) - 120) < 4;
