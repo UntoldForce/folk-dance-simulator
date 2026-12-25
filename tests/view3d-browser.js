@@ -7,7 +7,7 @@
   // How much of the picture isn't bare floor or background, and which role colours are in it.
   const look = (p, which = 'floor3') => p.evaluate(which => { const v = which === 'floor3' ? floor3 : learn.view(), gl = v.cv.getContext('webgl'); v.key = ''; v.redraw(); const w = v.cv.width, h = v.cv.height, d = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, d);
     const near = hex => { const c = rgb(hex); let n = 0; for (let i = 0; i < d.length; i += 4) { const k = Math.max(d[i], d[i + 1], d[i + 2]) / Math.max(...c); if (k > 0.45 && [0, 1, 2].every(j => Math.abs(d[i + j] - c[j] * k) < 22)) n++; } return n / (w * h); }; return { lark: near(tokens.lark), robin: near(tokens.robin), err: gl.getError() }; }, which);
-  await q.evaluate(() => { setPlaying(false); seek(20); $('hats').value = 'none'; });
+  await q.evaluate(() => { setPlaying(false); seek(20); $('hats').value = 'none'; $('hall').value = 'plain'; $('hall').dispatchEvent(new Event('change')); });   // (the colours are counted on a plain floor; the halls have their own test below)
 
   let s = await on(q); check(!s.on && !s.box && !s.shown, 'The floor starts flat');
   await q.click('#view3dBtn'); s = await on(q); check(s.on && s.box && s.btn === 'true' && s.shown, 'The 3D button turns it on, and the setting in the menu with it');
@@ -112,6 +112,22 @@
     const seen = [true, false].map(lark => { const s = new Set(); for (let i = 1; i < 400; i++) { const l = outfit(i, lark); s.add('trim' + l.trim).add('cut' + l.cut).add('build' + l.build).add('beard' + l.beard).add('shoe' + l.shoe); } return [...s].sort().join(); }); if (seen[0] !== seen[1]) bad.push('the roles differ'); return bad; });
   check(!bodies.length, 'Bodies, haircuts and hats are sound, and shared by both roles' + (bodies.length ? ': ' + bodies.slice(0, 6).join(', ') : ''));
 
+  // The dance halls: the menu has them all; the room goes round every kind of set with nothing in the dancers' way; you never look through a wall.
+  { const fs = require('fs'), path = require('path'), txt = Object.fromEntries(['butter', 'square-test', 'circle-mixer-test'].map(n => [n, fs.readFileSync(path.join(__dirname, '..', 'dances', n + '.txt'), 'utf8')])), h = await page({ viewport: { width: 760, height: 460 } }); await h.click('#view3dBtn');   // (a small window: it draws hundreds of pictures)
+    check(await h.evaluate(() => [...$('hall').options].map(o => o.value).join() === ['plain', ...Object.keys(HALLS)].join() && [...$('hall').options].slice(1).every(o => HALLS[o.value].name === o.textContent) && !!HALLS[$('hall').value]), 'The menu lists every hall, and one is there from the start');
+    const got = await h.evaluate(txt => { const bad = [], gl = floor3.cv.getContext('webgl'); let rooms = 0, most = 0; setPlaying(false); $('hats').value = 'none';
+      for (const [name, t] of Object.entries(txt)) for (const [lines, sets] of name === 'butter' ? [[1, 1], [4, 6]] : [[2, 3]]) { $('lines').value = lines; $('sets').value = sets; loadDance(t); setPlaying(false); const b = state.c.bounds, mid = (b.minX + b.maxX) / 2;
+        for (const id in HALLS) { const r = hallRoom(id, b), at = `${id}, ${name} ${lines}×${sets}`, top = b.maxY + r.h.apron + 0.9; rooms++; most = Math.max(most, r.v.length / 18); if (!r.v.every(isFinite)) bad.push(at + ': numbers');
+          if (b.minX < mid - r.W / 2 + 0.9 || b.maxX > mid + r.W / 2 - 0.9 || b.minY < top - r.L + 0.9) bad.push(at + ': too small');
+          for (let i = 0; i < r.v.length; i += 6) { const x = r.v[i] + mid, y = r.v[i + 1] + top; if (i / 6 < r.groups.fan[0] && r.v[i + 2] < 2.3 && x > b.minX && x < b.maxX && y > b.minY && y < b.maxY) { bad.push(at + ': something stands among the dancers'); break; } }
+          $('hall').value = id; $('hall').dispatchEvent(new Event('change')); for (const [k, [v]] of V3_VIEWS.entries()) for (const yaw of k % 2 ? [0, 3.1] : [1.6, 4.7]) { floor3.look(v); floor3.yaw = yaw; floor3.cam = null; floor3.key = ''; draw(); const e = floor3.cam.eye, w = floor3.walls.split(' ');
+            if (w.includes('E') && e[0] > mid + r.W / 2 || w.includes('W') && e[0] < mid - r.W / 2 || w.includes('N') && e[1] > top || w.includes('S') && e[1] < top - r.L || w.includes('C') && e[2] > r.H) bad.push(`${at}, ${v}: a wall in the way`); if (w.length < 3) bad.push(`${at}, ${v}: no room (${w})`); if (v === 'door' && w.length !== 6) bad.push(at + ': the door is outside'); } gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); if (gl.getError()) bad.push(at + ': drawing error'); } }
+      return { bad, rooms, most }; }, txt);
+    await h.waitForTimeout(300); check(!got.bad.length && got.most < 40000, `Every hall fits every set, keeps out of the dancers' way and is open on your side (${got.rooms} rooms, at most ${Math.round(got.most)} faces${got.bad.length ? '; ' + got.bad.slice(0, 5).join('; ') : ''})`);
+    await h.click('#hallBtn'); check(await h.isVisible('#hall') && await h.evaluate(() => document.activeElement === $('hall')), 'The hall button opens the menu at the hall'); await h.selectOption('#hall', 'guidingStar'); check(await h.evaluate(() => /Greenfield/.test($('hallNote').textContent)), 'which says where it is');
+    await h.evaluate(() => { $('menu').close(); floor3.look('door'); }); await h.reload(); await h.waitForTimeout(500); check(await h.evaluate(() => $('hall').value === 'guidingStar' && floor3.view === 'door' && /C/.test(floor3.walls)), 'It’s remembered');
+    await h.evaluate(() => { $('hall').value = 'plain'; $('hall').dispatchEvent(new Event('change')); }); check(await h.evaluate(() => floor3.view === 'hall' && floor3.walls === '' && floor3.el.querySelector('[data-view="door"]').hidden), 'and a plain floor is still there to choose'); }
+
   // Learn has it too.
   await q.click('#modeLearn'); await q.evaluate(() => { learn.open('Swing'); }); await q.waitForTimeout(400); l = await look(q, 'learn'); check(l.lark > 0.004 && l.robin > 0.004, 'A lesson is danced in 3D too');
   await q.click('#learn3d'); check(!(await on(q)).on && await q.evaluate(() => learn.view().el.hidden), 'and its button turns 3D off everywhere'); await q.click('#learn3d'); await q.click('#modeWatch');
@@ -123,8 +139,9 @@
   check(!s.on && !s.box && !s.shown && await n.evaluate(() => /can’t draw 3D/.test($('view3dNote').textContent) && $('view3dBtn').disabled), 'Where 3D can’t be drawn, it says so and the flat floor stays');
 
   // On a phone the buttons keep out of each other's way.
-  const p = await page(devices['iPhone 13']); await p.tap('#view3dBtn'); await p.waitForTimeout(400);
-  const fit = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), v = r('.floorwrap .v3views'), z = r('.zoomctl'), e = $('petBox').hidden ? { right: 0 } : r('#petBtn'); return { h: v.height, clear: v.right <= z.left && v.left >= e.right, wide: document.documentElement.scrollWidth <= innerWidth }; });
-  check(fit.h < 50 && fit.clear && fit.wide, 'On a phone the view buttons are one row, clear of the rest');
+  for (const phone of ['iPhone 13', 'iPhone SE']) {
+  const p = await page(devices[phone]); await p.tap('#view3dBtn'); await p.waitForTimeout(400);
+  const fit = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), v = r('.floorwrap .v3views'), z = r('.zoomctl'), e = $('petBox').hidden ? { right: 0 } : r('#petBtn'); return { h: v.height, clear: v.left >= 0 && v.right <= z.left && (v.left >= e.right || v.bottom <= e.top), wide: document.documentElement.scrollWidth <= innerWidth }; });
+  check(fit.h < 50 && fit.clear && fit.wide, `On an ${phone} the view buttons are one row, clear of the rest`); }
   await done();
 })();

@@ -1715,3 +1715,17 @@ nothing to build.
 
 **Being kind to phones**: paused, nothing is drawn again; on a slow machine the reflections and the finest detail go first; and
 where 3D can't be drawn at all, the setting says so and the flat floor stays.
+
+### Dance halls (build 91, Ryan)
+
+"Different styles to dance halls instead of just a blank hall… a series of famous dance halls." How to add one, and where each was
+taken from, is in [HALLS.md](HALLS.md). What was decided:
+
+- **The room is there from the start** (the Spanish Ballroom), because a real room says "dance" better than a bare floor. A plain
+  floor is still in the menu.
+- **True to size.** The Spanish Ballroom is as big as it really is, so a short set looks small in it, as it would there. A room only
+  grows when the dance needs it.
+- **Open on your side.** Walls between you and the dancers, and the ceiling from above, aren't drawn. The other choice, keeping the
+  camera inside the room, would have made the small hall impossible to see whole.
+- **Light is worked out once** and kept in the room's colours, so a hall costs about a tenth more drawing than a bare floor.
+- **Boards even out far away**, or thin lines shimmer as you move.

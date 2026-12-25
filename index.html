@@ -660,9 +660,12 @@ body.mode-learn #learn { display: grid; grid-template-columns: var(--learnL, 232
 .b3d[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink, #fff); } .zoomctl .b3d { font-size: 14px; } .lfloor > .b3d { position: absolute; right: 8px; top: 8px; z-index: 4; width: 40px; height: 40px; padding: 0; border-radius: 50%; font: 600 14px/1 var(--font-body); } .lfloor > .b3d:not([aria-pressed="true"]) { background: var(--panel); }
 /* The 3D view, over the floor (or the lesson's floor). */
 .v3 { position: absolute; inset: 0; background: var(--floor); } .v3 canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } .v3gl { cursor: grab; touch-action: none; } .v3gl:active { cursor: grabbing; } .v3ink { pointer-events: none; }
-#clothesBtn, #learnClothes { display: none; align-items: center; justify-content: center; } .in3d #clothesBtn, .in3d #learnClothes { display: inline-flex; } .lfloor > #learnClothes { top: 54px; background: var(--panel); }
+#clothesBtn, #hallBtn, #learnClothes { display: none; align-items: center; justify-content: center; } .in3d .now, .in3d .legend, .in3d .followHint { text-shadow: 0 0 3px var(--floor), 0 0 8px var(--floor), 0 0 8px var(--floor); } .in3d .followHint { color: var(--ink); }
+.v3.inhall::after { content: ''; position: absolute; inset: 0 0 auto; height: 96px; pointer-events: none; background: linear-gradient(var(--floor) 10%, transparent); opacity: .82; }
+.in3d #clothesBtn, .in3d #hallBtn, .in3d #learnClothes { display: inline-flex; } .lfloor > #learnClothes { top: 54px; background: var(--panel); }
 .v3views { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 3; flex-wrap: nowrap; background: var(--panel); } .v3views button { min-height: 34px; padding: 4px 11px; font-size: 13px; white-space: nowrap; }
-@media (max-width: 640px) { .v3views { bottom: 6px; } .v3views button { padding: 4px 8px; font-size: 12px; min-height: 38px; } }
+@media (max-width: 640px) { .v3views { bottom: 6px; } .v3views button { padding: 4px 8px; font-size: 12px; min-height: 38px; } .inhall .v3views button { padding: 4px 5px; } .inhall .v3views { margin-left: 7px; } }
+@media (max-width: 370px) { .v3views, .inhall .v3views { left: 2px; bottom: 74px; transform: none; margin: 0; } .v3views button, .inhall .v3views button { padding: 4px 3px; } }
 @media (min-width: 1000px) { .floorwrap.nerding:not(.nerd-free) .v3 { left: calc(var(--nerdW, 490px) + 10px); } }
 .petbox { position: absolute; left: 10px; bottom: 8px; z-index: 3; pointer-events: none; display: flex; align-items: flex-end; gap: 8px; }
 .petbox button { pointer-events: auto; width: 74px; height: 84px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 12px; flex: none; }
@@ -1030,7 +1033,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
         <details class="nsec"><summary>Physics settings (P)</summary><div id="nerdParams"></div></details>
       </aside>
       <div class="petbox" id="petBox" hidden><button type="button" id="petBtn"></button><div class="petsay" id="petSay" role="status" hidden></div></div>
-      <div class="zoomctl" role="group" aria-label="Zoom the floor"><button type="button" id="clothesBtn" data-ic="clothes" aria-label="Clothes" title="Choose what the dancers wear"></button><button type="button" id="view3dBtn" class="b3d" aria-pressed="false" aria-label="3D view" title="See the dance in 3D, with people dancing it">3D</button><button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in (then drag the floor to move along the set)">＋</button><button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out" disabled>−</button></div>
+      <div class="zoomctl" role="group" aria-label="Zoom the floor"><button type="button" id="clothesBtn" data-ic="clothes" aria-label="Clothes" title="Choose what the dancers wear"></button><button type="button" id="hallBtn" data-ic="hall" aria-label="Dance hall" title="Choose the dance hall"></button><button type="button" id="view3dBtn" class="b3d" aria-pressed="false" aria-label="3D view" title="See the dance in 3D, with people dancing it">3D</button><button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in (then drag the floor to move along the set)">＋</button><button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out" disabled>−</button></div>
       <div class="now"><span class="where" id="where">A1 · beat 1 of 16</span><span class="what" id="what"></span></div>
       <div class="topright">
         <div class="legend"><span><i class="sw lark"></i><span id="larkName">Larks</span></span><span><i class="sw robin"></i><span id="robinName">Robins</span></span></div>
@@ -1187,6 +1190,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     </section>
     <section data-for="floor" aria-label="Dance floor">
       <label class="opt" for="view3d"><span class="otext"><b>3D view</b><small id="view3dNote">See the dance in 3D, with people dancing it. Drag to look round it, and tap a dancer to follow them</small></span><input id="view3d" type="checkbox"></label>
+      <label class="opt" for="hall"><span class="otext"><b>Dance hall</b><small id="hallNote">The room round the dancers in the 3D view</small></span><select id="hall"><option value="plain">Plain floor</option><option value="glenEcho" selected>Spanish Ballroom, Glen Echo Park</option><option value="guidingStar">Guiding Star Grange</option></select></label>
       <label class="opt" for="lines"><span class="otext"><b>Lines</b><small>Side by side in the hall</small></span><select id="lines"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
       <label class="opt" for="sets"><span class="otext"><b>Hands-fours in each line</b></span><select id="sets"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
       <label class="opt" for="passes"><span class="otext"><b>Times through</b><small>How many times the dance is danced</small></span><input id="passes" type="number" min="1" max="30" step="1" value="8"></label>
@@ -1460,7 +1464,8 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <ul>
       <li>You're looking down from above, with the band at the top of the hall. Each circle is a dancer, in the colours shown for larks and robins; the number is their couple.</li>
       <li><b>Tap or click a dancer</b> to follow their couple: the others fade, and a box shows where the couple is and, under <i>Every time through</i>, their whole journey. Tap them again (or ✕) to stop.</li>
-      <li><b>3D</b>, the round button in the corner of the floor, shows the dance danced by people, with a band on the stage. Choose where to watch from: the <b>hall</b>, the <b>caller</b>’s place, from <b>above</b>, or through a <b>dancer</b>’s own eyes. Drag to look round, use ＋ and − (or two fingers, or the mouse wheel) to come closer, and tap someone to follow them. Learn has the same button. It’s also in ☰ Menu › Dance floor.</li>
+      <li><b>3D</b>, the round button in the corner of the floor, shows the dance danced by people, with a band on the stage. Choose where to watch from: the <b>hall</b>, the <b>caller</b>’s place, from <b>above</b>, through a <b>dancer</b>’s own eyes, or from inside the <b>door</b>, to see the hall itself. Drag to look round, use ＋ and − (or two fingers, or the mouse wheel) to come closer, and tap someone to follow them. Learn has the same button. It’s also in ☰ Menu › Dance floor.</li>
+      <li><b>The dance hall</b>, the house button above 3D, changes the room: the Spanish Ballroom at Glen Echo Park, the Guiding Star Grange in Greenfield, or a plain floor. A wall that would be in your way isn’t drawn.</li>
       <li><b>＋ and −</b> in the corner of the floor zoom in and out. Zoomed in, drag the floor up or down to move along the set; follow a couple and the view moves with them. − goes back to the whole set. The page remembers your zoom on this device.</li>
       <li>In a dance that names neighbors along the set (“2nd neighbors”, “3rd neighbors”, as in 3, 33-33), the box also lists the couple’s 1st, 2nd, and 3rd neighbors this time through, and tags those dancers on the floor: blue tags for the lark’s neighbors, red for the robin’s.</li>
       <li>Couples at the ends of the line <b>wait out</b> and come back in, as on a real floor: they step just beyond the end of the set, out of the way, facing into it, and walk back in about 4 beats before the next couple reaches them. <b>Next end effect ⏭</b> jumps to the next time that happens.</li>
@@ -9413,7 +9418,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 90, date: '2026-12-25', commit: '' };
+const BUILD = { number: 91, date: '2026-12-25', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -9544,6 +9549,7 @@ const state = { c: null, t: 0, playing: false, highlight: null, last: 0 };
 // data-ic="name". (The moves have pictures of their own: SIGNS.)
 const RING = 'M10 17.5a7.5 7.500 0 1 0 0-15 7.500 7.500 0 0 0 0 15Z';
 const UI_ICONS = {
+  hall: 'M2.500 8.500 10 3l7.500 5.500M4 8.500V17h12V8.500M7.500 17v-4a2.500 2.500 0 0 1 5 0v4',
   clothes: 'M7.300 3 3 5.300l1.300 3.500L6 8.200V17h8V8.200l1.700.6L17 5.300 12.700 3a2.700 2.700 0 0 1-5.400 0Z',
   menu: 'M3.500 5.500h13M3.500 10h13M3.500 14.500h13', watch: 'M6.500 4v12l9.500-6z', edit: 'M3.500 16.500l.8-3.600L13.600 3.600a1.600 1.600 0 0 1 2.300 0l.5.5a1.600 1.600 0 0 1 0 2.300L7.100 15.700z',
   call: 'M10 12.500a2.700 2.700 0 0 0 2.700-2.700V5.200a2.700 2.700 0 0 0-5.400 0v4.600A2.700 2.700 0 0 0 10 12.500ZM5 9.500a5 5 0 0 0 10 0M10 14.500v3', learn: 'M10 5.500C8 4 5.500 3.700 3 4v11.500c2.500-.3 5 0 7 1.500 2-1.500 4.500-1.800 7-1.500V4c-2.500-.3-5 0-7 1.500ZM10 5.500V17',
@@ -12544,7 +12550,7 @@ function draw() {
   const ft = state.highlight ? followTags() : null;
   if (ft && ft.rel) { const key = ft.tags.map(q => q.id + q.text).join() + (ft.rel.out || ''); if (key !== state.whoKey) { state.whoKey = key; showWho(ft); } }
   const how = { trail: +$('trailLen').value, focus: state.highlight, full: true, hands: $('hands').checked, puzzled: $('puzzled').checked, fours: $('fours').checked, fives: $('fives').checked, hats: $('hats').value, tags: ft && ft.tags };
-  if (floor3 && floor3.on) floor3.draw(state.c, state.t, { ...how, focusId: state.focusId }); else drawFloor(canvas, state.c, state.t, how);
+  if (floor3 && floor3.on) floor3.draw(state.c, state.t, { ...how, focusId: state.focusId, hall: $('hall').value }); else drawFloor(canvas, state.c, state.t, how);
   if (!$('journeyView').hidden) drawJourney();
   detailView.tick();
   nerdsTick();
@@ -13499,7 +13505,7 @@ const holidays = d => d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() 
 $('hats').value = holidays(new Date()) ? 'mixed' : 'none'; $('pet').checked = holidays(new Date());
 $('funNote').textContent = holidays(new Date()) ? 'Hats and the pet are out for the holidays, through January 3. Turn them off, or on for good, whenever you like: your choice is remembered on this device.' : 'What you choose here is remembered on this device.';
 // Remember the settings on this device.
-for (const id of ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience', 'flow', 'trailLen', 'speed', 'loop', 'music', 'melody', 'tune', 'puzzled', 'fours', 'whoTags', 'detail', 'autoSave', 'fives', 'feet', 'view3d', 'hats', 'pet', 'skyMove', 'washMoves', 'colorMoves']) {
+for (const id of ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience', 'flow', 'trailLen', 'speed', 'loop', 'music', 'melody', 'tune', 'puzzled', 'fours', 'whoTags', 'detail', 'autoSave', 'fives', 'feet', 'view3d', 'hall', 'hats', 'pet', 'skyMove', 'washMoves', 'colorMoves']) {
   const el = $(id), v = recall('contra.set.' + id), box = el.type === 'checkbox';
   if (v != null) { if (box) el.checked = v === 'on'; else el.value = v; }
   el.addEventListener('change', () => store('contra.set.' + id, box ? (el.checked ? 'on' : 'off') : el.value));
@@ -14041,12 +14047,15 @@ void main() { vec3 p = at(g.x, g.y), n = cross(at(g.z, g.w + 0.03) - at(g.z, g.w
   on = 0.0; pk = pat > 1.5 && pat < 4.5 && g.w < 0.16 ? 0.0 : pat; pt = vec4(g.x / 6.28318 * weave.x, g.y * weave.y, g.y, 0.0);
   if (mode.x > 0.5) wp = vec3(wp.xy - vec2(0.42, 0.3) * wp.z, 0.004); wp.z *= mode.y; nn.z *= mode.y; gl_Position = VP * vec4(wp, 1.0); }`, null],
   // The hall's floor: boards, a little different from one another, fading into the page's floor colour at the edges.
-  floor: [`attribute vec2 p; uniform mat4 VP; uniform vec4 box; varying vec2 q; void main() { q = mix(box.xy, box.zw, p); gl_Position = VP * vec4(q, 0.0, 1.0); }`,
-  `precision mediump float; varying vec2 q; uniform vec3 wood; uniform vec3 back; uniform vec4 set; uniform float gloss;
+  floor: [`attribute vec2 p; uniform mat4 VP; uniform vec4 box; varying vec2 q; varying float away; void main() { q = mix(box.xy, box.zw, p); gl_Position = VP * vec4(q, 0.0, 1.0); away = gl_Position.w; }`,
+  `precision mediump float; varying vec2 q; varying float away; uniform vec3 wood; uniform vec3 back; uniform vec4 set; uniform float gloss; uniform vec2 plank;
 float r(vec2 v) { return fract(sin(dot(v, vec2(12.99, 78.23))) * 437.58); }
-void main() { float w = 0.14, i = floor(q.x / w), y = q.y / 2.2 + r(vec2(i, 3.0)) * 7.0, j = floor(y); float tone = 0.9 + 0.2 * r(vec2(i, j)) + 0.03 * sin(q.y * 9.0 + 40.0 * r(vec2(i, j)) + sin(q.x * 60.0) * 1.5);
+void main() { float w = plank.x, i = floor(q.x / w), y = q.y / 2.2 + r(vec2(i, 3.0)) * 7.0, j = floor(y); float tone = 0.9 + 0.2 * r(vec2(i, j)) + 0.03 * sin(q.y * 9.0 + 40.0 * r(vec2(i, j)) + sin(q.x * 60.0) * 1.5);
   float gx = smoothstep(0.0, 0.05, abs(fract(q.x / w) - 0.5) * -1.0 + 0.5), gy = smoothstep(0.0, 0.004, min(fract(y), 1.0 - fract(y)));
-  vec3 c = wood * tone * (0.8 + 0.2 * gx * gy); vec2 d = max(max(set.xy - q, q - set.zw), 0.0); float f = 1.0 - smoothstep(0.2, 3.2, length(d)); gl_FragColor = vec4(mix(back, c, f), mix(1.0, gloss, f)); }`],
+  float near = 1.0 - 0.85 * smoothstep(7.0, 20.0, away); vec3 c = wood * mix(0.96, tone * (0.8 + 0.2 * gx * gy), near);   // (far-off boards are evened out, or they'd shimmer)
+  vec2 d = max(max(set.xy - q, q - set.zw), 0.0); float f = 1.0 - smoothstep(0.2, 3.2, length(d)); gl_FragColor = vec4(mix(mix(back, back * c, plank.y), c, f), mix(1.0, gloss, max(f, plank.y))); }`],
+  // A hall's walls and ceiling, already lit; `at` moves and turns a piece of it (a fan), `up` is -1 for its reflection in the floor.
+  room: [`attribute vec3 p; attribute vec3 c; uniform mat4 VP; uniform vec4 at; uniform float up; varying vec3 k; void main() { k = c; float s = sin(at.w), d = cos(at.w); gl_Position = VP * vec4(p.x * d - p.y * s + at.x, p.x * s + p.y * d + at.y, (p.z + at.z) * up, 1.0); }`, `precision mediump float; varying vec3 k; void main() { gl_FragColor = vec4(k, 1.0); }`],
   flat: [`attribute vec3 p; attribute vec4 c; uniform mat4 VP; varying vec4 k; void main() { k = c; gl_Position = VP * vec4(p, 1.0); }`, `precision mediump float; varying vec4 k; void main() { gl_FragColor = k; }`],
 };
 SHADERS.cloth[1] = SHADERS.body[1];
@@ -14054,14 +14063,186 @@ SHADERS.cloth[1] = SHADERS.body[1];
 function clothMesh(round = 36) {
   const v = [], i = [], down = [0, 0.045, 0.16, 0.3, 0.46, 0.62, 0.78, 0.93, 1]; for (let r = 0; r + 1 < down.length; r++) for (let k = 0; k < round; k++) { const a = [k, k + 1].map(x => x / round * 2 * Math.PI), m = [(a[0] + a[1]) / 2, (down[r] + down[r + 1]) / 2], at = v.length / 4; for (const [x, y] of [[a[0], down[r]], [a[1], down[r]], [a[1], down[r + 1]], [a[0], down[r + 1]]]) v.push(x, y, ...m); i.push(at, at + 1, at + 2, at, at + 2, at + 3); }
   return { v: new Float32Array(v), i: new Uint16Array(i) }; }
-const V3_VIEWS = [['hall', 'Hall', 'From the side of the hall'], ['caller', 'Caller', 'From the stage, where the caller stands'], ['above', 'Above', 'Nearly straight down'], ['eyes', 'Dancer', 'Through the eyes of the dancer you follow']];
+const V3_VIEWS = [['hall', 'Hall', 'From the side of the hall'], ['caller', 'Caller', 'From the stage, where the caller stands'], ['above', 'Above', 'Nearly straight down'], ['eyes', 'Dancer', 'Through the eyes of the dancer you follow'], ['door', 'Door', 'From inside the door, to see the hall itself: drag to look round it']];
+
+// ---------- Dance halls (December 2026, Ryan): "a series of famous dance halls" ----------
+// A hall is a real room round the dancers in the 3D view, in metres: at least its true size, longer or wider only when the dance needs
+// it. Each is built from photos and drawings of the place (docs/HALLS.md says which, and how to add one), in the dancers' own style:
+// clean, flat faces. x runs across the room from its middle, y down it from the stage wall (0) to the far end (-L), z up.
+// It's made in groups: the walls N (the stage end), S, E and W, the ceiling C, the stage itself (deck) and a fan. Whichever is between you and the dancers isn't drawn,
+// like the open side of a doll's house. The light of the lamps is worked out once, when the room is made, so it costs nothing to dance in.
+//   name, about: for the menu. W, L, H: the room. top: how high the walls go before the ceiling curves in. floor: the boards.
+//   apron: how far the stage comes out from its wall; deck: how high it is. lamps: [x, y, z, how far it reaches, how bright]. build: the room.
+const HALLS = {
+  glenEcho: { name: 'Spanish Ballroom, Glen Echo Park', about: 'Glen Echo, Maryland, 1933. Made from the measured drawings and color photos in the Library of Congress.', W: 20.7, L: 33.5, H: 6.7, top: 5.5, floor: [0.82, 0.57, 0.34], apron: 1.3, deck: 0.8, warm: [1.08, 0.99, 0.82], base: 0.78, build: spanishBallroom },
+  guidingStar: { name: 'Guiding Star Grange', about: 'Greenfield, Massachusetts, 1932. Made from photos of the hall; its size is judged by eye.', W: 11.6, L: 18.5, H: 3.9, top: 3.9, floor: [0.84, 0.71, 0.54], apron: 0.1, deck: 0.62, warm: [1.08, 0.97, 0.8], base: 0.62, build: grangeHall },
+};
+// The tools a hall is built with. `on(wall)` gives a wall's own way of measuring: `a` along it from its middle, z up, `out` from it into the room.
+function hallKit(W, L, H, hall) {
+  const groups = { N: [], S: [], E: [], W: [], C: [], deck: [], fan: [] }, lamps = []; let g = groups.N;
+  const hex = c => (Array.isArray(c) ? c : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255)), tone = (c, k) => hex(c).map(v => v * k);
+  const add = V3.add, k = {
+    W, L, H, hex, tone, into: n => { g = groups[n]; return k; }, lamp: (x, y, z, r, b) => lamps.push([x, y, z, r, b]),
+    // One flat face: from o along u and v (they turn anticlockwise seen from the front), in nu by nv pieces so that light can fall across it.
+    quad(o, u, v, c, nu = 1, nv = 1, glow = 0) { const n = V3.norm(V3.cross(u, v)), col = hex(c); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const p = (s, t) => [0, 1, 2].map(q => o[q] + u[q] * s / nu + v[q] * t / nv), A = p(i, j), B = p(i + 1, j), C = p(i + 1, j + 1), D = p(i, j + 1); for (const z of [A, B, C, A, C, D]) g.push([z, n, col, glow]); } return k; },
+    // A flat shape with corners `pts` [along, up], on the plane through o.
+    poly(o, u, v, pts, c, glow = 0) { const n = V3.norm(V3.cross(u, v)), col = hex(c), P = pts.map(([s, t]) => [0, 1, 2].map(q => o[q] + u[q] * s + v[q] * t)); for (let i = 1; i + 1 < P.length; i++) for (const z of [P[0], P[i], P[i + 1]]) g.push([z, n, col, glow]); return k; },
+    // A box by its middle and half its sizes, along the axes u, v and up.
+    box(o, h, c, u = [1, 0, 0], v = [0, 1, 0], glow = 0, w = [0, 0, 1]) { const at = (a, b, d) => [0, 1, 2].map(q => o[q] + u[q] * a * h[0] + v[q] * b * h[1] + w[q] * d * h[2]), s = (a, b) => [0, 1, 2].map(q => b[q] - a[q]), f = (a, b, d) => k.quad(a, s(a, b), s(a, d), c, 1, 1, glow);
+      f(at(-1, -1, 1), at(1, -1, 1), at(-1, 1, 1)); f(at(-1, 1, -1), at(1, 1, -1), at(-1, -1, -1)); f(at(-1, -1, -1), at(1, -1, -1), at(-1, -1, 1)); f(at(1, 1, -1), at(-1, 1, -1), at(1, 1, 1)); f(at(1, -1, -1), at(1, 1, -1), at(1, -1, 1)); f(at(-1, 1, -1), at(-1, -1, -1), at(-1, 1, 1)); return k; },
+    // A round thing standing up: rings of [radius, height].
+    turned(x, y, rings, c, sides = 8, glow = 0) { for (let i = 0; i + 1 < rings.length; i++) for (let j = 0; j < sides; j++) { const p = (r, a) => [x + r[0] * Math.cos(a), y + r[0] * Math.sin(a), r[1]], a = j / sides * 2 * Math.PI, b = (j + 1) / sides * 2 * Math.PI, P = [p(rings[i], a), p(rings[i], b), p(rings[i + 1], b), p(rings[i + 1], a)], n = V3.norm(V3.cross(V3.sub(P[1], P[0]).some(v => Math.abs(v) > 1e-6) ? V3.sub(P[1], P[0]) : V3.sub(P[2], P[3]), V3.sub(P[3], P[0]))); for (const q of [0, 1, 2, 0, 2, 3]) g.push([P[q], n, hex(c), glow]); } return k; },
+    on(name) {
+      const N = { N: [0, -1, 0], S: [0, 1, 0], E: [-1, 0, 0], W: [1, 0, 0] }[name], U = V3.cross([0, 0, 1], N), O = { N: [0, 0, 0], S: [0, -L, 0], E: [W / 2, -L / 2, 0], W: [-W / 2, -L / 2, 0] }[name], len = name === 'N' || name === 'S' ? W : L; g = groups[name];
+      const at = (a, z, out = 0) => [0, 1, 2].map(q => O[q] + U[q] * a + N[q] * out + (q === 2 ? z : 0)), w = {
+        len, at, U, N,
+        flat: (a, z, wd, h, c, out = 0.02, glow = 0) => { k.quad(at(a - wd / 2, z, out), U.map(v => v * wd), [0, 0, h], c, Math.ceil(wd / 0.7), Math.ceil(h / 0.7), glow); return w; },
+        shape: (pts, c, out = 0.02, glow = 0) => { k.poly(at(0, 0, out), U, [0, 0, 1], pts, c, glow); return w; },
+        block: (a, z, wd, h, d, c, out = 0, glow = 0) => { k.box(at(a, z + h / 2, out + d / 2), [wd / 2, d / 2, h / 2], c, U, N.map(v => -v), glow); return w; },
+        arch: (a, z, wd, h, c, out = 0.02, glow = 0, n = 8) => { const r = wd / 2, P = [[a - r, z], [a + r, z]]; for (let i = 0; i <= n; i++) P.push([a + r * Math.cos(Math.PI * i / n), z + h - r + r * Math.sin(Math.PI * i / n)]); return w.shape(P, c, out, glow); },
+        post: (a, out, rings, c, sides = 6, glow = 0) => { const p = at(a, 0, out); k.turned(p[0], p[1], rings, c, sides, glow); return w; },
+        // A picture frame round a shape: four strips.
+        frame: (a, z, wd, h, t, d, c) => { w.block(a, z + h, wd + 2 * t, t, d, c); w.block(a, z - t, wd + 2 * t, t, d, c); w.block(a - wd / 2 - t / 2, z, t, h, d, c); return w.block(a + wd / 2 + t / 2, z, t, h, d, c); },
+        // Glass in small panes.
+        panes: (a, z, wd, h, nx, ny, glass, bar, out = 0.02, glow = 0) => { w.flat(a, z, wd, h, glass, out, glow); for (let i = 0; i <= nx; i++) w.block(a - wd / 2 + wd * i / nx, z, 0.035, h, 0.03, bar, out); for (let j = 0; j <= ny; j++) w.block(a, z + h * j / ny - 0.0175, wd, 0.035, 0.03, bar, out); return w; },
+        lamp: (a, z, out, r, b) => { const p = at(a, z, out); lamps.push([...p, r, b]); return w; },
+      }; return w; },
+    // The light on every corner: what's everywhere, a little less low down and in the corners, and what each lamp adds.
+    light() {
+      const out = {}, all = [], [w0, w1, w2] = hall.warm;
+      for (const n in groups) { const from = all.length / 6; let face = null, seen = new Map();
+        for (const [p, m, c, glow] of groups[n]) { if (m !== face) { face = m; seen = new Map(); } let e = glow || seen.get(p);   // (a face's corners are shared: each is lit once)
+          if (!e) { e = hall.base * (0.86 + 0.14 * m[2]) * (0.82 + 0.18 * Math.min(1, p[2] / 1.2));
+            for (const [x, y, z, r, b] of lamps) { const X = x - p[0], Y = y - p[1], Z = z - p[2], q = X * X + Y * Y + Z * Z, far = 16 * r * r; if (q < far) e += b * Math.max(0, 0.3 + 0.7 * (X * m[0] + Y * m[1] + Z * m[2]) / (Math.sqrt(q) || 1)) / (1 + q / (r * r)) * (1 - q / far); }
+            e = 1.12 * (1 - Math.exp(-e * 1.15)); seen.set(p, e); }
+          all.push(p[0], p[1], p[2], Math.min(1, c[0] * e * (glow ? 1 : w0)), Math.min(1, c[1] * e * (glow ? 1 : w1)), Math.min(1, c[2] * e * (glow ? 1 : w2))); }
+        out[n] = [from, all.length / 6 - from]; }
+      return { v: new Float32Array(all), groups: out }; },
+  };
+  return k;
+}
+const hallCache = new Map();
+function hallRoom(id, b) {
+  const h = HALLS[id]; if (!h) return null; const W = Math.max(h.W, Math.ceil(b.maxX - b.minX + 4)), L = Math.max(h.L, Math.ceil(b.maxY - b.minY + 7)), key = [id, W, L].join(); let r = hallCache.get(key);
+  if (!r) { const k = hallKit(W, L, h.H, h); h.build(k, h); r = { ...k.light(), key, h, W, L, H: h.H, fans: k.fans || [] }; if (hallCache.size > 3) hallCache.clear(); hallCache.set(key, r); }
+  return r;
+}
+
+// The Old Spanish Ballroom at Glen Echo Park, Maryland (Edward Schoeppe, 1933).
+function spanishBallroom(k, h) {
+  const { W, L, H } = k, top = h.top, OLIVE = '#d8c874', CREAM = '#f2dfae', TEAL = '#26697f', COPPER = '#b5692c', SALMON = '#d9714f', RED = '#c2463a', TILE = '#5b8fae', GOLD = '#e0b23c', NIGHT = '#1b2b47', GREEN = '#6f8a5c', IRON = '#2c2a2e', FRAME = '#ded3a0', WHITE = '#f3e9cf';
+  // Along both sides: small arched windows with an iron balcony over a doorway at each end, and between them wide bays, each with five little arches above and a wide opening below.
+  const ends = 4.3, n = Math.max(3, Math.round((L - 2 * ends) / 5)), bay = (L - 2 * ends) / n;
+  for (const side of ['E', 'W']) {
+    const w = k.on(side); w.flat(0, 0, L, top + 0.05, OLIVE, 0); w.block(0, 0, L, 0.26, 0.04, TEAL); w.block(0, top - 0.1, L, 0.12, 0.08, FRAME);
+    for (let i = 0; i < n; i++) { const a = -L / 2 + ends + bay * (i + 0.5), u = Math.min(3.4, bay - 1.3), one = u / 5;
+      for (let j = 0; j < 5; j++) { const x = a - u / 2 + one * (j + 0.5); w.arch(x, 3.86, one * 1.02, 1.46, '#a99c58', 0.015); w.arch(x, 3.86, one * 0.84, 1.36, NIGHT, 0.03, side === 'W' ? 0.95 : 0.6); w.block(x, 3.86, 0.022, 1.1, 0.02, IRON, 0.03); }
+      for (let j = 0; j <= 5; j++) w.post(a - u / 2 + one * j, 0.07, [[0.075, 3.86], [0.05, 3.94], [0.05, 4.72], [0.085, 4.84], [0.085, 4.9]], j % 2 ? COPPER : SALMON, 6);
+      for (let j = 0; j < 14; j++) w.block(a - (u + 0.3) / 2 + (u + 0.3) * (j + 0.5) / 14, 3.7, (u + 0.3) / 14 - 0.02, 0.15, 0.13, j % 2 ? RED : '#d4604c');
+      w.shape([[a, 3.08], [a + 0.24, 3.66], [a - 0.24, 3.66]], '#3d6b86', 0.02); w.shape([[a, 3.18], [a + 0.18, 3.62], [a - 0.18, 3.62]], TILE, 0.03);
+      // The wide opening: stepped at its top corners, glass or panels in it, and a painted railing across.
+      const b = u / 2 + 0.05, step = (c, s, o, g) => w.shape([[a - b + s, 0], [a + b - s, 0], [a + b - s, 2.2 - s], [a + b - s - 0.14, 2.2 - s], [a + b - s - 0.14, 2.42 - s], [a + b - s - 0.34, 2.42 - s], [a + b - s - 0.34, 2.56 - s], [a - b + s + 0.34, 2.56 - s], [a - b + s + 0.34, 2.42 - s], [a - b + s + 0.14, 2.42 - s], [a - b + s + 0.14, 2.2 - s], [a - b + s, 2.2 - s]].map(p => p), c, o, g);
+      step(FRAME, 0, 0.02); step('#8d8450', 0.1, 0.03); w.flat(a, 0.1, u - 0.55, 2.1, side === 'W' ? NIGHT : '#b04467', 0.045, side === 'W' ? 0.9 : 0); if (side === 'W') w.panes(a, 0.95, u - 0.55, 1.25, 8, 3, NIGHT, '#cfc48c', 0.05, 0.95);
+      w.block(a, 0.88, u - 0.05, 0.09, 0.14, '#4a3524', 0.06); w.block(a, 0.1, u - 0.05, 0.09, 0.14, TEAL, 0.06); for (let j = 0; j < 15; j++) w.post(a - u / 2 + 0.12 + (u - 0.24) * j / 14, 0.13, [[0.028, 0.19], [0.05, 0.36], [0.026, 0.52], [0.05, 0.7], [0.03, 0.88]], [GOLD, SALMON, RED][j % 3], 5);
+      if (i % 2 === (side === 'W' ? 0 : 1)) bench(k, w, a - 0.1);
+    }
+    for (let i = 0; i <= n; i++) { const a = -L / 2 + ends + bay * i;   // a painted pilaster, and under it a grille
+      w.block(a, 3.62, 0.2, top - 3.72, 0.1, COPPER); w.block(a, 3.62, 0.09, top - 3.72, 0.13, GOLD); w.block(a, top - 0.26, 0.42, 0.16, 0.2, COPPER); w.block(a, 3.5, 0.34, 0.14, 0.17, FRAME); w.block(a, 3.42, 0.22, 0.1, 0.13, COPPER);
+      w.block(a, 2.38, 0.66, 0.98, 0.05, SALMON); w.block(a, 2.46, 0.48, 0.82, 0.065, '#8a4a2a'); for (let q = 1; q < 5; q++) w.block(a, 2.46 + 0.82 * q / 5, 0.48, 0.03, 0.08, COPPER);
+      w.lamp(a, 3.0, 0.9, 2.1, 0.42); }
+    for (const e of [-1, 1]) { const a = e * (L / 2 - ends / 2);
+      w.arch(a, 0, 1.6, 2.6, FRAME, 0.02); w.arch(a, 0, 1.3, 2.42, '#7fa3a0', 0.03, 0.42); w.block(a, 0, 1.3, 0.02, 0.04, TEAL);
+      for (const s of [-1, 1]) { w.arch(a + s * 0.36, 3.86, 0.7, 1.46, '#a99c58', 0.015); w.arch(a + s * 0.36, 3.86, 0.58, 1.36, '#7fb6b8', 0.03, 0.62); } w.post(a, 0.07, [[0.08, 3.86], [0.05, 3.95], [0.05, 4.7], [0.09, 4.86]], COPPER, 6);
+      w.block(a, 3.36, 1.8, 0.05, 0.42, IRON); w.block(a, 4.1, 1.86, 0.045, 0.045, IRON, 0.42); for (const s of [-1, 1]) w.block(a + s * 0.91, 4.1, 0.045, 0.045, 0.44, IRON); for (let j = 0; j <= 12; j++) { const x = a - 0.9 + 1.8 * j / 12; w.block(x, 3.4, 0.022, 0.72, 0.022, IRON, 0.43); } }
+  }
+  // The ceiling: tiles, curving down at both sides with hidden lights along the curve, and a band of plaster work with squares of leaves.
+  k.into('C'); const cove = 2.6, arc = 8;
+  for (const s of [-1, 1]) for (let i = 0; i < arc; i++) { const p = q => { const f = q / arc * Math.PI / 2; return [s * (W / 2 - cove * (1 - Math.cos(f))), top + (H - top) * Math.sin(f)]; }, A = p(i), B = p(i + 1), m = Math.round(L / 1.1); for (let j = 0; j < m; j++) { const y = -L * j / m, d = -L / m, c = k.tone(WHITE, 0.97 + 0.03 * ((i * 3 + j * 5) % 4) / 3); if (s > 0) k.quad([A[0], y, A[1]], [0, d, 0], [B[0] - A[0], 0, B[1] - A[1]], c); else k.quad([A[0], y + d, A[1]], [0, -d, 0], [B[0] - A[0], 0, B[1] - A[1]], c); } }
+  { const w0 = W - 2 * cove, nx = Math.round(w0 / 1.1), ny = Math.round(L / 1.1); for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) k.quad([-w0 / 2 + w0 * i / nx, -L * j / ny, H], [w0 / nx, 0, 0], [0, -L / ny, 0], k.tone(WHITE, 0.94 + 0.02 * ((i * 7 + j * 3) % 4)));
+    const X = w0 / 2 - 0.35, y0 = -3.4, y1 = -L + 3.4, strip = (x, y, a, b) => k.box([x, y, H - 0.03], [a, b, 0.03], '#fff6df'); for (const s of [-1, 1]) for (const d of [-0.17, 0.17]) { strip(s * X + d, -L / 2, 0.06, L / 2); } for (const y of [y0, y1]) for (const d of [-0.17, 0.17]) strip(0, y + d, X, 0.06);
+    const rose = (x, y) => { k.box([x, y, H - 0.05], [0.27, 0.27, 0.05], '#fff6df'); k.box([x, y, H - 0.08], [0.13, 0.13, 0.05], '#dccfa8'); }; const m = Math.round((y0 - y1) / 2.6); for (let i = 0; i <= m; i++) for (const s of [-1, 1]) rose(s * X, y0 + (y1 - y0) * i / m); for (let i = 1; i < 5; i++) for (const y of [y0, y1]) rose(-X + 2 * X * i / 5, y);
+    for (let i = 0; i < n; i++) for (const s of [-1, 1]) k.box([s * w0 * 0.24, -L * (i + 0.5) / n, H - 0.02], [0.22, 0.42, 0.02], '#6b6455'); }
+  for (let y = -1.5; y > -L; y -= 3) for (const s of [-1, 1]) k.lamp(s * (W / 2 - 0.3), y, top + 0.1, 1.9, 0.62);
+  // The stage end: cream, with the stage in the middle between two tall lamps, and a door under a little balcony on either side.
+  { const w = k.on('N'), o = 3.5, sill = h.deck, lid = 4.1, side = (W / 2 - o); w.flat(-W / 2 + side / 2, 0, side, H, CREAM, 0); w.flat(W / 2 - side / 2, 0, side, H, CREAM, 0); w.flat(0, lid, 2 * o, H - lid, CREAM, 0); for (const s of [-1, 1]) w.block(s * (W / 2 - (W / 2 - 4.9) / 2), 0, W / 2 - 4.9, 0.26, 0.04, TEAL);
+    // Its frame, in steps.
+    [[0, COPPER, 0.26], [0.2, '#8a4f22', 0.2], [0.4, COPPER, 0.14], [0.6, GREEN, 0.09]].forEach(([d, c, t]) => { for (const s of [-1, 1]) w.block(s * (o + d + 0.1), sill, 0.2, lid - sill + d + 0.2, t, c); w.block(0, lid + d, 2 * o + 2 * d + 0.4, 0.2, t, c); });
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const r = 0.7 - i * 0.16; w.shape([[s * o, lid], [s * (o - r), lid], [s * o, lid - r]].sort(() => 0).slice()[s > 0 ? 'slice' : 'reverse'](), i % 2 ? '#8a4f22' : COPPER, 0.02 + i * 0.012); }
+    // Inside: the night sky they painted, with stars.
+    const D = 3.4, y = D; k.quad([-o - 0.4, y, sill], [2 * o + 0.8, 0, 0], [0, 0, 3.7], '#1c4a78', 10, 5); k.quad([-o, 0, sill], [0, D, 0], [0, 0, 3.7], '#173c63', 4, 4); k.quad([o, D, sill], [0, -D, 0], [0, 0, 3.7], '#173c63', 4, 4); k.quad([-o, 0, 4.45], [0, D, 0], [2 * o, 0, 0], '#10263f', 2, 4); k.into('deck').quad([-o, 0, sill], [2 * o, 0, 0], [0, D, 0], '#9a6a3e', 6, 3).into('N');
+    let seed = 7; const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 46; i++) { const x = (rnd() - 0.5) * 2 * (o - 0.2), z = 2 + rnd() * 2.1, r = 0.012 + 0.016 * rnd(); k.quad([x - r, y - 0.02, z - r], [2 * r, 0, 0], [0, 0, 2 * r], '#fff2c4', 1, 1, 1); }
+    k.into('deck'); for (let i = 0; i < 7; i++) chair(k, -o + 1 + i * (2 * o - 2) / 6, 2.3, sill, [0, -1], '#8c8f96', '#3b3d44');
+    k.lamp(-2, 1.4, 3.8, 2.2, 0.75); k.lamp(2, 1.4, 3.8, 2.2, 0.75);
+    // The front of the stage: stripes.
+    const f = 4.7, d = h.apron, m = 34; k.box([0, -d / 2, sill - 0.03], [f, d / 2, 0.03], '#9a6a3e'); for (let i = 0; i < m; i++) k.quad([-f + 2 * f * i / m, -d, 0], [2 * f / m, 0, 0], [0, 0, sill - 0.06], i % 2 ? TEAL : SALMON); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const c = i % 2 ? TEAL : SALMON; if (s > 0) k.quad([f, -d + d * i / 4, 0], [0, d / 4, 0], [0, 0, sill - 0.06], c); else k.quad([-f, -d + d * (i + 1) / 4, 0], [0, -d / 4, 0], [0, 0, sill - 0.06], c); } k.box([0, -d - 0.02, sill - 0.02], [f + 0.05, 0.05, 0.05], TEAL); k.box([0, -d - 0.02, 0.06], [f + 0.03, 0.04, 0.06], TEAL);
+    for (let i = 0; i < 4; i++) k.box([-f - 0.9 + 0.22 * i, -0.65, (i + 1) * sill / 10], [0.14, 0.45, (i + 1) * sill / 10], '#8a5a34');
+    k.into('N');
+    // The tall lamps: narrowing upward in steps, a shell of glass on top.
+    for (const s of [-1, 1]) { const a = s * 5.15; [[0.42, 0.8, 2.6, COPPER, 0.16], [0.34, 0.8, 3.5, '#8a4f22', 0.22], [0.24, 0.8, 4.15, COPPER, 0.28], [0.12, 0.8, 4.5, GREEN, 0.33]].forEach(([r, z, t, c, dd]) => w.block(a, 0, 2 * r, t, dd, c)); w.block(a, 1.9, 0.1, 1.5, 0.35, '#ffb347', 0, 0.98);
+      const P = [[a - 0.16, 4.5], [a + 0.16, 4.5]]; for (let i = 0; i <= 8; i++) { const q = -0.15 + (Math.PI + 0.3) * i / 8; P.push([a + 0.34 * Math.cos(q), 4.82 + 0.32 * Math.sin(q)]); } w.shape(P, '#ffd9a0', 0.2, 1); for (let i = 0; i < 5; i++) { const q = Math.PI * (i + 0.5) / 5; w.shape([[a, 4.52], [a + 0.33 * Math.cos(q) + 0.02, 4.82 + 0.31 * Math.sin(q)], [a + 0.33 * Math.cos(q) - 0.02, 4.82 + 0.31 * Math.sin(q)]], '#e8925a', 0.21, 0.95); } w.lamp(a, 4.8, 0.7, 1.5, 0.75); w.lamp(a, 2.4, 0.8, 1.1, 0.3);
+      const c = s * Math.min(W / 2 - 1.9, 7.9);   // the balcony, and the door under it
+      w.block(c, 3.3, 2.0, 0.12, 0.42, COPPER); w.block(c, 4.05, 2.0, 0.1, 0.42, GREEN); for (let j = 0; j < 8; j++) w.post(c - 0.86 + 1.72 * j / 7, 0.34, [[0.035, 3.42], [0.065, 3.58], [0.035, 3.74], [0.065, 3.9], [0.04, 4.05]], j % 2 ? SALMON : COPPER, 5); w.flat(c, 3.4, 1.86, 2.35, '#c9a968', 0.03); for (const e of [-1, 1]) w.block(c + e * 0.93, 3.4, 0.14, 2.4, 0.18, COPPER); w.block(c, 5.75, 2.3, 0.12, 0.45, GOLD); w.block(c, 5.87, 2.5, 0.1, 0.55, COPPER); w.shape([[c, 2.86], [c + 0.2, 3.28], [c - 0.2, 3.28]], TILE, 0.03);
+      w.flat(c, 0, 1.6, 2.75, '#d9cf96', 0.03); w.block(c, 2.75, 1.66, 0.09, 0.08, FRAME); w.flat(c, 0, 0.92, 2.25, SALMON, 0.05); w.block(c, 2.25, 0.62, 0.1, 0.03, SALMON, 0.03); w.block(c + 0.34, 1.0, 0.06, 0.06, 0.08, GOLD); w.lamp(c, 2.6, 1.6, 1.8, 0.3); }
+  }
+  // The far end: a roof of red tiles along the wall, windows under it, and a row of wide doorways.
+  { const w = k.on('S'); w.flat(0, 0, W, H, CREAM, 0); w.block(0, 0, W, 0.26, 0.04, TEAL); const m = 64; for (let i = 0; i < m; i++) { const a = -W / 2 + W * (i + 0.5) / m, p = w.at(a - W / m / 2, 4.95, 0.75), q = [0, 1, 2].map(z => w.at(a - W / m / 2, 5.6, 0.05)[z] - p[z]); k.quad(p, w.U.map(v => v * W / m), q, i % 2 ? RED : '#a93a30'); } w.block(0, 4.86, W, 0.1, 0.72, '#7a3b26');
+    w.block(0, 3.0, 4.6, 1.9, 0.8, CREAM); w.block(0, 2.88, 4.8, 0.14, 0.9, COPPER); w.flat(0, 3.3, 3.8, 1.45, NIGHT, 0.82, 0.8); for (const s of [-1, 1]) w.post(s * 0.62, 0.9, [[0.12, 3.1], [0.08, 3.2], [0.08, 4.6], [0.13, 4.74]], COPPER, 8);
+    const g = 7, gap = W / g; for (let i = 0; i < g; i++) { const a = (i - 3) * gap; if (i !== 3) { w.panes(a, 3.45, 1.15, 1.1, 4, 3, NIGHT, COPPER, 0.03, 0.9); w.frame(a, 3.45, 1.15, 1.1, 0.09, 0.07, GREEN); w.shape([[a, 2.9], [a + 0.18, 3.34], [a - 0.18, 3.34]], TILE, 0.03); } w.arch(a, 0, 1.95, 2.62, FRAME, 0.02, 0, 10); w.arch(a, 0, 1.66, 2.46, '#8b7c55', 0.03, 0, 10); w.flat(a, 0, 1.4, 2.0, '#cdbf8c', 0.035); w.block(a, 0, 0.03, 2.0, 0.03, '#8b7c55', 0.03);
+      if (i < g - 1) { const x = a + gap / 2; w.shape([[x, 2.0], [x + 0.17, 2.5], [x - 0.17, 2.5]], '#ffd9a0', 0.12, 0.98); w.block(x, 2.5, 0.38, 0.05, 0.16, COPPER); w.lamp(x, 2.7, 0.5, 1.5, 0.5); } } }
+  for (const s of [-1, 1]) for (let y = -5; y > -L + 2; y -= 6) k.lamp(s * W * 0.22, y, H - 1.4, 3.2, 0.22);
+}
+// A slatted bench against a wall, and a chair (facing `to`).
+function bench(k, w, a) { for (const s of [-1, 1]) { w.block(a + s * 0.66, 0, 0.05, 0.42, 0.42, '#26282c', 0.24); w.block(a + s * 0.66, 0.42, 0.05, 0.42, 0.05, '#26282c', 0.24); } for (let i = 0; i < 3; i++) w.block(a, 0.42, 1.5, 0.03, 0.11, '#7a4d2b', 0.3 + i * 0.13); for (let i = 0; i < 2; i++) w.block(a, 0.56 + i * 0.15, 1.5, 0.1, 0.03, '#7a4d2b', 0.29); }
+function chair(k, x, y, z, to, c, leg) { const u = [-to[1], to[0], 0], v = [-to[0], -to[1], 0], at = (a, b, h) => [x + u[0] * a + v[0] * b, y + u[1] * a + v[1] * b, z + h]; k.box(at(0, 0, 0.44), [0.2, 0.2, 0.02], c, u, v); k.box(at(0, 0.19, 0.72), [0.2, 0.015, 0.13], c, u, v); for (const a of [-0.18, 0.18]) { k.box(at(a, 0.19, 0.43), [0.015, 0.015, 0.43], leg, u, v); k.box(at(a, -0.18, 0.22), [0.015, 0.015, 0.22], leg, u, v); } }
+
+// The Guiding Star Grange, Greenfield, Massachusetts (1932).
+function grangeHall(k, h) {
+  const { W, L, H } = k, CREAM = '#efe2c4', FIR = '#a4552b', FIR2 = '#8d4522', CAP = '#7a3a1c', OAK = '#b5703a', DARK = '#3c211a', MAHO = '#4b2519', FELT = '#cfc4a6', DUSK = '#2b4a68', DOOR = '#4a2a1b', WHITE = '#f4efe2';
+  const wainscot = (w, from, to, d = 0.03) => { const n = Math.max(1, Math.round((to - from) / 0.16)); for (let i = 0; i < n; i++) w.flat(from + (to - from) * (i + 0.5) / n, 0.14, (to - from) / n, 1.08, i % 3 === 0 ? FIR2 : i % 3 === 1 ? FIR : '#9a4d27', d); w.block((from + to) / 2, 0, to - from, 0.15, d + 0.02, CAP); w.block((from + to) / 2, 1.2, to - from, 0.08, d + 0.05, CAP); };
+  const wall = w => { w.flat(0, 0, w.len, H, CREAM, 0); w.block(0, H - 0.3, w.len, 0.3, 0.16, DARK); w.block(0, H - 0.42, w.len, 0.13, 0.08, MAHO); };
+  // A tall window in two halves, with a wide frame; evening outside.
+  const tall = (w, a) => { w.flat(a, 1.3, 1.0, 1.95, DUSK, 0.045, 0.95); w.block(a, 2.25, 1.0, 0.06, 0.05, WHITE, 0.03); for (const s of [-1, 1]) w.block(a + s * 0.48, 1.3, 0.05, 1.95, 0.05, WHITE, 0.03); w.block(a, 1.28, 1.0, 0.05, 0.05, WHITE, 0.03); w.block(a, 3.2, 1.0, 0.05, 0.05, WHITE, 0.03); for (const s of [-1, 1]) w.block(a + s * 0.58, 1.2, 0.15, 2.05, 0.08, OAK); w.block(a, 3.25, 1.4, 0.16, 0.1, OAK); w.block(a, 1.16, 1.4, 0.1, 0.16, OAK); };
+  // A lamp on the wall that shines upward.
+  const sconce = (w, a, z = 2.35) => { w.shape([[a - 0.07, z - 0.12], [a + 0.07, z - 0.12], [a + 0.13, z], [a - 0.13, z]], '#ffe9b8', 0.1, 1); w.block(a, z - 0.12, 0.12, 0.1, 0.1, '#ffe2a6', 0, 0.96); w.lamp(a, z + 0.18, 0.28, 0.75, 1.15); };
+  const door = (w, a, wd = 1.0, two = false) => { w.flat(a, 0, wd, 2.15, DOOR, 0.05); for (const s of two ? [-1, 1] : [0]) for (const [z, t] of [[0.2, 0.7], [1.05, 0.9]]) w.flat(a + s * wd / 4, z, (two ? wd / 2 : wd) - 0.3, t, '#5d3723', 0.06); if (two) w.block(a, 0, 0.03, 2.15, 0.03, '#2b160e', 0.05); for (const s of [-1, 1]) w.block(a + s * (wd / 2 + 0.07), 0, 0.14, 2.15, 0.09, OAK); w.block(a, 2.15, wd + 0.28, 0.15, 0.1, OAK); w.block(a + (two ? 0.1 : wd * 0.38), 1.0, 0.05, 0.05, 0.1, '#d5b25a'); };
+  const heater = (w, a, l = 1.3) => { w.block(a, 0.16, l, 0.62, 0.12, '#f1f1ec', 0.08); for (let i = 0; i < l * 14; i++) w.block(a - l / 2 + 0.05 + i / 14, 0.2, 0.02, 0.54, 0.02, '#d5d5cd', 0.2); };
+  const picture = (w, a, z, wd, t, c) => { w.block(a, z, wd, t, 0.03, '#3a2216'); w.flat(a, z + 0.04, wd - 0.08, t - 0.08, c, 0.035); };
+  // Which sides have what: the doors to the stairs on the one, tall windows along the other.
+  { const w = k.on('E'); wall(w); const n = Math.max(4, Math.round(L / 3.9)), g = L / n; let last = -L / 2; for (let i = 0; i < n; i++) { const a = -L / 2 + g * (i + 0.5); tall(w, a); wainscot(w, last, a + 0.0001 + g / 2 > L / 2 ? L / 2 : a + g / 2); last = a + g / 2; if (i < n - 1) { w.block(a + g / 2, 1.95, g - 1.9, 1.35, 0.04, FELT); sconce(w, a + g / 2, 2.5); } if (i % 2) heater(w, a); }
+    for (let i = 0; i < 9; i++) { const p = w.at(-L / 2 + 5.2 + i * 0.62, 0, 0.34); chair(k, p[0], p[1], 0, [-1, 0], '#7a4a2a', '#4c2c1a'); } picture(w, L / 2 - 0.55, 2.3, 0.4, 0.5, '#e5dcc2'); }
+  { const w = k.on('W'), s = 1; wall(w); const D = [[-L / 2 + 6.3, 1.7, true], [-L / 2 + 10.4, 1.05, false]]; let last = -L / 2; for (const [a, wd, two] of D) { wainscot(w, last, a - wd / 2 - 0.14); door(w, a, wd, two); last = a + wd / 2 + 0.14; } wainscot(w, last, L / 2);
+    for (const a of [L / 2 - 1.5, L / 2 - 4.6, -L / 2 + 1.7]) tall(w, a); for (const a of [-L / 2 + 3.9, -L / 2 + 8.4, L / 2 - 6.2]) { w.block(a, 2.45, 2.0, 1.0, 0.04, FELT); } for (const a of [-L / 2 + 3.9, -L / 2 + 8.4, L / 2 - 6.2, L / 2 - 3.05]) sconce(w, a, 2.45);
+    heater(w, L / 2 - 6.4); [[8.0, 1.75, 0.34, 0.42, '#d8cba8'], [8.55, 1.8, 0.3, 0.3, '#5f7f92'], [9.05, 1.6, 0.36, 0.5, '#e8e0c8'], [11.9, 1.7, 0.3, 0.4, '#b98d5a'], [12.4, 1.68, 0.34, 0.44, '#e3d9bb']].forEach(([y, z, a, b, c]) => { if (y < L - 1) picture(w, -L / 2 + y, z, a, b, c); });
+    const p = -L / 2 + 1.7; w.block(p, 0, 1.45, 0.72, 0.6, '#3b2015', 0.06); w.block(p, 0.72, 1.45, 0.55, 0.32, '#43261a', 0.06); w.block(p, 0.7, 1.35, 0.06, 0.24, '#f2ecdc', 0.4); for (let i = 0; i < 12; i++) w.block(p - 0.6 + i * 0.109, 0.755, 0.05, 0.02, 0.14, '#1c1412', 0.4); w.block(p, 1.27, 1.5, 0.05, 0.4, '#4d2c1d', 0.04); k.box(w.at(p, 0.5, 1.05), [0.35, 0.17, 0.04], '#4a2a1b', w.U, w.N); for (const e of [-1, 1]) k.box(w.at(p + e * 0.3, 0.23, 1.05), [0.03, 0.14, 0.23], '#3b2015', w.U, w.N); }
+  // The far end: three tall windows with glass-fronted bookcases between them.
+  { const w = k.on('S'); wall(w); wainscot(w, -W / 2, W / 2); for (const x of [-1, 0, 1]) tall(w, x * W * 0.33); for (const x of [-1, 1]) { const a = x * W * 0.165; w.block(a, 1.3, 0.95, 1.45, 0.22, '#5a2f1c'); w.flat(a, 1.4, 0.8, 1.22, '#2f1d15', 0.23); for (let i = 0; i < 3; i++) { for (let j = 0; j < 9; j++) w.block(a - 0.35 + j * 0.087, 1.44 + i * 0.4, 0.06, 0.24 + 0.06 * ((i * 5 + j * 3) % 4) / 3, 0.02, ['#8a3b2c', '#c8a45a', '#39566b', '#5d6b45', '#7b5a3c'][(i * 2 + j) % 5], 0.23); w.block(a, 1.4 + i * 0.4, 0.8, 0.03, 0.03, '#6b3a22', 0.23); } w.block(a, 1.3, 0.03, 1.4, 0.04, '#6b3a22', 0.23); sconce(w, a, 3.05); } for (const x of [-1, 1]) sconce(w, x * (W / 2 - 0.75), 2.4); }
+  // The stage end: a wide dark wood arch, the stage behind it, and a door on either side.
+  { const w = k.on('N'), o = 2.95, lid = 3.15, sill = h.deck, s0 = W / 2 - o; for (const s of [-1, 1]) { w.flat(s * (W / 2 - s0 / 2), 0, s0, H, CREAM, 0); } w.flat(0, lid, 2 * o, H - lid, MAHO, 0); w.block(0, H - 0.3, W, 0.3, 0.16, DARK); w.block(0, H - 0.42, W, 0.13, 0.08, MAHO);
+    for (const s of [-1, 1]) { w.block(s * (o + 0.2), 0, 0.42, H - 0.3, 0.2, MAHO); w.block(s * (o + 0.2), 0, 0.5, 0.75, 0.24, DARK); w.block(s * (o + 0.2), lid - 0.12, 0.5, 0.14, 0.25, DARK); } w.block(0, lid, 2 * o + 0.8, 0.3, 0.16, MAHO); w.block(0, lid + 0.28, 2 * o + 0.9, 0.08, 0.22, DARK);
+    w.flat(0, 0, 2 * o, sill, DARK, 0.05); w.block(0, sill - 0.05, 2 * o + 0.1, 0.07, 0.16, MAHO); for (let i = 0; i < 6; i++) { const a = -o + (2 * o) * (i + 0.5) / 6; w.block(a, 0.12, 2 * o / 6 - 0.16, 0.36, 0.03, i === 2 ? '#15100e' : MAHO, 0.05); }
+    // (The stage itself, warm and bright.)
+    const D = 3.2; k.quad([-o, D, sill], [2 * o, 0, 0], [0, 0, 3], '#e3b56c', 8, 5); k.quad([-o, 0, sill], [0, D, 0], [0, 0, 3], '#e6c78f', 4, 4); k.quad([o, D, sill], [0, -D, 0], [0, 0, 3], '#e6c78f', 4, 4); k.quad([-o, 0, 3.5], [0, D, 0], [2 * o, 0, 0], '#e9d6ab', 2, 4); k.into('deck').quad([-o, 0, sill], [2 * o, 0, 0], [0, D, 0], '#c98f4e', 6, 3).into('N');
+    for (let i = 0; i < 34; i++) k.quad([-o + 2 * o * i / 34, D - 0.03, sill], [2 * o / 34, 0, 0], [0, 0, 0.85], i % 3 ? FIR : '#8d4522'); k.box([0, D - 0.05, sill + 0.88], [o, 0.05, 0.04], CAP); k.box([0.1, D - 0.06, sill + 1.75], [1.75, 0.03, 0.62], '#f0dcae'); k.into('deck'); for (let i = 0; i < 7; i++) chair(k, -o + 1.5 + i * 0.6, D - 0.55, sill, [0, -1], '#c98a45', '#a86a30'); k.box([-o + 0.75, D - 0.75, sill + 0.5], [0.55, 0.5, 0.42], '#1d1512'); k.into('N');
+    for (let i = 0; i < 8; i++) { const x = -o + 0.45 + i * (2 * o - 0.9) / 7; k.box([x, 0.35, 3.4], [0.05, 0.05, 0.06], '#fff0c8', undefined, undefined, 1); } for (const x of [-1.7, 0, 1.7]) k.lamp(x, 1.2, 3.1, 1.7, 0.75);
+    // Doors and steps up to the stage, a doorway with a light on beyond it.
+    for (const s of [-1, 1]) { const a = s * (o + 1.0); w.flat(a, 0, 0.92, 2.15, '#d9b57e', 0.03, 0.75); for (let i = 0; i < 3; i++) w.block(a, i * 0.2, 0.9, 0.2, 0.05, i % 2 ? '#7a4a2a' : '#8d5731', 0.03); for (const e of [-1, 1]) w.block(a + e * 0.53, 0, 0.14, 2.15, 0.09, OAK); w.block(a, 2.15, 1.2, 0.15, 0.1, OAK);
+      const x = s * (W / 2 - 0.68); if (s < 0) door(w, x, 0.95); else { w.flat(x, 0, 0.95, 2.15, '#3c5f7c', 0.05, 0.9); w.frame(x, 0.1, 0.8, 1.95, 0.09, 0.07, WHITE); w.block(x, 0, 1.24, 0.03, 0.05, OAK); for (const e of [-1, 1]) w.block(x + e * 0.55, 0, 0.13, 2.15, 0.09, OAK); w.block(x, 2.15, 1.23, 0.15, 0.1, OAK); } }
+    // Little lights along the arch.
+    for (let i = 0; i <= 26; i++) { const u = i / 26, x = -o + 2 * o * u, z = lid - 0.1 - 0.13 * Math.abs(Math.sin(u * Math.PI * 4)), p = w.at(x, z, 0.2); k.box(p, [0.022, 0.022, 0.028], '#ffe08a', undefined, undefined, 1); } }
+  // The ceiling: white, with two rows of soft panels, round lights, and ceiling fans.
+  k.into('C'); { const nx = 8, ny = Math.round(L / 1.4); k.quad([-W / 2, 0, H], [W, 0, 0], [0, -L, 0], WHITE, nx, ny); const m = Math.round(L / 2.5); for (let i = 0; i < m; i++) for (const s of [-1, 1]) k.box([s * W * 0.135, -L * (i + 0.5) / m, H - 0.02], [0.62, L / m / 2 - 0.04, 0.02], FELT);
+    for (let y = -2; y > -L + 1; y -= 2.8) { k.box([0, y, H - 0.015], [0.28, 0.28, 0.015], '#dcdcd2'); for (const s of [-1, 1]) k.box([s * W * 0.05 * 1.6, y - 1.3, H - 0.012], [0.09, 0.09, 0.012], '#fff3d0', undefined, undefined, 1); }
+    k.fans = []; const f = Math.max(3, Math.round(L / 4.4)); for (let i = 0; i < f; i++) for (const s of [-1, 1]) { const x = s * W * 0.3, y = -L * (i + 0.5) / f; k.turned(x, y, [[0.001, H - 0.12], [0.08, H - 0.08], [0.09, H]], '#2a1a14', 8); k.turned(x, y, [[0.018, H - 0.5], [0.018, H - 0.1]], '#2a1a14', 5); k.turned(x, y, [[0.06, H - 0.68], [0.12, H - 0.62], [0.12, H - 0.54], [0.05, H - 0.5]], '#3a241a', 8); k.turned(x, y, [[0.001, H - 0.86], [0.08, H - 0.83], [0.13, H - 0.76], [0.12, H - 0.69], [0.06, H - 0.68]], '#fff0cc', 10, 1); k.fans.push([x, y, H - 0.58]); k.lamp(x, y, H - 1.0, 1.9, 0.52); } }
+  // One fan's blades, to be turned.
+  k.into('fan'); for (let i = 0; i < 5; i++) { const a = i / 5 * 2 * Math.PI, u = [Math.cos(a), Math.sin(a), 0], v = [-Math.sin(a), Math.cos(a), 0.12]; for (const s of [1, -1]) { const o = [u[0] * 0.13 - v[0] * 0.05 * s, u[1] * 0.13 - v[1] * 0.05 * s, -v[2] * 0.05 * s]; k.poly([u[0] * 0.13, u[1] * 0.13, 0], u, v.map(q => q * s), [[0, -0.05], [0.12, -0.075], [0.5, -0.085], [0.53, 0], [0.5, 0.085], [0.12, 0.075], [0, 0.05]], '#6a3d28', 0.62); } }
+}
 
 function make3D(host, o = {}) {
   const el = document.createElement('div'); el.className = 'v3'; el.hidden = true;
   const cv = document.createElement('canvas'), ink = document.createElement('canvas'), bar = document.createElement('div'); cv.className = 'v3gl'; ink.className = 'v3ink'; ink.setAttribute('aria-hidden', 'true'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'The dance in 3D. Drag, or use the arrow keys, to look round it.');
   bar.className = 'seg v3views'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Where to watch from');
   const me = { el, cv, on: false, view: 'hall', cam: null, zoom: 1, yaw: 0, tip: 0, low: false, slow: 0, last: 0 };
-  for (const [id, name, title] of V3_VIEWS.filter(v => o.stage !== false || v[0] !== 'caller')) { const b = document.createElement('button'); b.type = 'button'; b.dataset.view = id; b.textContent = name; b.title = title; b.onclick = () => me.look(id); bar.append(b); }
+  for (const [id, name, title] of V3_VIEWS.filter(v => o.stage !== false || !/caller|door/.test(v[0]))) { const b = document.createElement('button'); b.type = 'button'; b.dataset.view = id; b.textContent = name; b.title = title; b.onclick = () => me.look(id); bar.append(b); }
   el.append(cv, ink, bar); if (o.before) host.insertBefore(el, o.before); else host.append(el);
   let gl = null, G = null;
   const compile = ([vs, fs]) => { const p = gl.createProgram(); for (const [kind, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(kind); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
@@ -14070,7 +14251,7 @@ function make3D(host, o = {}) {
     // (Not `alpha: false`: Chromium then shows a black floor on phones while a window that scrolls is over it. Nothing see-through is ever drawn, see `colorMask`.)
     gl = gl || cv.getContext('webgl', { antialias: true, alpha: true, stencil: true, powerPreference: 'low-power' }); if (!gl) return false;
     const mesh = bodyMesh(), skirt = clothMesh(), buf = (kind, data) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); if (data) gl.bufferData(kind, data, gl.STATIC_DRAW); return b; };
-    G = { body: compile(SHADERS.body), floor: compile(SHADERS.floor), flat: compile(SHADERS.flat), v: buf(gl.ARRAY_BUFFER, mesh.v), i: buf(gl.ELEMENT_ARRAY_BUFFER, mesh.i), quad: buf(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1])), strip: buf(gl.ARRAY_BUFFER), parts: mesh.parts, cloth: compile(SHADERS.cloth), cv: buf(gl.ARRAY_BUFFER, skirt.v), ci: buf(gl.ELEMENT_ARRAY_BUFFER, skirt.i), cn: skirt.i.length };
+    G = { body: compile(SHADERS.body), floor: compile(SHADERS.floor), flat: compile(SHADERS.flat), room: compile(SHADERS.room), v: buf(gl.ARRAY_BUFFER, mesh.v), i: buf(gl.ELEMENT_ARRAY_BUFFER, mesh.i), quad: buf(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1])), strip: buf(gl.ARRAY_BUFFER), parts: mesh.parts, cloth: compile(SHADERS.cloth), cv: buf(gl.ARRAY_BUFFER, skirt.v), ci: buf(gl.ELEMENT_ARRAY_BUFFER, skirt.i), cn: skirt.i.length };
     return true;
   }
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); G = null; }); cv.addEventListener('webglcontextrestored', () => { try { start(); } catch (e) { me.show(false); } });
@@ -14080,12 +14261,14 @@ function make3D(host, o = {}) {
   me.redraw = () => { if (me.on && me.args) me.draw(...me.args); };
 
   // Where the camera goes: far enough back that everyone fits, however the page is shaped.
-  function aim(c, t, q, F, w, h) {
+  function aim(c, t, q, F, w, h, hall, top) {
     const b = q.bounds || c.bounds, asp = w / h, tan = Math.tan(me.view === 'eyes' ? 0.56 : 0.36), who = F.find(f => f.d.id === q.focusId) || (q.focus && F.find(f => f.d.couple === q.focus)) || F[Math.floor(F.length / 2)];
     if (me.view === 'eyes' && who) {
       let sx = 0, sy = 0, X = 0, Y = 0; const N = 5; for (let i = -N; i <= N; i++) { const p = Contra.poseAt(c, who.d.id, Math.max(0, Math.min(c.total, t + i * 0.12))); sx += Math.cos(p.a); sy += Math.sin(p.a); X += p.x; Y += p.y; }
       const a = Math.atan2(sy, sx) + me.yaw, n = 2 * N + 1, z = 1.6 * who.s, e = [X / n * 0.4 + who.x * 0.6, Y / n * 0.4 + who.y * 0.6, z]; return { eye: e, at: [e[0] + Math.cos(a), e[1] + Math.sin(a), z - 0.14 + me.tip], tan: tan / Math.sqrt(me.zoom), who, asp };
     }
+    if (me.view === 'door' && hall) {   // (a few steps in, past the end of the dancers, looking up the room to the band)
+      const x = (b.minX + b.maxX) / 2 + hall.W * 0.3, y = Math.max(top - hall.L + 0.6, b.minY - 6.5), a = Math.atan2(top + 1 - y, -hall.W * 0.42) + me.yaw, e = [x, y, 2.3]; return { eye: e, at: [x + Math.cos(a), y + Math.sin(a), 2.3 + 0.03 + me.tip], tan: Math.min(1.05, Math.max(0.46, 0.62 / asp)) / Math.sqrt(me.zoom), asp }; }
     let cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2, base = { hall: asp > 1.15 && b.maxY - b.minY > b.maxX - b.minX ? [-0.22, 0.44] : [-Math.PI / 2 + 0.35, 0.55], caller: [Math.PI / 2, 0.4], above: [-Math.PI / 2, 1.42] }[me.view] || [-1.2, 0.5];
     const yaw = base[0] + me.yaw, tip = Math.max(0.06, Math.min(1.5, base[1] + me.tip)), f = [Math.cos(yaw) * Math.cos(tip), Math.sin(yaw) * Math.cos(tip), Math.sin(tip)], r = [-Math.sin(yaw), Math.cos(yaw), 0], up = V3.cross(f, r);
     const mid = [cx, cy, 0.8]; let d = 1;
@@ -14104,30 +14287,39 @@ function make3D(host, o = {}) {
     const now = performance.now(), gap = now - me.last; me.last = now; if (gap < 400) me.slow = me.slow * 0.96 + (gap > 42 ? 0.04 : 0); if (me.slow > 0.75) me.low = true;
     const box = el.getBoundingClientRect(), w = Math.max(2, box.width), h = Math.max(2, box.height), dpr = Math.min(me.low ? 1 : 2, window.devicePixelRatio || 1), W = Math.round(w * dpr), Hh = Math.round(h * dpr); if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; }
     const key = [t, W, Hh, WARDROBE.v, me.view, me.yaw, me.tip, me.zoom, JSON.stringify(q), JSON.stringify(tokens)].join('|'); if (key === me.key && me.c === c && me.settled) return; me.key = key; me.c = c;
-    const F = figuresAt(c, t, q), goal = aim(c, t, q, F, w, h); let A = goal;
+    const b = q.bounds || c.bounds, stage = o.stage !== false && b.maxX - b.minX < 40, hall = stage && hallRoom(q.hall, b), top = hall && b.maxY + hall.h.apron + 0.9, midX = (b.minX + b.maxX) / 2;
+    const F = figuresAt(c, t, q), goal = aim(c, t, q, F, w, h, hall, top); let A = goal;
     if (me.cam && me.cam.view === me.view + (goal.who ? goal.who.d.id : '') && me.view !== 'eyes' && gap < 400) { const k = Math.min(1, gap / 130); A = { ...goal, eye: me.cam.eye.map((v, i) => lerp3(v, goal.eye[i], k)), at: me.cam.at.map((v, i) => lerp3(v, goal.at[i], k)) }; }
     me.settled = [0, 1, 2].every(i => Math.abs(A.eye[i] - goal.eye[i]) + Math.abs(A.at[i] - goal.at[i]) < 0.004);
     me.cam = { ...A, view: me.view + (goal.who ? goal.who.d.id : '') };
-    const VP = me.VP = matrix(A), hex = s => rgb(s).map(v => v / 255), floor = hex(tokens.floor), dark = floor[0] + floor[1] + floor[2] < 1.2, b = q.bounds || c.bounds, stage = o.stage !== false && b.maxX - b.minX < 40;
+    const VP = me.VP = matrix(A), hex = s => rgb(s).map(v => v / 255), floor = hex(tokens.floor), dark = !hall && floor[0] + floor[1] + floor[2] < 1.2, ground = hall ? hall.h.floor : floor;
     const pr = (p, z) => { const x = [0, 1, 2, 3].map(i => VP[i] * p.x + VP[4 + i] * p.y + VP[8 + i] * z + VP[12 + i]); return x[3] < 0.1 ? null : [(x[0] / x[3] + 1) / 2 * w, (1 - x[1] / x[3]) / 2 * h, x[3]]; };
     gl.viewport(0, 0, W, Hh); gl.colorMask(true, true, true, true); gl.clearColor(...floor, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); gl.colorMask(true, true, true, false); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthFunc(gl.LESS);
     // Everybody's bones, once.
     const people = F.map(f => { const M = f.M || new Float32Array(BONES * 12), hd = figure(M, { ...f, look: f.look0 }); return { ...f, M, hd }; }), hat = q.hats && q.hats !== 'none';
     const cast = people.map(f => { const L = f.look, kind = !hat || L.chosen ? '' : q.hats === 'mixed' ? (((f.d.num >> 1) + (f.lark ? 0 : 1)) % 2 ? 'santa' : 'elf') : q.hats, hc = { santa: ['#d8232f', '#ffffff'], elf: ['#1f9a4c', '#d8232f'], party: [['#8a5cf0', '#f0569b', '#2fb0d8', '#f2a52b'][f.d.num % 4], '#ffd24a'] }[kind]; if (hc) hc[2] = true;
       return { ...garments(L, f.lark ? tokens.lark : tokens.robin, f.M, f, hc), more: kind ? ['hat'] : [], dim: q.focus && f.d.couple !== q.focus && me.view !== 'eyes' ? 0.45 : 0, hide: goal.who && f.d.id === goal.who.d.id }; });
-    if (stage) cast.push(...band(b, t));
+    if (stage) cast.push(...band(b, t, hall && { y: top + 0.55, z: hall.h.deck }));
     for (const k of [...cast]) if (k.sporran) cast.push({ ...k, M: k.sporran, parts: ['sporran'], arms: [], more: [], hair: null, skirt: null });
     const P = G.body, Q2 = G.cloth, use = (p, v, ix, size, list) => { gl.useProgram(p.p); gl.bindBuffer(gl.ARRAY_BUFFER, v); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ix); for (const n in p.a) { gl.enableVertexAttribArray(p.a[n]); } for (const [n, k, at] of list) gl.vertexAttribPointer(p.a[n], k, gl.FLOAT, false, size, at); gl.uniformMatrix4fv(p.u.VP, false, VP); gl.uniform3fv(p.u.eye, A.eye); gl.uniform1f(p.u.px, 2 * A.tan / Hh); };
     const all = (shadow, mirror) => { const set = p => { gl.uniform2f(p.u.mode, shadow ? 1 : 0, mirror ? -1 : 1); gl.uniform2f(p.u.mode2, shadow ? 1 : 0, dark ? 0.42 : 0.24); }, only = k => k.hide && !shadow && !mirror;
       use(P, G.v, G.i, POINT * 4, [['p', 3, 0], ['n', 3, 12], ['m', 4, 24], ['q', 3, 40], ['s', 1, 52]]); set(P);
-      for (const k of cast) { if (shadow && k.still) continue; gl.uniform4fv(P.u.B, k.M); gl.uniform3fv(P.u.C, k.C); gl.uniform3fv(P.u.T, k.threads); gl.uniform2fv(P.u.pat, k.pat); gl.uniform4f(P.u.fade, ...floor, k.dim); for (const n of only(k) ? k.arms : [...k.parts, ...(k.hair ? [k.hair] : []), ...k.more]) gl.drawElements(gl.TRIANGLES, G.parts[n][1], gl.UNSIGNED_SHORT, G.parts[n][0] * 2); }
+      for (const k of cast) { if (shadow && k.still) continue; gl.uniform4fv(P.u.B, k.M); gl.uniform3fv(P.u.C, k.C); gl.uniform3fv(P.u.T, k.threads); gl.uniform2fv(P.u.pat, k.pat); gl.uniform4f(P.u.fade, ...ground, k.dim); for (const n of only(k) ? k.arms : [...k.parts, ...(k.hair ? [k.hair] : []), ...k.more]) gl.drawElements(gl.TRIANGLES, G.parts[n][1], gl.UNSIGNED_SHORT, G.parts[n][0] * 2); }
       for (const n in P.a) gl.disableVertexAttribArray(P.a[n]); use(Q2, G.cv, G.ci, 16, [['g', 4, 0]]); set(Q2); gl.uniform1f(Q2.u.t, t % 100);
-      for (const k of cast) { const s = k.skirt; if (!s || shadow && k.still || only(k)) continue; gl.uniform4fv(Q2.u.B, k.M.subarray(0, 12)); gl.uniform3fv(Q2.u.C, s.color); gl.uniform3fv(Q2.u.T, k.threads); gl.uniform1f(Q2.u.pat, k.pat[1]); gl.uniform2fv(Q2.u.weave, s.weave); gl.uniform3fv(Q2.u.cut, s.cut); gl.uniform4fv(Q2.u.hem, s.hem); gl.uniform3fv(Q2.u.leg, s.legs); gl.uniform4f(Q2.u.fade, ...floor, k.dim); gl.drawElements(gl.TRIANGLES, G.cn, gl.UNSIGNED_SHORT, 0); }
+      for (const k of cast) { const s = k.skirt; if (!s || shadow && k.still || only(k)) continue; gl.uniform4fv(Q2.u.B, k.M.subarray(0, 12)); gl.uniform3fv(Q2.u.C, s.color); gl.uniform3fv(Q2.u.T, k.threads); gl.uniform1f(Q2.u.pat, k.pat[1]); gl.uniform2fv(Q2.u.weave, s.weave); gl.uniform3fv(Q2.u.cut, s.cut); gl.uniform4fv(Q2.u.hem, s.hem); gl.uniform3fv(Q2.u.leg, s.legs); gl.uniform4f(Q2.u.fade, ...ground, k.dim); gl.drawElements(gl.TRIANGLES, G.cn, gl.UNSIGNED_SHORT, 0); }
       for (const n in Q2.a) gl.disableVertexAttribArray(Q2.a[n]); };
-    const shiny = !me.low && me.view !== 'above'; if (shiny) all(false, true);
+    const shiny = !me.low && me.view !== 'above';
+    // The hall: every wall you're on the inside of, and the ceiling if you're under it.
+    const shown = hall ? ['N', 'S', 'E', 'W', 'C', 'deck'].filter(n => ({ N: A.eye[1] < top, S: A.eye[1] > top - hall.L, E: A.eye[0] < midX + hall.W / 2, W: A.eye[0] > midX - hall.W / 2, C: A.eye[2] < hall.H - 0.05 })[n] !== false) : []; me.walls = shown.join(' ');
+    const room = up => { const Q = G.room; gl.useProgram(Q.p); gl.bindBuffer(gl.ARRAY_BUFFER, G.hall || (G.hall = gl.createBuffer())); if (G.hallKey !== hall.key) { gl.bufferData(gl.ARRAY_BUFFER, hall.v, gl.STATIC_DRAW); G.hallKey = hall.key; } gl.enableVertexAttribArray(Q.a.p); gl.enableVertexAttribArray(Q.a.c); gl.vertexAttribPointer(Q.a.p, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(Q.a.c, 3, gl.FLOAT, false, 24, 12);
+      gl.uniformMatrix4fv(Q.u.VP, false, VP); gl.uniform1f(Q.u.up, up); gl.uniform4f(Q.u.at, midX, top, 0, 0); for (const n of shown) gl.drawArrays(gl.TRIANGLES, ...hall.groups[n]); if (shown.includes('C')) hall.fans.forEach(([x, y, z], i) => { gl.uniform4f(Q.u.at, midX + x, top + y, z, (t * 1.1 + i * 0.7) % (2 * Math.PI)); gl.drawArrays(gl.TRIANGLES, ...hall.groups.fan); }); };
+    // (Only the floor shows a hall upside down: not the space beside it, where a wall has been taken away.)
+    if (shiny && hall) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.colorMask(false, false, false, false); gl.depthMask(false); boards(); gl.colorMask(true, true, true, false); gl.depthMask(true); gl.stencilFunc(gl.EQUAL, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); room(-1); }
+    if (shiny) all(false, true); if (shiny && hall) { gl.disable(gl.STENCIL_TEST); gl.clear(gl.STENCIL_BUFFER_BIT); }
     // The floor, over the reflections: a little see-through where it's polished.
-    { const Q = G.floor, m = 5, wood = [0.56, 0.38, 0.23].map((v, i) => lerp3(v * (dark ? 0.55 : 1.35), floor[i], dark ? 0.35 : 0.25)); gl.useProgram(Q.p); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); gl.depthFunc(gl.ALWAYS); gl.bindBuffer(gl.ARRAY_BUFFER, G.quad);
-      gl.enableVertexAttribArray(Q.a.p); gl.vertexAttribPointer(Q.a.p, 2, gl.FLOAT, false, 0, 0); gl.uniformMatrix4fv(Q.u.VP, false, VP); gl.uniform4f(Q.u.box, b.minX - m, b.minY - m, b.maxX + m, b.maxY + m + 2); gl.uniform4f(Q.u.set, b.minX - 1, b.minY - 1, b.maxX + 1, b.maxY + 1); gl.uniform3fv(Q.u.wood, wood); gl.uniform3fv(Q.u.back, floor); gl.uniform1f(Q.u.gloss, shiny ? 0.86 : 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.depthFunc(gl.LESS); }
+    function boards() { const Q = G.floor, m = 5, wood = hall ? hall.h.floor : [0.56, 0.38, 0.23].map((v, i) => lerp3(v * (dark ? 0.55 : 1.35), floor[i], dark ? 0.35 : 0.25)); gl.useProgram(Q.p); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); gl.depthFunc(gl.ALWAYS); gl.bindBuffer(gl.ARRAY_BUFFER, G.quad);
+      gl.enableVertexAttribArray(Q.a.p); gl.vertexAttribPointer(Q.a.p, 2, gl.FLOAT, false, 0, 0); gl.uniformMatrix4fv(Q.u.VP, false, VP); if (hall) { const x = hall.W / 2; gl.uniform4f(Q.u.box, midX - x, top - hall.L, midX + x, top); gl.uniform4f(Q.u.set, midX - x + 3, top - hall.L + 3, midX + x - 3, top - 3); } else { gl.uniform4f(Q.u.box, b.minX - m, b.minY - m, b.maxX + m, b.maxY + m + 2); gl.uniform4f(Q.u.set, b.minX - 1, b.minY - 1, b.maxX + 1, b.maxY + 1); } gl.uniform2f(Q.u.plank, hall ? 0.1 : 0.14, hall ? 1 : 0); gl.uniform3fv(Q.u.wood, wood); gl.uniform3fv(Q.u.back, hall ? [0.74, 0.72, 0.7] : floor); gl.uniform1f(Q.u.gloss, shiny ? (hall ? 0.8 : 0.86) : 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.depthFunc(gl.LESS); }
+    boards(); if (hall) { gl.disable(gl.BLEND); room(1); gl.enable(gl.BLEND); }
     trails(c, t, q, VP, hex, F);
     // (Each spot of floor is darkened once, however many arms and legs shade it.)
     gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); all(true, false); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND); all(false, false);
@@ -14154,9 +14346,9 @@ function make3D(host, o = {}) {
     gl.uniformMatrix4fv(Q.u.VP, false, VP); gl.depthMask(false); gl.drawArrays(gl.TRIANGLE_STRIP, 0, out.length / 7); gl.depthMask(true);
   }
   // The band and the caller, on their stage at the top of the hall, keeping time.
-  function band(b, t) {
-    const cx = (b.minX + b.maxX) / 2, y = b.maxY + 2.6, z = 0.32, hex = s => rgb(s).map(v => v / 255), out = [], still = M => { const m = new Float32Array(BONES * 12); m.set(M); return m; }, plain = { C: garments(outfit(3, true), '#7a5230').C, threads: [1, 1, 1, 1, 1, 1], pat: [0, 0], more: [], dim: 0, still: true };
-    out.push({ M: still([0, 2.1, 0, cx, 1, 0, 0, y + 0.1, 0, 0, 1, z]), ...plain, parts: ['stage'] });
+  function band(b, t, on) {
+    const cx = (b.minX + b.maxX) / 2, y = on ? on.y : b.maxY + 2.6, z = on ? on.z : 0.32, hex = s => rgb(s).map(v => v / 255), out = [], still = M => { const m = new Float32Array(BONES * 12); m.set(M); return m; }, plain = { C: garments(outfit(3, true), '#7a5230').C, threads: [1, 1, 1, 1, 1, 1], pat: [0, 0], more: [], dim: 0, still: true };
+    if (!on) out.push({ M: still([0, 2.1, 0, cx, 1, 0, 0, y + 0.1, 0, 0, 1, z]), ...plain, parts: ['stage'] });
     const beat = Math.sin(Math.PI * t), bob = k => ({ L: { x: 0, y: 0, a: 0, up: 0 }, R: { x: 0, y: 0, a: 0, up: Math.max(0, Math.sin(2 * Math.PI * (t + k))) * 0.45 } });
     [[-1.15, 5, '#c9a15a', ['fiddle', 'bow'], a => ({ L: { f: 0.47, s: 0.2, z: 1.36 }, R: { f: 0.3 + 0.05 * beat, s: -0.16 - 0.16 * beat, z: 1.36 - 0.05 * beat } })], [0, 11, '#5fa88a', ['mic'], () => ({ L: { f: 0.24, s: 0.12, z: 1.28 }, R: { f: 0.2, s: -0.3, z: 1.05 + 0.05 * beat } })], [1.15, 8, '#a06cc0', ['guitar'], () => ({ L: { f: 0.2, s: 0.5, z: 1.13 }, R: { f: 0.24, s: -0.08, z: 0.98 + 0.07 * beat } })]].forEach(([dx, n, shirt, more, hold], i) => {
       if (i === 1 && me.view === 'caller') return;   // (from the caller's place, you're the caller)
@@ -14171,13 +14363,13 @@ function make3D(host, o = {}) {
   const down = new Map(); let moved = 0, pinch = 0;
   cv.addEventListener('pointerdown', e => { if (!down.size) moved = 0; down.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; });
   addEventListener('pointermove', e => { const p = down.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; down.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy);
-    if (down.size > 1) { const [a, b] = [...down.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) me.nearer(d / pinch); pinch = d; return; } if (moved < 6) return; const k = me.view === 'eyes' ? 0.004 : 0.007; me.yaw += (me.view === 'eyes' ? 1 : -1) * dx * k; me.tip = Math.max(-1.4, Math.min(1.4, me.tip + dy * k)); me.redraw(); });
+    if (down.size > 1) { const [a, b] = [...down.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) me.nearer(d / pinch); pinch = d; return; } if (moved < 6) return; const inside = /eyes|door/.test(me.view), k = inside ? 0.004 : 0.007; me.yaw += (inside ? 1 : -1) * dx * k; me.tip = Math.max(-1.4, Math.min(1.4, me.tip + dy * k)); me.redraw(); });
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => down.delete(e.pointerId));
   // (And from the keyboard, with the picture selected: the arrows go round it, ＋ and − come closer.)
   cv.tabIndex = 0; cv.addEventListener('keydown', e => { const k = { ArrowLeft: [0.15, 0], ArrowRight: [-0.15, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[e.key]; if (k) { me.yaw += k[0]; me.tip = Math.max(-1.4, Math.min(1.4, me.tip + k[1])); me.redraw(); } else if (/^[+=\-]$/.test(e.key)) me.nearer(e.key === '-' ? 1 / 1.35 : 1.35); else return; e.preventDefault(); e.stopPropagation(); });
   cv.addEventListener('wheel', e => { e.preventDefault(); me.nearer(Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
   cv.addEventListener('click', e => { if (moved >= 6 || !o.onPick) return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, hit = (me.spots || []).map(s => ({ s, d: Math.hypot((s.x - x) * 1.6, s.y - y) - Math.min(60, 160 / s.far) })).filter(z => z.d < 22).sort((p, q) => p.d - q.d || p.s.far - q.s.far)[0]; o.onPick(hit ? hit.s.id : null); });
-  const kept = o.keep && recall(o.keep); me.look(V3_VIEWS.some(v => v[0] === kept) && (kept !== 'caller' || o.stage !== false) ? kept : 'hall');
+  const kept = o.keep && recall(o.keep); me.look(V3_VIEWS.some(v => v[0] === kept) && (!/caller|door/.test(kept) || o.stage !== false) ? kept : 'hall');
   return me;
 }
 
@@ -14745,6 +14937,9 @@ const clothes = (() => {
 })();
 $('view3d').addEventListener('change', show3D);
 for (const id of ['view3dBtn', 'learn3d']) $(id).onclick = () => { $('view3d').checked = !$('view3d').checked; $('view3d').dispatchEvent(new Event('change')); };
+// The dance hall is chosen in ☰ Menu › Dance floor; the button on the floor goes there.
+const hallShow = () => { const h = HALLS[$('hall').value]; $('hallNote').textContent = h ? h.about : 'The room round the dancers in the 3D view'; floor3.el.classList.toggle('inhall', !!h); floor3.el.querySelector('[data-view="door"]').hidden = !h; if (!h && floor3.view === 'door') floor3.look('hall'); };
+$('hall').addEventListener('change', () => { hallShow(); draw(); }); $('hallBtn').onclick = () => { openMenu('floor'); $('hall').focus(); }; hallShow();
 show3D();
 {
   let drag = null;
