@@ -31,6 +31,8 @@ for (const feel of [4, 3]) {
 }
 { const m = Score.toMidi(Score.blank({ tracks: [T('fiddle', { notes: [note(0, 960, 60), note(480, 480, 60)] })] })), s = Score.fromMidi(m).song; check(same(s.tracks[0].notes.map(n => [n.t, n.d]), [[0, 480], [480, 480]]), 'a note begun again while it sounds stops first'); }
 
+{ const a = back(Score.blank()).song.id, b = back(Score.blank()).song.id; check(typeof a === 'string' && a.length > 5 && a !== b, 'a tune from a file gets a name of its own to be kept under'); }
+
 // Files as other programs write them, byte by byte.
 const u32 = n => [n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255], str = s => [...s].map(c => c.charCodeAt(0));
 const file = (format, div, ...tracks) => Uint8Array.from([...str('MThd'), 0, 0, 0, 6, 0, format, 0, tracks.length, div >> 8, div & 255, ...tracks.flatMap(t => [...str('MTrk'), ...u32(t.length), ...t])]);

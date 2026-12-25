@@ -1779,3 +1779,25 @@ From Nicole's pull request 83, whose menu and layout were left out (the menu sta
   and a unit, metric and feet. A new one needs a line there; the browser test fails without it.
 - **Watch has an eye**, not an arrow that looked like Play. **Choose a dance** is the button beside the dance's name.
 - "Saved" messages float under the bar, so they never squeeze the dance's name.
+
+## The Music Update (December 2026, Ryan)
+Ryan: a small music editor, where people make, change, save and play their own music on many instruments, in layers (drums,
+strings, horns), and open and save MIDI files. ☰ Menu › Music › Make your own music.
+- **Three pieces.** `Score` (its own script, no page and no sound) is a tune as plain facts, with MIDI files in and out; `Band` makes the
+  sounds; `maker` is the window (`#musicDialog`). `musicBox` keeps the tunes, in IndexedDB (`contra-music`).
+- **A beat is a dancer's step.** In a reel it's cut in four, in a jig in three (`feel`). A MIDI file in 6/8 has a beat of a dotted quarter
+  note, one in 2/2 a half note, so an imported tune's tempo and bars mean what a dancer would say. A jig is saved in 6/8.
+- **A song is never changed in place**: every edit makes a new one that shares what's the same. Undo is a list of songs.
+- **Files come from anyone.** `Score.tidy` puts any song right before it's used, and its names are only ever text. `fromMidi` says in plain
+  words what it had to change (one tempo, one meter, the nearest instrument), or why it can't read a file.
+- **Our own mark in a file** (`OWN`) brings back what MIDI has no number for: a mandolin, a muted track, empty bars at the end. Other
+  programs skip it. Never change its words.
+- **The sounds are sums, not recordings**: plucked (a burst of noise going round a string), struck (overtones fading), blown and bowed (a wave
+  through a filter), and drums. `node tools/band-check.js` measures them: in tune, as loud as each other, every note ends. A new
+  instrument needs a line in `INSTRUMENTS` and in `VOICE`, and its `gain` from `--gains`.
+- **The grid** is one canvas the size of what's on screen. A finger on an empty part scrolls; on a note, it moves the note. Tracks take their
+  colors from the nine families' (`--c1` to `--c9`), never the roles'.
+- **Dancing to it**: a tune of yours is chosen like any other (`song:` and its id in `#tune`) and plays at the dance's tempo. Shorter than the
+  dance, it goes round again; about twice as long, it takes two times through. Beat only plays its drums and bass.
+- **Inside Claude** a page isn't allowed to save a MIDI file, so it says to use the website. Back up and restore works there, and has your music in it.
+- Not done: playing it in from a piano keyboard, changes of tempo or meter within a tune, sheet music, saving it as sound, sharing a tune by link.

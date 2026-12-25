@@ -41,6 +41,7 @@ It's one long file, in this order. Search for the words in `code letters`; line 
 | · step by step | How to do each move | `const HOW` |
 | · where they are | `planAt`: each move by itself. `poseAt`: flowing from one to the next, as drawn | `function poseAt` |
 | · ratings | Difficulty, Flow and Speed | `MOVE_SKILL` |
+| **The score** | A tune as plain facts, and MIDI files in and out. Never touches the page | `<script id="score">` |
 | **The page's script** | Everything you can press | |
 | · pictures | Each move's picture | `SIGNS`, `signMaker` |
 | · moves | The move list, and how each is set up and written | `const POOL` |
@@ -48,6 +49,8 @@ It's one long file, in this order. Search for the words in `code letters`; line 
 | · the rows | Blocks, sizes, dragging | `renderRows`, `fitRows` |
 | · a move up close | The preview, the big view, the settings | `DESCRIPTIONS`, `renderBuilder` |
 | · music | Old tunes, played by the page | `const TUNES` |
+| · the band | The sounds of the music editor's instruments | `const Band` |
+| · the music editor | Tracks, the grid of notes, playing, your own tunes | `const maker`, `musicBox` |
 | · drawing | The floor and the dancers | `function drawFloor` |
 | · in 3D | The same dance with bodies: the shapes, the skeleton, the camera | `bodyMesh`, `function figure`, `make3D` |
 | · Learn | A lesson for every move | `LESSONS` |
