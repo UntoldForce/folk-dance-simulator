@@ -151,6 +151,10 @@
     check(!odd.length, `Every pet, coat and hat is drawn, front and back (${odd.slice(0, 4).join('; ') || 'all'})`);
     const jokes = await p.evaluate(() => { const all = [...PET_UP, ...PET_DOWN, ...PET_SOLID, ...PET_FRACTAL, ...PET_EGGY.up, ...PET_EGGY.down], said = []; let same = 0; for (let i = 0; i < 24; i++) { $('view3dBtn').click(); const s = $('petSay').textContent; if (said.slice(-6).includes(s)) same++; said.push(s); } return { long: all.filter(s => s.length > 110), same, n: new Set(said).size, frac: said.some(s => PET_FRACTAL.includes(s)) }; });
     check(!jokes.long.length && !jokes.same && jokes.n > 12 && jokes.frac, `It has plenty of jokes, and doesn’t repeat itself; to and fro all day makes it a fractal (${jokes.n} in 24 presses${jokes.long.length ? '; too long: ' + jokes.long[0] : ''})`);
+    // The browser takes its 3D away (as when the computer sleeps): it's the drawing for a moment, never nothing, even if 3D is pressed just then; and it comes back.
+    const lost = await p.evaluate(async () => { const wait = ms => new Promise(r => setTimeout(r, ms)), out = [], is = say => { const gl = pet3.on && pet3.cv.getContext('webgl'); out.push(pet3.on ? (gl.isContextLost() || pet3.cv.hidden ? say + ': gone' : '3D') : getComputedStyle($('petBtn').querySelector('.ppet')).visibility === 'visible' ? 'flat' : say + ': gone'); }, lose = () => pet3.cv.getContext('webgl').getExtension('WEBGL_lose_context').loseContext();
+      if (!pet3.on) $('view3dBtn').click(); await wait(900); lose(); await wait(60); is('lost'); $('view3dBtn').click(); await wait(20); $('view3dBtn').click(); is('3D pressed just then'); await wait(30); is('and after'); for (let i = 0; i < 40 && !pet3.on; i++) await wait(200); is('later'); lose(); $('view3dBtn').click(); $('view3dBtn').click(); is('pressed before it noticed'); for (let i = 0; i < 40 && !pet3.on; i++) await wait(200); await wait(200); is('at last'); return out; });
+    check(!lost.some(s => /gone/.test(s)) && lost[3] === '3D' && lost[5] === '3D', `If the browser takes its 3D away, the pet is never gone, and comes back in 3D (${lost.join(', ')})`);
     // It spins for a swing.
     const love = await p.evaluate(() => { const r = Math.random; Math.random = () => 0.5; $('hats').value = 'none'; petShow(); const i = state.c.calls.findIndex((k, i) => i && k.fig === 'swing'), n = pet3.spins; pet3.tricks = []; state.playing = true; state.t = state.c.calls[i].t0 - 0.1; petCheer(); state.t = state.c.calls[i].t0 + 0.1; petCheer(); state.playing = false; Math.random = r; return pet3.spins - n; });
     check(love >= 1, 'A swing sets it twirling');
@@ -162,10 +166,13 @@
   const n = await page(); await n.evaluate(() => { const was = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k) { return /webgl/.test(k) ? null : was.apply(this, arguments); }; }); await n.click('#view3dBtn'); s = await on(n);
   check(!s.on && !s.box && !s.shown && await n.evaluate(() => /can’t draw 3D/.test($('view3dNote').textContent) && $('view3dBtn').disabled && !pet3.on), 'Where 3D can’t be drawn, it says so and the flat floor (and pet) stays');
 
-  // On a phone the buttons keep out of each other's way.
-  for (const phone of ['iPhone 13', 'iPhone SE']) {
-  const p = await page(devices[phone]); await p.tap('#view3dBtn'); await p.waitForTimeout(400);
-  const fit = await p.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(), v = r('.floorwrap .v3views'), z = r('.zoomctl'), e = $('petBox').hidden ? { right: 0 } : r('#petBtn'); return { h: v.height, clear: v.left >= 0 && v.right <= z.left && (v.left >= e.right || v.bottom <= e.top), wide: document.documentElement.scrollWidth <= innerWidth }; });
-  check(fit.h < 50 && fit.clear && fit.wide, `On an ${phone} the view buttons are one row, clear of the rest`); }
+  // The buttons keep clear of each other, of the pet and of Stats for nerds, and inside the floor, in any window.
+  { const p = await page(), out = []; await p.evaluate(() => { $('pet').checked = true; petShow(); $('view3dBtn').click(); });
+    for (const [w, h] of [[1400, 900], [1101, 700], [1000, 700], [999, 700], [700, 800], [390, 664], [320, 568], [844, 390]]) { await p.setViewportSize({ width: w, height: h });
+      for (const stats of [false, true]) { await p.evaluate(on => { if (($('nerdsBtn').getAttribute('aria-pressed') === 'true') !== on) $('nerdsBtn').click(); }, stats); await p.waitForTimeout(90);
+        out.push(...(await p.evaluate(() => { const f = document.querySelector('.floorwrap').getBoundingClientRect(), bad = [], R = Object.entries({ views: '.floorwrap .v3views', tools: '.zoomctl', pet: '#petBtn', stats: '#nerds' }).map(([n, q]) => [n, document.querySelector(q).getBoundingClientRect()]).filter(q => q[1].width);
+          R.forEach(([n, a], i) => { if (n !== 'stats' && (a.left < f.left - 1 || a.right > f.right + 1 || a.top < f.top - 1 || a.bottom > f.bottom + 1)) bad.push(`${n} sticks out`); for (const [m, b] of R.slice(i + 1)) if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) bad.push(`${n} and ${m} overlap`); });
+          for (const b of document.querySelectorAll('.floorwrap .v3views button')) if (b.scrollWidth > b.clientWidth + 1) bad.push(`“${b.textContent}” doesn’t fit`); if (document.documentElement.scrollWidth > innerWidth) bad.push('the page is too wide'); return bad; })).map(b => `${w} by ${h}${stats ? ', with stats' : ''}: ${b}`)); } }
+    check(!out.length, `The buttons on the floor are clear of everything in any window ${out.slice(0, 6).join('; ')}`); }
   await done();
 })();

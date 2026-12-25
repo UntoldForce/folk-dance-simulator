@@ -656,18 +656,23 @@ body.mode-learn #learn { display: grid; grid-template-columns: var(--learnL, 232
 @media (max-width: 640px) { .nerds { left: 6px; top: auto; bottom: 6px; width: calc(100% - 12px); max-height: 56%; font-size: 12px; padding: 12px 14px 14px; } .nerds .nhead { top: -12px; margin: -12px -14px 8px; padding: 10px 14px 8px; } .nerds canvas { height: 280px; } .nerds .ntiles em { height: 2.7em; }
   .nerds .fix > span.ph2 { height: 3.3em; white-space: normal; }
   .nerds .fix > span.two { height: 4.95em; -webkit-line-clamp: 3; } .nerds .ngrid.fix { grid-template-columns: 7.9em minmax(0, 1fr) minmax(0, 1fr); column-gap: 8px; } }
-.zoomctl { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 6px; z-index: 3; }
-.zoomctl button { width: 40px; height: 40px; padding: 0; border-radius: 50%; font: 600 22px/1 var(--font-body); background: var(--panel); box-shadow: 0 1px 4px rgba(0,0,0,.15); }
-.b3d[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink, #fff); } .zoomctl .b3d { font-size: 14px; } .lfloor > .b3d { position: absolute; right: 8px; top: 8px; z-index: 4; width: 40px; height: 40px; padding: 0; border-radius: 50%; font: 600 14px/1 var(--font-body); } .lfloor > .b3d:not([aria-pressed="true"]) { background: var(--panel); }
+/* The buttons over the floor are little bars, made like the Watch · Edit · Call · Learn switch: at the side, what to wear, where to dance and
+   3D, then closer and farther; at the bottom, where to watch from. On a phone that one goes right across, and the rest stands on it. */
+.fbar { position: absolute; z-index: 3; display: flex; padding: 3px; border: 1px solid var(--rule); border-radius: 999px; background: var(--panel); box-shadow: 0 2px 10px rgba(0,0,0,.24); }
+.fbar button { border: 0; background: none; box-shadow: none; color: var(--ink); transition: background-color .15s; } .fbar button:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.fbar button[aria-pressed="true"], .fbar button[aria-pressed="true"]:hover { background: var(--accent); color: var(--accent-ink, #fff); }
+.ftools { flex-direction: column; } .ftools button { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; min-height: 0; padding: 0; border-radius: 50%; font: 600 20px/1 var(--font-body); } .ftools .b3d { font-size: 14px; }
+.zoomctl { right: 10px; bottom: 10px; } .ltools { right: 8px; top: 8px; } #zoomIn { position: relative; margin-top: 7px; } #zoomIn::before { content: ''; position: absolute; left: 7px; right: 7px; top: -4px; height: 1px; background: var(--rule); }
 /* The 3D view, over the floor (or the lesson's floor). */
 .v3 { position: absolute; inset: 0; background: var(--floor); } .v3 canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } .v3gl { cursor: grab; touch-action: none; } .v3gl:active { cursor: grabbing; } .v3ink { pointer-events: none; }
-#clothesBtn, #hallBtn, #learnClothes { display: none; align-items: center; justify-content: center; } .in3d .now, .in3d .legend, .in3d .followHint { text-shadow: 0 0 3px var(--floor), 0 0 8px var(--floor), 0 0 8px var(--floor); } .in3d .followHint { color: var(--ink); }
+#clothesBtn, #hallBtn, #learnClothes { display: none; } .in3d .now, .in3d .legend, .in3d .followHint { text-shadow: 0 0 3px var(--floor), 0 0 8px var(--floor), 0 0 8px var(--floor); } .in3d .followHint { color: var(--ink); }
 .v3.inhall::after { content: ''; position: absolute; inset: 0 0 auto; height: 96px; pointer-events: none; background: linear-gradient(var(--floor) 10%, transparent); opacity: .82; }
-.in3d #clothesBtn, .in3d #hallBtn, .in3d #learnClothes { display: inline-flex; } .lfloor > #learnClothes { top: 54px; background: var(--panel); }
-.v3views { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 3; flex-wrap: nowrap; background: var(--panel); } .v3views button { min-height: 34px; padding: 4px 11px; font-size: 13px; white-space: nowrap; }
-@media (max-width: 640px) { .v3views { bottom: 6px; } .v3views button { padding: 4px 8px; font-size: 12px; min-height: 38px; } .inhall .v3views button { padding: 4px 5px; } }
-@media (max-width: 460px) { .inhall .v3views { left: 6px; bottom: 74px; transform: none; } }
-@media (max-width: 370px) { .v3views, .inhall .v3views { left: 2px; bottom: 74px; transform: none; } .v3views button, .inhall .v3views button { padding: 4px 3px; } }
+.in3d #clothesBtn, .in3d #hallBtn, .in3d #learnClothes { display: inline-flex; }
+.v3views { left: 50%; bottom: 10px; transform: translateX(-50%); gap: 2px; } .v3views button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 4px 13px; border-radius: 999px; font: 600 13px/1.2 var(--font-body); white-space: nowrap; }
+.v3 { container-type: inline-size; } @container (max-width: 620px) { .v3views { gap: 0; border-radius: 16px; } .v3views button { flex: 1 1 0; min-width: 54px; flex-direction: column; gap: 2px; padding: 4px 0; min-height: 44px; border-radius: 12px; font-size: 11.5px; } .v3views .ic { width: 18px; height: 18px; } }   /* (little room: the picture over the word) */
+@media (max-width: 640px) { .v3views { left: 6px; right: 6px; bottom: 6px; transform: none; } .v3views button { min-width: 0; } .in3d .zoomctl { bottom: 66px; right: 6px; } .floorwrap.nerding .zoomctl { display: none; } }
+@media (max-width: 999px) { .floorwrap.nerding:not(.nerd-free) .v3views { display: none; } }   /* (Stats for nerds lies over them) */
+.in3d.squat .zoomctl { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, auto); border-radius: 22px; bottom: 10px; } .squat #zoomIn { margin-top: 0; } .squat #zoomIn::before { display: none; }   /* (a low floor: side by side) */
 @media (min-width: 1000px) { .floorwrap.nerding:not(.nerd-free) .v3 { left: calc(var(--nerdW, 490px) + 10px); } }
 .petbox { position: absolute; left: 10px; bottom: 8px; z-index: 3; pointer-events: none; display: flex; align-items: flex-end; gap: 8px; }
 .petbox button { pointer-events: auto; width: 74px; height: 84px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 12px; flex: none; }
@@ -695,7 +700,7 @@ body.mode-learn #learn { display: grid; grid-template-columns: var(--learnL, 232
 @keyframes petHop { 30% { transform: translateY(-14px) scale(.96, 1.06); } 70% { transform: scale(1.06, .94); } }
 @keyframes petBlink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.08); } }
 @keyframes petPop { from { transform: scale(.7); opacity: 0; transform-origin: 0 100%; } }
-@media (max-width: 640px) { .petbox { left: 6px; bottom: 5px; } .petbox button { width: 58px; height: 66px; } .petbox .petsay { max-width: 180px; font-size: 13px; margin-bottom: 22px; } .petbox .pet3 { left: -23px; bottom: -8.1px; width: 104.2px; height: 104.2px; } }
+@media (max-width: 640px) { .petbox { left: 6px; bottom: 5px; } .petbox button { width: 58px; height: 66px; } .petbox .petsay { max-width: 180px; font-size: 13px; margin-bottom: 22px; } .in3d .petbox { bottom: 62px; } .petbox .pet3 { left: -23px; bottom: -8.1px; width: 104.2px; height: 104.2px; } }
 @media (prefers-reduced-motion: reduce) { .petbox * { animation: none !important; } }
 @media (max-width: 999px) { .floorwrap.nerding .petbox { display: none; } }
 @media (min-width: 1000px) { .floorwrap.nerding:not(.nerd-free) .petbox { left: calc(var(--nerdW, 490px) + 12px); } }
@@ -1010,7 +1015,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <div class="card lmain" id="learnMain">
     <div class="lhead" id="learnHead"><button type="button" id="learnBack" class="menuback" aria-label="Back to the moves" title="Back to the moves">‹</button><span id="learnSign"></span><div><h2 id="learnTitle"></h2><span class="small" id="learnSay"></span></div></div>
     <div class="lopts" id="learnOpts"></div>
-    <div class="lfloor" id="learnFloor"><canvas id="learnCanvas" aria-label="The move, danced. Tap a dancer to be them."></canvas><button type="button" id="learn3d" class="b3d" aria-pressed="false" aria-label="3D view" title="See the move in 3D">3D</button><button type="button" id="learnClothes" class="b3d" data-ic="clothes" aria-label="Clothes" title="Choose what the dancers wear"></button></div>
+    <div class="lfloor" id="learnFloor"><canvas id="learnCanvas" aria-label="The move, danced. Tap a dancer to be them."></canvas><div class="fbar ftools ltools" role="group" aria-label="3D and clothes"><button type="button" id="learn3d" class="b3d" aria-pressed="false" aria-label="3D view" title="See the move in 3D">3D</button><button type="button" id="learnClothes" data-ic="clothes" aria-label="Clothes" title="Choose what the dancers wear"></button></div></div>
     <div class="lctl"><button type="button" id="learnPlay" class="primary">Pause</button><input id="learnScrub" type="range" min="0" max="8" step="0.01" value="0" aria-label="Position in the move"><span class="small" id="learnBeat"></span>
       <select id="learnSpeed" aria-label="Speed"><option value="0.25">¼×</option><option value="0.5" selected>½×</option><option value="0.75">¾×</option><option value="1">1×</option></select></div>
   </div>
@@ -1044,7 +1049,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
         <details class="nsec"><summary>Sizes and distances it uses</summary><div id="nerdParams"></div></details>
       </aside>
       <div class="petbox" id="petBox" hidden><button type="button" id="petBtn"></button><div class="petsay" id="petSay" role="status" hidden></div></div>
-      <div class="zoomctl" role="group" aria-label="Zoom the floor"><button type="button" id="clothesBtn" data-ic="clothes" aria-label="Clothes" title="Choose what the dancers wear"></button><button type="button" id="hallBtn" data-ic="hall" aria-label="Dance hall" title="Choose the dance hall"></button><button type="button" id="view3dBtn" class="b3d" aria-pressed="false" aria-label="3D view" title="See the dance in 3D, with people dancing it">3D</button><button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in (then drag the floor to move along the set)">＋</button><button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out" disabled>−</button></div>
+      <div class="zoomctl fbar ftools" role="group" aria-label="The floor: clothes, hall, 3D and zoom"><button type="button" id="clothesBtn" data-ic="clothes" aria-label="Clothes" title="Choose what the dancers wear"></button><button type="button" id="hallBtn" data-ic="hall" aria-label="Dance hall" title="Choose the dance hall"></button><button type="button" id="view3dBtn" class="b3d" aria-pressed="false" aria-label="3D view" title="See the dance in 3D, with people dancing it">3D</button><button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in (then drag the floor to move along the set)">＋</button><button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out" disabled>−</button></div>
       <div class="now"><span class="where" id="where">A1 · beat 1 of 16</span><span class="what" id="what"></span></div>
       <div class="topright">
         <div class="legend"><span><i class="sw lark"></i><span id="larkName">Larks</span></span><span><i class="sw robin"></i><span id="robinName">Robins</span></span></div>
@@ -9454,7 +9459,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 97, date: '2026-12-25', commit: '' };
+const BUILD = { number: 98, date: '2026-12-25', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -9585,6 +9590,7 @@ const state = { c: null, t: 0, playing: false, highlight: null, last: 0 };
 // data-ic="name". (The moves have pictures of their own: SIGNS.)
 const RING = 'M10 17.5a7.5 7.500 0 1 0 0-15 7.500 7.500 0 0 0 0 15Z';
 const UI_ICONS = {
+  side: 'M6.5 5.5h7l4 9.5h-15ZM5 9.5h10M10 5.5V15', door: 'M5 17V3h10v14M2.5 17h15M12 10.200v.01',
   hall: 'M2.500 8.500 10 3l7.500 5.500M4 8.500V17h12V8.500M7.500 17v-4a2.500 2.500 0 0 1 5 0v4',
   clothes: 'M7.300 3 3 5.300l1.300 3.500L6 8.200V17h8V8.200l1.700.6L17 5.300 12.700 3a2.700 2.700 0 0 1-5.400 0Z',
   menu: 'M3.500 5.500h13M3.500 10h13M3.500 14.500h13', watch: 'M2 10C4.600 6.300 7.200 4.700 10 4.700S15.400 6.300 18 10C15.400 13.700 12.800 15.300 10 15.300S4.600 13.700 2 10ZM7.300 10a2.700 2.700 0 1 0 5.400 0 2.700 2.700 0 1 0-5.400 0Z', edit: 'M3.500 16.500l.8-3.600L13.600 3.600a1.600 1.600 0 0 1 2.300 0l.5.5a1.600 1.600 0 0 1 0 2.300L7.100 15.700z',
@@ -14201,7 +14207,7 @@ SHADERS.cloth[1] = SHADERS.body[1];
 function clothMesh(round = 36) {
   const v = [], i = [], down = [0, 0.045, 0.16, 0.3, 0.46, 0.62, 0.78, 0.93, 1]; for (let r = 0; r + 1 < down.length; r++) for (let k = 0; k < round; k++) { const a = [k, k + 1].map(x => x / round * 2 * Math.PI), m = [(a[0] + a[1]) / 2, (down[r] + down[r + 1]) / 2], at = v.length / 4; for (const [x, y] of [[a[0], down[r]], [a[1], down[r]], [a[1], down[r + 1]], [a[0], down[r + 1]]]) v.push(x, y, ...m); i.push(at, at + 1, at + 2, at, at + 2, at + 3); }
   return { v: new Float32Array(v), i: new Uint16Array(i) }; }
-const V3_VIEWS = [['hall', 'Hall', 'From the side of the hall'], ['caller', 'Caller', 'From the stage, where the caller stands'], ['above', 'Above', 'Nearly straight down'], ['eyes', 'Dancer', 'Through the eyes of the dancer you follow'], ['door', 'Door', 'From inside the door, to see the hall itself: drag to look round it']];
+const V3_VIEWS = [['hall', 'Hall', 'From the side of the hall', 'side'], ['caller', 'Caller', 'From the stage, where the caller stands', 'call'], ['above', 'Above', 'Nearly straight down', 'floor'], ['eyes', 'Dancer', 'Through the eyes of the dancer you follow', 'watch'], ['door', 'Door', 'From inside the door, to see the hall itself: drag to look round it', 'door']];
 
 // ---------- Dance halls (December 2026, Ryan): "a series of famous dance halls" ----------
 // A hall is a real room round the dancers in the 3D view, in metres: at least its true size, longer or wider only when the dance needs
@@ -14378,9 +14384,9 @@ function grangeHall(k, h) {
 function make3D(host, o = {}) {
   const el = document.createElement('div'); el.className = 'v3'; el.hidden = true;
   const cv = document.createElement('canvas'), ink = document.createElement('canvas'), bar = document.createElement('div'); cv.className = 'v3gl'; ink.className = 'v3ink'; ink.setAttribute('aria-hidden', 'true'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'The dance in 3D. Drag, or use the arrow keys, to look round it.');
-  bar.className = 'seg v3views'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Where to watch from');
+  bar.className = 'fbar v3views'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Where to watch from');
   const me = { el, cv, on: false, view: 'hall', cam: null, zoom: 1, yaw: 0, tip: 0, low: false, slow: 0, last: 0 };
-  for (const [id, name, title] of V3_VIEWS.filter(v => o.stage !== false || !/caller|door/.test(v[0]))) { const b = document.createElement('button'); b.type = 'button'; b.dataset.view = id; b.textContent = name; b.title = title; b.onclick = () => me.look(id); bar.append(b); }
+  for (const [id, name, title, icon] of V3_VIEWS.filter(v => o.stage !== false || !/caller|door/.test(v[0]))) { const b = document.createElement('button'); b.type = 'button'; b.dataset.view = id; b.innerHTML = uiIcon(icon); b.append(name); b.title = title; b.onclick = () => me.look(id); bar.append(b); }
   el.append(cv, ink, bar); if (o.before) host.insertBefore(el, o.before); else host.append(el);
   let gl = null, G = null;
   const compile = ([vs, fs]) => { const p = gl.createProgram(); for (const [kind, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(kind); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
@@ -15310,8 +15316,8 @@ const PET_TAILS = { bunny: [['pale', [[0, 16, -33, 9.5]]]], bear: [['coat', [[0,
   chick: [['pop', [[0, 17, -30, 6], [0, 27, -43, 5], [0, 33, -47, 1]]], ['coat', [[-5, 16, -29, 5.5], [-12, 24, -40, 4.5], [-15, 29, -43, 1]]], ['coat', [[5, 16, -29, 5.5], [12, 24, -40, 4.5], [15, 29, -43, 1]]]],
   sprout: [['pop', [[0, 15, -31, 2.5], [0, 21, -40, 7], [0, 31, -46, 0.8]]]] };
 const pet3 = (() => {
-  const me = { cv: null, on: false, d: 0, to: 0, tricks: [], last: 0, drawn: '', spins: 0, broken: false }, cv = document.createElement('canvas'); cv.className = 'pet3'; me.cv = cv; cv.hidden = true; cv.setAttribute('aria-hidden', 'true'); $('petBox').prepend(cv);
-  let gl = null, G = null, mesh = null; const T = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = p => p * p * (3 - 2 * p);
+  const me = { cv: null, on: false, d: 0, to: 0, tricks: [], last: 0, drawn: '', spins: 0, broken: false };
+  let cv = null, gl = null, G = null, mesh = null, tries = 0, again = 0, looked = 0, blank = 0; const T = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), ease = p => p * p * (3 - 2 * p);
   const rgb = s => { let m = /^hsl\(([\d.-]+) ([\d.]+)% ([\d.]+)%/.exec(s || ''); if (m) { const [h, S, L] = [+m[1], m[2] / 100, m[3] / 100], a = S * Math.min(L, 1 - L), f = n => { const k = (n + h / 30) % 12; return L - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); }; return [f(0), f(8), f(4)]; }
     if (!(m = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(s || ''))) return [0, 0, 0]; const x = m[1].length === 3 ? [...m[1]].map(c => c + c).join('') : m[1]; return [0, 2, 4].map(i => parseInt(x.slice(i, i + 2), 16) / 255); };
   // The lines of an SVG path as points (M L H V C Q Z, big or small letters: all the drawing uses), y up from the feet.
@@ -15377,19 +15383,27 @@ void main() { vec4 q = M * vec4(p, 1.0); nn = mat3(M[0].xyz, M[1].xyz, M[2].xyz)
   FS = `precision mediump float; varying vec3 col; varying vec3 nn; varying float z; uniform mediump float ink; uniform float solid; void main() { if (ink > 0.0) { gl_FragColor = vec4(col, 1.0); return; } vec3 n = normalize(nn); if (n.z < 0.0) n = -n;
   float l = 0.5 + 0.5 * dot(n, normalize(vec3(-0.45, 0.75, 0.6))), t = smoothstep(0.18, 0.6, l); vec3 lit = col * mix(vec3(0.7, 0.68, 0.8), vec3(1.0), t) + 0.12 * smoothstep(0.93, 0.99, l) + 0.1 * pow(1.0 - n.z, 3.0); gl_FragColor = vec4(mix(col, lit, solid), 1.0); }`;
   function start() {
-    gl = gl || cv.getContext('webgl', { alpha: true, antialias: true, powerPreference: 'low-power' }); if (!gl) throw new Error('no 3D');
+    gl = gl || cv.getContext('webgl', { alpha: true, antialias: true, powerPreference: 'low-power', preserveDrawingBuffer: true }); if (!gl || gl.isContextLost()) throw new Error('no 3D');
     const P = gl.createProgram(); for (const [k, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const s = gl.createShader(k); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(P, s); } gl.linkProgram(P); if (!gl.getProgramParameter(P, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(P)); gl.useProgram(P);
     G = { P, v: gl.createBuffer(), i: gl.createBuffer(), u: Object.fromEntries(['M', 'view', 'ink', 'solid'].map(k => [k, gl.getUniformLocation(P, k)])) }; me.fresh();
   }
   me.fresh = () => { mesh = null; me.drawn = ''; };   // (a new egg: a new model)
-  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); G = null; swap(false); }); cv.addEventListener('webglcontextrestored', () => { if (me.to) { try { start(); swap(true); } catch (e) { me.broken = true; } } });
+  // A browser can take a page's 3D away at any time (the computer slept, too much else is open), and may not give it back. The pet is then
+  // the drawing again until a new picture works: it's tried a few times, a little longer apart. It must never just be gone.
+  function sheetOf() {
+    if (cv) { cv.remove(); const x = gl && !gl.isContextLost() && gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); }
+    const c = cv = me.cv = document.createElement('canvas'); gl = G = null; c.className = 'pet3'; c.hidden = true; c.setAttribute('aria-hidden', 'true'); $('petBox').prepend(c);
+    c.addEventListener('webglcontextlost', e => { e.preventDefault(); if (c === cv) gone(); });
+  }
+  const gone = () => { G = null; swap(false); again = performance.now() + 400 * 2 ** tries; };
+  function retry() { if (++tries > 6) { me.broken = true; return; } again = performance.now() + 400 * 2 ** tries; try { sheetOf(); start(); swap(true); me.d = 1; me.drawn = ''; blank = 0; } catch (e) { swap(false); } }
   function load() { mesh = build($('petBtn').querySelector('svg')); gl.bindBuffer(gl.ARRAY_BUFFER, G.v); gl.bufferData(gl.ARRAY_BUFFER, mesh.V, gl.STATIC_DRAW); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, G.i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.I, gl.STATIC_DRAW);
     for (const [k, n, o] of [['p', 3, 0], ['n', 3, 3], ['c', 3, 6], ['e', 4, 9]]) { const a = gl.getAttribLocation(G.P, k); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, n, gl.FLOAT, false, 52, o * 4); } }
   const swap = on => { me.on = on; cv.hidden = !on; $('petBox').classList.toggle('d3', on); if (!on) { const s = $('petBtn').querySelector('.pshadow'); if (s) s.removeAttribute('transform'); } };
   // Flat or solid. `show` is told what the 3D button says; quickly (as the page opens) or by growing out of the page.
   me.show = (on, quick) => {
-    me.to = on ? 1 : 0; if (!on) me.tricks = []; if (on && !me.on) { try { if (me.broken) throw 0; if (!G) start(); swap(true); me.d = 0; } catch (e) { me.broken = true; swap(false); return false; } }
-    if (quick || calm.matches) { me.d = me.to; if (!on) swap(false); } me.drawn = ''; return true;
+    me.to = on ? 1 : 0; if (!on) me.tricks = []; if (me.on && gl.isContextLost()) gone(); if (on && !me.on) { try { if (me.broken) throw 0; if (!G) start(); swap(true); me.d = 0; } catch (e) { if (gl && gl.isContextLost()) { tries = 0; gone(); return true; } me.broken = true; swap(false); return false; } }
+    if (quick || calm.matches || !on && !me.d) { me.d = me.to; if (!on) swap(false); } me.drawn = ''; return true;
   };
   // What it does when it's happy. Each is a moment of p (0 to 1): `yaw` round and round, `flip` head over heels, `roll` a cartwheel, `hop` how
   // high, `lean`, and `squash` (less than 1 is squashed).
@@ -15400,7 +15414,7 @@ void main() { vec4 q = M * vec4(p, 1.0); nn = mat3(M[0].xyz, M[1].xyz, M[2].xyz)
     pirouette: [1900, p => ({ yaw: 4 * T * (1 - (1 - p) ** 2.2), hop: 4 * Math.sin(p * Math.PI), lean: 0.13 * Math.sin(p * Math.PI), arms: 1 - p, squash: 1 + 0.07 * Math.sin(p * Math.PI) })],
     cartwheel: [1100, p => ({ roll: -T * ease(p), hop: 22 * Math.sin(p * Math.PI), arms: Math.sin(p * Math.PI) })],
   };
-  me.names = Object.keys(TRICKS);
+  me.names = Object.keys(TRICKS); sheetOf();
   me.happy = (name, times = 1) => { if (!me.on || !me.to || calm.matches || !pet.me.out) return; if (me.tricks.length > 3) return; for (let i = 0; i < times; i++) me.tricks.push({ name: TRICKS[name] ? name : pick(me.names.filter(n => n !== me.was)), t: 0 }); me.was = me.tricks[me.tricks.length - 1].name; me.spins += times; };
   // One picture: the whole pet's place and turn, and each part's own.
   function draw(q) {
@@ -15419,7 +15433,8 @@ void main() { vec4 q = M * vec4(p, 1.0); nn = mat3(M[0].xyz, M[1].xyz, M[2].xyz)
     const s = $('petBtn').querySelector('.pshadow'), k = 1 - 0.011 * q.hop; if (s) s.setAttribute('transform', `translate(${(50 * (1 - k)).toFixed(2)} ${(95 * (1 - k)).toFixed(2)}) scale(${k.toFixed(3)})`);
   }
   me.tick = now => {
-    if (!me.on || !G) return; const dt = Math.min(100, now - (me.last || now)); if (!me.tricks.length && me.d === me.to && !pet.hatching && dt < 30) return; me.last = now;   // (30 pictures a second are plenty, unless it's up to something)
+    if (me.to && !me.on && !me.broken && now > again) retry();
+    if (!me.on || !G) return; if (gl.isContextLost()) { gone(); return; } const dt = Math.min(100, now - (me.last || now)); if (!me.tricks.length && me.d === me.to && !pet.hatching && dt < 30) return; me.last = now;   // (30 pictures a second are plenty, unless it's up to something)
     const still = calm.matches; if (me.d !== me.to) { me.d = clamp(me.d + (me.to - me.d > 0 ? dt / 650 : -dt / 420)); if (!me.d && !me.to) { swap(false); return; } }
     const u = me.d, d = me.to ? (u < 1 ? 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2 : 1) : ease(u);   // (it springs out a little past solid)
     const k = me.tricks[0]; let tr = {}; if (k) { const [ms, f] = TRICKS[k.name]; k.t += dt; if (k.t >= ms) me.tricks.shift(); else tr = f(k.t / ms); }
@@ -15429,6 +15444,7 @@ void main() { vec4 q = M * vec4(p, 1.0); nn = mat3(M[0].xyz, M[1].xyz, M[2].xyz)
       arms: tr.arms || 0, ear: still ? 0 : 0.05 * Math.sin(s * 1.3) + (dance ? 0.1 * Math.sin(b * 2) : 0), flap: dance ? 0.25 * Math.sin(b * 2) : 0, feet: dance && !k ? [2.5 * Math.max(0, Math.sin(b)), 2.5 * Math.max(0, -Math.sin(b))] : [0, 0], wag: still ? 0 : (dance || k ? 0.5 : 0.18) * Math.sin(s * (dance || k ? 9 : 2.2)), eye: [pet.look[0] / 9.5, pet.look[1] / 9.5], blink, pet: out || hatch > 1,
       lid: out || hatch > 1.75 ? null : (all, move, rot, size) => { const p = clamp((hatch - 1) / 0.7); return p ? all(move(34 * p, 40 + 46 * p, 20 * p), rot('z', -1.9 * p), rot('x', 4 * p), size(1 - p * p, 1 - p * p, 1 - p * p), move(0, -40, 0)) : all(); }, cup: out || hatch > 1.9 ? null : (all, move, rot, size) => { const p = clamp((hatch - 1.4) / 0.5); return all(size(1 + 0.2 * p - p ** 4, 1 - p * 0.98, 1 + 0.2 * p - p ** 4)); } };
     me.now = { yaw: q.yaw, hop: q.hop, d, flip: q.flip, roll: q.roll }; const key = still && [q.yaw, ...q.eye, d, out, cv.clientWidth, $('petBox').dataset.hat].join(); if (key && key === me.drawn) return; me.drawn = key; draw(q);
+    if (!k && me.d === 1 && !pet.hatching && now - looked > 2500) { looked = now; const c = new Uint8Array(4); gl.readPixels(cv.width >> 1, Math.round(cv.height * 0.285), 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, c); if (c[3] > 100) blank = tries = 0; else if (cv.width && ++blank > 1) gone(); }   // (is there a tummy in the picture?)
   };
   return me;
 })();
@@ -15532,6 +15548,7 @@ function petCheer() {
   if (!pet3.on || !state.playing || !pet.me.out) { pet.call = null; return; } const i = Contra.callIndexAt(state.c, Math.min(state.t, state.c.total - 1e-6)); if (i === pet.call) return;
   const first = pet.call == null; pet.call = i; const k = state.c.calls[i]; if (first || !k || pet3.tricks.length) return; const love = PET_LOVES[k.fig]; if (love && Math.random() < 0.75) pet3.happy(love, k.fig === 'swing' && k.t1 - k.t0 > 7 ? 2 : 1); else if (Math.random() < 0.12) pet3.happy();
 }
+if (window.ResizeObserver) new ResizeObserver(() => $('petBox').parentElement.classList.toggle('squat', $('petBox').parentElement.clientHeight < 300)).observe($('petBox').parentElement);   // (a low floor: the buttons at the side stand in two columns)
 $('pet').addEventListener('change', petShow); $('hats').addEventListener('change', petShow);
 for (const ev of ['pointermove', 'pointerdown']) addEventListener(ev, e => { pet.mouse = [e.clientX, e.clientY]; pet.mouseAt = performance.now(); }, { passive: true });
 // Its eyes follow the cursor (or the last tap); when that's been still a while, it picks a dancer to watch. It bobs to the beat.
@@ -15549,6 +15566,7 @@ function petTick(now) {
   }
   if (!pet.to) return;
   const go = pet.look.map((q, i) => q + (pet.to[i] - q) * 0.22);
+  if (!go.every(Number.isFinite)) { pet.look = [0, 0]; return; }
   if (Math.hypot(go[0] - pet.look[0], go[1] - pet.look[1]) > 0.02) { pet.look = go; for (const e of $('petBtn').querySelectorAll('.pupil')) e.setAttribute('transform', `translate(${go[0].toFixed(2)} ${go[1].toFixed(2)})`); }
   const bop = $('petBtn').querySelector('.pbop'), dance = state.playing && !calm.matches;
   if (dance) bop.setAttribute('transform', `translate(0 ${(-5 * Math.abs(Math.sin(Math.PI * state.t))).toFixed(2)}) rotate(${(5 * Math.sin(Math.PI * state.t)).toFixed(2)} 50 90)`); else if (pet.danced) bop.removeAttribute('transform');
