@@ -1617,6 +1617,10 @@ ahead of its feet; to turn a corner, the foot lands on the outside of the bend. 
   is three steps, not five.
 - **Circles** (build 90): the hips turn most of the way toward the way they're going (`FEET.hip`) and the chest shares some of it, so the legs walk forward along the ring. A foot passes the standing foot on its own
   side even when the short way, inside the bend, is the other side. Feet cross about one moment in twenty now, where it was one in five.
+- **Quick steps instead of lunges** (build 93; Ryan: "look at how far apart the feet are in the 2d version"). One step a beat was kept up until somebody went 85 cm in a beat, so in heys, pull bys, box the gnat and
+  sliding along the set the feet were left up to a metre apart, and on tight turns they landed in the middle of the turn, on the other dancer's feet. Now a beat has two quick steps whenever one would leave a foot
+  more than `FEET.reach` from the body (it lands too far ahead, or trails too long), as people do. A swing is stepped into, and somebody already moving off walks out of a balance. In the flat view, faint legs join
+  the shoes to the body.
 - `tests/feet.js` checks all of this. The numbers in `FEET` and `SWAY` were set by eye from footprint maps and from pictures taken at knee height, not by measuring real dancers.
 
 ## English and squares (December 2026, Ryan)
