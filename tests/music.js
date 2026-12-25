@@ -1,0 +1,60 @@
+// Checks the score (the music editor's songs, and MIDI files in and out) without a browser. Run: node tests/music.js
+const fs = require('fs'), path = require('path');
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const Score = new Function(html.match(/<script id="score">([\s\S]*?)<\/script>/)[1] + '\nreturn Score;')();
+let failures = 0;
+const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if (!ok) failures++; };
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const note = (t, d, m, v = 90) => ({ t, d, m, v }), T = Score.track, B = Score.BEAT;
+const bare = s => ({ ...s, id: 0, updated: 0 });
+const back = s => Score.fromMidi(Score.toMidi(s));
+
+// A song comes back from its MIDI file as it was: every instrument, reel and jig.
+for (const feel of [4, 3]) {
+  const kinds = Object.keys(Score.INSTRUMENTS), step = B / feel;
+  for (let k = 0; k < kinds.length; k += 14) {
+    const s = Score.tidy(Score.blank({ name: 'Bière & Ænglish №1', bpm: 113, feel, key: 'Em', bars: 32, tracks: kinds.slice(k, k + 14).map((inst, i) => T(inst, { name: `Part ${i}`, vol: 7 * i, pan: 6 * i - 40, mute: i === 3, notes: [note(i * step, step, 60 + i, 20 + i), note(4 * B, 3 * step, 50 + i), note(4 * B, B, 62 + i)] })) }));
+    const r = back(s);
+    check(same(bare(r.song), bare(s)) && !r.said.length, `${feel === 3 ? 'a jig' : 'a reel'} with ${s.tracks.length} tracks comes back from its MIDI file just as it was`);
+    if (!same(bare(r.song), bare(s))) s.tracks.forEach((t, i) => { if (!same(t, r.song.tracks[i])) console.log('   ', JSON.stringify(t).slice(0, 300), '\n   ', JSON.stringify(r.song.tracks[i]).slice(0, 300)); });
+  }
+}
+{ // Numbers chosen by dice (always the same dice): 60 songs.
+  let seed = 7; const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed % n; };
+  let bad = 0;
+  for (let k = 0; k < 60; k++) {
+    const feel = rnd(2) + 3, bar = rnd(5) + 1, bars = rnd(60) + 1, end = bars * bar * B, step = B / feel, kinds = Object.keys(Score.INSTRUMENTS);
+    const s = Score.tidy(Score.blank({ feel, bar, bars, bpm: 60 + rnd(120), key: Object.keys(Score.KEYS)[rnd(30)], tracks: Array.from({ length: 1 + rnd(8) }, () => { const at = {}; return T(kinds[rnd(kinds.length)], { notes: Array.from({ length: 40 }, () => note(rnd(end / step) * step, step, 40 + rnd(40), 1 + rnd(127))).filter(n => { const w = n.t + '/' + n.m; return at[w] ? false : (at[w] = true); }) }); }) }));
+    if (!same(bare(back(s).song), bare(s))) bad++;
+  }
+  check(bad === 0, `60 songs made with dice come back just as they were (${bad} didn't)`);
+}
+{ const m = Score.toMidi(Score.blank({ tracks: [T('fiddle', { notes: [note(0, 960, 60), note(480, 480, 60)] })] })), s = Score.fromMidi(m).song; check(same(s.tracks[0].notes.map(n => [n.t, n.d]), [[0, 480], [480, 480]]), 'a note begun again while it sounds stops first'); }
+
+// Files as other programs write them, byte by byte.
+const u32 = n => [n >>> 24 & 255, n >>> 16 & 255, n >>> 8 & 255, n & 255], str = s => [...s].map(c => c.charCodeAt(0));
+const file = (format, div, ...tracks) => Uint8Array.from([...str('MThd'), 0, 0, 0, 6, 0, format, 0, tracks.length, div >> 8, div & 255, ...tracks.flatMap(t => [...str('MTrk'), ...u32(t.length), ...t])]);
+const END = [0, 0xff, 0x2f, 0], sig = (n, d) => [0, 0xff, 0x58, 4, n, d, 24, 8], tempo = us => [0, 0xff, 0x51, 3, us >> 16 & 255, us >> 8 & 255, us & 255];
+const read = (...a) => Score.fromMidi(file(...a), 'my_tune.mid'), ns = r => r.song.tracks[0].notes.map(n => [n.t, n.d, n.m]);
+{ const r = read(0, 96, [0, 0x90, 60, 80, 96, 60, 0, 0, 64, 80, 96, 64, 0, ...END]); check(same(ns(r), [[0, 480, 60], [480, 480, 64]]), 'reads the short way of writing notes (running status, and a loudness of 0 to stop one)'); check(r.song.name === 'my tune' && r.song.bpm === 120 && r.song.bar === 4 && r.song.bars === 1, 'a file that says nothing about itself: its own name, 120 beats a minute, 4 to the bar'); }
+{ const r = read(0, 96, [...sig(6, 3), ...tempo(333333), 0, 0x90, 60, 80, 48, 0x80, 60, 0, 0, 0x90, 62, 80, 48, 0x80, 62, 0, 0, 0x90, 64, 80, 48, 0x80, 64, 0, ...END]); check(same(ns(r), [[0, 160, 60], [160, 160, 62], [320, 160, 64]]) && r.song.feel === 3 && r.song.bar === 2 && r.song.bpm === 120, 'a 6/8 file is a jig: two beats to the bar, three notes to the beat'); }
+{ const r = read(0, 96, [...sig(2, 1), ...tempo(272727), 0, 0x90, 60, 80, 48, 0x80, 60, 0, ...END]); check(same(ns(r), [[0, 120, 60]]) && r.song.bpm === 110 && r.song.bar === 2, 'a 2/2 file: a beat is a half note'); }
+{ const r = read(0, 96, [0, 0xb0, 64, 127, 0, 0x90, 60, 80, 24, 0x80, 60, 0, 72, 0xb0, 64, 0, ...END]); check(same(ns(r), [[0, 480, 60]]), 'with the piano’s pedal down, a note lasts until it comes up'); }
+{ const r = read(0, 96, [0, 0xc0, 24, 0, 0x90, 60, 80, 0, 0xc9, 0, 0, 0x99, 36, 80, 96, 0x80, 60, 0, 0, 0x89, 36, 0, ...END]); check(same(r.song.tracks.map(t => t.inst), ['guitar', 'drums']) && /nearest/.test(r.said.join()), 'one track with a guitar and drums in it becomes two; the nearest instrument is said to be so'); }
+{ const r = read(1, 96, [...sig(4, 2), ...tempo(500000), 60, 0xff, 0x51, 3, 6, 26, 128, ...END], [0, 0x90, 60, 80, 96, 60, 0, 0, 0xe0, 0, 80, ...END]); check(/one tempo/.test(r.said.join()) && /straight/.test(r.said.join()), 'changes of tempo and slides are said to be left out'); }
+{ const r = read(1, 96, ...Array.from({ length: 20 }, (_, i) => [0, 0xc0 | (i % 8), i * 6, 0, 0x90 | (i % 8), 40 + i, 80, 96, 0x80 | (i % 8), 40 + i, 0, ...END])); check(r.song.tracks.length <= Score.MAX.tracks && /20 tracks/.test(r.said.join()) && r.song.tracks.reduce((a, t) => a + t.notes.length, 0) >= 16, 'a file with 20 tracks: put together to fit, and says so'); }
+for (const [what, bytes] of [['nothing', []], ['words', str('Hello, this is not a tune at all, sorry')], ['a header alone', [...str('MThd'), 0, 0, 0, 6, 0, 0, 0, 1, 0, 96]], ['no notes', [...file(0, 96, END)]]]) { let e = null; try { Score.fromMidi(Uint8Array.from(bytes)); } catch (x) { e = x.message; } check(e && /MIDI file|no notes/.test(e), `a file of ${what} is turned away: ${e}`); }
+{ // A damaged file never hangs or breaks the page: it's read, or turned away in plain words.
+  const good = Score.toMidi(Score.blank({ tracks: [T('piano', { notes: Array.from({ length: 50 }, (_, i) => note(i * 240, 240, 50 + i % 20)) }), T('drums', { notes: [note(0, 120, 36)] })] }));
+  let seed = 3, odd = 0; const rnd = n => { seed = (seed * 1103515245 + 12345) % 2147483648; return Math.floor(seed / 2147483648 * n); }, t0 = Date.now();
+  for (let k = 0; k < 3000; k++) { let b = Uint8Array.from(good); for (let i = 0; i < 1 + rnd(6); i++) b[rnd(b.length)] = rnd(256); if (k % 3 === 0) b = b.slice(0, rnd(b.length)); try { const { song } = Score.fromMidi(b); if (!same(song, Score.tidy(song)) || !song.tracks.length) odd++; } catch (e) { if (!/MIDI file|no notes/.test(e.message)) { odd++; console.log('   ', e.stack.split('\n').slice(0, 2).join(' ')); } } }
+  check(!odd && Date.now() - t0 < 20000, `3,000 damaged files are read or turned away (${odd} went wrong, ${Date.now() - t0} ms)`);
+}
+// A song from anywhere is made safe.
+{ const s = Score.tidy({ id: '<b>', name: '<img onerror=1>\u202e' + 'x'.repeat(99), bpm: 'NaN', bar: -4, bars: 1e9, feel: 3, key: '__proto__', tracks: [{ inst: 'constructor', vol: 1e9, notes: [{ t: -5, d: 1, m: 60 }, { t: 0, d: 1e12, m: 999, v: 'x' }, null] }, null, 7] });
+  check(s && s.tracks.length === 1 && s.tracks[0].inst === 'piano' && s.tracks[0].notes.length === 1 && s.tracks[0].notes[0].m === 127 && s.bar === 1 && s.bars === Score.MAX.bars && s.key === '' && /^s/.test(s.id) && s.name.length <= 60, 'a song with nonsense in it is put right'); check([null, 5, {}, { tracks: 3 }].every(x => Score.tidy(x) === null), 'and something that isn’t a song isn’t one'); }
+// The lists agree with each other.
+{ const I = Object.values(Score.INSTRUMENTS); check(I.every(i => i.name && i.group && i.prog >= 0 && i.prog < 128 && i.lo < i.hi) && Score.KIT.every(([m, n]) => Score.DRUMS[m] === n) && Object.keys(Score.DRUMS).length === 47, `${I.length} instruments, and all 47 General MIDI drums named`);
+  check(same(Score.KEYS.D.notes.slice().sort((a, b) => a - b), [1, 2, 4, 6, 7, 9, 11]) && same(Score.KEYS.Em.notes.slice().sort((a, b) => a - b), Score.KEYS.G.notes.slice().sort((a, b) => a - b)) && Score.noteName(60) === 'C4' && Score.noteName(70, 'F') === 'B♭4', 'keys and the names of notes'); }
+console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
+process.exit(failures ? 1 : 0);
