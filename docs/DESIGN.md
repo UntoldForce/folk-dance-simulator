@@ -1664,6 +1664,21 @@ open). The last choice wins, for just the part that was chosen. Any role can wea
 things. Tops and dresses are the role's colour unless another is picked; the numbers over heads show the role as well. Kept on the
 device, for the floor and Learn.
 
+**Kilts, patterns and extras** (Ryan: "kilts and other decorative items that might make the dancers look more interesting"). `EXTRAS`
+has one thing for each place: head, glasses, neck, over the top, and legs. `PATTERNS` are tartan, stripes, dots, flowers and a ribbon hem.
+- **A kilt** is the skirts' cloth, cut narrower, flat in front and pleated behind. It comes in tartan with knee socks unless
+  something else is chosen. Its sporran hangs on the cloth itself (`hung`), so it swings with the kilt instead of vanishing into it.
+- **Patterns are worked out in the shader** (`woven` in `SHADERS.body`), not kept as pictures. A line is never drawn thinner than the
+  screen can show, and from far off the pattern melts into one colour, so nothing shimmers. Threads that would be too close to the
+  cloth's own colour are swapped for one that shows (`threads` in `garments`).
+- **Things on the hair fit the haircut**: a bandana, flower crown, flower and bow are each made once for every cut, from that cut's own
+  shape. Things round the body are made for each build. Flat caps, straw hats and cowboy hats use the hair that's tucked in for holiday hats.
+- **Holiday hats** (☰ Menu › Fun) go on over whatever the hall's set chose, but not over a hat somebody picked themselves.
+- **Sets** (`CLOTHES_SETS`): a bit of everything, cèilidh, barn dance, garden party, morris dancers, and the plainer ones. `Surprise me`
+  dresses everyone afresh; `No extras` takes off every pattern and extra. Role colour stays the default for tops everywhere.
+- **To add something**: a line in `EXTRAS`, a `part` in `bodyMesh` (named as `garments` asks for it), and a chance of it in a set or two.
+  `tests/view3d-browser.js` tries every one on and fails if it can't be seen. There's room for 65,535 points; about 60,000 are used.
+
 **Skirts** are a shape of their own (`SHADERS.cloth`), not part of the body. From the hips, the cloth hangs at a slant (`DRAPE`: how
 long, how wide, how easily it flies). Its hem is a weight that follows the hips (`SWISH`, `hem` in `motionOf`): it trails when they set
 off, winds round behind a turn, swishes past when they stop, and flies out by how fast they've been spinning, as a real one does. It
