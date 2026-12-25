@@ -1593,15 +1593,28 @@ Dancers glided. Now they step: "I want the engine to add in feet so that movemen
 
 - **A foot on the floor doesn't move.** That's the whole difference between walking and gliding. It's put down on the beat, the body passes over it, and it's picked up when
   the other foot has the weight.
-- **The dance leads and the feet follow.** The steps are worked out from where each dancer's body goes (`poseAt`). A foot landing at beat T goes under where the body will be halfway to
-  the next step, so it reaches further ahead the faster the dancer moves. No move had to change, and nothing that checks or rates a dance looks at the feet.
+- **The dance leads and the feet follow.** The steps are worked out from where each dancer's body goes (`poseAt`). No move had to change, and nothing that checks or rates a dance looks at the feet.
 - **Right and left in turn, one step a beat.** From a standstill, the right foot goes on the odd-numbered beats. Very fast stretches take two light steps a beat. Going sideways, as in
   a circle, the hips and toes turn toward the way they're going.
 - **Some moves have a step of their own**: a swing is buzz-stepped (right foot on the beat near the middle, left pushing round between beats), a balance is step, touch, step, touch, and
   setting is right-left-right, left-right-left.
 - **Standing still is standing still**: feet that are where they belong don't shuffle.
-- Seen from above: two shoes in a lighter or darker shade of the dancer's color, a little bigger and with a shadow while they're in the air; the body is drawn a little smaller so they show. ☰ Menu ›
-  Dancers › Feet turns them off.
+- Seen from above: two shoes in a lighter or darker shade of the dancer's color. A foot in the air is a little bigger and has a shadow; one that's down shows more of the dancer's color the more
+  weight is on it, and looks shorter when its heel or toes are up. The body is drawn a little smaller so they show. ☰ Menu › Dancers › Feet turns them off.
+
+### Weight (build 89)
+Ryan: "Can you perhaps come up with a physical based movement system where dancers actually use their feet properly?" The first feet were put where the body would be, so they never explained why the body
+moved. Now they do. A walking body is a pole balanced on one foot (an inverted pendulum): it falls away from the foot it's standing on, so to stop, a foot goes out in front; to set off, the body falls
+ahead of its feet; to turn a corner, the foot lands on the outside of the bend. The same rule is used twice:
+- **From the dance to the feet** (`restAt`, `footFall`). How the body speeds up, slows and bends says where the weight has to be, and the next foot lands there. Joined hands do part of the work
+  (`SWAY.held`), so in a swing or an allemande the feet needn't go as far out. A foot never lands on the other one. Crossing over is only for walking, one foot past the other.
+- **From the feet to the body** (`swayAt`). With the weight on one foot and then the other, a body sways a little. It's an offset for drawing only, 4 cm at most, that never adds up to drifting off, fades
+  when someone turns fast, and comes out the same whether the dance is played or jumped into.
+- **Each foot has a job** (`feetAt`): `load`, how much of the weight is on it (the two always make 1, and a foot in the air has none), and `roll`: it lands on the heel going forward and on the toes going
+  back, and leaves by the ball and toes. A short step is quick and low, a long one takes longer, so between short steps both feet are down.
+- **Hips and toes don't match the shoulders.** In a circle people walk along the ring with the hips turned part of the way. Toes turn out easily and in only a little (`FEET.toe`, `toeIn`).
+- What's still rough: turning alone on the spot takes more little steps than people do, and going round in a circle about one step in five crosses in front of the other foot.
+- `tests/feet.js` checks all of this. The numbers in `FEET` and `SWAY` were set by eye from footprint maps and from pictures taken at knee height, not by measuring real dancers.
 
 ## English and squares (December 2026, Ryan)
 The English and square moves were gone through again against the manuals (docs/REVIEW.md, "English country and square dance moves"). What was decided:
@@ -1622,9 +1635,9 @@ feet from `feetAt`, their hands from `handsAt`; the flat floor uses the same thr
 right in one and wrong in the other, and nothing in the engine changed for it.
 
 **The body** (`figure`) is 13 bones: hips, chest, head, and for each side an upper arm, forearm, thigh, shin and foot. The feet
-are put where the engine has them; the hips ride as high as the legs allow, so a long step dips the body and gathering lifts it;
-knees and elbows bend to fit. Left a long way behind, a foot comes up on its toes and is drawn along, instead of the dancer
-crouching. Arms swing a little against the step, or reach for the hand they hold. Swinging couples lean back and look at each
+are put where the engine has them; the hips ride as high as the leg with the weight on it allows, so they rise over each foot and dip between steps;
+knees and elbows bend to fit. Heels land first and toes leave last (`ankleOf`), pivoting on the heel or the ball so the foot
+doesn't slide. The body leans into a bend and against a stop, and the hips turn a little with each stride. Arms swing a little against the step, or reach for the hand they hold. Swinging couples lean back and look at each
 other. Joined hands are at waist height, or as `HOLD_UP` says for the move; they go up when somebody passes under or between, and
 never higher than both can reach.
 
