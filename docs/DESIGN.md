@@ -1782,9 +1782,9 @@ From Nicole's pull request 83, whose menu and layout were left out (the menu sta
 
 ## The Music Update (December 2026, Ryan)
 Ryan: a small music editor, where people make, change, save and play their own music on many instruments, in layers (drums,
-strings, horns), and open and save MIDI files. ☰ Menu › Music › Make your own music.
+strings, horns), and open and save MIDI files. (Now the Music tab: below.)
 - **Three pieces.** `Score` (its own script, no page and no sound) is a tune as plain facts, with MIDI files in and out; `Band` makes the
-  sounds; `maker` is the window (`#musicDialog`). `musicBox` keeps the tunes, in IndexedDB (`contra-music`).
+  sounds; `maker` is the page (`#musicPage`). `musicBox` keeps the tunes, in IndexedDB (`contra-music`).
 - **A beat is a dancer's step.** In a reel it's cut in four, in a jig in three (`feel`). A MIDI file in 6/8 has a beat of a dotted quarter
   note, one in 2/2 a half note, so an imported tune's tempo and bars mean what a dancer would say. A jig is saved in 6/8.
 - **A song is never changed in place**: every edit makes a new one that shares what's the same. Undo is a list of songs.
@@ -1800,11 +1800,50 @@ strings, horns), and open and save MIDI files. ☰ Menu › Music › Make your 
 - **Dancing to it**: a tune of yours is chosen like any other (`song:` and its id in `#tune`) and plays at the dance's tempo. Shorter than the
   dance, it goes round again; about twice as long, it takes two times through. Beat only plays its drums and bass.
 - **Inside Claude** a page isn't allowed to save a MIDI file, so it says to use the website. Back up and restore works there, and has your music in it.
-- Not done: playing it in from a piano keyboard, changes of tempo or meter within a tune, sheet music, saving it as sound, sharing a tune by link.
+- Not done: changes of tempo or meter within a tune.
+
+### A Music tab, and a band for the dancers (Ryan)
+"Add the band choice to the regular music menu and add the music menu to the main tabs." So Music is a fifth way to use the page, after
+Learn, and the window it used to be is gone. At the top is the music for the dance on the floor (tune, band, tempo); then your tunes, the samples,
+and starting something new. Opening a tune puts the editor in its place.
+- **One choice in two places.** ☰ Menu › Music has the same three settings, for changing them while the dance goes on. Each follows the
+  other (`TWINS`). Choosing one while you listen, or while they dance, changes what's playing.
+- **One way to make the dancers' music**: `danceSong` gives the tune to the band with `arrange`, as the samples and the editor do, so all three sound
+  the same. The page's first, simpler sound (a fiddle and a piano of its own) is gone; `duo` takes its place, and the simulator's own
+  reel is a tune like the others. Everyone begins with the contra dance band. "Beat only" is the band without the tune, its harmony or its answers.
+- **Your own tune** has its own instruments, so the band can't be chosen for it.
+- **Only one thing plays**: going to Music stops the dance, and leaving it stops the listening.
+- On a phone slowed to a quarter of its speed, seven instruments were never late, and the dance was drawn as smoothly as with two.
+
+### Eight ideas for the editor (Ryan: "Build out ideas 1-8!")
+- **A band for your own tune.** A song has `chords` (one to a beat), a `band`, who `sits` out and `hits`. `withBand` writes the parts of everyone in the
+  band from the tune and its chords, on tracks marked `auto`, again after every change (`keepUp`). A part you change stops being `auto`, and is
+  yours. Playing a book's tune this way gives the same notes as `arrange` does (tested). `suggestChords` finds chords by what fits the notes
+  best and how chords usually follow each other; for the tunes in the book it agrees with the printed chords about three times in four, and
+  most of the rest are chords that would do as well. It suggests; the person chooses.
+- **Match the dance.** Two strips above the notes: the dance's moves, and the chords. Big chords are on both steps of a balance (`balances`), in the
+  first time through. A setting does the same for the dancers' music (`bigHits`, off).
+- **Potatoes.** Four or eight steps, long-short-short on the first chord, before the dance (`countIn`, off). One potato is one dancer's step. The dancers
+  stand still for them: `state.lead`.
+- **Play it in** (`keys` in `maker`). A piano or drum pads on the screen, the computer's keys by where they are rather than what's printed on them,
+  or a piano keyboard (Web MIDI: Chrome, Edge and Firefox, not Safari). A recorded note goes to the nearest step, allowing for the time
+  sound takes to come out. A whole recording is one Undo. If nothing else is playing there's a click.
+- **Medleys** (`tidyMedley`, `medleyAt`): kept beside the tunes in `musicBox.sets`, chosen as `set:` and an id. The last tune goes on for as long as the dance does.
+- **A tune by link** (`Score.pack`, `packTune`, `#tune=`), the same idea as a dance's link. The band's parts aren't in it, only who plays, so a tune
+  and a band of seven is about 350 letters. **Never change the order things are packed in**: add a new kind instead. A link is from a stranger:
+  sizes are limited while it's unpacked, `tidy` puts it right, and nothing is kept until the person says so.
+- **An audio file** (`saver.mix`): the same sounds, worked out faster than they play. A WAV, because every device plays one and browsers can write it
+  without help; the price is ten megabytes a minute. Inside Claude neither WAV nor MIDI files can be saved, and the page says so.
+- **Sheet music** (`<script id="sheet">`, `Sheet.write`; no page, no sound). A reel is written in cut time and a jig in six-eight, as fiddlers' books
+  do. A swung tune is written straight, with "Swing" at the top. Notes go to the nearest place a reader would look for them, and a
+  short note is written as long as the gap it leaves, if that's nearly as long. A strain that comes round the same is written once, with two endings if only
+  its last bars differ; a band's part that changes the second time is written out. Guitars and basses are written an octave up and
+  whistles an octave down, as they always are. `tests/music.js` reads every tune and piece back from its sheet: every bar full, every note there,
+  every sharp and flat right. The shapes are from the Bravura font (SIL Open Font License; the notice is in the script and in References).
 
 ### Tunes, bands and samples (Ryan: more old music, and samples for many instruments)
 "Having a bunch of multi-instrument samples might make this more fun, and easier for people to approach." So the editor opens on 21 samples
-with a ▶, and "any tune, any band" under them. Opening one shows its parts, ready to change; it's kept from the first change, not before.
+with a ▶, and any band can take one over while it plays. Opening one shows its parts, ready to change; it's kept from the first change, not before.
 - **One list of tunes, one list of bands.** A band (`BANDS`) is a list of players, each with something to do (`PLAYS`: the tune, a harmony
   under it, a slow line, chords after the beat, a walking bass, a drum pattern…), worked out from the tune and its chords. `on` says which
   times through they play, so a band builds. A new tune gets every band, and a new band every tune, with nothing more to write.

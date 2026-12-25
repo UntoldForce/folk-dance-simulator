@@ -43,15 +43,17 @@ It's one long file, in this order. Search for the words in `code letters`; line 
 | · ratings | Difficulty, Flow and Speed | `MOVE_SKILL` |
 | **The score** | A tune as plain facts, and MIDI files in and out. Never touches the page | `<script id="score">` |
 | **The songbook** | Old tunes, the bands that play them, and pieces for several instruments. Never touches the page | `<script id="songbook">` |
+| **Sheet music** | A tune written out for people to read. Never touches the page | `<script id="sheet">` |
 | **The page's script** | Everything you can press | |
 | · pictures | Each move's picture | `SIGNS`, `signMaker` |
 | · moves | The move list, and how each is set up and written | `const POOL` |
 | · my card box | A caller's own dances, kept on the device | `My card box` |
 | · the rows | Blocks, sizes, dragging | `renderRows`, `fitRows` |
 | · a move up close | The preview, the big view, the settings | `DESCRIPTIONS`, `renderBuilder` |
-| · music | The tune the dancers dance to | `tuneFor`, `playBeat` |
+| · music | The tune the dancers dance to, and the band that plays it | `tuneFor`, `danceSong`, `playBeat` |
 | · the band | The sounds of the music editor's instruments | `const Band` |
 | · the music editor | Tracks, the grid of notes, playing, your own tunes | `const maker`, `musicBox` |
+| · playing it in, medleys, sharing and saving | The parts of the music page with a name of their own | `const keys`, `drawSet`, `const saver`, `const sheet` |
 | · drawing | The floor and the dancers | `function drawFloor` |
 | · in 3D | The same dance with bodies: the shapes, the skeleton, the camera | `bodyMesh`, `function figure`, `make3D` |
 | · Learn | A lesson for every move | `LESSONS` |
