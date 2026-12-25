@@ -1729,3 +1729,17 @@ taken from, is in [HALLS.md](HALLS.md). What was decided:
   camera inside the room, would have made the small hall impossible to see whole.
 - **Light is worked out once** and kept in the room's colours, so a hall costs about a tenth more drawing than a bare floor.
 - **Boards even out far away**, or thin lines shimmer as you move.
+
+## Nicole's caller notes, backups and plain names (December 2026)
+From Nicole's pull request 83, whose menu and layout were left out (the menu stays as it is; Nicole and Ryan agreed).
+- **Caller notes** are written on the open card itself, above the moves, and kept half a second after the last key. Their
+  first two lines show on the small card; Call shows them all, above the moves, for a dance that's on a card
+  (`#detailNotesBox`, `.inotes`, `callerView.notes`). They are never in a share link.
+- **Back up and restore** (☰ Menu › This page; `mySettings`, `useSettings`): dances, settings (with the theme and the
+  clothes) or both in one file. Dances alone are the card box's text file; with settings it's JSON. A file can come from
+  anyone, so a setting is used only if its own control accepts the value, and clothes only if we have them. A new setting
+  belongs in `REMEMBERED`, and is then backed up too.
+- **Sizes in plain words** at the end of Stats for nerds (`PHYSICS`): every number of the engine's `DEFAULTS` has a name
+  and a unit, metric and feet. A new one needs a line there; the browser test fails without it.
+- **Watch has an eye**, not an arrow that looked like Play. **Choose a dance** is the button beside the dance's name.
+- "Saved" messages float under the bar, so they never squeeze the dance's name.

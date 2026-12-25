@@ -626,6 +626,7 @@ body.mode-learn #learn { display: grid; grid-template-columns: var(--learnL, 232
 .nerds .ngrid .sp { height: 8px; } .nerds .ngrid .both { grid-column: span 2; }
 .nerds .ngrid .hl { color: #8fb3ff; } .nerds .ngrid .hr { color: #ff9a80; }
 .nerds .nkv { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 3px 14px; font-variant-numeric: tabular-nums; }
+.nerds #nerdParams { font-family: var(--font-body); } .nerds #nerdParams .nlab { margin: 14px 0 4px; } .nerds .nabout { margin: 0; color: #b6c4bf; } .nerds #nerdParams .nkv { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
 .nerds .nkv > span:nth-child(odd) { color: #a9b9b4; }
 /* What changes as the dance plays keeps its place: every line has a fixed height (one line, or two with .two), so nothing below moves (Ryan). */
 .nerds .fix > span { height: 1.65em; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -745,7 +746,9 @@ body.mode-learn #learn { display: grid; grid-template-columns: var(--learnL, 232
 .danceschip:hover { background: var(--accent); color: var(--accent-ink); }
 .starsave { border: 0; background: none; padding: 0 4px; font-size: 20px; line-height: 1; color: var(--muted); cursor: pointer; min-height: 0; box-shadow: none; vertical-align: -2px; }
 .starsave[aria-pressed="true"] { color: #d9a400; }
-.savenote { color: var(--muted); margin-left: 4px; }
+/* ("Saved" floats under the bar for a moment, so it never squeezes the dance's name or moves the page: Nicole.) */
+.savenote { position: fixed; z-index: 40; top: 64px; left: 50%; transform: translateX(-50%); max-width: 92vw; padding: 6px 14px; border: 1px solid var(--accent); border-radius: 999px; background: var(--panel); color: var(--ink); box-shadow: 0 6px 20px rgba(0, 0, 0, .3); pointer-events: none; } .savenote:empty { display: none; }
+@media (max-width: 640px) { .savenote { top: 124px; } }
 /* The editor's line about the card box: which card this dance is on, and whether the changes are saved there. */
 .edcard { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 8px 0 2px; padding: 6px 8px; border: 1px dashed var(--rule); border-radius: 8px; font-size: 13px; color: var(--muted); }
 .edcard.changed { border-style: solid; border-color: var(--accent, var(--rule)); color: var(--ink, inherit); }
@@ -794,6 +797,11 @@ body.mode-learn #learn { display: grid; grid-template-columns: var(--learnL, 232
 .icard footer { display: flex; gap: 10px; font: 500 12px var(--font-body); color: #5b6673; padding-top: 4px; flex-wrap: wrap; }
 .icard .itag { background: #eef2f7; border-radius: 999px; padding: 0 7px; }
 .icard .istar { color: #c99700; }
+/* The caller's notes, above the moves: two lines of them on a small card, all of them (to write in) on an open one. */
+.icard .inotes { flex: none; margin: 4px 0 2px; padding: 0 8px; border-left: 3px solid #b98a00; background: #fbf1cb; color: #4a3a08; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
+#detailNotesBox { display: block; margin: 8px 0 6px; padding: 6px 10px 8px; border-left: 3px solid #b98a00; background: #fbf1cb; color: #4a3a08; } #detailNotesBox label { display: block; font: 600 13px/1.4 var(--font-body); }
+#detailNotes { display: block; width: 100%; box-sizing: border-box; height: auto; min-height: 40px; padding: 4px 6px; border: 1px dashed #a08a4a; border-radius: 4px; background: #fffdf5; color: #232a33; font: 500 21px/1.25 "Caveat", "Segoe Print", "Bradley Hand", cursive; resize: none; overflow: hidden; } #detailNotes::placeholder { color: #5b6673; opacity: 1; }
+.icard.cvcard .inotes { display: block; -webkit-line-clamp: none; font-size: 0.8em; padding: 4px 10px 6px; } .icard .inotes[hidden] { display: none; } .icard .inotes b { display: block; font: 600 12px/1.4 var(--font-body); }
 .icard .ibits:empty, .icard .ilevel:empty, .icard .isim:empty { display: none; }
 .icard .isim { flex-basis: 100%; }
 .icard .isim .istar { color: #5d86b0; }
@@ -821,6 +829,7 @@ body.mode-learn #learn { display: grid; grid-template-columns: var(--learnL, 232
 .btnlink { display: inline-block; padding: 7px 12px; border: 1px solid var(--rule); border-radius: 8px; color: var(--ink); text-decoration: none; font-size: 14px; } .btnlink[hidden] { display: none; } .btnlink:hover { border-color: var(--accent); }
 .shareqr { display: flex; gap: 16px; align-items: center; margin: 4px 0 6px; padding-top: 14px; border-top: 1px solid var(--rule); } .shareqr[hidden] { display: none; } .shareqr svg { display: block; width: min(250px, 74vw); height: auto; border-radius: 8px; } .shareqr figcaption { font-size: 14px; color: var(--muted); } .shareqr b { display: block; color: var(--ink); }
 @media (max-width: 560px) { .shareqr { flex-direction: column; text-align: center; } }
+.askbox h3 { font: 600 15px var(--font-display); margin: 18px 0 4px; } .askbox label.btnlink { cursor: pointer; }
 .askbox pre { white-space: pre-wrap; overflow-wrap: anywhere; font: 12px/1.45 var(--font-mono); max-height: 180px; overflow: auto; }
 .starsave { min-width: 32px; min-height: 32px; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; } .starsave[hidden] { display: none; } .starsave:hover { color: var(--accent); }
 /* (On a phone these two are for thumbs, and the dance's name gets the room "Now playing:" took.) */
@@ -981,7 +990,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
 <canvas id="sky" aria-hidden="true" hidden></canvas>
 <header class="topbar">
   <h1>Folk Dance Simulator</h1>
-  <span class="nowplaying"><button type="button" id="nowBtn" class="nowbtn" title="Choose another dance" aria-haspopup="dialog"><span class="nplabel">Now playing:</span> <b id="danceTitle">111</b></button><button type="button" id="starSave" class="starsave" aria-label="Save to my card box" title="Save to my card box">☆</button><button type="button" id="shareBtn" class="starsave sharebtn" data-ic="share" title="Share this dance: a link that holds the whole dance" aria-label="Share this dance"></button><button type="button" id="dancesBtn" class="danceschip" aria-haspopup="dialog" title="All the dances: featured ones, your card box, and adding a dance" data-ic="dances">Dances</button><span class="small savenote" id="saveNote" role="status"></span></span>
+  <span class="nowplaying"><button type="button" id="nowBtn" class="nowbtn" title="Choose another dance" aria-haspopup="dialog"><span class="nplabel">Now playing:</span> <b id="danceTitle">111</b></button><button type="button" id="starSave" class="starsave" aria-label="Save to my card box" title="Save to my card box">☆</button><button type="button" id="shareBtn" class="starsave sharebtn" data-ic="share" title="Share this dance: a link that holds the whole dance" aria-label="Share this dance"></button><button type="button" id="dancesBtn" class="danceschip" aria-haspopup="dialog" title="All the dances: featured ones, your card box, and adding a dance" data-ic="dances">Choose a dance</button><span class="small savenote" id="saveNote" role="status"></span></span>
   <span class="seg modeseg" id="modeSeg" role="group" aria-label="What to do with the dance"><button type="button" id="modeWatch" aria-pressed="false" data-ic="watch">Watch</button><button type="button" id="modeEdit" aria-pressed="false" data-ic="edit">Edit</button><button type="button" id="modeCall" aria-pressed="false" data-ic="call">Call</button><button type="button" id="modeLearn" aria-pressed="false" data-ic="learn">Learn</button></span>
   <span class="tbtools">
     <span class="bulkstep" id="bulkStep" hidden><button type="button" id="bulkPrev" aria-label="Previous dance in the list">‹</button><span id="bulkPos"></span><button type="button" id="bulkNext" aria-label="Next dance in the list">›</button></span>
@@ -1031,7 +1040,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
         <div class="nsec"><div class="nlab">Graphs of this time through the dance</div><canvas id="nerdGraph" aria-label="Graphs of speed, acceleration, turning and distance to partner through this time through"></canvas><div class="nkey" id="nerdKey"></div></div>
         <div id="nerdFun" class="nsec"></div>
         <details class="nsec" id="nerdEngineBox" open><summary>Engine</summary><div id="nerdEngine"></div></details>
-        <details class="nsec"><summary>Physics settings (P)</summary><div id="nerdParams"></div></details>
+        <details class="nsec"><summary>Sizes and distances it uses</summary><div id="nerdParams"></div></details>
       </aside>
       <div class="petbox" id="petBox" hidden><button type="button" id="petBtn"></button><div class="petsay" id="petSay" role="status" hidden></div></div>
       <div class="zoomctl" role="group" aria-label="Zoom the floor"><button type="button" id="clothesBtn" data-ic="clothes" aria-label="Clothes" title="Choose what the dancers wear"></button><button type="button" id="hallBtn" data-ic="hall" aria-label="Dance hall" title="Choose the dance hall"></button><button type="button" id="view3dBtn" class="b3d" aria-pressed="false" aria-label="3D view" title="See the dance in 3D, with people dancing it">3D</button><button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in (then drag the floor to move along the set)">＋</button><button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out" disabled>−</button></div>
@@ -1232,6 +1241,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     </section>
     <section data-for="page" aria-label="This page">
       <label class="opt" for="autoSave"><span class="otext"><b>Save as you edit</b><small>Changes to a dance in your card box are saved to its card</small></span><input id="autoSave" type="checkbox" checked></label>
+      <div class="opt"><span class="otext"><b>Back up and restore</b><small>Save your dances and settings in one file, or bring them back</small></span><button type="button" id="backupOpen">Open</button></div>
       <div class="opt"><span class="otext"><b>Windows</b><small>Drag a window by its title to move it, and by an edge to resize it</small></span><button type="button" id="winReset">Put them all back</button></div>
       <div class="opt"><span class="otext"><b>Check many dances</b><small>For testing the simulator: load a file of dances and see which ones work</small></span><button type="button" id="bulkOpen">Open</button></div>
       <p class="hint">Settings are remembered on this device.</p>
@@ -1308,13 +1318,12 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <div id="boxDetail" class="boxdetail" hidden>
     <div class="row"><button type="button" id="detailBack">← All cards</button><span class="grow"></span><button type="button" id="detailPhoto" hidden>Show the photo</button></div>
     <div class="detailbody">
-      <div id="detailCard"></div>
+      <div id="detailCard"><div class="inotes" id="detailNotesBox"><label for="detailNotes">Caller notes</label><textarea id="detailNotes" rows="1" placeholder="Write here: how to teach it, tunes, where you called it…"></textarea></div></div>
       <div class="detailside">
         <button type="button" id="detailDance" class="primary">Dance it</button>
         <span class="blabel">Your difficulty</span><div class="stars" id="detailDiff" role="group" aria-label="Your difficulty"></div>
         <span class="blabel">Flow</span><div class="stars" id="detailFlow" role="group" aria-label="Flow"></div>
         <label for="detailTags">Tags <span class="small">(commas between)</span></label><input type="text" id="detailTags" placeholder="e.g. easy, wedding, gender-free">
-        <label for="detailNotes">Notes</label><textarea id="detailNotes" rows="4" placeholder="Teaching notes, tunes, where you called it…"></textarea>
         <p class="small" id="detailLevel"></p>
         <p class="small" id="detailSim"></p>
         <div class="row"><button type="button" id="detailShare">Share a link</button><button type="button" id="detailEmail">Email this card</button><button type="button" id="detailExport">Save as a file</button><button type="button" id="detailDelete">Delete</button></div>
@@ -1355,6 +1364,18 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <div class="row"><button type="button" id="shareCopy" class="primary">Copy the link</button><button type="button" id="shareSend" hidden>Send…</button><a id="shareMail" class="btnlink" hidden>Email it</a><span class="small" id="shareNote" role="status"></span></div>
   <figure class="shareqr" id="shareQr" hidden><div id="shareDots"></div><figcaption><b>Together in one room?</b> Hold this up: anyone who points their phone’s camera at it gets the dance.</figcaption></figure>
   <p class="small">The link is the dance: its title, choreographer, moves and beats are packed into the address itself. Nothing is stored on a website, and your own notes, tags and stars aren’t in it.</p>
+</dialog>
+<dialog id="backupDialog" class="refs askbox" aria-labelledby="backupTitle">
+  <div class="refshead"><h2 id="backupTitle">Back up and restore</h2><button type="button" id="backupClose" aria-label="Close">✕</button></div>
+  <p>Your dances and settings are kept only on this device. Save them in a file to keep them safe, or to take them to another device.</p>
+  <h3>Save a file</h3>
+  <label class="check"><input type="checkbox" id="bkDances" checked> <span id="bkDancesSays">My dances</span></label>
+  <label class="check"><input type="checkbox" id="bkSettings" checked> My settings: theme, floor, music, clothes, and how it’s danced</label>
+  <div class="row"><button type="button" id="bkSave" class="primary">Save the file</button><button type="button" id="bkEmail">Email it to myself</button></div>
+  <h3>Bring them back</h3>
+  <p>Choose a file you saved here, or any text file of dances. Dances are added to the ones you have; settings replace the ones you have.</p>
+  <div class="row"><label class="btnlink" for="bkFile" tabindex="0">Choose a file…</label><input type="file" id="bkFile" accept=".txt,.json,text/plain,application/json" multiple hidden></div>
+  <p class="small" id="bkNote" role="status"></p>
 </dialog>
 <dialog id="feedbackDialog" class="refs askbox" aria-labelledby="feedbackTitle">
   <div class="refshead"><h2 id="feedbackTitle">Send feedback</h2><button type="button" id="feedbackClose" aria-label="Close">✕</button></div>
@@ -1410,7 +1431,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <p>Watch folk dances from above (contras, English country dances, squares, and more), call them, build your own, and check that they work. <button type="button" id="helpTour">Show the quick tour again</button> <button type="button" id="helpRefs">References and thanks</button></p>
   <details open><summary>How the page is laid out</summary>
     <ul>
-      <li><b>Now playing</b> at the top names the dance on the floor. <b>Dances</b> beside it (or tapping the name) opens all the dances: the featured dances, your own card box, and ways to add a dance. <b>☆</b> beside it saves the dance to your card box (★ when it's there).</li>
+      <li><b>Now playing</b> at the top names the dance on the floor. <b>Choose a dance</b> beside it (or tapping the name) opens all the dances: the featured dances, your own card box, and ways to add a dance. <b>☆</b> beside it saves the dance to your card box (★ when it's there).</li>
       <li>The switch beside it says what you're doing with the dance: <b>Watch</b> shows the floor; <b>Edit</b> shows the editor; <b>Call</b> shows the dance card as a caller reads it. It's always the same dance; you're just using it differently. <b>Learn</b>, beside them, is about the moves themselves (see <i>Learning the moves</i>). The page remembers your choice on this device.</li>
       <li>In a wide window, the card or the editor sits beside the floor. In a narrow one (a phone, or Claude's side panel on a computer), the page is one long column: <b>Call</b> puts the card at the top, <b>Edit</b> scrolls down to the editor, and the switch stays pinned at the top of the screen as you scroll.</li>
       <li><b>Checks</b> (the lights, or the coloured dot on a phone) say whether the dance works, including whether every move makes sense: each hand does one job at a time, hands are used as the move is danced, the move is danced with the people it names, and nobody has to run or spin. <b>☰ Menu</b> has the rest: Dances, Checks, Settings, this Help, and the references and thanks.</li>
@@ -1516,10 +1537,12 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li><b>Adding cards</b>: ☆ beside the dance's name at the top, or <i>Add the dance on the floor</i>; <i>Save to my card box</i> in ＋ Add a dance, which keeps the photo of your card too; or <i>Import…</i> a text file of dances (one or many, separated by a line of =====).</li>
       <li><b>Finding cards</b>: search titles, choreographers, moves, tags, and notes; sort by title, choreographer, type of dance, your difficulty, flow, how hard the progression is, or the simulator's own difficulty, flow or speed; or show just one type of dance, choreographer, or tag.</li>
       <li><b>The simulator's stars</b>: each card also shows the simulator's own ratings (difficulty, flow and speed, in blue), worked out in the background as cards are added. Your own difficulty and flow stars (gold) are yours to set; the two sit side by side. The featured dances show the simulator's stars too.</li>
-      <li><b>On a card</b>: tap it to see it full size (and the photo, if it has one), rate its difficulty and flow, add tags and notes, <i>Dance it</i> on the floor, export it, or delete it. A dance you open from the box and change is saved back onto its card.</li>
+      <li><b>On a card</b>: tap it to see it full size (and the photo, if it has one), rate its difficulty and flow, add tags, <i>Dance it</i> on the floor, export it, or delete it. A dance you open from the box and change is saved back onto its card.</li>
+      <li><b>Caller notes</b> are written on the card itself, above the moves: tap a card and type. They’re kept as you write, their first lines show on the small card, and <b>Call</b> shows them while you call.</li>
       <li><b>Your cards are kept only on this device</b>, in this browser: nobody else can see them, and nothing is sent anywhere. But clearing the browser’s data, or losing the device, loses them, so back them up now and then.</li>
       <li><b>Backing up by email</b>: in My card box, tap <i>email a backup to yourself</i>. On a phone your share sheet opens with the backup file: choose Mail and send it to yourself. On a computer the file is saved and a new email opens: attach the file and send it. <i>Email this card</i> on a card sends just that one, to yourself or to a friend.</li>
       <li><b>Getting cards back</b> (or onto a new device): open the email, save the attached file, and use <i>Import…</i> in My card box (or <i>Import a file of cards…</i> in ＋ Add a dance). Your ratings, tags, and notes come back too. Photos of cards aren't in the backup.</li>
+      <li><b>Your settings too</b>: ☰ Menu › This page › <i>Back up and restore</i> saves your dances, your settings, or both in one file, and brings them back here or on another device.</li>
       <li><b>Saving a file</b>: <i>Export all</i>, or <i>Save as a file</i> on a card, saves the text file without emailing it, in The Caller's Box layout: anyone can import it, or paste a dance into the Text tab.</li>
     </ul>
   </details>
@@ -1543,7 +1566,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
   <details><summary>The menu and settings</summary>
     <ul>
       <li><b>☰ Menu</b> has everything that isn’t the dance itself. Your choices are remembered on this device.</li>
-      <li><b>Look</b>: themes, moving backgrounds, and colours on the moves. <b>Dance floor</b>: how many lines, hands-fours and times through, and trails. <b>Dancers</b>: role names (Larks and Robins, Gents and Ladies, or Men and Women), how well they know the ropes, how fast they swing, high fives. <b>Music</b>: the tune and the tempo. <b>Study</b>: tags, step-by-step descriptions, and Stats for nerds. <b>Fun</b>: hats and a pet. <b>This page</b>: saving, windows, and checking many dances.</li>
+      <li><b>Look</b>: themes, moving backgrounds, and colours on the moves. <b>Dance floor</b>: how many lines, hands-fours and times through, and trails. <b>Dancers</b>: role names (Larks and Robins, Gents and Ladies, or Men and Women), how well they know the ropes, how fast they swing, high fives. <b>Music</b>: the tune and the tempo. <b>Study</b>: tags, step-by-step descriptions, and Stats for nerds. <b>Fun</b>: hats and a pet. <b>This page</b>: saving, back up and restore, windows, and checking many dances.</li>
       <li><b>Themes</b>: dark (the usual one), light, or matching your device, and some just for fun: a snowy holiday, northern lights, 80s neon, a barn dance, autumn leaves, under the sea, sunset, cotton candy, and high contrast, which is the easiest to read. Some have a gently moving background; you can stop it there too.</li>
       <li><b>Fun</b> (in the ☰ Menu): hats for the dancers, and an egg in the corner of the floor. Click it to hatch a pet, then click the pet to hear what it thinks of the dance. Both come out for the holidays, from December 1 to January 3, unless you choose otherwise.</li>
       <li><b>Dancers' experience</b>: how well the dancers read the progression. <i>Clueless</i> dancers take hands with whoever is nearest and stand still when out at the end; <i>beginners</i> look for new neighbors and switch sides at the end; <i>intermediate</i> dancers watch the set to see where to stand, wait out of the way and step in just before they're needed; <i>experienced</i> dancers also know a triple minor's double wait at the top; <i>experts</i> also know double and triple progressions. Turn it down to see how a dance falls apart on a less experienced floor.</li>
@@ -9419,7 +9442,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 91, date: '2026-12-25', commit: '' };
+const BUILD = { number: 92, date: '2026-12-25', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -9552,7 +9575,7 @@ const RING = 'M10 17.5a7.5 7.500 0 1 0 0-15 7.500 7.500 0 0 0 0 15Z';
 const UI_ICONS = {
   hall: 'M2.500 8.500 10 3l7.500 5.500M4 8.500V17h12V8.500M7.500 17v-4a2.500 2.500 0 0 1 5 0v4',
   clothes: 'M7.300 3 3 5.300l1.300 3.500L6 8.200V17h8V8.200l1.700.6L17 5.300 12.700 3a2.700 2.700 0 0 1-5.400 0Z',
-  menu: 'M3.500 5.500h13M3.500 10h13M3.500 14.500h13', watch: 'M6.500 4v12l9.500-6z', edit: 'M3.500 16.500l.8-3.600L13.600 3.600a1.600 1.600 0 0 1 2.300 0l.5.5a1.600 1.600 0 0 1 0 2.300L7.100 15.700z',
+  menu: 'M3.500 5.500h13M3.500 10h13M3.500 14.500h13', watch: 'M2 10C4.600 6.300 7.200 4.700 10 4.700S15.400 6.300 18 10C15.400 13.700 12.800 15.300 10 15.300S4.600 13.700 2 10ZM7.300 10a2.700 2.700 0 1 0 5.400 0 2.700 2.700 0 1 0-5.400 0Z', edit: 'M3.500 16.500l.8-3.600L13.600 3.600a1.600 1.600 0 0 1 2.300 0l.5.5a1.600 1.600 0 0 1 0 2.300L7.100 15.700z',
   call: 'M10 12.500a2.700 2.700 0 0 0 2.700-2.700V5.200a2.700 2.700 0 0 0-5.400 0v4.600A2.700 2.700 0 0 0 10 12.500ZM5 9.500a5 5 0 0 0 10 0M10 14.500v3', learn: 'M10 5.500C8 4 5.500 3.700 3 4v11.500c2.500-.3 5 0 7 1.500 2-1.500 4.500-1.800 7-1.500V4c-2.500-.3-5 0-7 1.500ZM10 5.500V17',
   dances: 'M6 6.500h11v9.500H6zM3 13V3.500h11M9 10h5M9 13h3', checks: RING + 'M6.800 10.200l2.200 2.200 4.300-4.700', share: 'M10 12.500V2.800M6.500 6 10 2.500 13.500 6M6 9H4.500v8h11V9H14',
   look: RING + 'M10 2.500v15M10 6.500h5.500M10 10h7M10 13.500h5.500', floor: 'M3 3h14v14H3zM7.300 7.300h.01M12.700 7.300h.01M7.300 12.700h.01M12.700 12.700h.01', music: 'M7.500 15V4.500l8.500-2V13M7.500 15a2.300 2.300 0 1 1-4.600 0 2.300 2.300 0 0 1 4.600 0ZM16 13a2.300 2.300 0 1 1-4.600 0 2.300 2.300 0 0 1 4.600 0Z',
@@ -9796,6 +9819,28 @@ function progressesInText(c) {
   }
   return c.pfText;
 }
+// The engine's sizes (Contra's DEFAULTS), said so a person can picture them (Nicole: "are all the numbers meters?"): the
+// setting's name, what it is, and what its number means: m (a length in metres), share (0 to 1), rad (an angle) or beats.
+const PHYSICS = [
+  ['How the set stands', [['partnerGap', 'Across the set, partner to partner', 'm'], ['neighborGap', 'Along the line, one dancer to the next', 'm'], ['lineSpacing', 'Between the middles of two lines', 'm'],
+    ['squareRadius', 'Middle of a square to each couple', 'm'], ['squareGap', 'Between back-to-back squares', 'm'], ['bodyGap', 'Closest two dancers’ middles ever come', 'm']]],
+  ['How far apart, move by move', [['handHold', 'Holding hands at arm’s length', 'm'], ['ringGap', 'Next to each other in a circle', 'm'], ['starRadius', 'Middle of a star to each dancer', 'm'], ['allemandeGap', 'In an allemande', 'm'],
+    ['shoulderGap', 'In a shoulder round', 'm'], ['dosidoGap', 'Back to back in a do-si-do', 'm'], ['swingRadius', 'Middle of a swing to each dancer', 'm'], ['coupleTuck', 'Middle of a courtesy turn to each dancer', 'm'],
+    ['gnatClose', 'Box the gnat, at its closest', 'm'], ['gnatReach', 'Box the gnat, at the end', 'm'], ['twirlLarkRadius', 'California twirl: how wide the lark walks round', 'm'], ['twirlRobinRadius', 'California twirl: how wide the robin turns', 'm']]],
+  ['How far a step goes', [['linesStep', 'Forward in long lines, each side', 'm'], ['balanceStep', 'A balance', 'm'], ['passOffset', 'Stepping aside to pass someone', 'm'], ['gnatArchTuck', 'Drawing in under a box the gnat’s arch', 'm'], ['hallWalk', 'Down the hall, in one go', 'm']]],
+  ['How they dance', [['swingBeatsPerTurn', 'One turn of a swing', 'beats'], ['allemandeLook', 'Most they turn away from each other in an allemande', 'rad'], ['experience', 'Dancers’ experience', 'share'], ['flow', 'Flow from move to move', 'share'],
+    ['flowCarry', 'Pace kept through the join of two moves', 'share']]],
+];
+const inUnits = (v, unit) => {
+  if (typeof v !== 'number') return nerdEsc(v);
+  if (unit === 'm') { const inches = Math.round(v / 0.0254), ft = Math.floor(inches / 12); return `${v < 1 ? `${Math.round(v * 100)} cm` : `${+v.toFixed(2)} m`} <span class="nmute">(${[ft ? `${ft} ft` : '', inches % 12 || !ft ? `${inches % 12} in` : ''].filter(Boolean).join(' ')})</span>`; }
+  return unit === 'share' ? `${Math.round(v * 100)}%` : unit === 'rad' ? `${Math.round(v * 180 / Math.PI)}°` : unit === 'beats' ? `${v} beats` : String(+v.toFixed(3));
+};
+function physicsHtml(P) {
+  const named = new Set(PHYSICS.flatMap(([, list]) => list.map(q => q[0]))), rest = Object.keys(P).filter(k => !named.has(k)).map(k => [k, k, '']);
+  return `<p class="nabout">Real distances, as if you measured the floor from above; a dancer counts from the middle of their body. (In Copy JSON they’re all in metres, angles in radians, and percentages from 0 to 1.)</p>`
+    + [...PHYSICS, ...(rest.length ? [['Others', rest]] : [])].map(([title, list]) => `<div class="nlab">${title}</div><div class="nkv">${list.filter(([k]) => k in P).map(([k, says, unit]) => `<span title="${k}">${roleWords(says)}</span><span>${inUnits(P[k], unit)}</span>`).join('')}</div>`).join('');
+}
 function renderNerds() {
   const c = state.c, t = state.t, b = bpsNow(), [Lw, Rw, l1, r1] = roleSet();
   const p = passAt(t), k = c.calls.length ? c.calls[Contra.callIndexAt ? Contra.callIndexAt(c, Math.min(t, c.total - 1e-6)) : 0] : null;
@@ -9985,7 +10030,7 @@ const now = ids.map((id, i) => statusOf(id, K[i])), line = (label, key, cls = ''
   // (These change as the dance plays, so they always have room for two lines.)
   const live = new Set(['progression check', 'stage', 'this figure', 'compile']);
   $('nerdEngine').innerHTML = `<div class="nkv">${eng.map(([a, v]) => `<span>${a}</span><span${live.has(a) ? ' style="min-height:3.3em"' : ''}>${v}</span>`).join('')}</div>`;
-  $('nerdParams').innerHTML = `<div class="nkv">${Object.entries(c.P).map(([kk, v]) => `<span>${nerdEsc(kk)}</span><span>${nerdEsc(typeof v === 'number' ? +v.toFixed(3) : v)}</span>`).join('')}</div>`;
+  if (NERD.shownP !== c.P) { NERD.shownP = c.P; $('nerdParams').innerHTML = physicsHtml(c.P); }
   snap.build = { ...BUILD }; snap.engine = Object.fromEntries(eng.map(([a, v]) => [a, v.replace(/<[^>]+>/g, '')])); snap.P = c.P;
   NERD.snap = snap;
 }
@@ -11113,8 +11158,10 @@ const cardBox = (() => {
     const sm = document.createElement('span'); sm.className = 'isim'; simLine(sm, c.sim);
     foot.append(bs, lv, sm);
     for (const t of c.tags) { const sp = document.createElement('span'); sp.className = 'itag'; sp.textContent = t; foot.appendChild(sp); }
-    el.append(head, body, foot);
-    if (!full) { el.setAttribute('aria-label', `${c.title}${c.author ? ' by ' + c.author : ''}`); el.onclick = () => openCard(c.id); el.dataset.id = c.id; }
+    // (The caller's notes, above the moves. On an open card openCard puts the box to write them in there.)
+    const says = !full && (c.notes || '').trim(), nt = document.createElement('div'); nt.className = 'inotes'; nt.textContent = says || '';
+    el.append(head, ...(says ? [nt] : []), body, foot);
+    if (!full) { el.setAttribute('aria-label', `${c.title}${c.author ? ' by ' + c.author : ''}${says ? '. Caller notes: ' + says : ''}`); el.onclick = () => openCard(c.id); el.dataset.id = c.id; }
     return el;
   }
   // The lines written on a card, remembered for each dance's text, so a box of hundreds of cards draws quickly.
@@ -11188,19 +11235,24 @@ const cardBox = (() => {
     for (let i = 1; i <= 5; i++) { const b = document.createElement('button'); b.type = 'button'; b.textContent = i <= value ? '★' : '☆'; b.setAttribute('aria-pressed', String(i <= value)); b.setAttribute('aria-label', `${i} of 5`);
       b.onclick = () => set(i === value ? 0 : i); box.appendChild(b); }
   }
+  const notesBox = $('detailNotesBox'), growNotes = () => { const t = $('detailNotes'); t.style.height = 'auto'; if (t.scrollHeight) t.style.height = t.scrollHeight + 2 + 'px'; };
   function openCard(id) {
     const c = cards.find(x => x.id === id); if (!c) return;
     openId = id; $('boxGrid').hidden = true; $('boxDetail').hidden = false; $('dpBox').classList.add('cardopen');
-    const holder = $('detailCard'); holder.innerHTML = '';
+    const holder = $('detailCard'); notesBox.remove(); holder.innerHTML = '';
     if (showPhoto && c.photo) { const img = document.createElement('img'); img.alt = `Photo of the card for ${c.title}`; img.src = URL.createObjectURL(c.photo); holder.appendChild(img); }
     else holder.appendChild(cardEl(c, true));
+    // (The caller's notes are written on the card itself, above the moves; above the photo, if that's showing.)
+    const moves = holder.querySelector('.ilines'); if (moves) moves.before(notesBox); else holder.prepend(notesBox);
     $('detailPhoto').hidden = !c.photo; $('detailPhoto').textContent = showPhoto ? 'Show the card' : 'Show the photo';
     const save = async () => { c.updated = Date.now(); await store.put(c); };
+    let wait = 0; const keep = () => { clearTimeout(wait); if (cards.includes(c)) save(); callerView.notes(); };   // (notes are kept as they're written)
     stars('detailDiff', c.difficulty, v => { c.difficulty = v; save(); openCard(id); });
     stars('detailFlow', c.flow, v => { c.flow = v; save(); openCard(id); });
-    $('detailTags').value = c.tags.join(', '); $('detailNotes').value = c.notes;
+    $('detailTags').value = c.tags.join(', '); $('detailNotes').value = c.notes || ''; growNotes(); requestAnimationFrame(growNotes);
     $('detailTags').onchange = () => { c.tags = $('detailTags').value.split(',').map(t => t.trim()).filter(Boolean); save(); openCard(id); };
-    $('detailNotes').onchange = () => { c.notes = $('detailNotes').value; save(); };
+    $('detailNotes').oninput = () => { c.notes = $('detailNotes').value; growNotes(); clearTimeout(wait); wait = setTimeout(keep, 500); };
+    $('detailNotes').onchange = () => { c.notes = $('detailNotes').value; keep(); };
     $('detailLevel').textContent = levelText(c); $('detailSim').textContent = simText(c);
     $('detailDance').onclick = afterAsking(() => { $('cardBox').close(); loadDance(c.text, false, c.id); });
     $('detailExport').onclick = async () => { const r = await saveFile(`${slug(c.title)}.txt`, toText(c)); $('boxNote').textContent = r === 'saved' ? `Exported “${c.title}”.` : r === 'declined' ? '' : 'Couldn’t export here.'; };
@@ -11226,6 +11278,19 @@ const cardBox = (() => {
     if (fresh.length) { cards.push(...fresh); await req('readwrite', st => { for (const c of fresh) st.put(c); }).catch(() => {}); lsSave(); }
     return { added: fresh.length, same };
   }
+  const allText = () => cards.slice().sort((a, b) => a.title.localeCompare(b.title)).map(toText).join('\n=====\n\n');
+  // Files of dances, or backups with settings in them (Back up and restore): the dances go in the box, the settings are set.
+  async function importFiles(files) {
+    let added = 0, same = 0, set = 0;
+    for (const f of files) {
+      let text = await f.text(), back = null;
+      if (/^\s*\{/.test(text)) try { back = JSON.parse(text); } catch (e) { back = null; }
+      if (back && back.what === BACKUP) { set += useSettings(back.settings); text = typeof back.dances === 'string' ? back.dances : ''; }
+      if (text.trim()) { const r = await importText(text); added += r.added; same += r.same; }
+    }
+    render(); showStar();
+    return [added || same || !set ? `Imported ${added} card${added === 1 ? '' : 's'}${same ? ` (${same} already in your box)` : ''}.` : '', set ? 'Your settings are back.' : ''].filter(Boolean).join(' ');
+  }
   // Dances, in three tabs: the featured dances, your own (the card box), and ways to add one. It opens where you were.
   const TABS = { featured: ['dtFeatured', 'dpFeatured'], box: ['dtBox', 'dpBox'], add: ['dtAdd', 'dpAdd'] };
   function showTab(name) {
@@ -11248,25 +11313,66 @@ const cardBox = (() => {
   $('boxAdd').onclick = async () => { $('boxNote').textContent = await saveFloor(); render(); showStar(); };
   $('boxExport').onclick = async () => {
     if (!cards.length) { $('boxNote').textContent = 'No cards to export yet.'; return; }
-    const r = await saveFile(`card-box-${new Date().toISOString().slice(0, 10)}.txt`, cards.slice().sort((a, b) => a.title.localeCompare(b.title)).map(toText).join('\n=====\n\n'));
+    const r = await saveFile(`card-box-${new Date().toISOString().slice(0, 10)}.txt`, allText());
     $('boxNote').textContent = r === 'saved' ? `Exported ${cards.length} cards in one text file: keep it as a backup, or send it to someone to import.` : r === 'declined' ? '' : 'Couldn’t export here.';
   };
   $('boxEmail').onclick = async () => {
     if (!cards.length) { $('boxNote').textContent = 'No cards to back up yet.'; return; }
     const name = `card-box-${new Date().toISOString().slice(0, 10)}.txt`;
-    $('boxNote').textContent = emailNote(await emailFile(name, cards.slice().sort((a, b) => a.title.localeCompare(b.title)).map(toText).join('\n=====\n\n'), `My card box backup (${cards.length} card${cards.length === 1 ? '' : 's'})`), name);
+    $('boxNote').textContent = emailNote(await emailFile(name, allText(), `My card box backup (${cards.length} card${cards.length === 1 ? '' : 's'})`), name);
   };
   $('boxImport').onchange = async e => {
     const files = [...e.target.files]; e.target.value = '';
-    let added = 0, same = 0;
-    for (const f of files) { const r = await importText(await f.text()); added += r.added; same += r.same; }
-    showTab('box'); $('boxNote').textContent = `Imported ${added} card${added === 1 ? '' : 's'}${same ? ` (${same} already in your box)` : ''}.`; render();
+    showTab('box'); $('boxNote').textContent = await importFiles(files);
   };
   for (const l of document.querySelectorAll('label[for="boxImport"]')) l.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('boxImport').click(); } };
   // (The editor asks which card a dance is on, and opens a card's details: its ratings, tags and notes.)
   const show = async id => { await open('box'); if (cards.some(c => c.id === id)) openCard(id); };
-  return { open, show, ready: load, openCardId: () => openId, cardOf: id => cards.find(c => c.id === id), showTab, cardEl, has: id => cards.some(c => c.id === id), saveFloor, add: async (text, photo) => { await load(); const c = await add(fromText(text, photo ? { photo } : {})); return c; }, toText, fromText, importText, all: () => cards };
+  return { open, show, ready: load, openCardId: () => openId, cardOf: id => cards.find(c => c.id === id), showTab, cardEl, has: id => cards.some(c => c.id === id), saveFloor, allText, importFiles, saveFile, emailFile, emailNote, add: async (text, photo) => { await load(); const c = await add(fromText(text, photo ? { photo } : {})); return c; }, toText, fromText, importText, all: () => cards };
 })();
+
+// ---------- Back up and restore (Nicole: export the settings too): your dances, your settings, or both, in one file ----------
+// Dances alone are the card box's own text file, which anyone can read and import. With settings in it, the file is JSON:
+// { what, made, settings: { id: value, theme, clothes }, dances: the same text }. A file can come from anyone, so only settings the page
+// knows are used, each only with a value its own control accepts.
+const BACKUP = 'Folk Dance Simulator backup';
+function mySettings() {
+  const out = {}; for (const id of [...REMEMBERED, 'hands', 'roleNames']) { const el = $(id); out[id] = el.type === 'checkbox' ? el.checked : el.value; }
+  return { ...out, theme: look, clothes: clothes.kept() };
+}
+function useSettings(set) {
+  if (!set || typeof set !== 'object') return 0;
+  let n = 0; const floor = ['lines', 'sets', 'passes', 'swingRate', 'flow', 'experience'];
+  for (const id of [...REMEMBERED, 'hands', 'roleNames']) {
+    if (!Object.hasOwn(set, id)) continue;
+    const el = $(id), v = set[id], was = el.value;
+    if (el.type === 'checkbox') { if (typeof v !== 'boolean') continue; el.checked = v; } else { el.value = String(v); if (el.value !== String(v) || !el.checkValidity()) { el.value = was; continue; } }
+    n++;
+    if (floor.includes(id)) { store('contra.set.' + id, el.type === 'checkbox' ? (v ? 'on' : 'off') : el.value); if (id === 'experience') el.dispatchEvent(new Event('input')); }   // (the floor is worked out once, below)
+    else { el.dispatchEvent(new Event('input')); el.dispatchEvent(new Event('change')); }
+  }
+  if (LOOKS.some(l => l[0] === set.theme)) { setLook(set.theme, true); n++; }
+  if (set.clothes && typeof set.clothes === 'object') { clothes.wear(set.clothes); n++; }
+  if (n) { musicShow(); build(); }
+  return n;
+}
+{
+  const file = async () => {
+    await cardBox.ready();
+    const dances = $('bkDances').checked && cardBox.all().length ? cardBox.allText() : '', settings = $('bkSettings').checked, day = new Date().toISOString().slice(0, 10);
+    if (!dances && !settings) { $('bkNote').textContent = $('bkDances').checked ? 'Your card box is empty, so there are no dances to save yet.' : 'Choose what to save first.'; return null; }
+    return settings ? { name: `folk-dance-backup-${day}.txt`, text: JSON.stringify({ what: BACKUP, made: day, settings: mySettings(), dances }, null, 1) } : { name: `card-box-${day}.txt`, text: dances };
+  };
+  $('backupOpen').onclick = async () => {
+    $('bkNote').textContent = ''; $('backupDialog').showModal(); await cardBox.ready(); const n = cardBox.all().length;
+    $('bkDancesSays').textContent = n ? `My dances: the ${n === 1 ? 'one card' : n + ' cards'} in my card box, with my ratings, tags and notes (not photos)` : 'My dances (your card box is empty so far)';
+  };
+  $('backupClose').onclick = () => $('backupDialog').close();
+  $('backupDialog').onclick = e => { if (e.target === $('backupDialog')) $('backupDialog').close(); };
+  $('bkSave').onclick = async () => { const f = await file(); if (!f) return; const r = await cardBox.saveFile(f.name, f.text); $('bkNote').textContent = r === 'saved' ? `Saved “${f.name}” (usually in your Downloads folder).` : r === 'declined' ? '' : 'Couldn’t save a file here.'; };
+  $('bkEmail').onclick = async () => { const f = await file(); if (f) $('bkNote').textContent = cardBox.emailNote(await cardBox.emailFile(f.name, f.text, 'My backup'), f.name); };
+  $('bkFile').onchange = async e => { const files = [...e.target.files]; e.target.value = ''; if (files.length) $('bkNote').textContent = await cardBox.importFiles(files); };
+}
 
 // Checking many dances at once: load text files (or paste), each holding one dance or several separated by a line of
 // =====. Each is run through Contra.review, one at a time so the page stays responsive, and listed with what's wrong;
@@ -11416,7 +11522,7 @@ function leaving() {
 const afterAsking = fn => (...a) => leaving().then(ok => { if (ok) fn(...a); });
 function showStar() {
   store('contra.card', state.cardId || '');
-  renderEdCard();
+  renderEdCard(); callerView.notes();
   const on = !!state.cardId;
   $('starSave').textContent = on ? '★' : '☆'; $('starSave').setAttribute('aria-pressed', String(on));
   $('starSave').title = on ? 'On a card in your card box: tap to save your changes onto it' : 'Save to my card box';
@@ -13260,7 +13366,13 @@ const detailView = (() => {
 })();
 
 const callerView = (() => {
-  let lines = [], last = '', stepsKey = '';
+  let lines = [], last = '', stepsKey = '', noted = null;
+  // The caller's own notes, from the dance's card in the card box.
+  function notes() {
+    if (!noted) return;
+    const c = state.cardId && cardBox.cardOf(state.cardId), says = c && (c.notes || '').trim() || '';
+    noted.hidden = !says; noted.lastChild.textContent = says;
+  }
   const formName = key => { const o = $('formation').querySelector(`option[value="${key}"]`); return o ? o.textContent : key; };
   function build() {
     const d = state.doc, card = $('cvCard'); card.innerHTML = ''; lines = [];
@@ -13276,7 +13388,8 @@ const callerView = (() => {
       // (Step by step: the line's steps for each of the four, filled in by update() for the time through being danced.)
       if ($('detail').checked) { const st = document.createElement('details'); st.className = 'isteps'; st.innerHTML = '<summary>Step by step</summary><div></div>'; line.appendChild(st); lines[lines.length - 1].steps = st; }
     });
-    card.append(head, body); last = ''; stepsKey = '';
+    noted = document.createElement('div'); noted.className = 'inotes'; noted.innerHTML = '<b>Caller notes</b><span></span>';
+    card.append(head, noted, body); last = ''; stepsKey = ''; notes();
     update();
   }
   function update() {
@@ -13319,7 +13432,7 @@ const callerView = (() => {
     if (cur !== fillSteps.cur) { const was = lines[fillSteps.cur]; if (was && was.steps && was.steps.dataset.auto) { was.steps.open = false; delete was.steps.dataset.auto; }
       const ln = lines[cur]; if (ln && ln.steps && !ln.steps.open) { ln.steps.open = true; ln.steps.dataset.auto = '1'; } fillSteps.cur = cur; }
   }
-  return { build, update };
+  return { notes, build, update };
 })();
 
 // ---------- On a phone (Christine's first visit): watch first, everything else in one menu ----------
@@ -13388,7 +13501,7 @@ const TOUR = [
   ['#rows', 'The dance, part by part', 'Each row is a part (A1, A2, B1, and B2) of 16 beats, with a picture of each move. Click a block to jump to that move.'],
   ['#modeSeg', 'Watch, edit, call, or learn', 'Watch shows just the floor. Edit puts the editor beside it. Call puts the dance card beside it, as a caller reads it, with the line being danced highlighted and the next call prompted a few beats ahead. It’s always the same dance.'],
   ['.dancecard', 'Change the dance', 'In the Editor, click a move in the list to see it danced, set it up, and add it to a part (or drag it into a row). Formation sets how the dancers line up. Text shows the dance written out.'],
-  ['#dancesBtn', 'Dances', 'Dances (or the dance’s name) has all the dances: the featured ones, your own card box (search, sort, rate, and export your cards), and ways to add one: from a photo of a card, typed in, or from scratch. ☆ saves the dance on the floor to your card box.'],
+  ['#dancesBtn', 'Choose a dance', 'Here (or on the dance’s name) are all the dances: the featured ones, your own card box (search, sort, rate, and export your cards), and ways to add one: from a photo of a card, typed in, or from scratch. ☆ saves the dance on the floor to your card box.'],
   ['#checksOpen', 'Does it work?', 'These lights show whether the dance works: green is fine, amber is worth a look, and red is a problem, like dancers bumping or not progressing. Open Checks to see why.'],
   ['#menuOpen', 'Everything else', 'The menu has the dances, the checks, the settings, and Help, which explains everything in more depth and can show this tour again. Enjoy the dance!'],
 ];
@@ -13398,7 +13511,7 @@ const TOUR_PHONE = [
   ['#floor', 'The dance floor', () => `Looking down on the hall, band at the top. ${roleSet()[0]} and ${roleSet()[1].toLowerCase()} in their own colours. Tap a dancer to follow their couple.`],
   ['#playbar', 'Play the dance', 'Play starts the dance; ◀ ▶ step a beat at a time. It says which part and move you’re on.'],
   ['#modeSeg', 'Watch, edit, call, or learn', 'Watch shows the floor. Learn teaches you each move, as a lark or a robin. Edit lets you change the dance. Call shows the dance card as a caller reads it, prompting the next call. This switch stays at the top as you scroll.'],
-  ['#menuOpen', 'Everything else', 'Dances, beside the dance’s name, has the other dances and your own card box. The menu also has the checks, the settings, and Help. Enjoy!'],
+  ['#menuOpen', 'Everything else', 'Choose a dance, beside the dance’s name, has the other dances and your own card box. The menu also has the checks, the settings, and Help. Enjoy!'],
 ];
 const tour = { i: 0, el: null, steps: TOUR };
 function tourPlace() {
@@ -13506,7 +13619,8 @@ const holidays = d => d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() 
 $('hats').value = holidays(new Date()) ? 'mixed' : 'none'; $('pet').checked = holidays(new Date());
 $('funNote').textContent = holidays(new Date()) ? 'Hats and the pet are out for the holidays, through January 3. Turn them off, or on for good, whenever you like: your choice is remembered on this device.' : 'What you choose here is remembered on this device.';
 // Remember the settings on this device.
-for (const id of ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience', 'flow', 'trailLen', 'speed', 'loop', 'music', 'melody', 'tune', 'puzzled', 'fours', 'whoTags', 'detail', 'autoSave', 'fives', 'feet', 'view3d', 'hall', 'hats', 'pet', 'skyMove', 'washMoves', 'colorMoves']) {
+const REMEMBERED = ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience', 'flow', 'trailLen', 'speed', 'loop', 'music', 'melody', 'tune', 'puzzled', 'fours', 'whoTags', 'detail', 'autoSave', 'fives', 'feet', 'view3d', 'hall', 'hats', 'pet', 'skyMove', 'washMoves', 'colorMoves'];
+for (const id of REMEMBERED) {
   const el = $(id), v = recall('contra.set.' + id), box = el.type === 'checkbox';
   if (v != null) { if (box) el.checked = v === 'on'; else el.value = v; }
   el.addEventListener('change', () => store('contra.set.' + id, box ? (el.checked ? 'on' : 'off') : el.value));
@@ -14789,7 +14903,7 @@ function makeWindow(el, o) {
 function openBeside(id) { const d = $(id); if (d.open) d.close(); if (PHONE.matches) d.showModal(); else d.show(); }
 
 for (const [id, title] of [['menu', 'the menu'], ['dances', 'Check many dances'], ['checksDialog', 'Checks'], ['shareDialog', 'Share this dance'],
-  ['clothesDialog', 'Clothes'], ['feedbackDialog', 'Send feedback'], ['helpDialog', 'Help'], ['refsDialog', 'References and thanks'], ['leaveDialog', 'this question']]) makeWindow($(id), { name: id, title, head: $(id).querySelector('.refshead') });
+  ['clothesDialog', 'Clothes'], ['backupDialog', 'Back up and restore'], ['feedbackDialog', 'Send feedback'], ['helpDialog', 'Help'], ['refsDialog', 'References and thanks'], ['leaveDialog', 'this question']]) makeWindow($(id), { name: id, title, head: $(id).querySelector('.refshead') });
 makeWindow($('cardBox'), { name: 'cardBox', title: 'Dances', head: $('cardBox').querySelector('.boxhead'), min: [340, 260] });
 makeWindow($('explorer'), { name: 'explorer', title: 'the move', head: $('exHead'), min: [340, 260] });
 const sideFree = on => { const k = document.body.classList.contains('mode-call') ? 'callerView' : 'side'; document.body.classList.toggle('side-free', !!(WINS[k] && WINS[k].el.classList.contains('win-free'))); };
@@ -14893,7 +15007,8 @@ const show3D = () => {
 const clothes = (() => {
   const KEY = 'contra.clothes', PLACES = Object.keys(EXTRAS), PARTS = ['kind', 'sleeves', 'top', 'topPat', 'bottom', 'bottomPat', ...PLACES, 'trim'], TINTS = WEAR_COLORS.slice(1), OK = { ...Object.fromEntries(PLACES.map(k => [k, EXTRAS[k].map(e => e[0])])), topPat: PATTERNS.slice(0, 5).map(k => k[0]), bottomPat: PATTERNS.map(k => k[0]), trim: TINTS.map(k => k[0]), kind: KINDS.map(k => k[0]), sleeves: SLEEVES.map(k => k[0]), top: WEAR_COLORS.map(k => k[0]), bottom: WEAR_COLORS.map(k => k[0]) }, me = { who: 'all', open: false };
   const clean = o => Object.fromEntries(PARTS.filter(k => o && OK[k].includes(o[k])).map(k => [k, o[k]]));
-  try { const w = JSON.parse(recall(KEY) || '{}'); if (CLOTHES_SETS.some(s => s[0] === w.set)) WARDROBE.set = w.set; WARDROBE.lark = clean(w.lark); WARDROBE.robin = clean(w.robin); for (const [id, o] of Object.entries(w.one || {}).slice(0, 200)) if (/^[\d.]+[LR]$/.test(id)) WARDROBE.one[id] = clean(o); } catch (e) { /* nothing kept, or not ours */ }
+  const putOn = w => { if (CLOTHES_SETS.some(s => s[0] === w.set)) WARDROBE.set = w.set; WARDROBE.lark = clean(w.lark); WARDROBE.robin = clean(w.robin); for (const [id, o] of Object.entries(w.one || {}).slice(0, 200)) if (/^[\d.]+[LR]$/.test(id)) WARDROBE.one[id] = clean(o); };
+  try { putOn(JSON.parse(recall(KEY) || '{}')); } catch (e) { /* nothing kept, or not ours */ }
   const floor = () => (document.body.classList.contains('mode-learn') ? learn.me.pv && learn.me.pv.c : state.c) || state.c, find = id => floor().dancers.find(d => d.id === id);
   const people = () => (me.who === 'all' ? floor().dancers : me.who === 'lark' || me.who === 'robin' ? floor().dancers.filter(d => d.role === me.who) : [find(me.who)].filter(Boolean));
   const homes = () => (me.who === 'all' ? [WARDROBE.lark, WARDROBE.robin] : WARDROBE[me.who] && me.who !== 'set' ? [WARDROBE[me.who]] : [WARDROBE.one[me.who] || (WARDROBE.one[me.who] = {})]);
@@ -14933,6 +15048,8 @@ const clothes = (() => {
   $('clDice').onclick = () => { for (const d of people()) { const x = {}, w = CLOTHES_SETS[0][2](n => x[n] ?? (x[n] = Math.random())); WARDROBE.one[d.id] = { ...w, trim: TINTS[Math.floor(Math.random() * TINTS.length)][0], ...(w.kind === 'kilt' && { bottomPat: 'tartan', legs: 'knee' }), ...(me.who === d.id && Math.random() < 0.7 && { head: EXTRAS.head[1 + Math.floor(Math.random() * 7)][0] }) }; } done(); };
   me.show = () => { if (!$('view3d').checked && !$('view3d').disabled) { $('view3d').checked = true; $('view3d').dispatchEvent(new Event('change')); } if ($('menu').open) $('menu').close(); if (!$('clothesDialog').open) $('clothesDialog').show(); render(); };
   me.pick = id => { if (!$('clothesDialog').open) return false; if (id) { me.who = id; render(); } return true; };
+  // (For backups: what everyone has on, and putting it back on. Only clothes we know are worn: `clean`.)
+  me.kept = () => { const { set, lark, robin, one } = WARDROBE; return { set, lark, robin, one }; }; me.wear = w => { WARDROBE.one = {}; putOn(w); done(); };
   me.render = render; $('clothesClose').onclick = () => $('clothesDialog').close(); for (const id of ['clothesBtn', 'learnClothes', 'menuClothes']) $(id).onclick = me.show;
   return me;
 })();
