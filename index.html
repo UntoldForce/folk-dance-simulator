@@ -8386,9 +8386,9 @@ const Contra = (() => {
   // Feet that are where they should be stay put. Standing dancers begin with the right foot on an odd-numbered beat, unless
   // they're setting off to the left.
   //   half, wide: how far a foot is from the middle, standing and walking. fast, spin: metres and radians in a beat that need two steps.
-  //   near, turn: how far out of place a foot must be before somebody standing moves it. going, turning: what counts as going somewhere.
+  //   near, turn: how far out of place a foot must be before somebody standing moves it. going, turning: what counts as going somewhere, and as turning. pivot: how far somebody turns on the ball of a foot before taking another step.
   //   toe, twist: how far a hip and an ankle turn out. apart: the least room between two feet side by side. lean: how far a foot goes out for a bend.
-  const FEET = { half: 0.1, wide: 0.075, fast: 0.85, spin: 1.9, near: 0.075, turn: 0.4, going: 0.13, turning: 0.45, twist: 0.6, toe: 0.95, toeIn: 0.35, hip: 0.7, apart: 0.125, lean: 0.12 };
+  const FEET = { half: 0.1, wide: 0.075, fast: 0.85, spin: 1.9, near: 0.075, turn: 0.4, going: 0.13, turning: 0.45, pivot: 0.9, twist: 0.6, toe: 0.95, toeIn: 0.35, hip: 1.3, apart: 0.125, lean: 0.12 };
   // w: how quickly a body falls, for each beat: √(9.8 ÷ 0.92 m) at 108 beats a minute. held: how much of a bend is left to the feet when hands are pulling round it.
   const SWAY = { w: 1.81, held: 0.35, most: 0.04, grid: 8 };
   const BALANCES = /^(balance|balanceRing|balanceWave)$/;
@@ -8415,7 +8415,7 @@ const Contra = (() => {
   function footFall(c, id, side, T, len, other) {
     const g = goingAt(c, id, T, len), z = restAt(c, id, T, len, g), speed = g.far / len; let rel = g.rel;
     if (Math.cos(rel) < -0.35) rel = wrap(rel + Math.PI);   // (walking backward: the feet still point the way they face)
-    const go = clamp01((speed - 0.12 - 0.08 * Math.sin(rel) ** 2) / 0.2), way = g.face + rel * go, hip = Math.max(-FEET.hip, Math.min(FEET.hip, rel * 0.6)) * go;
+    const go = clamp01((speed - 0.12 - 0.08 * Math.sin(rel) ** 2) / 0.2), way = g.face + rel * go, hip = Math.max(-FEET.hip, Math.min(FEET.hip, rel * 0.85)) * go;
     // Toes turn out freely and in only a little.
     const out = -side, want = rel * go - hip, toe = g.face + hip + Math.max(out > 0 ? -FEET.toeIn : -FEET.toe, Math.min(out > 0 ? FEET.toe : FEET.toeIn, want)) + out * 0.12 * (1 - 0.6 * go);
     const half = lerp(FEET.half, FEET.wide, clamp01(speed / 0.5)), n = { x: Math.sin(way) * side, y: -Math.cos(way) * side }; let x = z.x + n.x * half, y = z.y + n.y * half;
@@ -8451,12 +8451,22 @@ const Contra = (() => {
       // holds a foot in the air for longer than it takes to move it.
       const from = Math.max(landed[s] + 0.12, landed[-s] + Math.min(0.14, len * 0.22), T - Math.min(0.82, 0.42 + 0.5 * off + 0.1 * Math.min(1, turned)));
       const o = at[-s], ux = to.x - f.x, uy = to.y - f.y, l = off || 1, u = Math.max(0, Math.min(1, ((o.x - f.x) * ux + (o.y - f.y) * uy) / (l * l))), gap = ((o.x - f.x) * uy - (o.y - f.y) * ux) / l;   // (how far off the way the standing foot is)
-      out[key[s]].push({ t0: Math.min(from, T - 0.12), t1: T, a: f, b: to, touch: !!touch, round: u > 0.05 && u < 0.95 ? Math.max(0, 0.13 - Math.abs(gap)) * (Math.abs(gap) < 0.02 ? s : Math.sign(gap)) : 0 }); at[s] = to; landed[s] = T; last = touch ? -s : s; still = 0; return true;
+      // It passes the standing foot on its own side (going forward, the left foot goes by to the left), even when the short way, inside a bend, is the other side.
+      const ahead = (Math.cos(to.a) * ux + Math.sin(to.a) * uy) / l, own = -s * Math.sign(ahead), clear = own * gap;
+      const round = u < 0.05 || u > 0.95 ? 0 : l > 0.25 && Math.abs(ahead) > 0.5 && turned < 2 && clear > -0.2 ? own * Math.min(0.28, Math.max(0, 0.13 - clear)) : Math.max(0, 0.13 - Math.abs(gap)) * (Math.abs(gap) < 0.02 ? s : Math.sign(gap));
+      out[key[s]].push({ t0: Math.min(from, T - 0.12), t1: T, a: f, b: to, touch: !!touch, round }); at[s] = to; landed[s] = T; last = touch ? -s : s; still = 0; return true;
     };
     const walk = (T, len) => {
-      const g = goingAt(c, id, T, len), going = g.far > FEET.going * len || Math.abs(g.turn) > FEET.turning * len;
+      const g = goingAt(c, id, T, len), going = g.far > FEET.going * len;
       // Going somewhere: right and left in turn, on every beat. To set off to the side, the foot on that side goes first.
       if (going) { const s = still < 2 ? -last : g.far > 0.2 * len && Math.sin(g.rel) > 0.75 ? -1 : g.far > 0.2 * len && Math.sin(g.rel) < -0.75 ? 1 : Math.round(T) % 2 === 0 ? 1 : -1; put(s, T, len, footFall(c, id, s, T, len, at[-s])); return; }
+      // Turning on the spot: a foot goes down well round the turn, and the body turns over it on the ball of the foot. The other one
+      // comes after it only when it would be twisted too far.
+      if (Math.abs(g.turn) > FEET.turning * len * 0.5) {
+        const lead = g.turn > 0 ? -1 : 1, off = s => Math.abs(wrap(footHome(c, id, s, T + len).a - at[s].a)), order = still < 2 ? [-last, last] : [lead, -lead];
+        for (const s of order) if (off(s) > FEET.pivot || dist(at[s], footHome(c, id, s, T + len)) > FEET.pivot * 0.2) { put(s, T, len, footHome(c, id, s, T + (s === order[0] ? 2 : 1.5) * Math.max(len, 0.5))); return; }
+        still += len; return;
+      }
       // Standing: a foot that's been left behind closes up to the other one.
       for (const s of still < 2 ? [-last, last] : [1, -1]) { const h = footHome(c, id, s, T + len / 2); if (dist(at[s], h) > FEET.near || Math.abs(wrap(h.a - at[s].a)) > FEET.turn) { put(s, T, len, h); return; } }
       still += len;
@@ -9403,7 +9413,7 @@ const Contra = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 89, date: '2026-12-25', commit: '' };
+const BUILD = { number: 90, date: '2026-12-25', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -13800,7 +13810,7 @@ function figure(M, q) {
   // A bone from one point to another, its front toward `fwd`.
   const bone = (b, from, to, fwd, len, g = girth) => { const v = V3.sub(from, to), Z = V3.norm(v), Y = V3.norm(V3.cross(Z, fwd)), X = V3.cross(Y, Z); put(b, X, Y, Z, from, s * g, s * g, Math.hypot(...v) / len); };
   // The legs first. The hips are at `hz` (hipsOver, evened out); a foot too far away for that comes up on its toes, and then is drawn along.
-  const hipA = a + q.hipTurn, side = w => [-Math.sin(w), Math.cos(w), 0], reach = (D.thigh + D.shin) * s * 1.005, H = side(hipA), hz = q.hz;
+  const hipTwist = q.hipTurn || 0, hipA = a + hipTwist, side = w => [-Math.sin(w), Math.cos(w), 0], reach = (D.thigh + D.shin) * s * 1.005, H = side(hipA), hz = q.hz;
   const leg = {}, sx = x + H[0] * q.sway, sy = y + H[1] * q.sway;
   for (const [h, k] of [['L', 1], ['R', -1]]) { const f = feet[h], hx = sx + H[0] * k * D.hipSide * s, hy = sy + H[1] * k * D.hipSide * s, g = leg[h] = { f, hx, hy, heel: 0, ank: ankleOf(f, s) };
     const k2 = V3.sub(g.ank, [hx, hy, 0]), far = Math.hypot(k2[0], k2[1]), can = hh => Math.sqrt(Math.max(0, reach * reach - (hz - hh) ** 2)), over = far - can(g.ank[2]);
@@ -13809,7 +13819,7 @@ function figure(M, q) {
     bone(BONE[h].thigh, j, knee, f, D.thigh); bone(BONE[h].shin, knee, an, f, D.shin); const F = [f[0] * Math.cos(tip), f[1] * Math.cos(tip), -Math.sin(tip)], Y = side(g.f.a), Z = V3.cross(F, Y); put(BONE[h].foot, F, Y, Z, V3.add(an, Z, -D.ankle * s * 0.9), s, s, s); }
   const O = [sx, sy, z + hz], up = V3.norm([lean[0], lean[1], 1]), half = V3.norm([lean[0] / 2, lean[1] / 2, 1]);
   put(BONE.hips, ...flat(hipA, half), O, s * girth, s * girth, s);
-  const twist = a - swing * 0.35, [X, Y] = flat(twist, up), W = V3.add(O, half, D.waist * s); put(BONE.chest, X, Y, up, W, s * girth, s * girth, s);
+  const twist = a - swing * 0.35 + hipTwist * 0.45, [X, Y] = flat(twist, up), W = V3.add(O, half, D.waist * s); put(BONE.chest, X, Y, up, W, s * girth, s * girth, s);
   // The arms: hanging and swinging a little with the step, or out to a hand.
   for (const [h, k] of [['L', 1], ['R', -1]]) {
     const S0 = V3.add(V3.add(W, up, D.shoulder * s), Y, k * D.shoulderSide * s * girth), t = hands[h], T = [t.x, t.y, z + t.z], v = V3.sub(T, S0), d = Math.hypot(...v), most = (D.arm + D.fore) * s, k2 = Math.min(1.12, Math.max(1, d / most)), end = d > most * 1.12 ? V3.add(S0, V3.norm(v), most * 1.12) : T;
@@ -13933,7 +13943,7 @@ function rowsAt(c, t, o, sizes, skirts) {
       R[m] = lerp3(rest[0], to[0], w); R[m + 1] = lerp3(rest[1], to[1], w); R[m + 2] = lerp3(rest[2], to[2], w); R[m + 3] = w; R[m + 4] = k.five || 0;
     }
     R[CH.x] = p.x + give.x; R[CH.y] = p.y + give.y; R[CH.a] = a; R[CH.leanX] = lean[0]; R[CH.leanY] = lean[1]; R[CH.gaze] = gaze; R[CH.hz] = hz; R[CH.swing] = swing; R[CH.sway] = -0.012 * feet.weight * s;   // (the hip goes out a little over the foot that has the weight)
-    R[CH.hip] = 0.3 * (Math.sin(feet.L.a - a) + Math.sin(feet.R.a - a)) + 0.22 * Math.max(-0.5, Math.min(0.5, (feet.R.x - feet.L.x) * ca + (feet.R.y - feet.L.y) * sa));   // (the hips turn part of the way with the feet, and with each stride)
+    R[CH.hip] = 0.38 * (Math.sin(feet.L.a - a) + Math.sin(feet.R.a - a)) + 0.22 * Math.max(-0.5, Math.min(0.5, (feet.R.x - feet.L.x) * ca + (feet.R.y - feet.L.y) * sa));   // (the hips turn part of the way with the feet, and with each stride)
     return R;
   });
 }

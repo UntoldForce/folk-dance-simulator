@@ -1613,7 +1613,10 @@ ahead of its feet; to turn a corner, the foot lands on the outside of the bend. 
 - **Each foot has a job** (`feetAt`): `load`, how much of the weight is on it (the two always make 1, and a foot in the air has none), and `roll`: it lands on the heel going forward and on the toes going
   back, and leaves by the ball and toes. A short step is quick and low, a long one takes longer, so between short steps both feet are down.
 - **Hips and toes don't match the shoulders.** In a circle people walk along the ring with the hips turned part of the way. Toes turn out easily and in only a little (`FEET.toe`, `toeIn`).
-- What's still rough: turning alone on the spot takes more little steps than people do, and going round in a circle about one step in five crosses in front of the other foot.
+- **Turning on the spot** (build 90): a foot goes down well round the turn and the body turns over it on the ball of the foot; the other one follows only when it would be twisted past `FEET.pivot`. Turning alone
+  is three steps, not five.
+- **Circles** (build 90): the hips turn most of the way toward the way they're going (`FEET.hip`) and the chest shares some of it, so the legs walk forward along the ring. A foot passes the standing foot on its own
+  side even when the short way, inside the bend, is the other side. Feet cross about one moment in twenty now, where it was one in five.
 - `tests/feet.js` checks all of this. The numbers in `FEET` and `SWAY` were set by eye from footprint maps and from pictures taken at knee height, not by measuring real dancers.
 
 ## English and squares (December 2026, Ryan)
