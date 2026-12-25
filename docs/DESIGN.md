@@ -1421,7 +1421,7 @@ Ryan. Now everyone can copy the reading instructions and give them, with the pho
 through), and a ♪ Music button beside Play. `TUNES` holds each in ABC, eight bars to a strain, AABB, 64 beats, with a
 chord to a beat. In print by: Flowers of Edinburgh about 1737; Haste to the Wedding 1759 (as The Small Pin Cushion);
 Soldier's Joy 1760s; Fisher's Hornpipe 1770s; The White Cockade 1770s; The Irish Washerwoman 1790. Notes checked
-against the Nottingham Music Database; the plain settings and the chords are the simulator's. Garry Owen was left out:
+against the Nottingham Music Database; the plain settings and the chords are the simulator's. (Twelve more: "Tunes, bands and samples".) Garry Owen was left out:
 the earliest printing found is 1806.
 
 **48-bar tunes** (Ryan, December 2026; for dances of 96 beats, like 40 Years of Penguin Pam). Two more, with a third strain
@@ -1779,3 +1779,45 @@ From Nicole's pull request 83, whose menu and layout were left out (the menu sta
   and a unit, metric and feet. A new one needs a line there; the browser test fails without it.
 - **Watch has an eye**, not an arrow that looked like Play. **Choose a dance** is the button beside the dance's name.
 - "Saved" messages float under the bar, so they never squeeze the dance's name.
+
+## The Music Update (December 2026, Ryan)
+Ryan: a small music editor, where people make, change, save and play their own music on many instruments, in layers (drums,
+strings, horns), and open and save MIDI files. ☰ Menu › Music › Make your own music.
+- **Three pieces.** `Score` (its own script, no page and no sound) is a tune as plain facts, with MIDI files in and out; `Band` makes the
+  sounds; `maker` is the window (`#musicDialog`). `musicBox` keeps the tunes, in IndexedDB (`contra-music`).
+- **A beat is a dancer's step.** In a reel it's cut in four, in a jig in three (`feel`). A MIDI file in 6/8 has a beat of a dotted quarter
+  note, one in 2/2 a half note, so an imported tune's tempo and bars mean what a dancer would say. A jig is saved in 6/8.
+- **A song is never changed in place**: every edit makes a new one that shares what's the same. Undo is a list of songs.
+- **Files come from anyone.** `Score.tidy` puts any song right before it's used, and its names are only ever text. `fromMidi` says in plain
+  words what it had to change (one tempo, one meter, the nearest instrument), or why it can't read a file.
+- **Our own mark in a file** (`OWN`) brings back what MIDI has no number for: a mandolin, a muted track, empty bars at the end. Other
+  programs skip it. Never change its words.
+- **The sounds are sums, not recordings**: plucked (a burst of noise going round a string), struck (overtones fading), blown and bowed (a wave
+  through a filter), and drums. `node tools/band-check.js` measures them: in tune, as loud as each other, every note ends. A new
+  instrument needs a line in `INSTRUMENTS` and in `VOICE`, and its `gain` from `--gains`.
+- **The grid** is one canvas the size of what's on screen. A finger on an empty part scrolls; on a note, it moves the note. Tracks take their
+  colors from the nine families' (`--c1` to `--c9`), never the roles'.
+- **Dancing to it**: a tune of yours is chosen like any other (`song:` and its id in `#tune`) and plays at the dance's tempo. Shorter than the
+  dance, it goes round again; about twice as long, it takes two times through. Beat only plays its drums and bass.
+- **Inside Claude** a page isn't allowed to save a MIDI file, so it says to use the website. Back up and restore works there, and has your music in it.
+- Not done: playing it in from a piano keyboard, changes of tempo or meter within a tune, sheet music, saving it as sound, sharing a tune by link.
+
+### Tunes, bands and samples (Ryan: more old music, and samples for many instruments)
+"Having a bunch of multi-instrument samples might make this more fun, and easier for people to approach." So the editor opens on 21 samples
+with a ▶, and "any tune, any band" under them. Opening one shows its parts, ready to change; it's kept from the first change, not before.
+- **One list of tunes, one list of bands.** A band (`BANDS`) is a list of players, each with something to do (`PLAYS`: the tune, a harmony
+  under it, a slow line, chords after the beat, a walking bass, a drum pattern…), worked out from the tune and its chords. `on` says which
+  times through they play, so a band builds. A new tune gets every band, and a new band every tune, with nothing more to write.
+- **Pieces** (`PIECES`) have parts of their own, for music that is more than a tune and chords. They can be played by any band too.
+- **How loud**: measured, not heard. The tune is about as loud as the bass and the drums or louder, in every band.
+- **What's in it**: only music long out of copyright, whose age has a source. The composers all died before 1930 (Joplin in 1917 was the
+  last). Dates of the new dance tunes, from the Fiddler's Companion: Petronella, Gow's Repository, 1817 or 1820. Staten Island, Aird's second volume, Glasgow,
+  1782. The De'il Among the Tailors, about 1790. The Girl I Left Behind Me, words and music, Dublin, 1791. The College Hornpipe, an American
+  manuscript of about 1766. Speed the Plough, John Moorehead, 1799 or 1800. Hull's Victory, Howe's Musician's Companion, 1842. Morpeth Rant, Joshua
+  Jackson's manuscript, 1798. Off She Goes, the Calvert Collection, 1799. Smash the Windows, Cahusac's dances for 1809. Nonesuch, Playford's first
+  edition, 1651. Deck the Halls is Nos Galan in Edward Jones's Welsh collection (1784 or 1794: sources differ). Planxty Irwin is by Carolan, who died in
+  1738. God Rest You Merry was a broadsheet by about 1760, its tune in print by 1829. Jingle Bells is of 1857; its chorus was a different tune then,
+  and ours is the one sung now.
+- **The settings are ours**, checked against the Nottingham Music Database (the tunes) and Mutopia's free scores (Pachelbel, Petzold, Beethoven, Grieg,
+  Joplin). The Canon is cut to its first twenty bars of tune; the Mountain King is Grieg's tune and bass in our own arrangement.
+- **Left out on purpose**: Turkey in the Straw, Buffalo Gals and Oh! Susanna, which were blackface minstrel songs; and tunes whose age we couldn't find.
