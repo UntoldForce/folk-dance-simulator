@@ -580,6 +580,8 @@ Rang Tang Contra. In the shared library, dances with every line read went from 8
   - **eggbeater**: larks allemande right 1¾ while robins allemande left 1½;
   - **revolving door**: a star promenade halfway with the neighbor, then robins allemande right halfway (as Gaye's
     Groove writes it out);
+    (Nicole: the larks are dropped off on the other side of the set. As part of a bigger move, a star promenade goes by its own
+    words for who walks with whom, not by the heading; and a door that's only named has the robins' right hands in the middle.)
   - **waltz 1¼ around neighbors**: a two-hand turn 1¼;
   - **allemande ½ and a little bit more**: 5/8 (Rick Mohr: just past halfway, into a diagonal wave);
   - **balance the wave left and right**, **ones down the outsides one place** (a cast down one place),

@@ -2379,11 +2379,12 @@ const Contra = (() => {
     return { role, hand: call.hand || (role === 'R' ? 'R' : 'L') };
   }
   // Who walks beside whom in a star promenade: partners or neighbors as the card says ("N2 neighbor star promenade"
-  // in Gaye's Groove) or the move before ("pick up neighbor"), else partners.
+  // in Gaye's Groove) or the move before ("pick up neighbor"), else partners. (As a part of a bigger move its own words come
+  // first: its line is only the heading, "Revolving door".)
   function starPromenadeMates(ps, call, ctx) {
     const keys = ctx.keys || [], ix = k => keys.indexOf(k), mates = new Array(ps.length).fill(-1);
     const byPartner = [['L1', 'R1'], ['L2', 'R2']], byNeighbor = [['L1', 'R2'], ['L2', 'R1']];
-    const ok = m => m.every(([a, b]) => ix(a) >= 0 && ix(b) >= 0), words = call.line || call.text || '';
+    const ok = m => m.every(([a, b]) => ix(a) >= 0 && ix(b) >= 0), says = /\bpartners?\b|\bneighbou?rs?\b|\bN\d\b/i, words = says.test(call.text || '') ? call.text : call.line || '';
     const pick = call.mate ? (call.mate === 'neighbors' ? byNeighbor : byPartner) : call.who === 'neighbors' || /\bneighbou?rs?\b|\bN\d\b/i.test(words) ? byNeighbor : byPartner;
     if (ok(pick)) for (const [a, b] of pick) { mates[ix(a)] = ix(b); mates[ix(b)] = ix(a); }
     return mates;
@@ -5617,9 +5618,10 @@ const Contra = (() => {
     [/^(?:the\s+)?egg\s*beater$/i, () => 'larks allemande right 1 3/4 || robins allemande left 1 1/2'],
     // Revolving door (ContraDB: "robins take right hands and drop off neighbors on the other side"): as Gaye's Groove
     // writes it out, a star promenade halfway with the neighbor on the arm, then robins allemande right halfway.
+    // (The robins' right hands are in the middle: a star promenade that doesn't say has the larks' left.)
     // (Only as plainly written: Doorbits' "... as robins return - slide past partner" is a door of its own.)
     [/^revolving door(?:\s*[-:–]\s*robins take right hands (?:and|&) drop off ((?:\S+\s+)?neighbou?rs?) on (?:the )?other side)?$/i,
-      (m, b) => [[Math.round(b * 2 / 3), `${m[1] || 'neighbors'} star promenade 1/2`], [b - Math.round(b * 2 / 3), 'robins allemande right 1/2']]],
+      (m, b) => [[Math.round(b * 2 / 3), `${m[1] || 'neighbors'} star promenade 1/2, robins’ right hands in the middle`], [b - Math.round(b * 2 / 3), 'robins allemande right 1/2']]],
     // "Waltz 1 1/4 around Neighbors" (in waltz time): a two-hand turn, as far as it says.
     [/^waltz\s+(.*?)\s*around\s+(?:your\s+)?(partners?|neighbou?rs?|shadows?)$/i, m => `${m[2]} two hand turn ${m[1] || 'once'}`],
     // "Neighbors allemande right ½ and a little bit more" (Rick Mohr: just past halfway, into a diagonal wave).
@@ -12677,7 +12679,7 @@ const rateText = (text, swing) => {
 };
 // (Which yardstick the stars were measured with: a card's stars are worked out again when it changes.)
 const hashText = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
-const SIM_V = hashText(JSON.stringify([3, Contra.STAR_AT, Contra.MOVE_SKILL]));
+const SIM_V = hashText(JSON.stringify([4, Contra.STAR_AT, Contra.MOVE_SKILL]));
 const levelWorker = (() => {
   let w = null, failed = false, next = 0, lastTouch = 0, busy = null;
   const waiting = new Map(), line = [];   // (one at a time, and the dance on the floor goes to the front)

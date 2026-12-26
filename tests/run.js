@@ -1560,6 +1560,21 @@ for (const k of c.calls) {
   check(wr.center === 'R' && wr.hand === 'R' && nb.mate === 'neighbors' && nb.hand === 'L', `"(WR)" is the robins' right hands in the middle; "pick up neighbor" makes it a neighbors' star promenade`);
 }
 
+// A revolving door (Nicole): you star promenade with the neighbor you swung, so the larks are dropped off on the other side
+// of the set, not at the top and bottom, and the robins go on to their partners. Written out in parts, or just named.
+{
+  const named = s => 'Formation: improper\nA1\n(8) Neighbors balance\n(8) Neighbors swing\nA2\n(6) ' + s + '\n(10) Partners swing\nB1\n(8) Long lines forward and back\n(8) Robins chain\nB2\n(8) Star left\n(8) Star right';
+  for (const [name, text] of [["Gaye's Groove", fs.readFileSync(path.join(__dirname, '..', 'dances', 'gayes-groove.txt'), 'utf8')], ['"Revolving door"', named('Revolving door')],
+    ['"revolving door - robins take right hands & drop off neighbors on other side"', named('revolving door - robins take right hands & drop off neighbors on other side')]]) {
+    const c = Contra.compile(Contra.parseDance(text), { lines: 1, sets: 4, passes: 1 }), sp = c.calls.find(q => q.fig === 'starPromenade'), al = c.calls.find(q => q.fig === 'allemande' && q.t0 === sp.t1), at = (id, t) => Contra.poseAt(c, id, t);
+    const fours = sp.fours.filter(f => f.length === 4), larks = fours.flat().filter(id => c.dancers.find(d => d.id === id).role === 'lark'), mate = id => { const q = c.couples.find(x => x.lark === id); return q.robin; };
+    const across = larks.every(id => { const p = at(id, sp.t0), q = at(id, al.t1); return Math.abs(q.x) > 0.45 && p.x * q.x < 0; });
+    const level = fours.every(f => { const [a, b] = f.filter(id => larks.includes(id)); return Math.abs(at(a, al.t1).y - at(b, al.t1).y) < 0.3; });
+    const met = larks.every(id => Math.hypot(at(id, al.t1).x - at(mate(id), al.t1).x, at(id, al.t1).y - at(mate(id), al.t1).y) < 0.8);
+    check(fours.length > 1 && across && level && met, `revolving door, ${name}: the larks end on the other side of the set, level with each other, each met by their partner (across ${across}, level ${level}, partners ${met})`);
+  }
+}
+
 // Same-role neighbors (Nicole): "Same-role neighbors", "SRN", "Same-role N2", "SRN2" pair larks with larks and robins
 // with robins, the nearest ones or the next-but-one; "N2 larks" is the larks alone.
 {
