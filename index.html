@@ -2408,7 +2408,8 @@ const Contra = (() => {
   // (In a chain the one who walks forward in the turn (the robin in a robins chain, the lark in a larks chain)
   // doesn't stop at beat 4: after the pull-by she curves on toward her partner and comes in
   // beside him already turning the way the turn goes, and the turn carries her on round, slowing to a stop. The other
-  // moves over into the place his own robin left as she comes, and is already backing round when they meet. The two
+  // steps over into the place his own robin left as she comes (two steps, on beats 3 and 4), and is already backing round
+  // when they meet. The two
   // turn about the point midway between them, always opposite each other, going equally far and equally fast (Nicole).
   // They meet close, beside each other, a little before facing straight out of the set, so the turn is a bit more than
   // half a circle, and open out to their places as they finish.)
@@ -2534,15 +2535,22 @@ const Contra = (() => {
     // run into it seamlessly.
     const e = 1e-3, k = split / (1 - split), into = role => { const [p0, p1, p2] = [0, e, 2 * e].map(w => turnAt(role, w)), o = { v: {}, a: {} };
       for (const c of ['x', 'y']) { o.v[c] = (-3 * p0[c] + 4 * p1[c] - p2[c]) / (2 * e) * k; o.a[c] = (p0[c] - 2 * p1[c] + p2[c]) / (e * e) * k * k; } return o; };
-    const inW = into(W), inV = into(V);
+    const inW = into(W);
     // The walker's way across: from standing, through the middle halfway through the crossing (past the other
     // traveller by the named shoulder), at her average pace there and heading between the way in and the way out,
-    // and on into the turn. The other moves over, from standing, the smoothest way into his side of the turn.
+    // and on into the turn. The other's way is worked out below.
     const pos = {};
     const hIn = angleTo(dW, Q), hOut = angleTo(Q, meet[W]), hQ = hIn + wrap(hOut - hIn) / 2, vQ = (dist(dW, Q) + dist(Q, meet[W])) * (P.chainPace ?? 1);
     pos[W] = smoothestVia(dW, Q, 0.5, { x: Math.cos(hQ) * vQ, y: Math.sin(hQ) * vQ }, meet[W], inW.v, inW.a);
-    pos[V] = v => { const v3 = v ** 3, v4 = v3 * v, v5 = v4 * v, s = mj(v), o = {};
-      for (const c of ['x', 'y']) o[c] = lerp(dV[c], meet[V][c], s) + inV.v[c] * (-4 * v3 + 7 * v4 - 3 * v5) + inV.a[c] * (v3 / 2 - v4 + v5 / 2); return o; };
+    // (Two quick steps, on beats 3 and 4 (Nicole): from `off` to `on`, as shares of the crossing. They stand and look for the
+    // dancer coming while the two pull by, step over, and are already backing round the circle of the turn, from `slow` (a
+    // share of its pace) up to its pace, by the time they meet.)
+    const [off, on, slow] = P.chainSteps ?? [0.22, 0.58, 0.3], long = (1 - on) * k, step = on - off;
+    const backing = q => turnAt(V, -long * ((1 + slow) / 2 - slow * q - (1 - slow) * (q ** 3 - q ** 4 / 2)));   // (q 0 to 1, from `on` to the meeting)
+    const b0 = backing(0), b1 = backing(e), vb = { x: (b1.x - b0.x) / e, y: (b1.y - b0.y) / e }, sh = step / (1 - on);
+    pos[V] = v => { if (v >= on) return backing((v - on) / (1 - on));
+      const q = Math.max(0, (v - off) / step), pull = sh * (-4 * q ** 3 + 7 * q ** 4 - 3 * q ** 5), s = mj(q);
+      return { x: lerp(dV.x, b0.x, s) + vb.x * pull, y: lerp(dV.y, b0.y, s) + vb.y * pull }; };
     // Facing: everyone comes round to face the way the turn starts and eases into its spin over a little while either
     // side of the meeting, so nobody's turning jumps.
     const win = 0.08, blendIn = u => mj((u - (split - win)) / (2 * win));
@@ -9273,6 +9281,10 @@ const Contra = (() => {
       }
       for (T = Math.max(T, k.t0); T < k.t1 - 1e-6 && T < to;) {
         const next = Math.min(k.t1, Math.floor(T + 1e-6) + 1), len = next - T;
+        // In a chain the one who stays steps over to the side on beat 3, with the foot on that side, and the other one follows on 4 (Nicole).
+        if (k.fig === 'chain' && Math.abs(T - (k.t0 * 3 + k.t1) / 4) < 0.01 && far(k.t0 + 1, T) < 0.25 && far(T, T + 1) > 0.2) {
+          const s = k.who === 'larks' ? -1 : 1; put(s, T, 1, footHome(c, id, s, T + 0.6)); put(-s, T + 1, 1, footHome(c, id, -s, T + 1.5)); T += 2; continue;
+        }
         const pair = mate ? dist(poseAt(c, id, T + len / 2), poseAt(c, mate, T + len / 2)) : 9;
         if (mate && pair < 0.75 && T > k.t0 + 0.5 && T < k.t1 - 1 && len > 0.9) {
           put(1, T, 0.5, footSwing(c, id, mate, 1, T + 0.3)); put(-1, T + 0.5, 0.5, footSwing(c, id, mate, -1, T + 0.8));
@@ -17216,8 +17228,8 @@ const LESSONS = {
   'Dixie twirl': { s: [[1, 'In a line of four with hands joined, the middle pair raise an arch.'], [2, 'One end leads across and under the arch while the other end walks around the front.'], [4, 'Unwind into a line of four facing the other way.']], end: 'In a line of four, facing the other way.', tip: 'Never let go. If you’re in a knot, you let go.' },
   'Turn alone': { s: [[1, 'Turn around on the spot, toward the one beside you.'], [2, 'Face back the way you came.']], end: 'In the same place, facing the other way.', tip: 'Turning toward your partner is friendlier than turning away.' },
   'Orbit': { by: 'active', s: [[1, 'Let go, and walk around the outside of the pair in the middle, {T}.', 'Turn each other in the middle while the others walk around you.'], [4, 'Carry on around the outside, to the far side.', 'Keep turning: you have more turns than you think.'], [8, 'Arrive on the other side, and face in.', 'Let go, and come out to the side.']], end: 'Half way puts the ones outside on the far side of the set.', tip: 'Outside, take long steps; inside, short ones. The trick is to arrive together.' },
-  'Robins chain': { by: 'active', who: 'robins', s: [[1, 'Walk to the middle and take right hands with the other robin.', 'Take a step to your right as your robin leaves, into the space they left.'], [2, 'Pull past them, and give your left hand to the lark across.', 'Offer your left hand to the robin coming toward you.'], [5, 'Your left hand in theirs, walk forward as you’re turned around counter-clockwise.', 'Your right hand on the small of their back, back up and turn together, counter-clockwise.'], [8, 'Finish beside them, facing in.', 'Finish with them on your right, facing in.']], end: 'The robins have changed sides; the larks are where they began.', tip: 'Robins: look for the lark’s left hand as soon as you’ve passed. Larks: turn toward them early, so there’s a hand to find.' },
-  'Larks chain': { by: 'active', who: 'larks', s: [[1, 'Walk to the middle and take left hands with the other lark.', 'Step to your left as your lark leaves, into the space they left.'], [2, 'Pull past them, and give your right hand to the robin across.', 'Offer your right hand to the lark coming toward you.'], [5, 'Your right hand in theirs, walk forward as you’re turned around clockwise.', 'Your left hand on the small of their back, back up and turn together, clockwise.'], [8, 'Finish beside them, facing in.', 'Finish with them on your left, facing in.']], end: 'The larks have changed sides; the robins are where they began.', tip: 'It’s the robins chain in a mirror: left hands in the middle.' },
+  'Robins chain': { by: 'active', who: 'robins', s: [[1, 'Walk to the middle and take right hands with the other robin.', 'Let your robin go, and turn toward the one coming to you.'], [2, 'Pull past them, and give your left hand to the lark across.', 'Offer your left hand to the robin coming toward you.'], [3, 'Curve to your right, toward the lark.', 'Two quick steps to your right, into the space your robin left: right foot, left foot.'], [5, 'Your left hand in theirs, walk forward as you’re turned around counter-clockwise.', 'Your right hand on the small of their back, back up and turn together, counter-clockwise.'], [8, 'Finish beside them, facing in.', 'Finish with them on your right, facing in.']], end: 'The robins have changed sides; the larks are where they began.', tip: 'Robins: look for the lark’s left hand as soon as you’ve passed. Larks: turn toward them early, so there’s a hand to find.' },
+  'Larks chain': { by: 'active', who: 'larks', s: [[1, 'Walk to the middle and take left hands with the other lark.', 'Let your lark go, and turn toward the one coming to you.'], [2, 'Pull past them, and give your right hand to the robin across.', 'Offer your right hand to the lark coming toward you.'], [3, 'Curve to your left, toward the robin.', 'Two quick steps to your left, into the space your lark left: left foot, right foot.'], [5, 'Your right hand in theirs, walk forward as you’re turned around clockwise.', 'Your left hand on the small of their back, back up and turn together, clockwise.'], [8, 'Finish beside them, facing in.', 'Finish with them on your left, facing in.']], end: 'The larks have changed sides; the robins are where they began.', tip: 'It’s the robins chain in a mirror: left hands in the middle.' },
   'Right and left through': { s: [[1, 'Pass through: walk across, passing the one coming toward you by the right.'], [4, 'Take the robin beside you: left hands in front, your right hand on the small of their back.', 'Give your left hand to the lark beside you.'], [5, 'Back up, turning the two of you counter-clockwise.', 'Walk forward around, turning counter-clockwise.'], [8, 'Finish facing in, side by side.']], end: 'Across the set, facing in, still on the same side of each other.', tip: 'It’s a pass through and a courtesy turn, joined up.' },
   'Flutterwheel': { s: [[1, 'Wait while the robins turn each other in the middle, and get your right hand ready.', 'Take right hands with the other robin and walk half way around.'], [4, 'Give your right hand to the robin who comes by.', 'Pick up the lark there with your free hand.'], [5, 'Walk back across with them.', 'Bring them back across with you.'], [8, 'Finish side by side, facing in.']], end: 'Robins home, with a different lark beside them.', tip: 'Robins drive; larks hitch a ride.' },
   'Square through': { s: [[1, 'Take right hands with the one facing you, and pull by.'], [2, 'Turn a quarter to face the next one.'], [3, 'Take left hands with them, and pull by.'], [4, 'Turn a quarter, and carry on: right, left, for as many hands as called.']], end: 'Facing out after an even number of hands, unless there’s more.', tip: 'Right, turn, left, turn. After the last hand, don’t turn: just walk on.' },

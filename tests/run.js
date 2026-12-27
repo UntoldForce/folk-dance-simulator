@@ -1650,6 +1650,13 @@ for (const k of c.calls) {
     }
     check(slowest > 0.3 && jm < 6, `${line}: ${W} walks on through beat 4 (${sp.toFixed(2)} m/beat, never under ${slowest.toFixed(2)} around it, jerk at most ${jm.toFixed(1)})`);
     check(drift < 0.01 && uneven < 0.01 && Math.abs(farW - farV) < 0.01 && farV > 1, `${line}: in the courtesy turn ${W} and ${V} circle the point midway between them, equally far (${farW.toFixed(2)} and ${farV.toFixed(2)} m) and equally fast`);
+    // As drawn, the one who stays steps over in two quick steps, on beats 3 and 4 (Nicole), the foot on that side first.
+    for (const next of ['(8) Star left', '(4) Balance the ring']) {
+      const c = Contra.compile(Contra.parseDance(`Formation: improper\nA1\n(8) Neighbors balance\n(8) Neighbors swing\n${line}\n${next}`), { lines: 1, sets: 2, passes: 1, loop: false }), k = c.calls[2];
+      const v = t => livePoseAt(c, V, k.t0 + t), gone = t => Math.hypot(v(t).x - v(1).x, v(t).y - v(1).y), [s1, s2] = V.endsWith('L') ? ['R', 'L'] : ['L', 'R'];
+      Contra.feetAt(c, V, k.t1); const step = (f, b) => { const q = c.feet[V][f].find(q => Math.abs(q.t1 - k.t0 - b + 1) < 0.01); return q ? Math.hypot(q.b.x - q.a.x, q.b.y - q.a.y) : 0; };
+      check(gone(1.5) < 0.1 && gone(3.25) > 0.5 && step(s1, 3) > 0.3 && step(s2, 4) > 0.3, `${line} then ${next.slice(4)}: ${V} waits, then steps over on beats 3 and 4 (${s1} ${step(s1, 3).toFixed(2)} m, ${s2} ${step(s2, 4).toFixed(2)} m), there as the turn begins`);
+    }
   }
 }
 

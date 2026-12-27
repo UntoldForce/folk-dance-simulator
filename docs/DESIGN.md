@@ -1405,8 +1405,10 @@ steadier, but heys, star promenades and contra corners jerkier. Other moves coul
 
 **The courtesy turn has two halves (Nicole, December 2026).** In a courtesy turn both dancers circle the point between them,
 moving equally far and equally fast. In a chain the lark had been the hub, nearly turning on the spot, while the robin
-walked a wide circle round him; that also made her hurry. Now, as his robin leaves, the lark moves over into the place she
-left (about 0.8 m, over the first four beats), and is already backing round when the other robin reaches him. They turn
+walked a wide circle round him; that also made her hurry. Now the lark steps over into the place his own robin
+left and is already backing round when the other robin reaches him. He stands and offers his hand while the robins pull by,
+then goes in two quick steps, on beats 3 and 4 (right foot, left foot), so he's ready when the turn starts on 5
+(`P.chainSteps`; the feet in `stepPlan`). They turn
 about the couple's middle, 0.3 m each side of it at first, always opposite each other, and open out to their places as
 they finish. The robin's walk is shorter for it: about 0.4 m a beat all the way, nearly the same as the lark's in the turn.
 A larks chain is the mirror image. The right and left through already turned about the middle. `tests/run.js` checks it.
