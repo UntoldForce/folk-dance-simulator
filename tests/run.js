@@ -1682,6 +1682,18 @@ for (const k of c.calls) {
     `Butter: the robin keeps her walk to the end of the chain (${Math.min(...walk).toFixed(2)} to ${Math.max(...walk).toFixed(2)} m a beat) and builds up into the hey (never under ${Math.min(...over(-0.75, 1)).toFixed(2)}, never over ${Math.max(...into).toFixed(2)})`);
 }
 
+// Nobody spins on their way into a hey (Nicole, on Butter): those who don't start only turn a little to where they're going.
+{
+  const most = {};
+  for (const before of ['(8) Robins chain', '(8) Larks chain', '(8) Long lines forward and back']) for (const len of ['(16) Hey', '(8) Half hey']) for (const go of ['robins pass right', 'robins pass left', 'larks pass left', 'larks pass right']) {
+    const c = Contra.compile(Contra.parseDance(`Formation: improper\nA1\n(8) Neighbors balance\n(8) Neighbors swing\nA2\n${before}\n${len}, ${go} to start`), { lines: 1, sets: 1, passes: 1, loop: false });
+    const T = c.calls[3].t0, waits = go.startsWith('robins') ? ['0.1L', '0.2L'] : ['0.1R', '0.2R'];
+    for (const id of waits) { let net = 0, p = livePoseAt(c, id, T - 1).a; for (let t = T - 1; t <= T + 2.5; t += 0.02) { const a = livePoseAt(c, id, t).a; net += wrap(a - p); p = a; } most[`${before.slice(4)} > ${len.slice(4).trim()}, ${go}`] = Math.max(most[`${before.slice(4)} > ${len.slice(4).trim()}, ${go}`] || 0, Math.abs(net) * 180 / Math.PI); }
+  }
+  const worst = Object.entries(most).sort((a, b) => b[1] - a[1])[0];
+  check(worst[1] < 170, `going into a hey, nobody who waits spins round: at most ${worst[1].toFixed(0)}° (${worst[0]})`);
+}
+
 // Flow between moves (Ryan): people move smoothly from one move into the next when they can, without stopping dead at
 // every join; a balance (and a move with beats of its own, box the gnat) keeps its snap; nobody is brought closer to
 // anyone, hands aren't pulled apart, and nobody's facing jumps.

@@ -1409,6 +1409,12 @@ ground covered (`openingOf`, `FLOW_RUSHED`) and she builds up evenly to about 0.
 (Timing the whole hey that way was tried: it hurried in the middle and crawled at the end.) She still eases a little as the
 hey begins, because there she doubles back.
 
+**No spin into a hey (Nicole, December 2026).** With the chain flowing on, the larks in Butter seemed to spin an extra time. They
+always had: those who don't start a hey drift into the place beside them while the others pass, and the hey's track curls the
+other way first, a hand's breadth. Following that curl they turned most of the way round (after swings and long lines
+as well, and the robins when the larks start). Now they look to where they'll be half a metre on (`lookTo` in `heyPlan`): about a
+quarter turn. Where everyone goes, and when, is unchanged.
+
 **The courtesy turn has two halves (Nicole, December 2026).** In a courtesy turn both dancers circle the point between them,
 moving equally far and equally fast. In a chain the lark had been the hub, nearly turning on the spot, while the robin
 walked a wide circle round him; that also made her hurry. Now the lark steps over into the place his own robin

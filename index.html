@@ -2636,6 +2636,11 @@ const Contra = (() => {
       phase[i] = got; free.splice(free.indexOf(got), 1);
     }
     const span = (call.turns || 0.5) * TAU, corners = [-1, 1].flatMap(a => [-1, 1].map(p => ({ x: c.x + e.x * a * ha + f.x * p * hp, y: c.y + e.y * a * ha + f.y * p * hp, at: slant && ps.find(d => Math.sign(along(d)) === a && Math.sign(perp0(d)) * fs === p) })));
+    // Those who don't start drift out and round into the place beside them while the others pass. The track curls the other way
+    // first, a hand's breadth, and following that they spun most of the way round (Nicole, after the chain in Butter: a lark
+    // facing in went three quarters round to his left, on top of the courtesy turn). So to begin with they look to where
+    // they'll be half a metre on: a quarter turn to the side.
+    const lookTo = (d, at) => { for (let k = 1; k <= 120; k++) if (dist(at(k / 200), d) > 0.5) return k / 200; return 0; };
     // The mirror image: the last two to pass carry on past each other, then curl round into each other's place.
     const mirrored = (d, t0, to, starts) => {
       // How far past the usual end each goes, and how long they take to join the track and to leave it (as parts of a
@@ -2648,20 +2653,24 @@ const Contra = (() => {
         if (u > 1 - z) { const k = mj((u - 1 + z) / z); p = { x: lerp(p.x, to.x, k), y: lerp(p.y, to.y, k) }; }
         return p;
       };
-      return u => ({ ...at(u), a: settle(d.a, heading(path, trap(u, 0.08)), u, 0.1) });
+      const first = starts ? 0 : lookTo(d, at);
+      // (Until they've joined the track, they face the way they're really going: it's somewhere else.)
+      return u => ({ ...at(u), a: settle(d.a, !starts && u < Math.max(on * w, first) ? heading(at, Math.max(u, first)) : heading(path, trap(u, 0.08)), u, 0.1) });
     };
     const fns = ps.map((d, i) => {
       const t0 = phase[i], endPt = track(t0 + span, 1), snap = corners.reduce((b, q) => (dist(q, endPt) < dist(b, endPt) ? q : b));
       if (other) return mirrored(d, t0, snap.at || snap, st.includes(i));
       const path = s => track(t0 + span * s);
-      return u => {
+      const at = u => {
         const s = trap(u, 0.08);
         let p = path(s);
         if (u < (slant ? 0.2 : 0.12)) { const k = mj(u / (slant ? 0.2 : 0.12)); p = { x: lerp(d.x, p.x, k), y: lerp(d.y, p.y, k) }; }
         const to = snap.at || snap, tail = snap.at ? 0.8 : 0.88;
         if (u > tail) { const k = mj((u - tail) / (1 - tail)); p = { x: lerp(p.x, to.x, k), y: lerp(p.y, to.y, k) }; }
-        return { x: p.x, y: p.y, a: settle(d.a, heading(path, s), u, 0.1) };
+        return p;
       };
+      const first = st.includes(i) ? 0 : lookTo(d, at);
+      return u => { const p = at(u); return { x: p.x, y: p.y, a: settle(d.a, heading(path, trap(Math.max(u, first), 0.08)), u, 0.1) }; };
     });
     return call.ricochet ? ricochetPaths(fns, keys, call.ricochet, ctx) : fns;
   }
