@@ -1631,7 +1631,8 @@ for (const k of c.calls) {
 }
 
 // A chain flows (Ryan): the one who crosses doesn't stop at beat 4 but walks on into the courtesy turn, with no jolt
-// there (low jerk: the rate acceleration changes); the one who stays barely moves; and everyone ends in place.
+// there (low jerk: the rate acceleration changes). In the courtesy turn the two circle the point midway between them, always
+// opposite each other, going equally far and equally fast (Nicole).
 {
   for (const [line, W, V] of [['(8) Robins chain', '0.1R', '0.1L'], ['(8) Larks chain', '0.1L', '0.1R']]) {
     const c = Contra.compile(Contra.parseDance(`Formation: improper\nA1\n(8) Neighbors balance\n(8) Neighbors swing\n${line}`), { lines: 1, sets: 2, passes: 1, loop: false });
@@ -1639,11 +1640,16 @@ for (const k of c.calls) {
     const vel = (f, t) => { const a = f(t - dt / 2), b = f(t + dt / 2); return { x: (b.x - a.x) / dt, y: (b.y - a.y) / dt }; };
     const acc = (f, t) => { const a = vel(f, t - dt / 2), b = vel(f, t + dt / 2); return { x: (b.x - a.x) / dt, y: (b.y - a.y) / dt }; };
     const jerk = (f, t) => { const a = acc(f, t - dt / 2), b = acc(f, t + dt / 2); return Math.hypot(b.x - a.x, b.y - a.y) / dt; };
-    const w = P(W), v = P(V), mid = k.t0 + k.beats / 2, sp = Math.hypot(vel(w, mid).x, vel(w, mid).y);
-    let jm = 0, slowest = Infinity, stander = 0;
+    const w = P(W), mid = k.t0 + k.beats / 2, sp = Math.hypot(vel(w, mid).x, vel(w, mid).y);
+    let jm = 0, slowest = Infinity, drift = 0, uneven = 0, farW = 0, farV = 0;
     for (let t = mid - 1; t <= mid + 1; t += dt) { jm = Math.max(jm, jerk(w, t)); slowest = Math.min(slowest, Math.hypot(vel(w, t).x, vel(w, t).y)); }
-    for (let t = k.t0; t <= k.t1; t += 0.25) stander = Math.max(stander, Math.hypot(v(t).x - v(k.t0).x, v(t).y - v(k.t0).y));
-    check(slowest > 0.4 && jm < 6 && stander < 0.6, `${line}: ${W} walks on through beat 4 (${sp.toFixed(2)} m/beat, never under ${slowest.toFixed(2)} around it, jerk at most ${jm.toFixed(1)}); ${V} steps no more than ${stander.toFixed(2)} m`);
+    const pw = t => Contra.planAt(c, W, t), pv = t => Contra.planAt(c, V, t), end = { x: (pw(k.t1).x + pv(k.t1).x) / 2, y: (pw(k.t1).y + pv(k.t1).y) / 2 };
+    for (let t = mid + 0.1; t < k.t1; t += dt) {
+      const a = pw(t), b = pv(t), sw = Math.hypot(vel(pw, t).x, vel(pw, t).y), sv = Math.hypot(vel(pv, t).x, vel(pv, t).y);
+      drift = Math.max(drift, Math.hypot((a.x + b.x) / 2 - end.x, (a.y + b.y) / 2 - end.y)); uneven = Math.max(uneven, Math.abs(sw - sv)); farW += sw * dt; farV += sv * dt;
+    }
+    check(slowest > 0.3 && jm < 6, `${line}: ${W} walks on through beat 4 (${sp.toFixed(2)} m/beat, never under ${slowest.toFixed(2)} around it, jerk at most ${jm.toFixed(1)})`);
+    check(drift < 0.01 && uneven < 0.01 && Math.abs(farW - farV) < 0.01 && farV > 1, `${line}: in the courtesy turn ${W} and ${V} circle the point midway between them, equally far (${farW.toFixed(2)} and ${farV.toFixed(2)} m) and equally fast`);
   }
 }
 

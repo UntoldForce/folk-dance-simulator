@@ -1341,7 +1341,8 @@ The first is the chain and its courtesy turn; other figures come later, one at a
   already turning, a little short of facing out of the set (about 17°), at walking pace. The turn carries her on
   round, a bit more than half a circle, slowing to a stop as the couple faces in.
 - **The lark** steps a little toward the couple's middle (instead of walking a whole place) and takes her. He turns
-  nearly on the spot at first, then backs round as the couple opens out to its places.
+  nearly on the spot at first, then backs round as the couple opens out to its places. (Changed since: see "The courtesy
+  turn has two halves" below.)
 - **Smooth, measured.** Her way across is a *minimum-jerk* path, the smoothest one through the pass in the middle and
   into the turn. Jerk is how quickly acceleration changes; it is what a sudden lurch feels like. Measured paths of
   people's reaching and walking follow this kind of path closely. She goes through the middle at her average pace,
@@ -1394,13 +1395,21 @@ on by default; `P.flow` 0 turns it all off, `P.flowCarry` sets how much pace car
 **No slingshot out of a chain (Nicole, December 2026).** Dancers seemed to be flung out of the courtesy turn. The chain's own
 plan was fine. The trouble was carrying through: it retimes a move as if the move eased in and out the usual way, but a
 chain walks at a steady pace and slows only in the turn. So the robin did the middle at about 0.4 m a beat and then rushed
-the end at up to 0.9. Now a chain is timed by the ground its walker covers (`walkedOf`, `FLOW_WALKED`): she walks at 0.5 to
-0.6 m a beat nearly all the way and eases into the next move at about 0.4. The move either side of a chain also sets off
+the end at up to 0.9. Now a chain is timed by the ground its walker covers (`walkedOf`, `FLOW_WALKED`): she walks at a steady
+pace nearly all the way and eases into the next move. The move either side of a chain also sets off
 or arrives no faster than its own usual pace (`endShare`): a star's dancers used to lurch in to join hands. (A hey still starts briskly, as its first
 pass does.) The path, the
 places and the beats are the same, and joins that aren't beside a chain are danced as before. The 3D view follows, as it's
 worked out from the same motion. (Timing every move this way was tried: allemandes, pull-bys and mad robins came out
 steadier, but heys, star promenades and contra corners jerkier. Other moves could join `FLOW_WALKED` one at a time.)
+
+**The courtesy turn has two halves (Nicole, December 2026).** In a courtesy turn both dancers circle the point between them,
+moving equally far and equally fast. In a chain the lark had been the hub, nearly turning on the spot, while the robin
+walked a wide circle round him; that also made her hurry. Now, as his robin leaves, the lark moves over into the place she
+left (about 0.8 m, over the first four beats), and is already backing round when the other robin reaches him. They turn
+about the couple's middle, 0.3 m each side of it at first, always opposite each other, and open out to their places as
+they finish. The robin's walk is shorter for it: about 0.4 m a beat all the way, nearly the same as the lark's in the turn.
+A larks chain is the mirror image. The right and left through already turned about the middle. `tests/run.js` checks it.
 
 ## Welcome and sharing (Ryan, December 2026)
 
