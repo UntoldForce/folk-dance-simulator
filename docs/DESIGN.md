@@ -709,7 +709,7 @@ start ... rights on ends" passes them on the ends first; the pair coming in from
 (with everyone at the corners, the robins: to check with Ryan). A ricochet ("robins ricochet", "... second time"): the
 pair reach out, touch hands at arm's length and bounce back where they came from, then follow each other's path, so the
 hey stays whole for the others. After a half hey they are home again; two ricochets in a full hey end as an ordinary
-hey (since December 2026 a full hey has one unless the card says "both times": see "Four moves cleaned up"). The editor's hey has a Ricochet choice (none, robins, larks). Clean dances 116 -> 118 (Five Long Years, Mad About You).
+hey. The editor's hey has a Ricochet choice (none, robins, larks). Clean dances 116 -> 118 (Five Long Years, Mad About You).
 
 **Changing neighbors partway through (November 2026).** In a dance marked "⁋" partway through, couples find new
 neighbors at that moment. A Becket dance doing that while partners are still across the set (out of a star, say:
@@ -1414,20 +1414,6 @@ always had: those who don't start a hey drift into the place beside them while t
 other way first, a hand's breadth. Following that curl they turned most of the way round (after swings and long lines
 as well, and the robins when the larks start). Now they look to where they'll be half a metre on (`lookTo` in `heyPlan`): about a
 quarter turn. Where everyone goes, and when, is unchanged.
-
-**Four moves cleaned up (Nicole, December 2026).**
-- **Long lines march** (`march`): a crisp start and end, a bit jerkier than other moves. Three steps in, each with a push of its
-  own, together on beat 4, and the same back, a foot down on every beat. The high five at the ends is on beat 4. In the flow
-  between moves (`FLOW_MARCH`) long lines keep their own timing: moves arrive in them and stand (a chain keeps its walk), and
-  people step off out of them no faster than the next move's usual pace.
-- **Heys are skinny** (`HEY_SHAPE`): everyone passes everyone about half a metre apart, middle to middle, shoulder to shoulder, where it was
-  over 0.6; and nobody goes outside the two lines. The track was found by trying many, for the steadiest pace. It's a shorter
-  walk, so a dance with a full hey can lose a star for Speed.
-- **A ricochet in a full hey** is one bounce unless the card says more, the last time the two meet, so they end on the other side
-  of the set. It was a bounce every time they met, which brought them home; that is now "both times". In a half hey they meet
-  once, halfway, and bounce back to the side they came from, as before (Ryan's Five Long Years depends on it).
-- **A swing's arms** are a ballroom hold (`ballroom`, `frame` on a hold): joined hands out to the side, his other hand on her left
-  shoulder blade, hers on his shoulder (it wasn't drawn before). They used to join hands on the lark's chest. Only the arms changed.
 
 **The courtesy turn has two halves (Nicole, December 2026).** In a courtesy turn both dancers circle the point between them,
 moving equally far and equally fast. In a chain the lark had been the hub, nearly turning on the spot, while the robin
