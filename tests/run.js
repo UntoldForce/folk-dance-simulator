@@ -1647,6 +1647,18 @@ for (const k of c.calls) {
   }
 }
 
+// No slingshot out of a chain (Nicole): as drawn, the one who crosses walks steadily all the way, and never hurries out of
+// the courtesy turn into whatever comes next: she's no quicker at the end than in the middle, nor sets off (from the
+// last half beat, where the two overlap) quicker than the next move itself does (a hey's first pass is brisk).
+{
+  const quick = (c, id, t0, t1, f = livePoseAt) => { let m = 0; for (let t = t0; t <= t1 + 1e-9; t += 1 / 16) { const a = f(c, id, t - 1 / 32), b = f(c, id, t + 1 / 32); m = Math.max(m, Math.hypot(b.x - a.x, b.y - a.y) * 16); } return m; };
+  for (const [line, W] of [['(8) Robins chain', '0.1R'], ['(8) Larks chain', '0.1L']]) for (const next of ['(8) Star left', '(8) Half hey, robins pass right to start', '(8) Circle left', '(8) Long lines forward and back', line]) {
+    const c = Contra.compile(Contra.parseDance(`Formation: improper\nA1\n(8) Neighbors balance\n(8) Neighbors swing\nA2\n${line}\n${next}`), { lines: 1, sets: 2, passes: 1, loop: false });
+    const k = c.calls[2], mid = quick(c, W, k.t0 + 2, k.t1 - 2), early = quick(c, W, k.t0 + 1, k.t0 + 2), late = quick(c, W, k.t1 - 1.5, k.t1 - 0.5), out = quick(c, W, k.t1 - 0.5, k.t1 + 0.5), own = quick(c, W, k.t1, k.t1 + 2, Contra.planAt);
+    check(late <= mid && out <= Math.max(mid, own) && early > 0.6 * mid && mid < 0.75, `${line} then ${next.slice(4)}: ${W} walks steadily (${mid.toFixed(2)} m a beat at most in the middle) and isn't flung out at the end (${late.toFixed(2)}, then ${out.toFixed(2)})`);
+  }
+}
+
 // Flow between moves (Ryan): people move smoothly from one move into the next when they can, without stopping dead at
 // every join; a balance (and a move with beats of its own, box the gnat) keeps its snap; nobody is brought closer to
 // anyone, hands aren't pulled apart, and nobody's facing jumps.

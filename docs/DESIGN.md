@@ -1391,6 +1391,17 @@ on by default; `P.flow` 0 turns it all off, `P.flowCarry` sets how much pace car
   the 402 shared dances: over 250 (after the swing and ricochet fixes; more before) → none. 346 progress, as before; no warning changed.
   `tests/run.js` ("flow:") checks all of this; its other checks look at the plan, at the very beat moves hand over.
 
+**No slingshot out of a chain (Nicole, December 2026).** Dancers seemed to be flung out of the courtesy turn. The chain's own
+plan was fine. The trouble was carrying through: it retimes a move as if the move eased in and out the usual way, but a
+chain walks at a steady pace and slows only in the turn. So the robin did the middle at about 0.4 m a beat and then rushed
+the end at up to 0.9. Now a chain is timed by the ground its walker covers (`walkedOf`, `FLOW_WALKED`): she walks at 0.5 to
+0.6 m a beat nearly all the way and eases into the next move at about 0.4. The move either side of a chain also sets off
+or arrives no faster than its own usual pace (`endShare`): a star's dancers used to lurch in to join hands. (A hey still starts briskly, as its first
+pass does.) The path, the
+places and the beats are the same, and joins that aren't beside a chain are danced as before. The 3D view follows, as it's
+worked out from the same motion. (Timing every move this way was tried: allemandes, pull-bys and mad robins came out
+steadier, but heys, star promenades and contra corners jerkier. Other moves could join `FLOW_WALKED` one at a time.)
+
 ## Welcome and sharing (Ryan, December 2026)
 
 **Everyone starts on Watch**, computers included, until they choose something else (which is remembered).
