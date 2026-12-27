@@ -9816,6 +9816,27 @@ const Contra = (() => {
       const a = f(at(0)), b = f(at(d)); most = Math.max(most, m); quick = Math.max(quick, Math.hypot(b.x - a.x, b.y - a.y) / mj(d)); }
     return quick > most ? most / quick : 1;
   }
+  // Out of a chain and straight into a full hey, the hey's quick first pass was a lurch, and then a wait (Nicole). Its first four beats
+  // (`until`, as a share of the move) go by the ground covered instead, at an even pace, by whoever is quickest at each moment;
+  // from there on it keeps its own timing.
+  const FLOW_RUSHED = new Set(['hey']);
+  function openingOf(fs, until) {
+    const N = 64, tab = {};
+    return (u, own) => {   // (`own`: the timing it would have had)
+      if (u >= until) return own(u);
+      const V = own(until); let T = tab[V];
+      if (!T) {
+        const e = 1e-3, sum = [0], pace = [];
+        for (let i = 0; i <= N; i++) { const a = V * Math.max(0, i / N - e), b = V * (i / N + e); let m = 0; for (const f of fs) { const p = f(a), q = f(b); m += (Math.hypot(q.x - p.x, q.y - p.y) / (b - a) * V) ** 8; } pace.push(m ** 0.125); }
+        const low = 0.25 * pace.reduce((x, y) => x + y, 0) / N; for (let i = 0; i <= N; i++) pace[i] = Math.hypot(low, pace[i]);
+        for (let i = 0; i < N; i++) sum.push(sum[i] + (pace[i] + pace[i + 1]) / 2 / N);
+        T = tab[V] = { V, sum, all: sum[N], end: pace[N] / V * (own(until + e) - own(until - e)) / (2 * e) * until };   // (`end`: how fast they're going when it hands back)
+      }
+      const x = u / until, g = T.all * (0.9 * (x - 2 * x * x + x ** 3) + 3 * x * x - 2 * x ** 3) + T.end * (x ** 3 - x * x);
+      let lo = 0, hi = N; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T.sum[m] <= g) lo = m; else hi = m; }
+      return T.V * Math.max(0, lo + (g - T.sum[lo]) / (T.sum[hi] - T.sum[lo])) / N;
+    };
+  }
   function flowOf(c) {
     if (c.flow !== undefined) return c.flow;
     const P = c.P || DEFAULTS, scale = P.flow != null ? P.flow : 1, carry = scale * (P.flowCarry != null ? P.flowCarry : 0.8), n = c.calls.length;
@@ -9839,7 +9860,9 @@ const Contra = (() => {
       w[k] = scale * Math.min(crisp ? 0.25 : 1, (A.t1 - A.t0) / 4, (B.t1 - B.t0) / 4);
       if (w[k] < 0.05) w[k] = 0;
       if (!crisp && carry > 0 && ids.some(id => moving[id][k - 1] && moving[id][k])) {
-        if (!FLOW_TIMED.has(A.fig) && eased(k - 1, 1)) r1[k - 1] = carry;
+        // (A walk carries all its pace on into the next move, not the usual share of it: Nicole, there was a sag before the hey
+        // in Butter. A little over the average, as it set off slower.)
+        if (!FLOW_TIMED.has(A.fig) && eased(k - 1, 1)) r1[k - 1] = FLOW_WALKED.has(A.fig) ? 1.35 * carry : carry;
         if (!FLOW_TIMED.has(B.fig) && eased(k, 0)) r0[k] = carry;
         // (Beside a move that keeps a steady walk, the other sets off or arrives no faster than its own usual pace: some moves
         // do most of their going at one end, a star coming in to join hands, and that was a second lurch out of the turn.)
@@ -9851,7 +9874,8 @@ const Contra = (() => {
     // hands may not be pulled further apart than the plan has them: each dancer rounds their own corner, and two
     // corners can meet or part. Where they would, that join slows (less carrying through) and then narrows.
     const walked = c.calls.map((k, i) => (FLOW_WALKED.has(k.fig) && (r0[i] || r1[i]) ? walkedOf(ids.map(id => c.segs[id][i].f)) : null));
-    const fl = { w, r0, r1, moving, walked }, G = P.bodyGap, idx = Object.fromEntries(ids.map((id, i) => [id, i]));
+    const opening = c.calls.map((k, i) => (i && r0[i] && FLOW_WALKED.has(c.calls[i - 1].fig) && FLOW_RUSHED.has(k.fig) && k.t1 - k.t0 > 10 ? openingOf(ids.map(id => c.segs[id][i].f), Math.min(0.5, 4 / (k.t1 - k.t0))) : null));
+    const fl = { w, r0, r1, moving, walked, opening }, G = P.bodyGap, idx = Object.fromEntries(ids.map((id, i) => [id, i]));
     const unsafe = k => {
       const T = c.calls[k].t0, t0 = T - w[k];
       // (The hands that matter are those held straight through the join, by the same two in both moves: new hands
@@ -9898,7 +9922,7 @@ const Contra = (() => {
     const u = Math.max(0, Math.min(1, (t - seg.t0) / (seg.t1 - seg.t0)));
     if (!fl || !(fl.r0[k] || fl.r1[k])) return u;
     const a = fl.r0[k], b = fl.r1[k], g = fl.walked[k], q = fl.last || (fl.last = {}); if (q.u === u && q.a === a && q.b === b && q.g === g) return q.v;
-    q.u = u; q.a = a; q.b = b; q.g = g; return (q.v = (g || mjInv)(carryEase(u, a, b)));
+    q.u = u; q.a = a; q.b = b; q.g = g; const own = u => (g || mjInv)(carryEase(u, a, b)), o = fl.opening[k]; return (q.v = o ? o(u, own) : own(u));
   }
   // One move's pose at time t (k: the call), with its timing changed to carry through where it does.
   function segAt(c, fl, id, k, t) {

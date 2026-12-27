@@ -1402,6 +1402,12 @@ pass does.) The path, the
 places and the beats are the same, and joins that aren't beside a chain are danced as before. The 3D view follows, as it's
 worked out from the same motion. (Timing every move this way was tried: allemandes, pull-bys and mad robins came out
 steadier, but heys, star promenades and contra corners jerkier. Other moves could join `FLOW_WALKED` one at a time.)
+Then, in Butter, she slowed a little too much at the end, from 0.40 to 0.24 m a beat, and lurched into the hey at 0.95
+(Nicole). A chain now carries all its pace on into the next move, not the usual share of it, so she keeps 0.39 right
+through the turn. A full hey starts with a quick pass and then a wait, so straight after a chain its first four beats go by the
+ground covered (`openingOf`, `FLOW_RUSHED`) and she builds up evenly to about 0.7; the rest of the hey keeps its own timing.
+(Timing the whole hey that way was tried: it hurried in the middle and crawled at the end.) She still eases a little as the
+hey begins, because there she doubles back.
 
 **The courtesy turn has two halves (Nicole, December 2026).** In a courtesy turn both dancers circle the point between them,
 moving equally far and equally fast. In a chain the lark had been the hub, nearly turning on the spot, while the robin

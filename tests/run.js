@@ -1672,6 +1672,16 @@ for (const k of c.calls) {
   }
 }
 
+// And she keeps her momentum (Nicole, on Butter): the walk goes on through the end of the turn without sagging, and builds up
+// into the hey without a lurch.
+{
+  const c = Contra.compile(Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', 'butter.txt'), 'utf8')), { lines: 1, sets: 3, passes: 1 });
+  const i = c.calls.findIndex(k => k.fig === 'chain'), T = c.calls[i].t1, W = '0.1R', pace = t => { const a = livePoseAt(c, W, t - 0.05), b = livePoseAt(c, W, t + 0.05); return Math.hypot(b.x - a.x, b.y - a.y) * 10; };
+  const over = (a, b) => { const o = []; for (let t = a; t <= b + 1e-9; t += 0.125) o.push(pace(T + t)); return o; }, walk = over(-4, -0.75), into = over(-0.75, 4);
+  check(c.calls[i + 1].fig === 'hey' && Math.min(...walk) > 0.9 * Math.max(...walk) && Math.min(...over(-0.75, 1)) > 0.6 * walk[0] && Math.max(...into) < 2 * walk[0],
+    `Butter: the robin keeps her walk to the end of the chain (${Math.min(...walk).toFixed(2)} to ${Math.max(...walk).toFixed(2)} m a beat) and builds up into the hey (never under ${Math.min(...over(-0.75, 1)).toFixed(2)}, never over ${Math.max(...into).toFixed(2)})`);
+}
+
 // Flow between moves (Ryan): people move smoothly from one move into the next when they can, without stopping dead at
 // every join; a balance (and a move with beats of its own, box the gnat) keeps its snap; nobody is brought closer to
 // anyone, hands aren't pulled apart, and nobody's facing jumps.
