@@ -1792,7 +1792,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li>You're looking down from above, with the band at the top of the hall. Each circle is a dancer, in the colours shown for larks and robins; the number is their couple.</li>
       <li><b>Tap or click a dancer</b> to follow their couple: the others fade, and a box shows where the couple is and, under <i>Every time through</i>, their whole journey. Tap them again (or ✕) to stop.</li>
       <li><b>3D</b>, the round button in the corner of the floor, shows the dance danced by people, with a band on the stage. It’s on to begin with; press it for the plain view from overhead, and your choice is remembered. Choose where to watch from: the <b>hall</b>, the <b>caller</b>’s place, from <b>above</b>, through a <b>dancer</b>’s own eyes, or from inside the <b>door</b>, to see the hall itself. Drag to look round, use ＋ and − (or two fingers, or the mouse wheel) to come closer, and tap someone to follow them. Learn has the same button. It’s also in ☰ Menu › Dance floor.</li>
-      <li><b>The dance hall</b> is the room round the dancers: the Spanish Ballroom at Glen Echo Park, the Guiding Star Grange in Greenfield, or a plain floor. Travel to another one on the dance map, or choose it in ☰ Menu › Dance floor. A wall that would be in your way isn’t drawn.</li>
+      <li><b>The dance hall</b> is the room round the dancers: the Spanish Ballroom at Glen Echo Park, the Guiding Star Grange in Greenfield, the Wightman School in Pittsburgh, or a plain floor. In Pittsburgh the lines run <b>sideways</b>, across the hall: the band plays beside the middle of the set, and its head is on your left as you face them. Travel to another one on the dance map, or choose it in ☰ Menu › Dance floor. A wall that would be in your way isn’t drawn.</li>
       <li><b>The dance map</b>, the pin above 3D, shows famous dances and halls across North America. Gold stars are halls you can dance in here: choose one, then <b>Dance here</b>; open stars are the ones we’d like to build next. Choose a place and your pet sets off to see it, even if it’s still an egg. Tap the map to skip to the end. Dances move, so check a place’s own website before you travel.</li>
       <li><b>＋ and −</b> in the corner of the floor zoom in and out. Zoomed in, drag the floor up or down to move along the set; follow a couple and the view moves with them. − goes back to the whole set. The page remembers your zoom on this device.</li>
       <li>In a dance that names neighbors along the set (“2nd neighbors”, “3rd neighbors”, as in 3, 33-33), the box also lists the couple’s 1st, 2nd, and 3rd neighbors this time through, and tags those dancers on the floor: blue tags for the lark’s neighbors, red for the robin’s.</li>
@@ -10839,6 +10839,7 @@ const EARTH = { step: 100,
 const PLACES = [
   { id: 'glenEcho', name: 'Spanish Ballroom', short: 'Glen Echo', town: 'Glen Echo Park, Maryland', at: [38.97, -77.142], kind: 'hall', when: 'Fridays', web: 'https://glenechopark.org', hall: 'glenEcho', sea: 'east', about: 'A 1933 ballroom left over from an amusement park beside the Potomac, with a floor big enough for hundreds.' },
   { id: 'guidingStar', name: 'Guiding Star Grange', short: 'Greenfield', town: 'Greenfield, Massachusetts', at: [42.606, -72.603], kind: 'hall', web: 'https://guidingstargrange.org', hall: 'guidingStar', about: 'A small wooden hall that many dancers call the heart of contra. Bands and callers come from all over to play it.' },
+  { id: 'pittsburgh', name: 'Wightman School', short: 'Pittsburgh', town: 'Squirrel Hill, Pittsburgh, Pennsylvania', at: [40.443, -79.926], kind: 'hall', when: 'Third, fourth and fifth Fridays', web: 'https://pittsburghcontra.org', hall: 'wightman', about: 'A gymnasium on the top floor of an 1897 school, with a grand plaster arch round its stage. The lines run sideways here, across the hall.' },
   { id: 'commodoreBarry', name: 'Commodore Barry Club', short: 'Commodore Barry', town: 'Mount Airy, Philadelphia', at: [40.05, -75.191], kind: 'hall', when: 'Thursdays', web: 'https://www.theirishcenter.com', sea: 'east', about: 'The Irish Center’s ballroom: a stage, a long wooden floor, and contra dancing every week. The building began as a motoring club.', wish: [2, 'One large room with a stage, so it’s much like the ones we have. Needs a dozen photos, and the room’s length and width.'] },
   { id: 'princeton', name: 'Suzanne Patterson Center', short: 'Princeton', town: 'Princeton, New Jersey', at: [40.347, -74.666], kind: 'hall', when: 'Wednesdays', web: 'https://www.princetoncountrydancers.org', about: 'Now the Center for Modern Aging, behind the old Borough Hall. The Princeton Country Dancers meet here every week.', wish: [1, 'A plain, airy room: simple walls and few details. Half a dozen photos and its size would do.'] },
   { id: 'flurry', name: 'Flurry Festival', short: 'The Flurry', town: 'Saratoga Springs, New York', at: [43.085, -73.783], kind: 'fest', when: 'February', web: 'https://www.flurryfestival.org', about: 'A winter weekend of dance and music that fills the city’s conference center and hotels, with hundreds of dancers on one floor.', wish: [2, 'The hall itself is simple: big, square and modern. What makes it the Flurry is the crowd, and we’d need a way to draw hundreds of dancers.'] },
@@ -11064,7 +11065,7 @@ const Sheet = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 107, date: '2026-12-28', commit: '' };
+const BUILD = { number: 108, date: '2026-12-28', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -15259,11 +15260,16 @@ function drawTags(g, v, c, t, tags) {
   g.textBaseline = 'alphabetic';
 }
 
+// In a hall where the lines run across, past the band (HALLS' `sideways`): the flat floor shows the band at the side, and the words for
+// "up the hall" name its head and not the band. (Said once the halls are there, further down.)
+let bandAtSide = () => false;
+const hallWords = v => !bandAtSide(state.c) ? v : typeof v === 'string' ? v.replace(/toward the band/g, 'toward its head').replace(/away from the band/g, 'away from its head') : Array.isArray(v) ? v.map(hallWords) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, q]) => [k, hallWords(q)])) : v;
 function drawSetting(g, v, c, t, P, fours = true) {
   g.fillStyle = tokens.muted; g.font = '600 11px "Instrument Sans", system-ui, sans-serif'; g.textAlign = 'center';
   // (Zoomed in, only while the top of the set is in view: otherwise it would sit on the dancers.)
   const bandY = v.Y(c.bounds.maxY + (v.w < 640 ? 0.85 : 1.3));
-  if (!(state.zoom > 1 && bandY < 34)) g.fillText('BAND  ↑  TOP OF THE HALL', v.w / 2, v.w < 640 ? Math.max(40, bandY) : Math.max(62, bandY));   // on a phone, just under the key
+  if (!(state.zoom > 1 && bandY < 34)) g.fillText(bandAtSide(c) ? '↑  HEAD OF THE HALL' : 'BAND  ↑  TOP OF THE HALL', v.w / 2, v.w < 640 ? Math.max(40, bandY) : Math.max(62, bandY));   // on a phone, just under the key
+  if (bandAtSide(c)) { const x = Math.min(v.w - 12, v.X(c.bounds.maxX) + 40); g.save(); g.translate(x, v.h * 0.36); g.rotate(Math.PI / 2); g.fillText('↑  BAND', 0, 4); g.restore(); }
 
   // The temporary hands-fours: for each figure, the dancers it has dancing together (Contra.compile's `fours`: the
   // hands-four, or the four they make visiting the 2nd or 3rd neighbors, on a diagonal, in a wave across two
@@ -15949,7 +15955,7 @@ const detailView = (() => {
       return;
     }
     const c = state.c, t = Math.min(state.t, c.total - 1e-6), who = crew(t), o = opts();
-    const ds = who.map(w => ({ ...w, d: Contra.describe(c, w.id, t, o) })).filter(w => w.d);
+    const ds = who.map(w => ({ ...w, d: hallWords(Contra.describe(c, w.id, t, o)) })).filter(w => w.d);
     if (!ds.length) return;
     const key = ds.map(w => `${w.id}:${w.d.k}:${w.d.stepIndex}`).join() + o.key, now = performance.now();
     if (!force && key === last && now - lastAt < 250) return;
@@ -16077,7 +16083,7 @@ const callerView = (() => {
   // danced is opened, the one before closed (unless opened by hand).
   function fillSteps(pass, cur) {
     if (!$('detail').checked || !lines.length || !lines[0].steps) return;
-    const c = state.c, me = focusDancer(), key = `${pass}|${me}|${roleSet()[2]}|${c.total}`;
+    const c = state.c, me = focusDancer(), key = `${pass}|${me}|${roleSet()[2]}|${c.total}|${$('hall').value}`;
     if (key !== stepsKey) {
       stepsKey = key;
       if (!me) { for (const ln of lines) ln.steps.lastChild.innerHTML = `<p class="sh">${NOBODY_STEPS}</p>`; }
@@ -16088,7 +16094,7 @@ const callerView = (() => {
         const rel = Contra.relations(c, me, (T0 + T1) / 2), nb = rel.neighbors.find(n => n.n === 1 && !rel.out);
         const ids = [me, rel.partner]; if (nb) { const kk = c.couples.find(q => q.id === nb.couple); ids.push(nb.id, nb.id === kk.lark ? kk.robin : kk.lark); }
         ln.steps.lastChild.innerHTML = ks.map(([k, j]) => `${ks.length > 1 ? `<div class="sh">${esc(roleWords(k.text))}</div>` : ''}${Contra.HOW[k.fig] ? `<div class="sh">How: ${esc(roleWords(Contra.HOW[k.fig]))}</div>` : ''}`
-          + ids.map(id => `<div class="idancer"><b>${esc(cap(dancerName(c, id)))}${id === me ? ' (followed)' : id === rel.partner ? ' (partner)' : nb && id === nb.id ? ' (neighbor)' : ''}</b><ol>${Contra.moveSteps(c, id, j, o).map(st =>
+          + ids.map(id => `<div class="idancer"><b>${esc(cap(dancerName(c, id)))}${id === me ? ' (followed)' : id === rel.partner ? ' (partner)' : nb && id === nb.id ? ' (neighbor)' : ''}</b><ol>${hallWords(Contra.moveSteps(c, id, j, o)).map(st =>
             `<li>${esc(cap(st.beats))}: ${esc(roleWords(st.text))}<br><span class="sh">Right hand ${esc(roleWords(st.R))} · left hand ${esc(roleWords(st.L))}${st.on.length ? ` · ${esc(roleWords(st.on.join('; ')))}` : ''} · facing ${esc(roleWords(st.facing))}</span></li>`).join('')}</ol></div>`).join('')).join('');
       }
     }
@@ -16849,10 +16855,10 @@ void main() { vec3 p = at(g.x, g.y), n = cross(at(g.z, g.w + 0.03) - at(g.z, g.w
   if (mode.x > 0.5) wp = vec3(wp.xy - vec2(0.42, 0.3) * wp.z, 0.004); wp.z *= mode.y; nn.z *= mode.y; gl_Position = VP * vec4(wp, 1.0); }`, null],
   // The hall's floor: boards, a little different from one another, fading into the page's floor colour at the edges.
   floor: [`attribute vec2 p; uniform mat4 VP; uniform vec4 box; varying vec2 q; varying float away; void main() { q = mix(box.xy, box.zw, p); gl_Position = VP * vec4(q, 0.0, 1.0); away = gl_Position.w; }`,
-  `precision mediump float; varying vec2 q; varying float away; uniform vec3 wood; uniform vec3 back; uniform vec4 set; uniform float gloss; uniform vec2 plank;
+  `precision mediump float; varying vec2 q; varying float away; uniform vec3 wood; uniform vec3 back; uniform vec4 set; uniform float gloss; uniform vec2 plank; uniform float across;
 float r(vec2 v) { return fract(sin(dot(v, vec2(12.99, 78.23))) * 437.58); }
-void main() { float w = plank.x, i = floor(q.x / w), y = q.y / 2.2 + r(vec2(i, 3.0)) * 7.0, j = floor(y); float tone = 0.9 + 0.2 * r(vec2(i, j)) + 0.03 * sin(q.y * 9.0 + 40.0 * r(vec2(i, j)) + sin(q.x * 60.0) * 1.5);
-  float gx = smoothstep(0.0, 0.05, abs(fract(q.x / w) - 0.5) * -1.0 + 0.5), gy = smoothstep(0.0, 0.004, min(fract(y), 1.0 - fract(y)));
+void main() { vec2 b = across > 0.5 ? q.yx : q; float w = plank.x, i = floor(b.x / w), y = b.y / 2.2 + r(vec2(i, 3.0)) * 7.0, j = floor(y); float tone = 0.9 + 0.2 * r(vec2(i, j)) + 0.03 * sin(b.y * 9.0 + 40.0 * r(vec2(i, j)) + sin(b.x * 60.0) * 1.5);
+  float gx = smoothstep(0.0, 0.05, abs(fract(b.x / w) - 0.5) * -1.0 + 0.5), gy = smoothstep(0.0, 0.004, min(fract(y), 1.0 - fract(y)));
   float near = 1.0 - 0.85 * smoothstep(7.0, 20.0, away); vec3 c = wood * mix(0.96, tone * (0.8 + 0.2 * gx * gy), near);   // (far-off boards are evened out, or they'd shimmer)
   vec2 d = max(max(set.xy - q, q - set.zw), 0.0); float f = 1.0 - smoothstep(0.2, 3.2, length(d)); gl_FragColor = vec4(mix(mix(back, back * c, plank.y), c, f), mix(1.0, gloss, max(f, plank.y))); }`],
   // A hall's walls and ceiling, already lit; `at` moves and turns a piece of it (a fan), `up` is -1 for its reflection in the floor.
@@ -16873,15 +16879,19 @@ const V3_VIEWS = [['hall', 'Hall', 'From the side of the hall', 'side'], ['calle
 // It's made in groups: the walls N (the stage end), S, E and W, the ceiling C, the stage itself (deck) and a fan. Whichever is between you and the dancers isn't drawn,
 // like the open side of a doll's house. The light of the lamps is worked out once, when the room is made, so it costs nothing to dance in.
 //   name, about: for the menu. W, L, H: the room. top: how high the walls go before the ceiling curves in. floor: the boards.
+//   sideways: the lines run across it (see hallPlace). band, gap: where the band stands, and how far the set is from the stage. under: the ceiling's height, if it curves.
 //   apron: how far the stage comes out from its wall; deck: how high it is. lamps: [x, y, z, how far it reaches, how bright]. build: the room.
 const HALLS = {
   glenEcho: { about: 'Glen Echo, Maryland, 1933. Made from the measured drawings and color photos in the Library of Congress.', W: 20.7, L: 33.5, H: 6.7, top: 5.5, floor: [0.82, 0.57, 0.34], apron: 1.3, deck: 0.8, warm: [1.08, 0.99, 0.82], base: 0.78, build: spanishBallroom },
   guidingStar: { about: 'Greenfield, Massachusetts, 1932. Made from photos of the hall; its size is judged by eye.', W: 11.6, L: 18.5, H: 3.9, top: 3.9, floor: [0.84, 0.71, 0.54], apron: 0.1, deck: 0.62, warm: [1.08, 0.97, 0.8], base: 0.62, build: grangeHall },
+  wightman: { about: 'Squirrel Hill, Pittsburgh, 1897. The lines run across the hall here: the band is beside the middle of the set, and its head is on the left as you face them.', W: 20.9, L: 18.4, H: 7.4, top: 3.65, floor: [0.86, 0.71, 0.52], apron: 1.5, deck: 0.87, band: 0.4, gap: 1.4, sideways: true, under: (x, m) => vaultOf(m.W, m.H).z(x), warm: [1.01, 1, 0.96], base: 1.08, build: wightmanGym },
 };
 for (const p of PLACES) if (HALLS[p.hall]) HALLS[p.hall].name = hallName(p);   // (written once, with the place)
+const danceAcross = (h, c) => !!(h && h.sideways) && !/square|sicilian/.test(c.kind);
+bandAtSide = c => !!c && danceAcross(HALLS[$('hall').value], c);
 // The tools a hall is built with. `on(wall)` gives a wall's own way of measuring: `a` along it from its middle, z up, `out` from it into the room.
 function hallKit(W, L, H, hall) {
-  const groups = { N: [], S: [], E: [], W: [], C: [], deck: [], fan: [] }, lamps = []; let g = groups.N;
+  const groups = { N: [], S: [], E: [], W: [], C: [], deck: [], fan: [], lines: [] }, lamps = []; let g = groups.N;
   const hex = c => (Array.isArray(c) ? c : [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255)), tone = (c, k) => hex(c).map(v => v * k);
   const add = V3.add, k = {
     W, L, H, hex, tone, into: n => { g = groups[n]; return k; }, lamp: (x, y, z, r, b) => lamps.push([x, y, z, r, b]),
@@ -16889,6 +16899,8 @@ function hallKit(W, L, H, hall) {
     quad(o, u, v, c, nu = 1, nv = 1, glow = 0) { const n = V3.norm(V3.cross(u, v)), col = hex(c); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const p = (s, t) => [0, 1, 2].map(q => o[q] + u[q] * s / nu + v[q] * t / nv), A = p(i, j), B = p(i + 1, j), C = p(i + 1, j + 1), D = p(i, j + 1); for (const z of [A, B, C, A, C, D]) g.push([z, n, col, glow]); } return k; },
     // A flat shape with corners `pts` [along, up], on the plane through o.
     poly(o, u, v, pts, c, glow = 0) { const n = V3.norm(V3.cross(u, v)), col = hex(c), P = pts.map(([s, t]) => [0, 1, 2].map(q => o[q] + u[q] * s + v[q] * t)); for (let i = 1; i + 1 < P.length; i++) for (const z of [P[0], P[i], P[i + 1]]) g.push([z, n, col, glow]); return k; },
+    // A face through any corners, its front toward the point `to` (for curves, which have no walls to measure along).
+    face(P, c, to, glow = 0) { let n = V3.norm(V3.cross(V3.sub(P[1], P[0]), V3.sub(P[2], P[0]))); if (V3.dot(n, V3.sub(to, P[0])) < 0) n = n.map(v => -v); const col = hex(c); for (let i = 1; i + 1 < P.length; i++) for (const z of [P[0], P[i], P[i + 1]]) g.push([z, n, col, glow]); return k; },
     // A box by its middle and half its sizes, along the axes u, v and up.
     box(o, h, c, u = [1, 0, 0], v = [0, 1, 0], glow = 0, w = [0, 0, 1]) { const at = (a, b, d) => [0, 1, 2].map(q => o[q] + u[q] * a * h[0] + v[q] * b * h[1] + w[q] * d * h[2]), s = (a, b) => [0, 1, 2].map(q => b[q] - a[q]), f = (a, b, d) => k.quad(a, s(a, b), s(a, d), c, 1, 1, glow);
       f(at(-1, -1, 1), at(1, -1, 1), at(-1, 1, 1)); f(at(-1, 1, -1), at(1, 1, -1), at(-1, -1, -1)); f(at(-1, -1, -1), at(1, -1, -1), at(-1, -1, 1)); f(at(1, 1, -1), at(-1, 1, -1), at(1, 1, 1)); f(at(1, -1, -1), at(1, 1, -1), at(1, -1, 1)); f(at(-1, 1, -1), at(-1, -1, -1), at(-1, 1, 1)); return k; },
@@ -16924,10 +16936,19 @@ function hallKit(W, L, H, hall) {
   return k;
 }
 const hallCache = new Map();
-function hallRoom(id, b) {
-  const h = HALLS[id]; if (!h) return null; const W = Math.max(h.W, Math.ceil(b.maxX - b.minX + 4)), L = Math.max(h.L, Math.ceil(b.maxY - b.minY + 7)), key = [id, W, L].join(); let r = hallCache.get(key);
+// The room for a dance whose dancers take up `b`; side: they dance across it (see hallPlace).
+function hallRoom(id, b, side = false) {
+  const h = HALLS[id]; if (!h) return null; const X = b.maxX - b.minX, Y = b.maxY - b.minY, W = Math.max(h.W, Math.ceil((side ? Y : X) + 4)), L = Math.max(h.L, Math.ceil((side ? X : Y) + 7)), key = [id, W, L].join(); let r = hallCache.get(key);
   if (!r) { const k = hallKit(W, L, h.H, h); h.build(k, h); r = { ...k.light(), key, h, W, L, H: h.H, fans: k.fans || [] }; if (hallCache.size > 3) hallCache.clear(); hallCache.set(key, r); }
   return r;
+}
+// Where the room goes, round these dancers. Nearly everywhere the lines run up the hall to the band, so the room's x and y are the
+// dancers' own, moved along. In a `sideways` hall (Pittsburgh) the lines run across, past the band, with the head of the set at its left as
+// you face it: the room is a quarter turn round, and the dancers dance just as they always do. (Squares and circles have no lines to turn:
+// couple 1 has its backs to the band there too.) at, back: from the room's x and y to the dancers', and the other way.
+function hallPlace(id, b, c) {
+  const h = HALLS[id]; if (!h) return null; const side = danceAcross(h, c), r = hallRoom(id, b, side), midX = (b.minX + b.maxX) / 2, midY = (b.minY + b.maxY) / 2, gap = h.gap || 0.9, stage = (side ? b.maxX : b.maxY) + h.apron + gap;   // (stage: where its wall is)
+  return { ...r, side, turn: side ? -Math.PI / 2 : 0, deep: h.apron + gap + (side ? b.maxX - b.minX : b.maxY - b.minY), at: side ? (x, y) => [stage + y, midY - x] : (x, y) => [midX + x, stage + y], back: side ? (x, y) => [midY - y, x - stage] : (x, y) => [x - midX, y - stage] };
 }
 
 // The Old Spanish Ballroom at Glen Echo Park, Maryland (Edward Schoeppe, 1933).
@@ -17038,6 +17059,103 @@ function grangeHall(k, h) {
   // One fan's blades, to be turned.
   k.into('fan'); for (let i = 0; i < 5; i++) { const a = i / 5 * 2 * Math.PI, u = [Math.cos(a), Math.sin(a), 0], v = [-Math.sin(a), Math.cos(a), 0.12]; for (const s of [1, -1]) { const o = [u[0] * 0.13 - v[0] * 0.05 * s, u[1] * 0.13 - v[1] * 0.05 * s, -v[2] * 0.05 * s]; k.poly([u[0] * 0.13, u[1] * 0.13, 0], u, v.map(q => q * s), [[0, -0.05], [0.12, -0.075], [0.5, -0.085], [0.53, 0], [0.5, 0.085], [0.12, 0.075], [0, 0.05]], '#6a3d28', 0.62); } }
 }
+// The third-floor gymnasium of the Wightman School, Pittsburgh (Ulysses J. L. Peoples, 1897 and later).
+// Its ceiling is one long curve, from the top of the paneling on one side to the other, a little peaked. out: how far it has come in at
+// height z; z: how high it is at x; at: a point along it, from f = 0 (the east side) to pi (the west).
+const vaultOf = (W, H, foot = 1.08) => ({ foot, out: z => z <= foot ? 0 : W / 2 * (1 - (1 - Math.min(1, (z - foot) / (H - foot)) ** (1 / 0.76)) ** (1 / 1.7)), z: x => foot + (H - foot) * Math.max(0, 1 - Math.min(1, Math.abs(x) / (W / 2)) ** 1.7) ** 0.76,
+  at: f => { const c = Math.cos(f); return [Math.sign(c) * W / 2 * Math.abs(c) ** (2 / 1.7), foot + (H - foot) * Math.max(0, Math.sin(f)) ** 1.52]; } });
+function wightmanGym(k, h) {
+  const { W, L, H } = k, V = vaultOf(W, H), top = h.top, D = h.deck, foot = V.foot, CREAM = '#e4dccd', TILE = '#f3f0e8', JOINT = '#d9d3c3', WHITE = '#fbf8f0', PLASTER = '#f6f1e6', GREEN = '#2f4d40', DEEP = '#22362d', WOOD = '#5e3423', WOOD2 = '#522c1d', WOOD3 = '#673a28', CAP = '#4a281b', NIGHT = '#27303a', SHADE = '#a3968a', BOARDS = '#a8764c', mid = [0, -L / 2, 2.6], near = V3.add;
+  // The ribs: one a little way in from each end, and the others about every 4 m between.
+  const end = 3.05, n = Math.max(1, Math.round((L - 2 * end) / 4.1)), ribs = Array.from({ length: n + 1 }, (_, i) => end + (L - 2 * end) * i / n), bays = [0, ...ribs, L];
+  const boards = (c, u, l, z0, z1, step = 0.12) => { const m = Math.max(1, Math.round(l / step)); for (let i = 0; i < m; i++) k.quad(c(l * i / m, z0), u.map(v => v * l / m), [0, 0, z1 - z0], [WOOD, WOOD2, WOOD3, WOOD2][(i * 7 + (i >> 2)) % 4]); };
+  const panel = (w, a, b, d = 0.03) => { if (b - a < 0.05) return; boards((x, z) => w.at(a + x, z, d), w.U, b - a, 0.16, 1.0); w.block((a + b) / 2, 0, b - a, 0.17, d + 0.03, DEEP); w.block((a + b) / 2, 1.0, b - a, 0.08, d + 0.06, CAP); };
+  const door = (w, a, wd, exit, two) => { w.flat(a, 0, wd, 2.13, two ? GREEN : '#3c5a4a', 0.05); for (const s of two ? [-1, 1] : [0]) { const c = a + s * wd / 4, l = (two ? wd / 2 : wd) - 0.3; if (two) { w.flat(c, 0.2, l, 0.62, DEEP, 0.06); w.flat(c, 1.05, l, 0.85, '#ffe3ad', 0.06, 0.88); for (const e of [-1, 1]) w.block(c + e * l / 6, 1.05, 0.025, 0.85, 0.02, GREEN, 0.06); w.block(c, 1.46, l, 0.025, 0.02, GREEN, 0.06); } else for (let i = 0; i < 5; i++) w.block(c, 0.14 + i * 0.39, l, 0.28, 0.02, GREEN, 0.05); } if (two) w.block(a, 0, 0.03, 2.13, 0.03, DEEP, 0.05); for (const s of [-1, 1]) w.block(a + s * (wd / 2 + 0.08), 0, 0.16, 2.13, 0.1, GREEN); w.block(a, 2.13, wd + 0.32, 0.18, 0.12, GREEN); w.block(a + (two ? 0.1 : wd * 0.4), 1.0, 0.05, 0.06, 0.1, '#c9b070');
+    if (exit) { w.block(a, 2.5, 0.4, 0.2, 0.06, '#f6f3ec', 0, 0.95); w.flat(a, 2.54, 0.28, 0.12, '#e03a30', 0.07, 1); for (const s of [-1, 1]) w.block(a + s * 0.27, 2.58, 0.1, 0.1, 0.12, '#f2efe6', 0, 0.8); } };
+  // The two sides: paneling, then a wall that leans in as it rises. Two windows in an arched recess, with nothing in the middle bay; at each end half a recess, open to the corner.
+  for (const side of ['E', 'W']) {
+    const w = k.on(side), E = side === 'E', A = d => E ? d - L / 2 : L / 2 - d, at = (d, z, o) => w.at(A(d), z, o), from = 2.2, arch = 3.3, zs = [foot, 1.65, from, 2.45, 2.7, 2.9, 3.05, 3.17, 3.25, arch, top];
+    panel(w, -L / 2, L / 2);
+    for (let i = 0; i + 1 < bays.length; i++) {
+      const d0 = bays[i], d1 = bays[i + 1], last = i + 2 === bays.length, half = !i || last, plain = !half && n % 2 && i === (n + 1) / 2 && n > 1, m = (d0 + d1) / 2, o = half ? 2.05 : (d1 - d0) / 2 - 0.3, rise = z => z <= from ? 1 : Math.sqrt(Math.max(0, 1 - ((z - from) / (arch - from)) ** 2.4));
+      const hole = z => plain || z >= arch ? [m, m] : !i ? [0, o * rise(z)] : last ? [L - o * rise(z), L] : [m - o * rise(z), m + o * rise(z)];
+      for (let j = 0; j + 1 < zs.length; j++) { const z0 = zs[j], z1 = zs[j + 1], s0 = V.out(z0), s1 = V.out(z1), [a0, b0] = hole(z0 + 1e-6), [a1, b1] = hole(z1 - 1e-6), flat = (p0, p1, q0, q1) => { const c = Math.max(1, Math.ceil(Math.max(q0 - p0, q1 - p1) / 0.7)); if (Math.max(q0 - p0, q1 - p1) > 0.01) for (let e = 0; e < c; e++) { const x = (p, q, t) => p + (q - p) * t / c; k.face([at(x(p0, q0, e), z0, s0), at(x(p0, q0, e + 1), z0, s0), at(x(p1, q1, e + 1), z1, s1), at(x(p1, q1, e), z1, s1)], CREAM, mid); } };
+        flat(d0, d0, a0, a1); flat(b0, b1, d1, d1);
+        if (half && z0 < arch) for (const [d, p, q] of [[0, () => 0, s => s], [0.01, s => s - 0.05, s => s + 0.12]]) { const e = i ? L + d : -d; k.face([at(e, z0, p(s0)), at(e, z0, q(s0)), at(e, z1, q(s1)), at(e, z1, p(s1))], k.tone(CREAM, 0.95), at(m, 1.2, 0.6)); }   // (the end of a corner recess: a piece of the stage wall, or of the far one; and a strip behind where they meet, so no gap shows)
+        if (!plain && z0 < arch) for (const [p, q, there] of [[a0, a1, i > 0], [b0, b1, !last]]) if (there) k.face([at(p, z0, 0), at(p, z0, s0), at(q, z1, s1), at(q, z1, 0)], z0 < from ? k.tone(CREAM, 0.9) : k.tone(SHADE, 0.96), at(m, 1.2, 0.6)); }
+      if (plain) continue;
+      const [b0, b1] = hole(from); w.flat(A((b0 + b1) / 2), foot, b1 - b0, arch - foot, k.tone(CREAM, 0.95), 0.002);
+      for (const x of half ? [i ? L - 0.72 : 0.72] : [m - 0.93, m + 0.93]) { const a = A(x); w.flat(a, 1.2, 1.06, 1.06, NIGHT, 0.03, 0.8); w.block(a, 1.2, 0.05, 1.06, 0.04, DEEP, 0.02); for (const z of [1.2, 1.71, 2.21]) w.block(a, z, 1.06, 0.05, 0.05, DEEP, 0.02); w.frame(a, 1.2, 1.06, 1.06, 0.16, 0.1, GREEN); w.block(a, 1.07, 1.44, 0.06, 0.15, GREEN); }
+      for (const x of half ? [i ? L - 0.9 : 0.9] : [m - 0.7, m + 0.7]) { const p = at(x, arch - 0.012, 0.75); k.box(p, [0.06, 0.06, 0.006], '#fff8e6', [1, 0, 0], [0, 1, 0], 1); k.lamp(p[0], p[1], arch - 0.35, 0.75, 0.3); }
+      if (half) { const a = A(i ? L - 0.95 : 0.95); w.block(a, 0.14, 1.5, 0.84, 0.17, CAP); for (let q = 0; q < 17; q++) w.block(a - 0.71 + q * 0.089, 0.18, 0.045, 0.76, 0.03, WOOD3, 0.17); }
+    }
+  }
+  // White folding chairs along the wall at the head of the hall.
+  k.into('W'); for (let y = 4.4, i = 0; y < L - 4; y += 0.72, i++) if (i % 6 !== 5) chair(k, -W / 2 + 0.52, -y, 0, [1, 0], '#f1f1ee', '#5b5f63');
+  // The curve, and its direction there.
+  const inward = f => { const a = V.at(f - 0.01), b = V.at(f + 0.01), l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; }, on = (f, y, out) => { const [x, z] = V.at(f), m = inward(Math.min(Math.PI - 0.02, Math.max(0.02, f))); return [x + m[0] * out, y, z + m[1] * out]; };
+  // (Even steps along it, measured, from the lowest beam on one side to the lowest on the other.)
+  const S = 720, far = [0]; for (let i = 1; i <= S; i++) { const a = V.at(Math.PI * (i - 1) / S), b = V.at(Math.PI * i / S); far.push(far[i - 1] + Math.hypot(a[0] - b[0], a[1] - b[1])); } const go = s => { let i = 1; while (i < S && far[i] < s) i++; return Math.PI * (i - 1 + (s - far[i - 1]) / (far[i] - far[i - 1] || 1)) / S; };
+  let s0 = 0; while (V.at(go(s0))[1] < top) s0 += 0.02; const long = far[S] - 2 * s0, along = t => go(s0 + long * t);
+  // Acoustic tiles between the beams, lit from below by lamps hidden along the top of each one; plain plaster next to the stage.
+  k.into('C'); const beams = 12, rows = 36, start = 0.95, cols = Math.round((L - start) / 0.62);
+  for (let i = 0; i < rows; i++) { const f = along(i / rows), g = along((i + 1) / rows), e = (g - f) * 0.022; for (const [y, z] of [[0, -start / 2], [-start / 2, -start]]) k.face([on(f, y, 0), on(f, z, 0), on(g, z, 0), on(g, y, 0)], CREAM, mid); k.face([on(f, -start, 0), on(f, -L, 0), on(g, -L, 0), on(g, -start, 0)], JOINT, mid);
+    for (let j = 0; j < cols; j++) { const y = -start - (L - start) * j / cols, z = -start - (L - start) * (j + 1) / cols; k.face([on(f + e, y - 0.013, 0.02), on(f + e, z + 0.013, 0.02), on(g - e, z + 0.013, 0.02), on(g - e, y - 0.013, 0.02)], k.tone(TILE, 0.975 + 0.025 * ((i * 5 + j * 3) % 4) / 3), mid); } }
+  for (let i = 0; i <= beams; i++) { const f = along(i / beams), m = inward(f), p = on(f, 0, 0.12), b = [-m[1], 0, m[0]], c = [m[0], 0, m[1]]; k.box([p[0], -L / 2 - 0.2, p[2]], [0.085, L / 2 - 0.2, 0.12], WHITE, b, [0, 1, 0], 0, c); k.box(near([p[0], -L / 2 - 0.2, p[2]], c, 0.1), [0.115, L / 2 - 0.2, 0.025], PLASTER, b, [0, 1, 0], 0, c);
+    const up = i < beams / 2 ? 1 : -1; if (i !== beams / 2) for (let j = 0; j + 1 < bays.length; j++) for (const s of j && j + 2 < bays.length ? [0.27, 0.73] : [0.55]) { const q = on(along((i + up * 0.16) / beams), -(bays[j] + (bays[j + 1] - bays[j]) * s), 0.2); k.lamp(...q, 0.62, 1.5); }
+    if (i === 3 || i === beams - 3) for (let j = 0; j + 1 < bays.length; j++) for (const s of j && j + 2 < bays.length ? [-1.2, 0, 1.2] : [0]) { const g = along((i - up * 0.2) / beams), v = inward(g); k.box(on(g, -(bays[j] + bays[j + 1]) / 2 + s, 0.03), [0.07, 0.3, 0.02], '#6f6e66', [-v[1], 0, v[0]], [0, 1, 0], 0, [v[0], 0, v[1]]); } }
+  // The ribs: cream, edged in green, standing on green feet.
+  for (const d of ribs) { const seg = 36, deep = 0.3, wd = 0.2; for (let i = 0; i < seg; i++) { const f = go(far[S] * i / seg), g = go(far[S] * (i + 1) / seg), z = V.at((f + g) / 2)[1], shoe = z < 1.9; k.into(z < top ? f < 1.5 ? 'E' : 'W' : 'C');
+      for (const [y0, y1, out, c] of [[-wd, -wd + 0.05, deep, GREEN], [-wd + 0.05, wd - 0.05, deep - 0.03, shoe ? GREEN : CREAM], [wd - 0.05, wd, deep, GREEN]]) k.face([on(f, -d + y0, out), on(f, -d + y1, out), on(g, -d + y1, out), on(g, -d + y0, out)], c, mid);
+      for (const s of [-1, 1]) for (const [a, b, c] of [[-0.05, 0.05, GREEN], [0.05, 0.12, CREAM], [0.12, 0.17, GREEN], [0.17, deep - 0.05, CREAM], [deep - 0.05, deep, GREEN]]) k.face([on(f, -d + s * wd, a), on(f, -d + s * wd, b), on(g, -d + s * wd, b), on(g, -d + s * wd, a)], shoe ? GREEN : c, [0, -d + s * 5, 2]); }
+    for (const s of [-1, 1]) { k.into(s > 0 ? 'E' : 'W').box([s * (W / 2 - 0.15), -d, foot / 2], [0.16, wd + 0.02, foot / 2], WOOD2).box([s * (W / 2 - 0.17), -d, 0.13], [0.2, wd + 0.07, 0.13], DEEP); } }
+  // A wall that goes up to the curve, less an opening: `low(x)` is where it starts.
+  const under = (w, low, cuts) => { const X = [...cuts], m = Math.round(W / 0.55); for (let i = 0; i <= m; i++) { const x = -W / 2 + W * i / m; if (!X.some(c => Math.abs(c - x) < 0.15)) X.push(x); } X.sort((p, q) => p - q); for (let i = 0; i + 1 < X.length; i++) { const p = X[i], q = X[i + 1], c = (p + q) / 2; for (let j = 0; j < 7; j++) { const z = (x, v) => { const l = low(x, c); return l + Math.max(0, V.z(x) + 0.05 - l) * v / 7; }; k.face([w.at(p, z(p, j)), w.at(q, z(q, j)), w.at(q, z(q, j + 1)), w.at(p, z(p, j + 1))], CREAM, mid); } } };
+  // The stage: a wide, low arch with a deep border of plaster: netting and scrolls between two ropes of leaves.
+  { const w = k.on('N'), o = 3.5, O = 4.6, spring = 3.5, up = 1.42, UP = 2.36, arc = (r, f) => [(o + (O - o) * r) * Math.cos(f), spring + (up + (UP - up) * r) * Math.sin(f)], front = [0, -6, 3];
+    under(w, (x, c) => Math.abs(c) < o + 0.3 ? Math.abs(x) >= o ? spring : spring + (up + 0.3) * Math.sqrt(1 - (x / (o + 0.3)) ** 2) : 0, [-o - 0.3, -o + 0.05, -3.1, -2.6, 2.6, 3.1, o - 0.05, o + 0.3]);
+    const edge = [[-0.06, 0.02], [0, 0.26], [0.09, 0.34], [0.17, 0.24], [0.19, 0.16], [0.5, 0.17], [0.52, 0.23], [0.56, 0.23], [0.58, 0.15], [0.82, 0.15], [0.84, 0.24], [0.92, 0.32], [1, 0.2], [1.05, 0]], seg = 44, at = ([x, z], out) => w.at(x, z, out), tint = j => k.tone(PLASTER, [0.95, 1, 1, 0.93, 0.86, 0.95, 1, 0.95, 0.84, 0.95, 1, 1, 0.92][j]);
+    for (let i = 0; i < seg; i++) { const f = Math.PI * i / seg, g = Math.PI * (i + 1) / seg; k.face([at(arc(0, f), -0.55), at(arc(0, g), -0.55), at(arc(0, g), 0.26), at(arc(0, f), 0.26)], k.tone(PLASTER, 0.94), [0, 0, 2]);
+      for (let j = 0; j + 1 < edge.length; j++) { const [r, a] = edge[j], [s, b] = edge[j + 1]; k.face([at(arc(r, f), a), at(arc(s, f), b), at(arc(s, g), b), at(arc(r, g), a)], tint(j), front); } }
+    for (const s of [-1, 1]) { const X = r => s * (o + (O - o) * r); k.face([w.at(X(0), D, -0.55), w.at(X(0), D, 0.26), w.at(X(0), spring, 0.26), w.at(X(0), spring, -0.55)], k.tone(PLASTER, 0.94), [0, 0, 2]); for (const z of [1.2, 2.25]) k.face([w.at(X(-0.01), z, -0.4), w.at(X(-0.01), z, 0.1), w.at(X(-0.01), z + 0.85, 0.1), w.at(X(-0.01), z + 0.85, -0.4)], WHITE, [0, 0, 2]);
+      for (let j = 0; j + 1 < edge.length; j++) { const [r, a] = edge[j], [q, b] = edge[j + 1]; for (let i = 0; i < 6; i++) { const z = D + (spring - D) * i / 6, y = D + (spring - D) * (i + 1) / 6; k.face([w.at(X(r), z, a), w.at(X(q), z, b), w.at(X(q), y, b), w.at(X(r), y, a)], tint(j), front); } }
+      w.block(X(0.5), D, 1.26, 0.13, 0.42, PLASTER); w.block(X(0.5), D + 0.13, 1.2, 0.07, 0.39, k.tone(PLASTER, 0.93)); }
+    // A place on the border: r across it, t from the foot of one side (0) over the top (0.5) to the other (1); and the way along it.
+    const leg = spring - D, over = 5.6, whole = 2 * leg + over, spot = (r, t) => { const d = t * whole; if (d < leg) return [o + (O - o) * r, D + d]; if (d > leg + over) return [-o - (O - o) * r, D + whole - d]; return arc(r, Math.PI * (d - leg) / over); }, way = (r, t) => { const a = spot(r, Math.max(0, t - 0.004)), b = spot(r, Math.min(1, t + 0.004)); return Math.atan2(b[1] - a[1], b[0] - a[0]); };
+    const line = (p, q, wd, out, c) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, m = [-(q[1] - p[1]) / l * wd / 2, (q[0] - p[0]) / l * wd / 2]; k.face([w.at(p[0] - m[0], p[1] - m[1], out), w.at(q[0] - m[0], q[1] - m[1], out), w.at(q[0] + m[0], q[1] + m[1], out), w.at(p[0] + m[0], p[1] + m[1], out)], c, front); };
+    const leaf = (p, dir, len, wide, out, c = PLASTER) => { const [x, z] = p, q = [Math.cos(dir), Math.sin(dir)], m = [-q[1], q[0]], P = (l, s, d) => w.at(x + q[0] * l * len + m[0] * s * wide, z + q[1] * l * len + m[1] * s * wide, d); for (const s of [-1, 1]) k.face([P(0, 0, out), P(0.45, 0.5 * s, out - 0.05), P(1, 0, out - 0.01), P(0.5, 0, out + 0.05)], k.tone(c, s > 0 ? 1.03 : 0.86), front); };
+    const curl = (p, dir, r, turn, out) => { let was = p; for (let i = 1; i <= 7; i++) { const a = dir + turn * i * 0.75, l = r * (1 - i / 9), q = [was[0] + Math.cos(a) * l, was[1] + Math.sin(a) * l]; line(was, q, 0.05 - i * 0.003, out, WHITE); was = q; } };
+    // Leaves along both edges, like a rope; netting in the outer half; scrolls in the inner half, in panels.
+    const m = 74, skip = t => Math.abs(t - 0.5) < 0.085; for (let i = 0; i < m; i++) { const t = (i + 0.5) / m; for (const [r, z] of [[0.09, 0.35], [0.91, 0.33]]) for (const s of [-1, 1]) leaf(spot(r - s * 0.02, t - 0.006), way(r, t) + s * 0.5, 0.17, 0.09, z); }
+    for (let i = 0; i < 50; i++) { const t = (i + 0.5) / 50, u = 0.022; if (skip(t)) continue; for (const s of [-1, 1]) for (const e of [0, 0.5]) line(spot(0.59, t + e / 50 - s * u / 2), spot(0.83, t + e / 50 + s * u / 2), 0.018, 0.175, WHITE); }
+    for (let i = 0; i < 26; i++) { const t = (i + 0.5) / 26; if (skip(t)) continue; const a = way(0.35, t), s = t < 0.5 ? 1 : -1; line(spot(0.18, t + 0.5 / 26), spot(0.56, t + 0.5 / 26), 0.045, 0.235, WHITE); curl(spot(0.3, t - s * 0.008), a + (s > 0 ? 0 : Math.PI), 0.12, s, 0.22); curl(spot(0.42, t + s * 0.006), a + (s > 0 ? Math.PI : 0), 0.09, s, 0.21); }
+    // A bouquet where the arch springs, a square boss each side of the shield, and the shield itself: LABOR OMNIA VINCIT, "work conquers all".
+    for (const s of [-1, 1]) { const p = [s * (o + O) / 2, spring - 0.12]; for (let i = 0; i < 9; i++) leaf(p, i / 9 * 2 * Math.PI + 0.3, 0.42, 0.2, 0.3); for (let i = 0; i < 6; i++) k.box(w.at(p[0] + 0.15 * Math.cos(i), p[1] + 0.15 * Math.sin(i), 0.38), [0.055, 0.05, 0.055], i % 2 ? WHITE : PLASTER); const b = spot(0.55, 0.5 + s * 0.15), a = way(0.5, 0.5 + s * 0.15); k.box(w.at(b[0], b[1], 0.3), [0.12, 0.1, 0.12], WHITE, [Math.cos(a), 0, Math.sin(a)], [0, 1, 0], 0, [-Math.sin(a), 0, Math.cos(a)]); }
+    { const c = [0, spring + (up + UP) / 2 + 0.02], oval = (rx, rz, col, out, dz = 0) => { const P = []; for (let i = 0; i < 20; i++) { const a = i / 20 * 2 * Math.PI; P.push([c[0] + rx * Math.cos(a), c[1] + dz + rz * Math.sin(a)]); } w.shape(P, col, out); }; for (const s of [-1, 1]) { for (let i = 0; i < 6; i++) leaf([s * 0.42, c[1] - 0.42 + i * 0.05], Math.PI / 2 - s * (0.15 + i * 0.24), 0.95 - i * 0.07, 0.2, 0.36 + (i % 2) * 0.03); curl([s * 0.62, c[1] + 0.42], Math.PI / 2, 0.16, s, 0.42); curl([s * 0.55, c[1] - 0.3], -Math.PI / 2, 0.13, -s, 0.42); }
+      for (let i = -3; i <= 3; i++) leaf([i * 0.05, c[1] + 0.42], Math.PI / 2 - i * 0.3, 0.42 - Math.abs(i) * 0.03, 0.17, 0.44); oval(0.62, 0.52, k.tone(PLASTER, 0.82), 0.41); oval(0.57, 0.47, WHITE, 0.45); oval(0.5, 0.4, k.tone(PLASTER, 0.97), 0.465);
+      const ABC = { L: [[0, 2, 0, 0], [0, 0, 1, 0]], A: [[0, 0, 0.5, 2], [0.5, 2, 1, 0], [0.25, 0.8, 0.75, 0.8]], B: [[0, 0, 0, 2], [0, 2, 0.8, 1.6], [0.8, 1.6, 0, 1], [0, 1, 1, 0.5], [1, 0.5, 0, 0]], O: [[0, 0.4, 0, 1.6], [0, 1.6, 0.5, 2], [0.5, 2, 1, 1.6], [1, 1.6, 1, 0.4], [1, 0.4, 0.5, 0], [0.5, 0, 0, 0.4]], R: [[0, 0, 0, 2], [0, 2, 1, 1.5], [1, 1.5, 0, 1], [0.2, 1, 1, 0]], M: [[0, 0, 0, 2], [0, 2, 0.5, 0.8], [0.5, 0.8, 1, 2], [1, 2, 1, 0]], N: [[0, 0, 0, 2], [0, 2, 1, 0], [1, 0, 1, 2]], I: [[0.5, 0, 0.5, 2]], V: [[0, 2, 0.5, 0], [0.5, 0, 1, 2]], C: [[1, 1.7, 0.5, 2], [0.5, 2, 0, 1.5], [0, 1.5, 0, 0.5], [0, 0.5, 0.5, 0], [0.5, 0, 1, 0.3]], T: [[0, 2, 1, 2], [0.5, 2, 0.5, 0]] };
+      for (const [text, z, u] of [['LABOR', 0.12, 0.095], ['OMNIA', -0.06, 0.085], ['VINCIT', -0.23, 0.07]]) [...text].forEach((ch, i) => { const x0 = (i - (text.length - 1) / 2) * u * 1.5 - u / 2; for (const [a, b, e, f] of ABC[ch]) line([c[0] + x0 + a * u, c[1] + z + b * 0.055], [c[0] + x0 + e * u, c[1] + z + f * 0.055], 0.017, 0.475, '#93887a'); }); }
+    // Behind it: a shallow white room whose back is folded like a fan, a paneled door each side, and three spotlights on a bar.
+    const Q = [[-o - 0.4, 0.3], [-3.75, 1.35], [-2.35, 2.3], [0, 2.7], [2.35, 2.3], [3.75, 1.35], [o + 0.4, 0.3]], hi = 3.9, lid = 5.2, in0 = [0, -2, 3], ROOM = '#f4f5f6'; for (let i = 0; i + 1 < Q.length; i++) { const p = Q[i], q = Q[i + 1]; for (let j = 0; j < 4; j++) { const x = u => [p[0] + (q[0] - p[0]) * u / 4, p[1] + (q[1] - p[1]) * u / 4], A = x(j), B = x(j + 1), hiA = [A[0] * 0.8, A[1] * 0.62, lid], hiB = [B[0] * 0.8, B[1] * 0.62, lid]; for (let e = 0; e < 3; e++) { const z = v => D + (hi - D) * v / 3; k.face([[...A, z(e)], [...B, z(e)], [...B, z(e + 1)], [...A, z(e + 1)]], ROOM, in0); } k.face([[...A, hi], [...B, hi], hiB, hiA], '#dddcda', in0); } }
+    k.face(Q.map(([x, y]) => [x * 0.8, y * 0.62, lid]), '#d3d2cf', in0); for (const x of [-1.85, -0.62, 0.62, 1.85]) { const y = 2.7 - Math.abs(x) * 0.17, t = hi + 0.22; for (const s of [-1, 1]) k.face([[x + s * 0.27, y, D], [x, y - 0.32, D], [x, y - 0.32, t], [x + s * 0.27, y, t]], s < 0 ? '#ffffff' : '#e2e6ea', in0); k.face([[x - 0.27, y, t], [x, y - 0.32, t], [x + 0.27, y, t]], ROOM, [x, y, 9]); }
+    for (const e of [-1, 1]) { const p = [e * 2.35, 2.3], q = [e * 3.75, 1.35], l = Math.hypot(q[0] - p[0], q[1] - p[1]), u = [(q[0] - p[0]) / l, (q[1] - p[1]) / l, 0], v = e > 0 ? [u[1], -u[0], 0] : [-u[1], u[0], 0], c = (a, z, d) => [(p[0] + q[0]) / 2 + u[0] * a + v[0] * d, (p[1] + q[1]) / 2 + u[1] * a + v[1] * d, D + z]; k.box(c(0, 0.98, 0.03), [0.56, 0.04, 0.98], WHITE, u, v); k.box(c(0, 0.92, 0.06), [0.43, 0.03, 0.92], '#d9d8d3', u, v); for (let i = 0; i < 5; i++) k.box(c(0, 0.22 + i * 0.35, 0.09), [0.33, 0.012, 0.12], ROOM, u, v); k.box(c(-0.36, 0.9, 0.11), [0.03, 0.03, 0.03], '#b99a4a', u, v); }
+    k.box([0, 0.5, 4.36], [o - 0.8, 0.03, 0.03], '#e4e2dc'); for (const x of [-1.4, 0, 1.4]) { k.box([x, 0.45, 4.18], [0.07, 0.11, 0.13], '#1d1f22'); k.lamp(x, 0.0, 3.9, 1.6, 0.5); } k.lamp(0, 0.9, 4.8, 1.2, 0.6);
+    // The front of the stage: brown boards with grilles, and at each end a few steps down.
+    k.into('deck'); const F = [[-4.95, 0], [-4.95, -h.apron + 0.35], [-4.2, -h.apron], [4.2, -h.apron], [4.95, -h.apron + 0.35], [4.95, 0]]; k.face([[0, 0, D], ...F.map(([x, y]) => [x, y, D])], BOARDS, [0, -1, 9]); k.face([[-o - 0.4, 0, D], ...Q.map(([x, y]) => [x, y, D]), [o + 0.4, 0, D]], BOARDS, [0, 0, 9]);
+    const skirt = (p, q, hi, grilles = []) => { const l = Math.hypot(q[0] - p[0], q[1] - p[1]), u = [(q[0] - p[0]) / l, (q[1] - p[1]) / l, 0], v = [u[1], -u[0], 0], c = (a, z, d = 0) => [p[0] + u[0] * a + v[0] * d, p[1] + u[1] * a + v[1] * d, z]; boards(c, u, l, 0.1, hi - 0.05); k.box(c(l / 2, 0.06, 0.01), [l / 2 + 0.01, 0.03, 0.06], DEEP, u, v); k.box(c(l / 2, hi - 0.03, 0.02), [l / 2 + 0.02, 0.05, 0.03], CAP, u, v);
+      for (const a of grilles) { k.box(c(a, 0.42, 0.01), [0.3, 0.02, 0.15], '#8a5a3a', u, v); for (let j = 0; j < 9; j++) k.box(c(a - 0.25 + j * 0.0625, 0.42, 0.035), [0.018, 0.01, 0.12], '#33201a', u, v); } };
+    for (let i = 0; i + 1 < F.length; i++) skirt(F[i], F[i + 1], D, i === 2 ? [0.9, 3.1, 5.3, 7.5] : []);
+    for (const s of [-1, 1]) { for (let i = 0; i < 3; i++) k.box([s * (5.09 + i * 0.28), -0.68, D * (3 - i) / 8], [0.14, 0.4, D * (3 - i) / 8], i % 2 ? '#8b5a3a' : '#96633f'); const a = [s * 4.95, -h.apron + 0.35], b = [s * 5.8, -h.apron + 0.35], c = [s * 5.8, -0.26], d = [s * 4.95, -0.26], e = [s * 5.8, 0]; if (s > 0) { skirt(d, c, D - 0.04); skirt(c, e, D - 0.04); } else { skirt(c, d, D - 0.04); skirt(e, c, D - 0.04); } k.quad([Math.min(s * 4.95, s * 5.8), -0.26, D - 0.04], [0.85, 0, 0], [0, 0.26, 0], CAP);
+      // (and a loudspeaker on its stand)
+      const x = s * 5.35, y = -h.apron - 0.05; k.turned(x, y, [[0.02, 0.3], [0.02, 1.75]], '#1a1b1d', 6); for (let i = 0; i < 3; i++) { const q = i * 2.1 + 0.5; k.face([[x, y, 0.62], [x + 0.36 * Math.cos(q), y + 0.36 * Math.sin(q), 0.01], [x + 0.36 * Math.cos(q + 0.1), y + 0.36 * Math.sin(q + 0.1), 0.01]], '#1a1b1d', [x, y - 5, 1]); } k.box([x, y, 2.02], [0.19, 0.17, 0.32], '#202225'); k.box([x, y - 0.175, 1.94], [0.15, 0.005, 0.2], '#2e3135'); }
+    // The rest of that wall: paneling, and a door on each side.
+    k.on('N'); const x = W / 2 - 2.45; for (const s of [-1, 1]) { const a = [s * 5.0, s * (x - 0.68), s * (x + 0.68), s * W / 2]; panel(w, Math.min(a[0], a[1]), Math.max(a[0], a[1])); panel(w, Math.min(a[2], a[3]), Math.max(a[2], a[3])); door(w, s * x, 1.05, s > 0); } }
+  // Across from the stage: two pairs of doors to the hallway, almost touching (Ryan).
+  { const w = k.on('S'), x = 1.13; under(w, () => 0, []); panel(w, -W / 2, -x - 1); panel(w, -x + 1, x - 1); panel(w, x + 1, W / 2); for (const s of [-1, 1]) { door(w, s * x, 1.7, true, true); w.lamp(s * x, 1.6, 0.8, 1.1, 0.2); } }
+  // Two courts are painted on the floor, with the same middle: volleyball in a dark gray-blue and pickleball in red.
+  k.into('lines'); { const ym = -7.8, bar = (c, z) => (x, y, a, b) => k.quad([x - a, y - b, z], [2 * a, 0, 0], [0, 2 * b, 0], c, Math.ceil(a), Math.ceil(b)), dark = bar('#4a545c', 0.003), red = bar('#b8304a', 0.0035), t = 0.025; for (const s of [-1, 1]) { dark(0, ym + s * 4.5, 9 + t, t); dark(s * 9, ym, t, 4.5); dark(s * 3, ym, t, 4.5); red(0, ym + s * 3.05, 6.7 + t, t); red(s * 6.7, ym, t, 3.05); red(s * 2.13, ym, t, 3.05); red(s * 4.42, ym, 2.29, t); } dark(0, ym, t, 4.5); }
+  for (const s of [-1, 0, 1]) for (let y = -2.5; y > -L; y -= 4) k.lamp(s * W * 0.27, y, 4.9, 3.2, 0.2);
+}
 
 function make3D(host, o = {}) {
   const el = document.createElement('div'); el.className = 'v3'; el.hidden = true;
@@ -17063,15 +17181,16 @@ function make3D(host, o = {}) {
   me.redraw = () => { if (me.on && me.args) me.draw(...me.args); };
 
   // Where the camera goes: far enough back that everyone fits, however the page is shaped.
-  function aim(c, t, q, F, w, h, hall, top) {
+  function aim(c, t, q, F, w, h, hall) {
     const b = q.bounds || c.bounds, asp = w / h, tan = Math.tan(me.view === 'eyes' ? 0.56 : 0.36), who = F.find(f => f.d.id === q.focusId) || (q.focus && F.find(f => f.d.couple === q.focus)) || F[Math.floor(F.length / 2)];
     if (me.view === 'eyes' && who) {
       let sx = 0, sy = 0, X = 0, Y = 0; const N = 5; for (let i = -N; i <= N; i++) { const p = Contra.poseAt(c, who.d.id, Math.max(0, Math.min(c.total, t + i * 0.12))); sx += Math.cos(p.a); sy += Math.sin(p.a); X += p.x; Y += p.y; }
       const a = Math.atan2(sy, sx) + me.yaw, n = 2 * N + 1, z = 1.6 * who.s, e = [X / n * 0.4 + who.x * 0.6, Y / n * 0.4 + who.y * 0.6, z]; return { eye: e, at: [e[0] + Math.cos(a), e[1] + Math.sin(a), z - 0.14 + me.tip], tan: tan / Math.sqrt(me.zoom), who, asp };
     }
     if (me.view === 'door' && hall) {   // (a few steps in, past the end of the dancers, looking up the room to the band)
-      const x = (b.minX + b.maxX) / 2 + hall.W * 0.3, y = Math.max(top - hall.L + 0.6, b.minY - 6.5), a = Math.atan2(top + 1 - y, -hall.W * 0.42) + me.yaw, e = [x, y, 2.3]; return { eye: e, at: [x + Math.cos(a), y + Math.sin(a), 2.3 + 0.03 + me.tip], tan: Math.min(1.05, Math.max(0.46, 0.62 / asp)) / Math.sqrt(me.zoom), asp }; }
-    let cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2, base = { hall: asp > 1.15 && b.maxY - b.minY > b.maxX - b.minX ? [-0.22, 0.44] : [-Math.PI / 2 + 0.35, 0.55], caller: [Math.PI / 2, 0.4], above: [-Math.PI / 2, 1.42] }[me.view] || [-1.2, 0.5];
+      const rx = hall.W * 0.3, ry = Math.max(0.6 - hall.L, -hall.deep - 6.5), [x, y] = hall.at(rx, ry), a = Math.atan2(1 - ry, -hall.W * 0.42) + hall.turn + me.yaw, e = [x, y, 2.3]; return { eye: e, at: [x + Math.cos(a), y + Math.sin(a), 2.3 + 0.03 + me.tip], tan: Math.min(1.05, Math.max(0.46, 0.62 / asp)) / Math.sqrt(me.zoom), asp }; }
+    let cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2, wide = asp > 1.15, long = b.maxY - b.minY > b.maxX - b.minX, base = { hall: wide && long ? [-0.22, 0.44] : [-Math.PI / 2 + 0.35, 0.55], caller: [Math.PI / 2, 0.4], above: [-Math.PI / 2, 1.42] }[me.view] || [-1.2, 0.5];
+    if (hall && hall.side) base = { hall: wide ? [Math.PI + 0.24, 0.29] : [-Math.PI / 2 - 0.4, 0.55], caller: [0, 0.4], above: [wide ? Math.PI : -Math.PI / 2, 1.42] }[me.view] || base;   // (sideways: facing the band, so that the head of the set is on the left)
     const yaw = base[0] + me.yaw, tip = Math.max(0.06, Math.min(1.5, base[1] + me.tip)), f = [Math.cos(yaw) * Math.cos(tip), Math.sin(yaw) * Math.cos(tip), Math.sin(tip)], r = [-Math.sin(yaw), Math.cos(yaw), 0], up = V3.cross(f, r);
     const mid = [cx, cy, 0.8]; let d = 1;
     for (const x of [b.minX, b.maxX]) for (const y of [b.minY, b.maxY]) for (const z of [0, 1.9]) { const v = V3.sub([x, y, z], mid), n = V3.dot(v, f); d = Math.max(d, n + Math.abs(V3.dot(v, r)) / (tan * asp * 0.93), n + Math.abs(V3.dot(v, up)) / (tan * 0.82)); }
@@ -17089,8 +17208,8 @@ function make3D(host, o = {}) {
     const now = performance.now(), gap = now - me.last; me.last = now; if (gap < 400) me.slow = me.slow * 0.96 + (gap > 42 ? 0.04 : 0); if (me.slow > 0.75) me.low = true;
     const box = el.getBoundingClientRect(), w = Math.max(2, box.width), h = Math.max(2, box.height), dpr = Math.min(me.low ? 1 : 2, window.devicePixelRatio || 1), W = Math.round(w * dpr), Hh = Math.round(h * dpr); if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; }
     const key = [t, W, Hh, WARDROBE.v, me.view, me.yaw, me.tip, me.zoom, JSON.stringify(q), JSON.stringify(tokens)].join('|'); if (key === me.key && me.c === c && me.settled) return; me.key = key; me.c = c;
-    const b = q.bounds || c.bounds, stage = o.stage !== false && b.maxX - b.minX < 40, hall = stage && hallRoom(q.hall, b), top = hall && b.maxY + hall.h.apron + 0.9, midX = (b.minX + b.maxX) / 2;
-    const F = figuresAt(c, t, q), goal = aim(c, t, q, F, w, h, hall, top); let A = goal;
+    const b = q.bounds || c.bounds, stage = o.stage !== false && b.maxX - b.minX < 40, hall = stage && hallPlace(q.hall, b, c);
+    const F = figuresAt(c, t, q), goal = aim(c, t, q, F, w, h, hall); let A = goal;
     if (me.cam && me.cam.view === me.view + (goal.who ? goal.who.d.id : '') && me.view !== 'eyes' && gap < 400) { const k = Math.min(1, gap / 130); A = { ...goal, eye: me.cam.eye.map((v, i) => lerp3(v, goal.eye[i], k)), at: me.cam.at.map((v, i) => lerp3(v, goal.at[i], k)) }; }
     me.settled = [0, 1, 2].every(i => Math.abs(A.eye[i] - goal.eye[i]) + Math.abs(A.at[i] - goal.at[i]) < 0.004);
     me.cam = { ...A, view: me.view + (goal.who ? goal.who.d.id : '') };
@@ -17101,7 +17220,7 @@ function make3D(host, o = {}) {
     const people = F.map(f => { const M = f.M || new Float32Array(BONES * 12), hd = figure(M, { ...f, look: f.look0 }); return { ...f, M, hd }; }), hat = q.hats && q.hats !== 'none';
     const cast = people.map(f => { const L = f.look, kind = !hat || L.chosen ? '' : q.hats === 'mixed' ? (((f.d.num >> 1) + (f.lark ? 0 : 1)) % 2 ? 'santa' : 'elf') : q.hats, hc = { santa: ['#d8232f', '#ffffff'], elf: ['#1f9a4c', '#d8232f'], party: [['#8a5cf0', '#f0569b', '#2fb0d8', '#f2a52b'][f.d.num % 4], '#ffd24a'] }[kind]; if (hc) hc[2] = true;
       const role = f.lark ? tokens.lark : tokens.robin; return { ...garments(o.roles || WARDROBE.roles ? inRole(L, role) : L, role, f.M, f, hc), more: kind ? ['hat'] : [], dim: q.focus && f.d.couple !== q.focus && me.view !== 'eyes' ? 0.45 : 0, hide: goal.who && f.d.id === goal.who.d.id }; });
-    if (stage) cast.push(...band(b, t, hall && { y: top + 0.55, z: hall.h.deck }));
+    if (stage) cast.push(...band(b, t, hall && { at: hall.at, turn: hall.turn, y: hall.h.band == null ? 0.55 : hall.h.band, z: hall.h.deck }));
     for (const k of [...cast]) if (k.sporran) cast.push({ ...k, M: k.sporran, parts: ['sporran'], arms: [], more: [], hair: null, skirt: null });
     const P = G.body, Q2 = G.cloth, use = (p, v, ix, size, list) => { gl.useProgram(p.p); gl.bindBuffer(gl.ARRAY_BUFFER, v); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ix); for (const n in p.a) { gl.enableVertexAttribArray(p.a[n]); } for (const [n, k, at] of list) gl.vertexAttribPointer(p.a[n], k, gl.FLOAT, false, size, at); gl.uniformMatrix4fv(p.u.VP, false, VP); gl.uniform3fv(p.u.eye, A.eye); gl.uniform1f(p.u.px, 2 * A.tan / Hh); };
     const all = (shadow, mirror) => { const set = p => { gl.uniform2f(p.u.mode, shadow ? 1 : 0, mirror ? -1 : 1); gl.uniform2f(p.u.mode2, shadow ? 1 : 0, dark ? 0.42 : 0.24); }, only = k => k.hide && !shadow && !mirror;
@@ -17112,15 +17231,15 @@ function make3D(host, o = {}) {
       for (const n in Q2.a) gl.disableVertexAttribArray(Q2.a[n]); };
     const shiny = !me.low && me.view !== 'above';
     // The hall: every wall you're on the inside of, and the ceiling if you're under it.
-    const shown = hall ? ['N', 'S', 'E', 'W', 'C', 'deck'].filter(n => ({ N: A.eye[1] < top, S: A.eye[1] > top - hall.L, E: A.eye[0] < midX + hall.W / 2, W: A.eye[0] > midX - hall.W / 2, C: A.eye[2] < hall.H - 0.05 })[n] !== false) : []; me.walls = shown.join(' ');
+    const [ex, ey] = hall ? hall.back(A.eye[0], A.eye[1]) : [0, 0], shown = hall ? ['N', 'S', 'E', 'W', 'C', 'deck'].filter(n => ({ N: ey < 0, S: ey > -hall.L, E: ex < hall.W / 2, W: ex > -hall.W / 2, C: A.eye[2] < (hall.h.under ? hall.h.under(ex, hall) : hall.H) - 0.05 })[n] !== false) : []; me.walls = shown.join(' ');
     const room = up => { const Q = G.room; gl.useProgram(Q.p); gl.bindBuffer(gl.ARRAY_BUFFER, G.hall || (G.hall = gl.createBuffer())); if (G.hallKey !== hall.key) { gl.bufferData(gl.ARRAY_BUFFER, hall.v, gl.STATIC_DRAW); G.hallKey = hall.key; } gl.enableVertexAttribArray(Q.a.p); gl.enableVertexAttribArray(Q.a.c); gl.vertexAttribPointer(Q.a.p, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(Q.a.c, 3, gl.FLOAT, false, 24, 12);
-      gl.uniformMatrix4fv(Q.u.VP, false, VP); gl.uniform1f(Q.u.up, up); gl.uniform4f(Q.u.at, midX, top, 0, 0); for (const n of shown) gl.drawArrays(gl.TRIANGLES, ...hall.groups[n]); if (shown.includes('C')) hall.fans.forEach(([x, y, z], i) => { gl.uniform4f(Q.u.at, midX + x, top + y, z, (t * 1.1 + i * 0.7) % (2 * Math.PI)); gl.drawArrays(gl.TRIANGLES, ...hall.groups.fan); }); };
+      gl.uniformMatrix4fv(Q.u.VP, false, VP); gl.uniform1f(Q.u.up, up); gl.uniform4f(Q.u.at, ...hall.at(0, 0), 0, hall.turn); for (const n of up > 0 ? [...shown, 'lines'] : shown) gl.drawArrays(gl.TRIANGLES, ...hall.groups[n]); if (shown.includes('C')) hall.fans.forEach(([x, y, z], i) => { gl.uniform4f(Q.u.at, ...hall.at(x, y), z, (t * 1.1 + i * 0.7) % (2 * Math.PI)); gl.drawArrays(gl.TRIANGLES, ...hall.groups.fan); }); };
     // (Only the floor shows a hall upside down: not the space beside it, where a wall has been taken away.)
     if (shiny && hall) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.colorMask(false, false, false, false); gl.depthMask(false); boards(); gl.colorMask(true, true, true, false); gl.depthMask(true); gl.stencilFunc(gl.EQUAL, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); room(-1); }
     if (shiny) all(false, true); if (shiny && hall) { gl.disable(gl.STENCIL_TEST); gl.clear(gl.STENCIL_BUFFER_BIT); }
     // The floor, over the reflections: a little see-through where it's polished.
     function boards() { const Q = G.floor, m = 5, wood = hall ? hall.h.floor : [0.56, 0.38, 0.23].map((v, i) => lerp3(v * (dark ? 0.55 : 1.35), floor[i], dark ? 0.35 : 0.25)); gl.useProgram(Q.p); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); gl.depthFunc(gl.ALWAYS); gl.bindBuffer(gl.ARRAY_BUFFER, G.quad);
-      gl.enableVertexAttribArray(Q.a.p); gl.vertexAttribPointer(Q.a.p, 2, gl.FLOAT, false, 0, 0); gl.uniformMatrix4fv(Q.u.VP, false, VP); if (hall) { const x = hall.W / 2; gl.uniform4f(Q.u.box, midX - x, top - hall.L, midX + x, top); gl.uniform4f(Q.u.set, midX - x + 3, top - hall.L + 3, midX + x - 3, top - 3); } else { gl.uniform4f(Q.u.box, b.minX - m, b.minY - m, b.maxX + m, b.maxY + m + 2); gl.uniform4f(Q.u.set, b.minX - 1, b.minY - 1, b.maxX + 1, b.maxY + 1); } gl.uniform2f(Q.u.plank, hall ? 0.1 : 0.14, hall ? 1 : 0); gl.uniform3fv(Q.u.wood, wood); gl.uniform3fv(Q.u.back, hall ? [0.74, 0.72, 0.7] : floor); gl.uniform1f(Q.u.gloss, shiny ? (hall ? 0.8 : 0.86) : 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.depthFunc(gl.LESS); }
+      gl.enableVertexAttribArray(Q.a.p); gl.vertexAttribPointer(Q.a.p, 2, gl.FLOAT, false, 0, 0); gl.uniformMatrix4fv(Q.u.VP, false, VP); gl.uniform1f(Q.u.across, hall && hall.side ? 1 : 0); if (hall) { const p = hall.at(-hall.W / 2, -hall.L), z = hall.at(hall.W / 2, 0), [x0, x1] = [p[0], z[0]].sort((m, n) => m - n), [y0, y1] = [p[1], z[1]].sort((m, n) => m - n); gl.uniform4f(Q.u.box, x0, y0, x1, y1); gl.uniform4f(Q.u.set, x0 + 3, y0 + 3, x1 - 3, y1 - 3); } else { gl.uniform4f(Q.u.box, b.minX - m, b.minY - m, b.maxX + m, b.maxY + m + 2); gl.uniform4f(Q.u.set, b.minX - 1, b.minY - 1, b.maxX + 1, b.maxY + 1); } gl.uniform2f(Q.u.plank, hall ? 0.1 : 0.14, hall ? 1 : 0); gl.uniform3fv(Q.u.wood, wood); gl.uniform3fv(Q.u.back, hall ? [0.74, 0.72, 0.7] : floor); gl.uniform1f(Q.u.gloss, shiny ? (hall ? 0.8 : 0.86) : 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.depthFunc(gl.LESS); }
     boards(); if (hall) { gl.disable(gl.BLEND); room(1); gl.enable(gl.BLEND); }
     trails(c, t, q, VP, hex, F);
     // (Each spot of floor is darkened once, however many arms and legs shade it.)
@@ -17150,12 +17269,12 @@ function make3D(host, o = {}) {
   }
   // The band and the caller, on their stage at the top of the hall, keeping time.
   function band(b, t, on) {
-    const cx = (b.minX + b.maxX) / 2, y = on ? on.y : b.maxY + 2.6, z = on ? on.z : 0.32, hex = s => rgb(s).map(v => v / 255), out = [], still = M => { const m = new Float32Array(BONES * 12); m.set(M); return m; }, plain = { C: garments(outfit(3, true), '#7a5230').C, threads: [1, 1, 1, 1, 1, 1], pat: [0, 0], more: [], dim: 0, still: true };
-    if (!on) out.push({ M: still([0, 2.1, 0, cx, 1, 0, 0, y + 0.1, 0, 0, 1, z]), ...plain, parts: ['stage'] });
+    const cx = (b.minX + b.maxX) / 2, spot = dx => on ? on.at(dx, on.y) : [cx + dx, b.maxY + 2.6], z = on ? on.z : 0.32, hex = s => rgb(s).map(v => v / 255), out = [], still = M => { const m = new Float32Array(BONES * 12); m.set(M); return m; }, plain = { C: garments(outfit(3, true), '#7a5230').C, threads: [1, 1, 1, 1, 1, 1], pat: [0, 0], more: [], dim: 0, still: true };
+    if (!on) out.push({ M: still([0, 2.1, 0, cx, 1, 0, 0, b.maxY + 2.7, 0, 0, 1, z]), ...plain, parts: ['stage'] });
     const beat = Math.sin(Math.PI * t), bob = k => ({ L: { x: 0, y: 0, a: 0, up: 0 }, R: { x: 0, y: 0, a: 0, up: Math.max(0, Math.sin(2 * Math.PI * (t + k))) * 0.45 } });
     [[-1.15, 5, '#c9a15a', ['fiddle', 'bow'], a => ({ L: { f: 0.47, s: 0.2, z: 1.36 }, R: { f: 0.3 + 0.05 * beat, s: -0.16 - 0.16 * beat, z: 1.36 - 0.05 * beat } })], [0, 11, '#5fa88a', ['mic'], () => ({ L: { f: 0.24, s: 0.12, z: 1.28 }, R: { f: 0.2, s: -0.3, z: 1.05 + 0.05 * beat } })], [1.15, 8, '#a06cc0', ['guitar'], () => ({ L: { f: 0.2, s: 0.5, z: 1.13 }, R: { f: 0.24, s: -0.08, z: 0.98 + 0.07 * beat } })]].forEach(([dx, n, shirt, more, hold], i) => {
       if (i === 1 && me.view === 'caller') return;   // (from the caller's place, you're the caller)
-      const L = outfit(n * 13, i % 2 === 0), x = cx + dx, a = -Math.PI / 2 - dx * 0.12, X = [Math.cos(a), Math.sin(a)], Y = [-Math.sin(a), Math.cos(a)], at = (f, s) => ({ x: x + X[0] * f + Y[0] * s, y: y + X[1] * f + Y[1] * s }), feet = bob(i * 0.5), M = new Float32Array(BONES * 12), hands = {}, H = hold();
+      const L = outfit(n * 13, i % 2 === 0), [x, y] = spot(dx), a = -Math.PI / 2 - dx * 0.12 + (on ? on.turn : 0), X = [Math.cos(a), Math.sin(a)], Y = [-Math.sin(a), Math.cos(a)], at = (f, s) => ({ x: x + X[0] * f + Y[0] * s, y: y + X[1] * f + Y[1] * s }), feet = bob(i * 0.5), M = new Float32Array(BONES * 12), hands = {}, H = hold();
       for (const h of ['L', 'R']) { Object.assign(feet[h], at(0.04, h === 'L' ? 0.11 : -0.11), { a: a + (h === 'L' ? 0.2 : -0.2) }); hands[h] = { ...at(H[h].f, H[h].s), z: H[h].z * L.s, w: 1 }; }
       figure(M, { x, y, a, z, s: L.s, girth: L.girth, feet, hands, look: i ? 0 : 0.35, swing: 0, hz: hipsOver(x, y, a, L.s, feet), hipTurn: 0, sway: 0 }); if (more[0] === 'mic') { const m = still([X[0], Y[0], 0, x, X[1], Y[1], 0, y, 0, 0, L.s, z]); out.push({ M: m, ...plain, parts: ['mic'] }); }
       out.push({ ...garments(L, shirt, M, { a, hipTurn: 0, s: L.s, girth: L.girth }), more: more.filter(p => p !== 'mic'), dim: 0, still: true }); });
@@ -18119,7 +18238,7 @@ $('view3d').addEventListener('change', show3D);
 for (const id of ['view3dBtn', 'learn3d']) $(id).onclick = () => { $('view3d').checked = !$('view3d').checked; $('view3d').dispatchEvent(new Event('change')); };
 // The dance hall is chosen in ☰ Menu › Dance floor; the button on the floor goes there.
 const hallShow = () => { const h = HALLS[$('hall').value]; $('hallNote').textContent = h ? h.about : 'The room round the dancers in the 3D view'; floor3.el.classList.toggle('inhall', !!h); floor3.el.querySelector('[data-view="door"]').hidden = !h; if (!h && floor3.view === 'door') floor3.look('hall'); };
-$('hall').addEventListener('change', () => { hallShow(); draw(); }); hallShow();
+$('hall').addEventListener('change', () => { hallShow(); draw(); if (state.c) detailView.reset(); }); hallShow();
 show3D();
 {
   let drag = null;

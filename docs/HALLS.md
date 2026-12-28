@@ -1,21 +1,42 @@
 # Dance halls
 
-The 3D view dances in a real room. Ryan asked for "a series of famous dance halls"; these are the first two. Choose one in ☰ Menu ›
+The 3D view dances in a real room. Ryan asked for "a series of famous dance halls"; these are the first three. Choose one in ☰ Menu ›
 Dance floor, or travel to it on the dance map (the pin on the floor) and press **Dance here**. **Door**, one of the places to watch from, is there to look at the hall itself.
 
 | Hall | Where | Size here | Built from |
 |---|---|---|---|
 | Old Spanish Ballroom | Glen Echo Park, Maryland (1933, Edward Schoeppe) | 20.7 × 33.5 m, 6.7 m high | The Historic American Buildings Survey's measured drawings and photos by Jack E. Boucher, [HABS MD-1080-B](https://www.loc.gov/pictures/item/md1467/), Library of Congress. No known restrictions on images made by the U.S. Government. |
 | Guiding Star Grange | Greenfield, Massachusetts (1932) | 11.6 × 18.5 m, 3.9 m high | Photos on [guidingstargrange.org](https://guidingstargrange.org) and by the Friends of Greenfield Dance. The size is judged by eye from the photos. |
+| Wightman School gymnasium | Squirrel Hill, Pittsburgh, Pennsylvania (1897, Ulysses J. L. Peoples; the gymnasium came with a later wing) | 20.9 × 18.4 m, 7.4 m high | Ryan's own photos from dances there, and those on the pages of [the building](https://carriagehouse.org/wightman-building/) and [Pittsburgh Contra Dance](https://pittsburghcontra.org). Measured from the photos (below). History: [Wikipedia](https://en.wikipedia.org/wiki/Wightman_School). |
 
 ![The Spanish Ballroom, from the door](pictures/hall-glen-echo.jpg)
 ![The Guiding Star Grange, from the door](pictures/hall-guiding-star.jpg)
+![The Wightman School, from the door](pictures/hall-pittsburgh.jpg)
 
 The rooms are drawn from scratch, in the dancers' flat, clean style: **inspired by the places, not copies of them**. No photo is in
 the page or in this repository, and the Grange's photos belong to the people who took them, so please don't add them.
 
 What was guessed, and would be good to hear about from people who dance there: the Grange's size, which of its long walls has which
 doors and windows, and anything that has changed at Glen Echo since the photos were taken.
+
+**How Pittsburgh was measured.** Its floor has a pickleball court painted in red, which is always 20 × 44 feet, so two of Ryan's photos could be
+lined up with each other and measured by it. The dark lines turned out to be a volleyball court with the same middle, which agrees. The room
+comes to about 4,100 square feet; [one listing](https://www.localgymsandfitness.com/US/Pittsburgh/117654851628263/Pittsburgh's-Swing-City) says 4,000. Its depth is the least sure:
+it's counted from the ribs, taking the two ends to be alike. Ryan says there are two pairs of doors to a hallway across from the stage, very close together;
+what they look like is a guess, and so is the height at the very top. The National Register's papers (86002717) aren't online yet.
+
+## Dancing sideways (Pittsburgh)
+
+In Pittsburgh the lines run **across** the hall. The band plays on its stage, beside the middle of the set, and the head of the set is on
+the left as you look at the band. A hall says so with `sideways: true`, and `hallPlace` turns the *room* a quarter turn round the dancers.
+The dance itself isn't touched. From there:
+
+- **Hall** looks at the band across the set, so the head is on the left; **Caller** looks across the lines from the stage.
+- The flat floor says "head of the hall" at the top, and the band is written at the side (`bandAtSide`).
+- The step-by-step words say "up the hall, toward its head" where they'd say "toward the band" (`hallWords`).
+- Squares and circles aren't turned: they have no lines, and couple 1 has its backs to the band as everywhere.
+
+`hall.at(x, y)` goes from the room's own measurements to the dancers', and `hall.back` the other way. Use them, not `b.maxY`, for anything placed in a hall.
 
 ## How a hall works
 
@@ -29,6 +50,8 @@ doors and windows, and anything that has changed at Glen Echo since the photos w
   isn't drawn, nor the ceiling from above, like a doll's house. So put a thing in the group of the wall it stands against.
 - **Light.** `k.lamp` (or `w.lamp`) puts a light somewhere. How it falls on the walls is worked out once, when the room is made, so
   more lamps don't slow the dancing. Things that shine themselves have a last number, `glow`, of about 1.
+- **Curved ceilings**: `k.face` makes a face through any corners; `under` in `HALLS` says how high the ceiling is at x (see `vaultOf`). Things painted
+  on the floor go in the group `lines`.
 - The hall never changes the dance. The set stands near the stage, as at a real dance, and the band is on the hall's own stage.
 
 ## Adding one
