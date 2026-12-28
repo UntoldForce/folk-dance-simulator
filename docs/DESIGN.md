@@ -1769,6 +1769,10 @@ taken from, is in [HALLS.md](HALLS.md). What was decided:
   Ryan's photos: [HALLS.md](HALLS.md).
 - **Avonworth is outdoors** (Ryan: "a unique outdoor location for a contra dance"): open sides, a hill, trees and sky, and posts down the middle, so the lines run up
   one side of them to the band in its corner. How: [HALLS.md](HALLS.md), "Outdoors".
+- **The Kalmar Nyckel** (December 2026, Ryan: "make it a contra dance at sea… absolutely beautiful… waves and dolphins and everything"): the first place that's
+  imagined. The ship is real; her longer deck and the dance aren't, and the menu, the map and Help all say so. The deck stays level and
+  the sea and the horizon tilt a little instead, so feet stay on the boards and nobody's stomach is tested. Dolphins come for a few seconds in every twenty-one, and never
+  between you and the dancers. The sea stops when the dance is paused, and keeps still for anyone who has asked for less motion.
 
 ## The caller's card (December 2026)
 Ryan: notes "and other things" should be seen and changed on the card itself, and the beats at the right were cut off.

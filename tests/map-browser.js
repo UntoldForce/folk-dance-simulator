@@ -11,7 +11,7 @@
       if (ids.has(p.id)) say(p, 'twice'); ids.add(p.id);
       const [lat, lon] = p.at; if (!(lat > 14 && lat < 72 && lon > -170 && lon < -52)) say(p, 'not in North America');
       for (const k of ['name', 'short', 'town', 'about']) if (!p[k] || /!/.test(p[k])) say(p, `its ${k}`); if (!/^https:\/\//.test(p.web)) say(p, 'its website'); if (!['hall', 'fest', 'camp'].includes(p.kind)) say(p, 'its kind');
-      if (p.hall && !HALLS[p.hall]) say(p, 'its hall isn’t in HALLS'); if (p.wish && !([1, 2, 3].includes(p.wish[0]) && p.wish[1])) say(p, 'its wish'); if (p.sea && !['east', 'west'].includes(p.sea)) say(p, 'its sea');
+      if (p.hall && !HALLS[p.hall]) say(p, 'its hall isn’t in HALLS'); if (p.wish && !([1, 2, 3].includes(p.wish[0]) && p.wish[1])) say(p, 'its wish'); if (p.sea && !['east', 'west'].includes(p.sea)) say(p, 'its sea'); if (p.imagined && !/imagined/.test(p.about)) say(p, 'should say it’s imagined');
     }
     // More about each: its dances, its story, and what the pet says there.
     const heard = new Set();

@@ -1,6 +1,6 @@
 # Dance halls
 
-The 3D view dances in a real room. Ryan asked for "a series of famous dance halls"; these are the first ones. Choose one in ☰ Menu ›
+The 3D view dances in a real room. Ryan asked for "a series of famous dance halls"; these are the ones <<<O ones |||B three ===T so far, and a tall ship >>>. Choose one in ☰ Menu ›
 Dance floor, or travel to it on the dance map (the pin on the floor) and press **Dance here**. **Door**, one of the places to watch from, is there to look at the hall itself.
 
 | Hall | Where | Size here | Built from |
@@ -9,11 +9,13 @@ Dance floor, or travel to it on the dance map (the pin on the floor) and press *
 | Guiding Star Grange | Greenfield, Massachusetts (1932) | 11.6 × 18.5 m, 3.9 m high | Photos on [guidingstargrange.org](https://guidingstargrange.org) and by the Friends of Greenfield Dance. The size is judged by eye from the photos. |
 | Wightman School gymnasium | Squirrel Hill, Pittsburgh, Pennsylvania (1897, Ulysses J. L. Peoples; the gymnasium came with a later wing) | 20.9 × 18.4 m, 7.4 m high | Ryan's own photos from dances there, and those on the pages of [the building](https://carriagehouse.org/wightman-building/) and [Pittsburgh Contra Dance](https://pittsburghcontra.org). Measured from the photos (below). History: [Wikipedia](https://en.wikipedia.org/wiki/Wightman_School). |
 | Avonworth Pavilion | Avonworth Community Park, north of Pittsburgh, Pennsylvania (it was already there, and needing repair, in [1968](https://www.avonworthcommunitypark.org/copy-of-park-history)) | 13.4 × 20.1 m, and a bay on the front; 7.8 m to the ridge | Ryan's own photos from a summer and a fall dance. Measured from the photos (below). Also looked at: a [front view](https://thevendry.com/venue/192851/avonworth-community-park-pittsburgh-pa/space/87108) and Ralf Brown's [pictures of dances there](https://ralf.zenfolio.com/dance/avonworth_pavilion), 2015 to 2019, when it was painted blue. |
+| Kalmar Nyckel | At sea off Cape Henlopen, Delaware (**imagined**; the ship is real, 1997, designed by Thomas Gillmer and Melbourne Smith, built under Allen C. Rawl) | A deck 7 × 17 m to dance on, longer than the real one; the top of her main flagstaff about 33 m above the water | Her [published sizes](https://www.kalmarnyckel.org/ship-specification) and guidebook, and photos to look at. See [below](#the-kalmar-nyckel-whats-real-and-whats-imagined). |
 
 ![The Spanish Ballroom, from the door](pictures/hall-glen-echo.jpg)
 ![The Guiding Star Grange, from the door](pictures/hall-guiding-star.jpg)
 ![The Wightman School, from the door](pictures/hall-pittsburgh.jpg)
 ![The Avonworth Pavilion, from its far end](pictures/hall-avonworth.jpg)
+![The Kalmar Nyckel, from out at sea](pictures/hall-kalmar-nyckel.jpg)
 
 The rooms are drawn from scratch, in the dancers' flat, clean style: **inspired by the places, not copies of them**. No photo is in
 the page or in this repository, and the Grange's photos belong to the people who took them, so please don't add them.
@@ -65,6 +67,39 @@ The dance itself isn't touched. From there:
 
 `hall.at(x, y)` goes from the room's own measurements to the dancers', and `hall.back` the other way. Use them, not `b.maxY`, for anything placed in a hall.
 
+## The Kalmar Nyckel: what's real, and what's imagined
+
+Ryan asked for "a replica of the Kalmar Nyckel tall ship, using public photos and records, except extend the deck some more so we can put it in the ocean and
+make it a contra dance at sea". **The ship is real. No contra dance is held aboard her that we know of, and her real deck is too short for a set.** Her line in the menu, her card on
+the map and Help all say that it's imagined (`imagined: true` in `PLACES`), and where other cards list dances, hers lists what is truly held aboard.
+
+**Sizes, and where they came from**
+
+| What | Real | Here (one line) | Known how |
+|---|---|---|---|
+| Waterline, deck, whole length with bowsprit | 89, 93 and 141 ft | about 7 m longer, all of it in the waist | Published |
+| Beam | 25 ft | 25 ft over the wales; wider with more lines of dancers | Published |
+| Waterline to the top of the main flagstaff | 105 ft | about 110 ft, to suit her longer hull | Published |
+| Sails | 8, 7,600 sq ft | 8, all set | Which ones: published. Their shapes: judged by eye from photos |
+| Open deck, mainmast to forecastle | about 10 m | 17 m, or longer for more dancers | Measured from a photo of her side, scaled by her published length. Good to about half a metre |
+| Places of the masts, ports, steps in her rail, wales; heights of the decks | | the same | Measured from the same photo |
+| Hull below the water, thickness of spars, the stern gallery's depth, everything under the forecastle | | | Guessed |
+
+- **Imagined:** the longer waist; the dance, the band and the evening; the strings of lights, their poles and the lanterns on the rails; the chests to sit on; how close the breakwater and its lighthouse are.
+- **Moved or left out, so that nobody trips:** the capstan stands further forward, against the forecastle. The main hatch, before the mainmast, is closed and flat, for the band to stand on; the
+  shelter over it (the "Doghouse"), the hatch further forward, the bitts and the boats are left out of the waist. So is the small boat that pushes her about in harbour.
+- **Drawn differently:** the faces along her stern gallery and on her beams are portraits of real people on the ship, so here they're made-up cherubs and
+  made-up heads. The board across her stern is our own drawing, in the spirit of hers: a key for "nyckel", and Kalmar's castle. No lantern shows on her stern in the photos we found, so there's none.
+- **It grows** as the other halls do. With more lines the whole ship gets wider, and taller by less, so she keeps her looks.
+- **Photos were only looked at**: those of the ship on Wikimedia Commons and the foundation's own site, and one visitor's pictures from on deck. None is in the page or here.
+
+**Good to hear about from anybody who has been aboard:** what's really in the waist, how it looks under the forecastle, and the colours inside her rails.
+
+**How she's drawn.** `kalmarNyckel` builds her from the same groups as a room (stern N, bow S, sides E and W), so the same checks measure her. But she has `scene: kalmarScene` in
+`HALLS`: that draws the ship, sky, sea, ropes and animals with shaders of its own, and `make3D` calls it in place of the floor and the room (`scene.draw`, then `scene.after` once the dancers are
+drawn). The other new things a hall can say are `far`, `look`, `fall`, `glow` and `from`; the comment above `HALLS` explains them. Without them, nothing changes in the other halls. A slow device gets
+fewer ripples and no reflections (`low`), as it gets less of everything.
+
 ## How a hall works
 
 - `HALLS` (page script, just before `make3D`) has one entry for each: a line about it, its size, the colour of its floor, the
@@ -105,6 +140,7 @@ Read in December 2026, for `NOTES`. Dance calendars change: read them again now 
 | Guiding Star Grange | [Its calendar](https://guidingstargrange.org/calendar), [TopHill](https://stuartkenney.com/tophill/), [Friends of Greenfield Dance](http://www.friendsofgreenfielddance.org/events/) | [About the Grange](https://guidingstargrange.org/about) |
 | Wightman School | [Pittsburgh Contra Dance](https://pittsburghcontra.org/), [PublicSource](https://www.publicsource.org/allegheny-county-senior-living-aging-activity-dance-bike-hike-pickleball/) (ballroom), [Salsa Pittsburgh](https://salsapittsburgh.com/), USA Dance Pittsburgh | [Carriage House](https://carriagehouse.org/wightman-building/), [Wikipedia](https://en.wikipedia.org/wiki/Wightman_School) |
 | Avonworth Pavilion | [Avonworth Dances 2026](https://pittsburghcontra.org/avonworth-dances-2025/) (contra, waltz, Cajun, West Coast swing), QBurgh's calendar for [June](https://qburgh.com/?p=10019295) and [September](https://qburgh.com/?p=10019298) 2025 (412Step), [the summer party of 2018](https://discover.events.com/us/pennsylvania/pittsburgh/e/leisure/5th-annual-outdoor-summer-dance-party-498-camp-horne-pittsburgh-pennsylvania-15237-247586913) | [The park's history](https://www.avonworthcommunitypark.org/park-history), [the Heinz History Center](https://www.heinzhistorycenter.org/blog/food-fitness-camp-horne-perfect-summer-retreat). When the pavilion was built, neither says. The land was bought in 1907 (the park) and the camp opened in 1910 (the History Center) |
+| Kalmar Nyckel (what's held aboard; no dances) | [Sails and tours](https://www.kalmarnyckel.org/sail-tour), [dockside parties](https://www.kalmarnyckel.org/dockside-events), [crew training](https://www.kalmarnyckel.org/winter-crew-training) | [Her specification](https://www.kalmarnyckel.org/ship-specification), the foundation's [guidebook](https://irp.cdn-website.com/51847ccb/files/uploaded/knf_guidebook.pdf) (history, launch, lion, whipstaff), [Wikipedia](https://en.wikipedia.org/wiki/Kalmar_Nyckel) (her name, the crossings, the two tails, the official tall ship), [Soundings](https://soundingsonline.com/voices/the-kalmar-nyckel-celebrates-seamanship-17th-century-style/) (seven miles of line, recycled sails, no wheel, "Two, six, heave"). Her 33 feet of open deck are our own measuring |
 | Commodore Barry Club | [Thursday Contra](https://thursdaycontra.com), [the Irish Center's groups](https://www.theirishcenter.com/organizations) | [Its history](https://www.theirishcenter.com/irish-center-history) |
 | Princeton | [Princeton Country Dancers](https://www.princetoncountrydancers.org) | The same |
 | Peterborough, Nelson | [Monadnock Folklore Society](https://www.monadnockfolk.org) | [Contra dance](https://en.wikipedia.org/wiki/Contra_dance) and [Nelson](https://en.wikipedia.org/wiki/Nelson,_New_Hampshire) on Wikipedia, New Hampshire Public Radio |
