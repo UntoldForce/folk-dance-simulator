@@ -1959,6 +1959,9 @@ opened the menu, and Ryan took it away because the map is more fun. The menu sti
 - **Every dance we could find** (Ryan, December 2026: "having 40 or so locations tends to make it seem a little difficult to find a dance"): `MORE_PLACES`, at the end of
   the atlas, adds the weekly, monthly and better contras of the United States and Canada, and the dance weekends and camps, that have a date ahead. One line each, with its website and
   its hall. They join `PLACES` and `NOTES`, so everything that works for one place works for them. How they were chosen, where each was read, and those we couldn't confirm: PLACES.md.
+- **Finding one among hundreds**: **All, Weekly, Monthly or more, Weekends** over the list (`danceMap.when`, from `often` and `month`), and the globe shows only what the list does
+  (`danceMap.shown`), when you search as well. The dances are under their state or province (`stateOf`), and the weekends under the month they begin. A row says when, and a card has the address.
+  Places in one spot never come apart however close you go (ten camps at Pinewoods), so tapping that pin lists them (`danceMap.bunch`).
 - **One list for halls and places.** `PLACES` with a `hall` makes the menu of dance halls, so a new hall can't be on one and not the other.
 
 **The journeys** (`journeys`). `moment(s)` says where the vehicle and the pet are, s seconds in; `solid` (3D) and `flat` (2D) only draw it, so both views
