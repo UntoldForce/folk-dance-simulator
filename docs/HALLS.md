@@ -214,19 +214,19 @@ The pavilion is the first hall with no walls to speak of. What's different:
   when that side is open to you; the ground goes in `lines`, which is always drawn. Daylight doesn't come from lamps: things outside are made with `lit`, which shades them by the sun.
 - `beside: 0.25` puts the lines up one side, a quarter of the room's width from the middle, because of the posts. A wider set makes the whole building wider, posts and all.
   `bandAt` moves the band along from the middle of the lines, toward its corner.
-- `gloss` is how little the floor shines (0.8 is usual). A hall with a `gloss` of its own has true reflections of the room in its floor. The other halls ask for them too, but don't
-  get them: the floor's own depth, left behind when its shape is marked out, hides everything below it. Clearing that depth for every hall would turn them on.
+- `gloss` is how little the floor shines (0.8 is usual). Every hall has true reflections of the room in its floor. (Until build 110 only a hall with a `gloss` of its own did: the floor's own depth,
+  left behind when its shape was marked out, hid everything below it. It's cleared now.) *Floor shine* in the menu goes over the top of `gloss`: DESIGN.md, "How fine the picture is".
 - `under` is given y as well as x, for a roof that slopes four ways.
 
 ### At night
 
 ![The Avonworth Pavilion at night](pictures/hall-avonworth-night.jpg)
 
-A hall with `night` in `HALLS` can be danced after dark (☰ Menu › Dance floor › At night, `#hallNight`; `hallAt` puts what's in `night` over the rest). It's the same room, built by the same function, which sees `h.air`:
+A hall with `night` in `HALLS` can be danced after dark (the **Night** button on the floor, `floor3.nightBtn`, or ☰ Menu › Dance floor › At night, `#hallNight`: the same setting, and only there in such a hall; `hallAt` puts what's in `night` over the rest). It's the same room, built by the same function, which sees `h.air`:
 
 - `air` is the colour of what light the sky gives, `warm` the lamps', and `base` how much of the first there is. After dark nothing glows with daylight (`glow` is left out), so everything is lit by `k.lamp`.
 - `k.spark(group, x, y, z, how wide, colour, kind)` is a small light with a glow: a bulb (0), a star (1, its width in dots; group `sky`, always there) or a firefly (2, which wanders). They're points, so a thousand of them cost next to nothing.
-  They're in the floor too. Those under a roof that has been taken out of your way are fainter.
+  They're in the floor too, and at High and Best they light it: `lightsOf` gathers them into a few dozen lights, so every bulb that's added counts by itself. Those under a roof that has been taken out of your way are fainter.
 - `shade` colours the light on the dancers, `glow` and `from` the light round their edges, `fall` which way shadows go.
 
 *Real:* that the pavilion has strings of small lights under its roof (Ryan's photos). *Imagined, for the look of it:* how many there are at night, the ones round the posts, over the steps and along the arch, the stars and the fireflies. Nobody sent a photo of it after dark.

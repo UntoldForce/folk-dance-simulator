@@ -2061,3 +2061,34 @@ itself. `tests/folk.js` checks that each has a name and turns up by chance.
 
 **For good:** once this is out, people have files. Never rename or take away an id, or change what a number means. A new choice needs a usual value that leaves old dancers looking as they did. If
 the format ever has to change, raise `V` and keep reading the old one; `tests/folk.js` has a dancer from the first version that must always read the same.
+
+## How fine the picture is (build 110, Ryan)
+
+"Can you also alter the shaders in the 3d view to allow for glossy (reflective) dance floors, and to show more light sources? I would like to showcase the fairy lights in the pavilion (night)
+scene… I would love for dynamics graphics quality, with higher-end computers showing more sophisticated shaders and light sources."
+
+![The Avonworth Pavilion at night, at High](pictures/hall-avonworth-night.jpg)
+
+**What was decided**
+
+- **Four levels** (`GFX.levels`; ☰ Menu › Dance floor › Graphics). *Simple* and *Standard* draw as the page always did. *High* and *Best* add reflections that soften with height, light from
+  where the lamps really are, soft shadows and a glow. Learn and the move editor stay at Standard: there it's the move that matters.
+- **Automatic** is usual. It begins from what the device is (`GFX.begin`: High on most, Standard on a small one or where the browser has no graphics card to draw with), times a few whole pictures, and
+  goes up if they take under `FAST` thousandths of a second or down if over `SLOW`. It also steps down if the dancing itself turns slow, one level at a time. Phones and tablets stop at High.
+  What it settles on is kept (`contra.gfxAuto`) and shown under Graphics, so somebody can tell us. The numbers are guesses until it's been tried on real machines.
+- **One pavilion with a Night button**, not two halls: it's one place, with one story and one pin on the map. The button is on the floor beside the places to watch from, only where a hall has a night.
+- **Floor shine** (Matte, As it is, Just polished) is for all levels but Simple. "As it is" is each hall's own `gloss`.
+
+**How it works** (`GFX`, `lightsOf`, `roomLight`, `FINE`, `fineKit`, then `finer` and `glossy` in `make3D`)
+
+- *Lights.* Each lamp in a hall and each bulb on a string is a light. Close together they count as one (`lightsOf`). What they do to the floor, and to the air all through the room after dark, is worked
+  out once for each hall and kept as two small pictures (`roomLight`). Each dancer is lit by the nearest few (4, or 8 at Best), so they brighten as they turn under a string.
+- *The floor.* First the hall and dancers upside down into a picture of their own, with each thing's height kept beside its colour; then a softened copy; then the floor mixes the two, sharp at the feet and softer
+  higher up, stronger the lower you look, and broken a little from board to board. At night the brightest things in it are made brighter still, or the bulbs would be lost.
+- *Shadows* are drawn into one picture too: one straight down, and one away from each of the nearest lights, all softened.
+- *The glow* is whatever is very bright, softened and added back. There's none on the plain floor in a light theme: the page itself would glow.
+- The floor's shader is made from `SHADERS.floor` by swapping its last line, and the dancers' by `LIGHTS`, so the boards are the same boards and the clothes the same clothes. `FINE.floor` says so if that line changes.
+  Saved dancers' shaders are made from the same ones (`folkShaders`), so they're lit the same way.
+- If a device can't make any of it, `me.plainer` is set and it's Standard from then on.
+
+`tests/graphics-browser.js` draws every level in every kind of place, and tries Automatic with made-up speeds.
