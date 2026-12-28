@@ -1767,6 +1767,8 @@ taken from, is in [HALLS.md](HALLS.md). What was decided:
 - **Pittsburgh dances sideways** (build 108, Ryan): the lines run across the hall, the band is beside the middle of the set, and its head is on
   the left as you face them. The room turns round the dancers, so the engine knows nothing about it. How, and how the room was measured from
   Ryan's photos: [HALLS.md](HALLS.md).
+- **Avonworth is outdoors** (Ryan: "a unique outdoor location for a contra dance"): open sides, a hill, trees and sky, and posts down the middle, so the lines run up
+  one side of them to the band in its corner. How: [HALLS.md](HALLS.md), "Outdoors".
 
 ## The caller's card (December 2026)
 Ryan: notes "and other things" should be seen and changed on the card itself, and the beats at the right were cut off.

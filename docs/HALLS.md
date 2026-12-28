@@ -1,6 +1,6 @@
 # Dance halls
 
-The 3D view dances in a real room. Ryan asked for "a series of famous dance halls"; these are the first three. Choose one in ☰ Menu ›
+The 3D view dances in a real room. Ryan asked for "a series of famous dance halls"; these are the first ones. Choose one in ☰ Menu ›
 Dance floor, or travel to it on the dance map (the pin on the floor) and press **Dance here**. **Door**, one of the places to watch from, is there to look at the hall itself.
 
 | Hall | Where | Size here | Built from |
@@ -8,10 +8,12 @@ Dance floor, or travel to it on the dance map (the pin on the floor) and press *
 | Old Spanish Ballroom | Glen Echo Park, Maryland (1933, Edward Schoeppe) | 20.7 × 33.5 m, 6.7 m high | The Historic American Buildings Survey's measured drawings and photos by Jack E. Boucher, [HABS MD-1080-B](https://www.loc.gov/pictures/item/md1467/), Library of Congress. No known restrictions on images made by the U.S. Government. |
 | Guiding Star Grange | Greenfield, Massachusetts (1932) | 11.6 × 18.5 m, 3.9 m high | Photos on [guidingstargrange.org](https://guidingstargrange.org) and by the Friends of Greenfield Dance. The size is judged by eye from the photos. |
 | Wightman School gymnasium | Squirrel Hill, Pittsburgh, Pennsylvania (1897, Ulysses J. L. Peoples; the gymnasium came with a later wing) | 20.9 × 18.4 m, 7.4 m high | Ryan's own photos from dances there, and those on the pages of [the building](https://carriagehouse.org/wightman-building/) and [Pittsburgh Contra Dance](https://pittsburghcontra.org). Measured from the photos (below). History: [Wikipedia](https://en.wikipedia.org/wiki/Wightman_School). |
+| Avonworth Pavilion | Avonworth Community Park, north of Pittsburgh, Pennsylvania (it was already there, and needing repair, in [1968](https://www.avonworthcommunitypark.org/copy-of-park-history)) | 13.4 × 20.1 m, and a bay on the front; 7.8 m to the ridge | Ryan's own photos from a summer and a fall dance. Measured from the photos (below). Also looked at: a [front view](https://thevendry.com/venue/192851/avonworth-community-park-pittsburgh-pa/space/87108) and Ralf Brown's [pictures of dances there](https://ralf.zenfolio.com/dance/avonworth_pavilion), 2015 to 2019, when it was painted blue. |
 
 ![The Spanish Ballroom, from the door](pictures/hall-glen-echo.jpg)
 ![The Guiding Star Grange, from the door](pictures/hall-guiding-star.jpg)
 ![The Wightman School, from the door](pictures/hall-pittsburgh.jpg)
+![The Avonworth Pavilion, from its far end](pictures/hall-avonworth.jpg)
 
 The rooms are drawn from scratch, in the dancers' flat, clean style: **inspired by the places, not copies of them**. No photo is in
 the page or in this repository, and the Grange's photos belong to the people who took them, so please don't add them.
@@ -24,6 +26,31 @@ lined up with each other and measured by it. The dark lines turned out to be a v
 comes to about 4,100 square feet; [one listing](https://www.localgymsandfitness.com/US/Pittsburgh/117654851628263/Pittsburgh's-Swing-City) says 4,000. Its depth is the least sure:
 it's counted from the ribs, taking the two ends to be alike. Ryan says there are two pairs of doors to a hallway across from the stage, very close together;
 what they look like is a guess, and so is the height at the very top. The National Register's papers (86002717) aren't online yet.
+
+**How the pavilion was measured.** Its posts stand on a grid, so where they fall in a photo says where the camera was. Four of Ryan's photos from inside
+agree to within a few dots of each other on one plan: six square bays by four, with two posts under the ridge. A photo of the front and one of Ryan's from the lawn
+agree on the rest: the bay, the roof's height, the arch. How big a bay is comes from what's standing in it (a folding table 29 inches high, a rail taken to be 42,
+grown-ups): 3.35 m, or 11 feet, give or take 7%. So the building is about 44 × 66 feet, or 2,900 square feet without
+the bay. [One listing](https://discover.events.com/us/pennsylvania/pittsburgh/e/leisure/5th-annual-outdoor-summer-dance-party-498-camp-horne-pittsburgh-pennsylvania-15237-247586913) gives the dance floor 2,400, and calls it mahogany,
+so the real one may be a little smaller than this.
+
+- **From photos, and sure:** the plan, the posts and braces, the roof and its little arched windows, the open bay by the band's corner, the gate beside it, the ramp, the front bay
+  with its lattice, the arch, the lamps. **The band's corner** is Ryan's word: the far left one, seen from the lawn. So is the end
+  wall behind the band, closed the whole way across, as far as Ryan recalls.
+- **Worked out:** that the lines run lengthwise, beside the posts on the hill's side, as in the summer photos.
+- **Guessed:** how the iron rods cross; how steep the hill is, and which tree is where; how far the deck is below the floor (about 1.1 m) and its steps; the end wall away from the band, taken to have no opening.
+
+## Outdoors (Avonworth)
+
+The pavilion is the first hall with no walls to speak of. What's different:
+
+- `sky` in `HALLS` is what's behind everything. The rest is built: trees, the hill and the lodge go in the group of the wall they're beyond, so they're out of the way
+  when that side is open to you; the ground goes in `lines`, which is always drawn. Daylight doesn't come from lamps: things outside are made with `lit`, which shades them by the sun.
+- `beside: 0.25` puts the lines up one side, a quarter of the room's width from the middle, because of the posts. A wider set makes the whole building wider, posts and all.
+  `bandAt` moves the band along from the middle of the lines, toward its corner.
+- `gloss` is how little the floor shines (0.8 is usual). A hall with a `gloss` of its own has true reflections of the room in its floor. The other halls ask for them too, but don't
+  get them: the floor's own depth, left behind when its shape is marked out, hides everything below it. Clearing that depth for every hall would turn them on.
+- `under` is given y as well as x, for a roof that slopes four ways.
 
 ## Dancing sideways (Pittsburgh)
 
@@ -77,6 +104,7 @@ Read in December 2026, for `NOTES`. Dance calendars change: read them again now 
 | Spanish Ballroom | [Glen Echo Park's social dances](https://glenechopark.org/social-dances), [Waltz Time](http://www.waltztimedances.org/), [Ballroom Time](https://ballroomtime.org/) | [The park's history](https://glenechopark.org/history), [SAH Archipedia](https://sah-archipedia.org/node/14419), [the Friday dance's history](https://mason.gmu.edu/~okelley/doc/fnd_intro.htm), [Wikipedia](https://en.wikipedia.org/wiki/Glen_Echo_Park_(Maryland)) |
 | Guiding Star Grange | [Its calendar](https://guidingstargrange.org/calendar), [TopHill](https://stuartkenney.com/tophill/), [Friends of Greenfield Dance](http://www.friendsofgreenfielddance.org/events/) | [About the Grange](https://guidingstargrange.org/about) |
 | Wightman School | [Pittsburgh Contra Dance](https://pittsburghcontra.org/), [PublicSource](https://www.publicsource.org/allegheny-county-senior-living-aging-activity-dance-bike-hike-pickleball/) (ballroom), [Salsa Pittsburgh](https://salsapittsburgh.com/), USA Dance Pittsburgh | [Carriage House](https://carriagehouse.org/wightman-building/), [Wikipedia](https://en.wikipedia.org/wiki/Wightman_School) |
+| Avonworth Pavilion | [Avonworth Dances 2026](https://pittsburghcontra.org/avonworth-dances-2025/) (contra, waltz, Cajun, West Coast swing), QBurgh's calendar for [June](https://qburgh.com/?p=10019295) and [September](https://qburgh.com/?p=10019298) 2025 (412Step), [the summer party of 2018](https://discover.events.com/us/pennsylvania/pittsburgh/e/leisure/5th-annual-outdoor-summer-dance-party-498-camp-horne-pittsburgh-pennsylvania-15237-247586913) | [The park's history](https://www.avonworthcommunitypark.org/park-history), [the Heinz History Center](https://www.heinzhistorycenter.org/blog/food-fitness-camp-horne-perfect-summer-retreat). When the pavilion was built, neither says. The land was bought in 1907 (the park) and the camp opened in 1910 (the History Center) |
 | Commodore Barry Club | [Thursday Contra](https://thursdaycontra.com), [the Irish Center's groups](https://www.theirishcenter.com/organizations) | [Its history](https://www.theirishcenter.com/irish-center-history) |
 | Princeton | [Princeton Country Dancers](https://www.princetoncountrydancers.org) | The same |
 | Peterborough, Nelson | [Monadnock Folklore Society](https://www.monadnockfolk.org) | [Contra dance](https://en.wikipedia.org/wiki/Contra_dance) and [Nelson](https://en.wikipedia.org/wiki/Nelson,_New_Hampshire) on Wikipedia, New Hampshire Public Radio |
@@ -119,7 +147,7 @@ stars on the dance map. How hard: **1** simple (plain walls, few details), **2**
 | Concord Scout House, Massachusetts | 2 | [An old barn](https://neffa.org/locations/concord-scout-house) with its beams showing | How the beams join |
 | Capital City Grange, Vermont | 1 | A close cousin of the Guiding Star Grange: many of the same pieces | A few photos |
 | John C. Campbell Folk School, North Carolina | 2 | A long timber room with a stage | Its size |
-| Pinewoods Camp, Massachusetts | 3 | Pavilions among pines, with no walls. The first outdoor one, so trees have to be built | Which pavilion, photos all round |
+| Pinewoods Camp, Massachusetts | 3 | Pavilions among pines, with no walls. Avonworth shows how trees and sky are made | Which pavilion, photos all round |
 
 **A good order.** Princeton, Nelson and Capital City first (simple, and between them they give the plain walls, tall windows and grange
 pieces the others reuse), then Commodore Barry, Peterborough and Beantown Stomp. The Flurry and NEFFA go together, once there's a crowd.
