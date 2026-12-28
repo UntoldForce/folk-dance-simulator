@@ -1,0 +1,139 @@
+<div class="app" role="main">
+  <div class="stage">
+    <div class="sharedbar" id="sharedBar" hidden role="status"><span id="sharedText"></span><span class="sharedbtns"><button type="button" id="sharedSave">Save to my card box</button><button type="button" id="sharedBack" hidden>Back to my dance</button><button type="button" id="sharedTour" hidden>New here? Quick tour</button><button type="button" id="sharedClose" aria-label="Close this message">✕</button></span></div>
+    <div class="floorwrap">
+      <canvas id="floor" aria-label="Dance floor seen from above. The band is at the top."></canvas>
+      <aside class="nerds" id="nerds" hidden aria-label="Stats for nerds">
+        <div class="nhead"><strong>Stats for nerds</strong><span class="nwho" id="nerdWho"></span>
+          <button type="button" id="nerdCopy" title="Copy everything shown here as JSON">Copy JSON</button><button type="button" id="nerdClose" aria-label="Close stats for nerds">✕</button></div>
+        <div id="nerdNow" class="nsec"></div>
+        <div id="nerdStatus" class="nsec"></div>
+        <div id="nerdKin" class="nsec"></div>
+        <div class="nsec"><div class="nlab">Graphs of this time through the dance</div><canvas id="nerdGraph" aria-label="Graphs of speed, acceleration, turning and distance to partner through this time through"></canvas><div class="nkey" id="nerdKey"></div></div>
+        <div id="nerdFun" class="nsec"></div>
+        <details class="nsec" id="nerdEngineBox" open><summary>Engine</summary><div id="nerdEngine"></div></details>
+        <details class="nsec"><summary>Sizes and distances it uses</summary><div id="nerdParams"></div></details>
+      </aside>
+      <div class="petbox" id="petBox" hidden><button type="button" id="petBtn"></button><div class="petsay" id="petSay" role="status" hidden></div></div>
+      <div class="zoomctl fbar ftools" role="group" aria-label="The floor: clothes, map, 3D and zoom"><button type="button" id="clothesBtn" data-ic="clothes" aria-label="Clothes" title="Choose what the dancers wear"></button><button type="button" id="folkBtn" data-ic="dancers" aria-label="My dancers" title="Make your own dancers, and dance with them"></button><button type="button" id="mapBtn" data-ic="map" aria-label="Dance map" title="Dance map: famous dances, and halls to dance in"></button><button type="button" id="view3dBtn" class="b3d" aria-pressed="false" aria-label="3D view" title="See the dance in 3D, with people dancing it">3D</button><button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in (then drag the floor to move along the set)">＋</button><button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out" disabled>−</button></div>
+      <div class="now"><span class="where" id="where">A1 · beat 1 of 16</span><span class="what" id="what"></span></div>
+      <div class="topright">
+        <div class="legend"><span><i class="sw lark"></i><span id="larkName">Larks</span></span><span><i class="sw robin"></i><span id="robinName">Robins</span></span></div>
+        <div class="follow" id="follow">
+          <span class="followHint" id="followHint">Click a dancer to follow their couple</span>
+          <div id="followBox" hidden>
+            <div class="fhead"><strong id="followTitle">Couple</strong><button type="button" id="followClose" aria-label="Stop following">✕</button></div>
+            <div id="followNow"></div>
+            <div id="followNbrs" class="small" hidden></div>
+            <div id="whoBox" hidden><div class="whopick" id="whoPick"></div><ul class="wholist" id="whoList"></ul></div>
+            <details id="followMore"><summary>Every time through</summary><ol class="journey" id="journey"></ol></details>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <section class="card detailpanel" id="detailPanel" hidden aria-label="Step by step">
+      <div class="dphead"><h2 id="dpTitle">Step by step</h2><span class="small muted" id="dpWhere"></span></div>
+      <p class="dphow" id="dpHow"></p>
+      <div class="dpcards" id="dpCards"></div>
+    </section>
+
+    <div id="splitFloor" class="splitter" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="The size of the dance floor: arrow keys, or drag" title="Drag up or down to share the room between the floor and the moves"></div>
+    <div class="card timeline" id="timeline">
+      <div class="tbar">
+        <div class="grp">
+          <button id="back" title="Back one beat (←)" aria-label="Back one beat">◀</button>
+          <button id="play" class="primary" title="Play or pause (space)">Play</button>
+          <button id="fwd" title="Forward one beat (→)" aria-label="Forward one beat">▶</button>
+        </div>
+        <div class="grp">
+          <label class="small" for="speed">Speed</label>
+          <select id="speed" aria-label="Speed"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="1.5">1½×</option><option value="2">2×</option></select>
+        </div>
+        <select id="musicMode" class="musicmode" aria-label="Music" title="Music (choose the tune, the band and the tempo in Music)"><option value="off">♪ No music</option><option value="beat">♪ Beat only</option><option value="full">♪ Melody &amp; beat</option></select>
+        <button type="button" id="tbMore" class="phoneonly" aria-expanded="false">More ▾</button>
+        <div class="grp adv">
+          <label class="small" for="loop">Loop</label>
+          <select id="loop" aria-label="What to repeat"><option value="all">Whole dance</option><option value="pass">This time through</option><option value="part">This part</option><option value="figure">This figure</option></select>
+        </div>
+        <label class="small adv"><input id="hands" type="checkbox" checked> Hands</label>
+        <span class="seg viewseg adv" role="group" aria-label="Timeline view"><button type="button" id="viewParts" aria-pressed="true">Parts</button><button type="button" id="viewJourney" aria-pressed="false">Journey</button></span>
+        <button type="button" id="nextEnd" class="adv" title="Go to the next time a couple goes out at an end or comes back in">Next end effect ⏭</button>
+        <button type="button" id="rowsOpen" title="Show the moves again">▤ Show the moves</button>
+        <button type="button" id="nerdsBtn" class="adv" aria-pressed="false" aria-controls="nerds" title="Everything the engine knows about the couple you follow (or the whole floor): speed, acceleration, turning, hands, status, graphs">Stats for nerds</button>
+      </div>
+      <div class="passrow adv"><div class="passes" id="passStrip" role="group" aria-label="Times through"></div><span class="winbar" id="rowsBar"></span></div>
+      <div class="prow rulerrow"><div class="plabel small">Beat</div><div class="ruler" id="ruler" title="Drag along here to move through this part"></div></div>
+      <div class="journey" id="journeyView" hidden>
+        <canvas id="journeyCanvas" aria-label="Where each couple is along the line, through the whole dance. Click to go to that moment; click a line to follow that couple."></canvas>
+        <p class="hint" id="journeyNote"></p>
+      </div>
+      <div class="rows" id="rows" title="Drag a figure to move it, drag its right edge to change its length (Shift for single beats), click it to change who dances it. Click an empty space to jump there."></div>
+    </div>
+  </div>
+
+  <aside class="side">
+    <section class="card dancecard">
+      <div class="tabs"><span role="tablist" aria-label="Edit the dance" style="display: contents">
+        <button role="tab" id="tabEditor" aria-selected="true" aria-controls="panelEditor">Editor</button>
+        <button role="tab" id="tabText" aria-selected="false" aria-controls="panelText">Text</button></span>
+        <span class="tabtools"><button id="undo" title="Undo (Ctrl+Z)">Undo</button><button id="redo" title="Redo (Ctrl+Shift+Z)">Redo</button></span>
+      </div>
+      <div id="panelEditor" class="tabpanel" role="tabpanel" aria-labelledby="tabEditor">
+        <div class="row"><button id="newDance" class="primary">＋ New dance</button><button id="edOpen" title="Your card box: open one of your dances to edit it">Open from my card box…</button></div>
+        <div class="edcard" id="edCard" role="status"><span class="edcardtext" id="edCardText"></span>
+          <span class="edcardbtns"><button type="button" id="edSave">Save to my card box</button><button type="button" id="edCopy" hidden>Save as a new card</button><button type="button" id="edInfo" hidden>Card details…</button></span></div>
+        <details class="fpbox" id="setupBox"><summary title="Change the formation or progression"><span class="sumpic" id="setupPic" aria-hidden="true"></span><span class="sumtext"><span class="sumlabel">Formation</span><span id="setupSum"></span></span><span class="sumchange" aria-hidden="true"></span></summary>
+        <div class="dsettings">
+          <label for="formation">Formation</label>
+          <select id="formation">
+            <option value="improper">Improper</option><option value="proper">Proper</option><option value="indecent">Indecent</option>
+            <option value="allImproper">All improper</option><option value="progressedImproper">Progressed improper</option>
+            <option value="reverseImproper">Reverse progression improper</option>
+            <option value="becketCW">Becket (clockwise)</option><option value="becketCCW">Becket (counter-clockwise)</option>
+            <option value="longWavesLarksOut">Long waves, larks face out</option><option value="longWavesRobinsOut">Long waves, robins face out</option>
+            <option value="shortWaves">Short waves (robins in the middle)</option>
+            <option value="tripleProper">Triple minor (proper)</option><option value="tripleImproper">Triple minor (ones improper)</option>
+            <option value="fourFacingFour">Four facing four</option><option value="sicilian">Sicilian circle</option>
+            <option value="sixFacingSix">Six facing six</option><option value="singlet">Singlet (one couple)</option>
+            <option value="tempest">Tempest</option><option value="gridContra">Grid contra (improper)</option>
+            <option value="square">Square</option><option value="gridSquare">Grid square</option><option value="circleMixer">Circle mixer</option>
+            <option value="set2Improper">Two-couple set (improper)</option><option value="set2Proper">Two-couple set (proper)</option>
+            <option value="set3Proper">Three-couple set / triplet (proper)</option><option value="set3Improper">Three-couple set / triplet (improper)</option>
+            <option value="set4Proper">Four-couple set (proper)</option><option value="set4Improper">Four-couple set (improper)</option>
+            <option value="set5Proper">Five-couple set (proper)</option><option value="set6Proper">Six-couple set (proper)</option>
+          </select>
+          <label for="progression">Progression</label>
+          <select id="progression"><option value="1">Single</option><option value="2">Double</option><option value="3">Triple</option><option value="4">Quadruple</option><option value="5">Quintuple</option></select>
+        </div>
+        <div class="formpicks" id="formPicks" role="group" aria-label="Common formations, as pictures"></div>
+        </details>
+        <div class="builder" id="builder" hidden role="dialog" aria-label="Move"></div>
+        <div class="searchrow"><input id="poolSearch" type="search" placeholder="Search moves: chain, hey, shoulder round…" aria-label="Search moves" autocomplete="off">
+          <button type="button" id="poolHelpBtn" class="qbtn" aria-expanded="false" aria-controls="poolHelp" title="How to add and change moves">?</button></div>
+        <p class="hint" id="poolHelp" hidden>Tap a move to see it danced and set it up (who, which hand, how far), then add it to a part (on a computer you can also drag it into the rows under the floor). Tap a figure in the rows to change it.</p>
+        <p class="hint" id="poolNow" role="status" hidden></p>
+        <div class="pool" id="pool"></div>
+      </div>
+      <div id="panelText" class="tabpanel" role="tabpanel" aria-labelledby="tabText" hidden>
+        <p class="hint">The same dance as text, in the layout The Caller's Box uses: a part label, then one figure per line with its beats in brackets. It updates as you edit; paste a dance here and press Run.</p>
+        <textarea id="danceText" wrap="off" spellcheck="false" aria-label="Dance text"></textarea>
+        <div class="row"><button id="run" class="primary">Run dance</button><button type="button" id="textSave">Save to my card box</button></div>
+      </div>
+    </section>
+  </aside>
+
+  <div id="splitSide" class="splitter" role="separator" aria-orientation="vertical" tabindex="0" aria-label="The size of the editor: arrow keys, or drag" title="Drag to make this side wider or narrower"></div>
+  <section id="callerView" class="card callpanel" aria-labelledby="cvTitle">
+    <div class="cvhead"><h2 id="cvTitle">Calling</h2><span id="cvWhere"></span>
+      <span class="cvtools" role="group" aria-label="The card"><button type="button" id="cvSmaller" aria-label="Smaller writing" title="Smaller writing">A−</button><button type="button" id="cvBigger" aria-label="Bigger writing" title="Bigger writing">A+</button><button type="button" id="cvAlone" data-ic="alone" aria-pressed="false" aria-label="Only the card" title="Only the card, without the floor"></button><button type="button" id="cvWrite" data-ic="edit" title="Write on the card: notes, your own words for a move, tags, when you called it">Write</button></span></div>
+    <div class="cvbody">
+      <div class="cvnext" id="cvNextBox" title="Give the next call in the last few beats, when this lights up"><div><small id="cvWhen">Call next</small><span id="cvNext" aria-live="polite"></span><em id="cvCue"></em></div><b id="cvIn"></b></div>
+      <div class="cvhint" id="cvHint" hidden><span>Tap a move to reword it or add a note. It’s all kept on the dance’s card in your card box as you write.</span> <button type="button" id="cvMoves" class="textlink">Change the moves themselves</button></div>
+      <div id="cvCard" class="icard full cvcard"></div>
+    </div>
+  </section>
+</div>
+
+
+

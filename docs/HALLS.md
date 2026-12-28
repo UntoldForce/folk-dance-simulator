@@ -316,7 +316,7 @@ fewer ripples and no reflections (`low`), as it gets less of everything.
 
 ## How a hall works
 
-- `HALLS` (page script, just before `make3D`) has one entry for each: a line about it, its size, the colour of its floor, the
+- `HALLS` (`src/scene/halls/list.js`) has one entry for each: a line about it, its size, the colour of its floor, the
   stage's height and how far it comes out, and `build`, which makes the room.
 - **Measuring.** x goes across the room from its middle, y down it from the stage's wall (0) to the far end (−L), z up; all in metres.
   `k.on('E')` gives you a wall to put things on: `a` along it from its middle, z up from the floor, `out` from it into the room.
@@ -336,7 +336,7 @@ fewer ripples and no reflections (`low`), as it gets less of everything.
 
 1. Find photos from both ends and both sides, and a plan if there is one. Government surveys (HABS) are free to use; other people's
    photos are for looking at only. Write down where each fact came from.
-2. Add a line to `HALLS` and a function like `grangeHall`. Then find the place in `PLACES` (`<script id="atlas">`; add it if it's new),
+2. Add a line to `HALLS` and a function like `grangeHall` in a file of its own in `src/scene/halls/`, listed in `src/index.html`. Then find the place in `PLACES` (`src/places/places.js`; add it if it's new),
    take out its `wish` and write `hall: 'itsName'`, the same name as in `HALLS`. That's all the page needs: the hall joins the menu of
    dance halls, its star on the map turns gold, and its card gets a **Dance here** button.
 3. Look at it from **Door**, turning all the way round, and from **Hall**, with one line of dancers and with four; then next to the photos.

@@ -1,0 +1,4 @@
+// A slatted bench against a wall, and a chair (facing `to`).
+function bench(k, w, a) { for (const s of [-1, 1]) { w.block(a + s * 0.66, 0, 0.05, 0.42, 0.42, '#26282c', 0.24); w.block(a + s * 0.66, 0.42, 0.05, 0.42, 0.05, '#26282c', 0.24); } for (let i = 0; i < 3; i++) w.block(a, 0.42, 1.5, 0.03, 0.11, '#7a4d2b', 0.3 + i * 0.13); for (let i = 0; i < 2; i++) w.block(a, 0.56 + i * 0.15, 1.5, 0.1, 0.03, '#7a4d2b', 0.29); }
+function chair(k, x, y, z, to, c, leg) { const u = [-to[1], to[0], 0], v = [-to[0], -to[1], 0], at = (a, b, h) => [x + u[0] * a + v[0] * b, y + u[1] * a + v[1] * b, z + h]; k.box(at(0, 0, 0.44), [0.2, 0.2, 0.02], c, u, v); k.box(at(0, 0.19, 0.72), [0.2, 0.015, 0.13], c, u, v); for (const a of [-0.18, 0.18]) { k.box(at(a, 0.19, 0.43), [0.015, 0.015, 0.43], leg, u, v); k.box(at(a, -0.18, 0.22), [0.015, 0.015, 0.22], leg, u, v); } }
+

@@ -6,7 +6,7 @@ Claude.
 
 ![Every move's picture](pictures/moves.jpg)
 
-**In a hurry?** Read [What a picture says](#what-a-picture-says), copy the closest line in `SIGNS` in `index.html`, then run
+**In a hurry?** Read [What a picture says](#what-a-picture-says), copy the closest line in `SIGNS` in `src/app/editor/pictures.js`, then run
 `node tools/move-pictures.js "Your move"` and look at the result.
 
 ---
@@ -112,7 +112,7 @@ the move on its side. **Any move that's usually 2 beats should be wide**, and mo
 
 ## The code
 
-It's all in `index.html`, in the section that starts `// ----- Pictures of moves -----`.
+It's all in `src/app/editor/pictures.js`.
 
 | Name | What it is |
 |---|---|

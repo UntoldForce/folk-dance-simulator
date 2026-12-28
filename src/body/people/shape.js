@@ -1,0 +1,41 @@
+// ----- Their shape: the outside of the head, body and limbs, for what they've chosen -----
+const FOLK_HEAD = curveOf([[0.0, 0.05, 0.02, 0.03], [0.012, 0.074, 0.036, 0.043], [0.03, 0.088, 0.056, 0.057], [0.056, 0.092, 0.074, 0.0735], [0.085, 0.0925, 0.088, 0.083], [0.115, 0.092, 0.1, 0.0885], [0.14, 0.092, 0.106, 0.0905], [0.17, 0.0935, 0.109, 0.0905], [0.2, 0.0905, 0.107, 0.087], [0.225, 0.08, 0.097, 0.077], [0.246, 0.0605, 0.077, 0.059], [0.26, 0.035, 0.046, 0.035], [0.268, 0.004, 0.005, 0.004]]);
+const FOLK_BODY = curveOf([[-0.2, 0.04, 0.055, 0.055], [-0.15, 0.09, 0.106, 0.138], [-0.09, 0.099, 0.111, 0.153], [-0.04, 0.096, 0.1, 0.145], [0.04, 0.098, 0.096, 0.135], [0.13, 0.103, 0.099, 0.141], [0.225, 0.114, 0.108, 0.159], [0.295, 0.106, 0.108, 0.175], [0.345, 0.086, 0.096, 0.183], [0.378, 0.067, 0.082, 0.151], [0.408, 0.053, 0.065, 0.088], [0.44, 0.047, 0.055, 0.055]]);
+const FOLK_ARM = curveOf([[0.55, 0.018, 0.018, 0.016], [0.455 + 0.01, 0.0225, 0.021, 0.0265], [0.4, 0.031, 0.029, 0.029], [0.36, 0.0355, 0.0335, 0.031], [0.315, 0.0365, 0.0355, 0.0325], [0.28, 0.0335, 0.0355, 0.0315], [0.245, 0.034, 0.035, 0.032], [0.16, 0.0395, 0.0395, 0.0365], [0.075, 0.044, 0.044, 0.041], [0.022, 0.049, 0.05, 0.043], [-0.016, 0.043, 0.045, 0.037], [-0.034, 0.03, 0.032, 0.026], [-0.044, 0.002, 0.002, 0.002]].reverse());
+const FOLK_LEG = curveOf([[0.05, 0.05, 0.055, 0.045], [0, 0.066, 0.076, 0.066], [-0.09, 0.066, 0.072, 0.066], [-0.22, 0.062, 0.062, 0.058], [-0.35, 0.052, 0.05, 0.047], [-0.41, 0.051, 0.045, 0.045], [-0.47, 0.046, 0.05, 0.044], [-0.55, 0.042, 0.058, 0.045], [-0.66, 0.034, 0.042, 0.035], [-0.77, 0.028, 0.031, 0.025], [-0.83, 0.03, 0.034, 0.027]].reverse());
+
+function folkShape(q) {
+  const n = k => q[k] / 100, age = q.age / 100, w = n('faceW'), jaw = n('jaw'), cw = n('chinW'), co = n('chinOut'), ck = Math.min(1.25, n('cheeks') + 0.55 * n('build')), bo = n('bones'), old = Math.max(0, age - 0.45) / 0.55;
+  const S = { age, old, eyeAt: 0.0345 + 0.0045 * n('eyeX'), eyeZ: 0.137, noseBase: 0.0885, mouthZ: 0.0625 };
+  // Heights: every feature is made at its usual height, and then all of it is slid and stretched together.
+  const hump = (z, m, wide) => { const u = Math.abs(z - m) / wide; return u >= 1 ? 0 : (1 - u * u) ** 2; };
+  S.up = z => { let o = z < 0.137 ? 0.137 - (0.137 - z) * (1 + 0.1 * n('faceL')) : 0.137 + (z - 0.137) * (1 + 0.04 * n('faceL')); o += 0.007 * n('eyeY') * hump(z, 0.145, 0.05) - 0.0065 * n('noseL') * hump(z, 0.092, 0.028) + 0.0045 * n('mouthY') * hump(z, 0.06, 0.028); return o; };
+  const nw = 1 + 0.38 * n('noseW'), nh = 1 + 0.42 * n('noseH'), nt = n('noseT'), nb = n('noseB');
+  // The nose: how far out it is down the middle, and how wide. (nb: a bump on the bridge, or a scoop.)
+  const ridge = curveOf([[0.07, 0, 0.012], [0.0835, 0.0015, 0.0115], [0.0885, 0.008, 0.0125], [0.0945, 0.0165, 0.0125], [0.1015, 0.0195, 0.0105], [0.11, 0.0165, 0.0085], [0.125, 0.0105, 0.0072], [0.14, 0.0055, 0.0072], [0.155, 0.003, 0.0085], [0.17, 0, 0.011]]);
+  const nose = (y, z) => { const [h, wd] = ridge(z), H = h * nh + 0.0032 * nb * gauss(z - 0.127, 0.012) + 0.0022 * nt * gauss(z - 0.104, 0.009), W = wd * (1 + (nw - 1) * (0.45 + 0.55 * gauss(z - 0.096, 0.02))), u = Math.abs(y) / W; return Math.max(0, H) * Math.exp(-(u ** 2.5)) + 0.0062 * Math.sqrt(nh) * gauss(Math.abs(y) - 0.0118 * nw, 0.0052) * gauss(z - 0.0925, 0.0062); };
+  // Out from the head (along the way it faces there): sockets, brow, cheeks, mouth, chin.
+  const deep = { deep: 1.7, hooded: 1.15, mono: 0.45, round: 0.9, wide: 0.8, dots: 0.5 }[q.eye] || 1, full = q.lips / 100;
+  const relief = (y, z) => { const e = Math.abs(y) - S.eyeAt; let d = -0.0052 * deep * gauss(e, 0.019) * gauss(z - 0.1395, 0.0125) + 0.0034 * gauss(e, 0.0125) * gauss(z - 0.1365, 0.0085) - 0.0022 * gauss(Math.abs(y) - 0.015, 0.008) * gauss(z - 0.14, 0.012);
+    d += (0.0024 + 0.0014 * deep) * gauss(Math.abs(y) - 0.03, 0.026) * gauss(z - 0.1615, 0.0085); d += (0.0018 + 0.0035 * bo) * gauss(Math.abs(y) - 0.056, 0.02) * gauss(z - 0.112, 0.014) + (0.001 + 0.0062 * ck) * gauss(Math.abs(y) - 0.049, 0.026) * gauss(z - 0.078, 0.024) - 0.0025 * Math.max(0, -ck + 0.4 * bo + 0.5 * old) * gauss(Math.abs(y) - 0.054, 0.015) * gauss(z - 0.083, 0.016);
+    d += 0.0032 * gauss(y, 0.03) * gauss(z - 0.062, 0.019) + (0.0016 + 0.0028 * full) * gauss(y, 0.0165) * gauss(z - 0.0675, 0.0042) + (0.0018 + 0.0032 * full) * gauss(y, 0.0155) * gauss(z - 0.0565, 0.0048) - 0.0018 * gauss(y, 0.02) * gauss(z - 0.0622, 0.0022) - 0.0024 * gauss(y, 0.018) * gauss(z - 0.0455, 0.0055);
+    return d + (0.0036 + 0.0065 * co) * gauss(y, 0.019 * (1 + 0.45 * cw)) * gauss(z - 0.0275, 0.0155) + 0.002 * old * gauss(Math.abs(y) - 0.045, 0.014) * gauss(z - 0.043, 0.013); };
+  // The outside of the head: that way round, that high, and that far off it.
+  S.head = (a, z, out = 0) => { const zz = Math.max(0, Math.min(0.268, z)); let [f, b, s] = FOLK_HEAD(zz); const y = a * 0.0925, front = Math.abs(a) < 1.9 ? 1 : 0; s *= 1 + 0.1 * w + 0.17 * jaw * gauss(zz - 0.04, 0.028) + 0.05 * bo * gauss(zz - 0.11, 0.03) + 0.13 * Math.max(-0.4, ck) * gauss(zz - 0.066, 0.03); if (zz < 0.05) { const u = (0.05 - zz) / 0.05; s *= 1 + 0.3 * cw * u; f += 0.007 * co * u; } b *= 1 + 0.02 * w;
+    let [x, Y] = roundish(a, f, b, s); if (front) { const d = relief(y, zz); x += d * Math.cos(a); Y += d * Math.sin(a); x += nose(y, zz); } const l = Math.hypot(x, Y) || 1, dome = zz > 0.2 ? (zz - 0.2) / 0.068 : 0, k = out * Math.sqrt(Math.max(0, 1 - dome * dome)); return [x + x / l * k, Y + Y / l * k, S.up(z) + out * dome]; };
+  S.bald = z => FOLK_HEAD(z);
+  // The body, from the hips to the neck, as the chest's bone has it.
+  const bu = n('build'), sh = n('shoulders'), ch = n('chest'), be = n('belly') + 0.35 * bu, hi = n('hips'), girth = bu > 0 ? 0.26 * bu : 0.12 * bu, round = be > 0 ? 0.052 * be : 0.022 * be;
+  S.body = (a, z, out = 0) => { let [f, b, s] = FOLK_BODY(z); const c = Math.max(0, Math.cos(a)), low = clamp01((0.1 - z) / 0.14); s *= 1 + girth * (z > 0.36 ? 0.5 + 0.5 * clamp01((0.42 - z) / 0.06) : 1) + 0.15 * sh * clamp01((z - 0.1) / 0.18) * (z > 0.36 ? clamp01((0.44 - z) / 0.08) : 1) + 0.14 * hi * low; b *= 1 + 0.18 * hi * low * gauss(z + 0.1, 0.09) + 0.9 * girth; f *= 1 + 0.6 * girth;
+    f += (0.009 + 0.021 * ch) * gauss(z - 0.222, 0.056) * (0.72 + 0.28 * gauss(Math.abs(a) - 0.52, 0.4) / 1) + (0.004 + round) * gauss(z - 0.008, 0.092) + 0.004 * Math.max(0, be) * c; s += (be > 0 ? 0.03 * be : 0.012 * be) * gauss(z - 0.005, 0.09); const [x, y] = roundish(a, Math.max(0.03, f), b, s), l = Math.hypot(x, y) || 1; return [x + x / l * out, y + y / l * out, z]; };
+  // Straight across at a height: the point that far to their left, on the front or the back.
+  S.across = (y, z, out, back) => { let lo = 0, hi2 = Math.PI / 2; const Y = Math.abs(y); for (let i = 0; i < 16; i++) { const m = (lo + hi2) / 2; if (Math.abs(S.body(back ? Math.PI - m : m, z, out)[1]) < Y) lo = m; else hi2 = m; } const a = (lo + hi2) / 2; return S.body((y < 0 ? -1 : 1) * (back ? Math.PI - a : a), z, out); };
+  S.onBody = z => ease3((0.06 - z) / 0.18);   // (how much it goes with the hips)
+  const am = 1 + 0.24 * n('arms') + (bu > 0 ? 0.32 : 0.16) * bu, lg = 1 + 0.2 * n('legs') + (bu > 0 ? 0.3 : 0.16) * bu;
+  // (Broad shoulders carry the arms further out, less and less down to the elbow. The skirt has to go round the hips and, in front, the belly: `wide`.)
+  S.armOut = Math.max(-0.012, (S.body(Math.PI / 2, 0.3)[1] - 0.1755) * 0.92); { const side = Math.max(1.02, S.body(Math.PI / 2, -0.09)[1] / 0.151), front = Math.max(side, (S.body(0, -0.035)[0] + 0.012) / 0.122); S.wide = [(front + side) / 2, side]; S.fore = (front - side) / 2 * 0.12; }
+  S.arm = (a, t, out = 0) => { const [f, b, s] = FOLK_ARM(t), k = t > 0.42 ? lerp3(am, 1, clamp01((t - 0.42) / 0.05)) : t < 0 ? 1 + (am - 1) * 0.5 : am, m = 1 + 0.06 * Math.max(0, n('arms')) * gauss(t - 0.12, 0.06), [x, y] = roundish(a, f * k * m, b * k * m, s * k, 0.95), l = Math.hypot(x, y) || 1; return [x + x / l * out, y + y / l * out]; };
+  S.leg = (a, t, out = 0) => { const [f, b, s] = FOLK_LEG(-t), k = -t < -0.7 ? lerp3(lg, 1, clamp01((t - 0.7) / 0.1)) : lg, [x, y] = roundish(a, f * k, b * k, s * k, 0.95), l = Math.hypot(x, y) || 1; return [x + x / l * out, y + y / l * out]; };
+  return S;
+}
+

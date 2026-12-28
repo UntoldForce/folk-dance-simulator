@@ -100,7 +100,10 @@ Each part must total 16 beats (8 bars); the parser checks this.
 
 ## Technology
 
-One HTML file, plain JavaScript, Canvas 2D for the floor, ordinary HTML for controls. No server, no build step.
+One HTML file, plain JavaScript, Canvas 2D for the floor, ordinary HTML for controls. No server.
+
+- The page is written as many files, in `src/`, and `node tools/build.js` puts them together into `index.html` (December 2026, Nicole and Ryan). `index.html` stays in the
+  project, so it still opens by itself, but it's never edited by hand. For now the files are pasted one after another and nothing more; the names in one can be used in the others.
 
 - Since the engine gives every position at any moment, drawing is "clear and redraw every dot"; trails are simple lines.
 - Canvas stays smooth with hundreds of dancers; clicking a dancer is a nearest-dot lookup.

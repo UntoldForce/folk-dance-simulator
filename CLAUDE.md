@@ -3,7 +3,8 @@
 Read `docs/DESIGN.md` first; it holds the agreed decisions. The original brief is `docs/BRIEF.md`.
 
 ## Ground rules
-- One self-contained HTML file, plain JavaScript, Canvas 2D. No server, no build step, no frameworks.
+- One self-contained HTML file, plain JavaScript, Canvas 2D. No server.
+- **Edit the files in `src/`, never `index.html`**, then run `node tools/build.js`, which puts `index.html` together (GitHub fails a pull request where they don't match). Commit both.
 - Meters and beats internally. Dances are entered in The Caller's Box layout (beats in brackets).
 - The engine never touches the page, so it can be tested headlessly with Node.
 - Work in small steps. Test each step before pushing it.
@@ -17,7 +18,8 @@ Read `docs/DESIGN.md` first; it holds the agreed decisions. The original brief i
 - Each pull request raises the build number: run `node tools/bump-build.js` (number +1, today's date) before opening it. The build shows at the foot of the ☰ Menu and Help, and in Stats for nerds; previews also name their commit.
 
 ## Layout
-- `index.html` is the whole app. The `<script id="engine">` block is the engine; `tests/run.js` loads it in Node.
+- `index.html` is the whole app, built from `src/`: `src/index.html` lists the files in order, and a new file needs a line there. The map of the folders is in `docs/README.md`. The files are pasted together, so they share names, and `src/engine/` is one function (`start.js` … `end.js`). Below, "the page script" is the last script in `src/index.html`; to find a name, search `src/`.
+- The tests read the built `index.html`: build before testing. The `<script id="engine">` block is the engine; `tests/run.js` loads it in Node.
 - `tools/preview.sh` writes the copy to publish as a preview: the whole page, with the commit named in its build line.
 - The page script's editor section (part rows, pool, dragging, settings) edits a parsed dance and writes it back with `Contra.serialize`.
 - `tests/figures.js` runs every figure on its own and checks speeds, turning and continuity; `tests/collisions.js` checks nobody walks into anyone (both share the move list in `tests/cases.js`).
@@ -64,5 +66,5 @@ Read `docs/DESIGN.md` first; it holds the agreed decisions. The original brief i
 - **Works with no signal**: `sw.js`, `manifest.webmanifest` and `app/` (icons) are only for the website (`SITE`) or `?offline` (tests); newest version first, the kept copy only if there's no answer. `index.html` must keep working alone. **Share codes**: `Contra.qrCode`.
 - **Pictures of moves** (`SIGNS`, `signMaker`, `signOf`, `wordsOf` in the page script): dancers from above in role colours, half arrows, words beside them. **Read `docs/ICONS.md` before touching one.** A new move needs a line in `SIGNS`; `node tools/move-pictures.js "Name"` draws it large and says what's wrong; the browser test compares every arrow with how the engine dances the move, by role. The rows (`renderRows`, `fitRows`): a beat is one width everywhere, rows are one height, pictures one size, names one size. Settings `washMoves` and `colorMoves` (`setMoveLook`, `data-wash`, `data-mono`).
 - **Windows** (`makeWindow`, `WINS`, `splitter`, `layoutFor` in the page script; DESIGN.md "Windows"): every panel and dialog moves by its title or ⠿, resizes by its edges, closes with ✕ and is remembered (`contra.win.*`). A new dialog needs a `.refshead` with a title and a `✕`, and a line in the list that calls `makeWindow`; `tests/windows-browser.js` fails without it. `tests/page.js` opens the page for new browser tests.
-- **Adding a move** touches about a dozen places: follow `docs/ADDING-A-MOVE.md`. Colours, type, wording and sizes: `docs/STYLE-GUIDE.md`. More than one person works on this now (Nicole adds moves on her own branches): `docs/CONTRIBUTING.md`. A map of `index.html`: `docs/README.md`.
+- **Adding a move** touches about a dozen places: follow `docs/ADDING-A-MOVE.md`. Colours, type, wording and sizes: `docs/STYLE-GUIDE.md`. More than one person works on this now (Nicole adds moves on her own branches): `docs/CONTRIBUTING.md`. A map of the code: `docs/README.md`.
 - `README.md` is the project's welcome page; its pictures are in `docs/pictures/`.

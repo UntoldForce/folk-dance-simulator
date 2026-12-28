@@ -1,0 +1,90 @@
+/* The 3D view, over the floor (or the lesson's floor). */
+.v3 { position: absolute; inset: 0; background: var(--floor); } .v3 canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; } .v3gl { cursor: grab; touch-action: none; } .v3gl:active { cursor: grabbing; } .v3ink { pointer-events: none; }
+#clothesBtn, #learnClothes { display: none; } .in3d .now, .in3d .legend, .in3d .followHint { text-shadow: 0 0 3px var(--floor), 0 0 8px var(--floor), 0 0 8px var(--floor); } .in3d .followHint { color: var(--ink); }
+.v3.inhall::after { content: ''; position: absolute; inset: 0 0 auto; height: 96px; pointer-events: none; background: linear-gradient(var(--floor) 10%, transparent); opacity: .82; }
+.in3d #clothesBtn, .in3d #learnClothes { display: inline-flex; }
+.v3views { left: 50%; bottom: 10px; transform: translateX(-50%); gap: 2px; } .v3views button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 4px 13px; border-radius: 999px; font: 600 13px/1.2 var(--font-body); white-space: nowrap; }
+.v3night { position: relative; margin-left: 9px; } .v3night::before { content: ''; position: absolute; left: -6px; top: 8px; bottom: 8px; width: 1px; background: var(--rule); } .v3night[hidden] { display: none !important; }
+.v3 { container-type: inline-size; } @container (max-width: 720px) { .v3views { gap: 0; border-radius: 16px; } .v3views button { flex: 1 1 0; min-width: 54px; flex-direction: column; gap: 2px; padding: 4px 0; min-height: 44px; border-radius: 12px; font-size: 11.5px; } .v3views .ic { width: 18px; height: 18px; } } @container (max-width: 520px) { .v3views button { min-width: 46px; } }   /* (little room: the picture over the word) */
+@media (max-width: 640px) { .v3views { left: 6px; right: 6px; bottom: 6px; transform: none; } .v3views button { min-width: 0; } .in3d .zoomctl { bottom: 66px; right: 6px; } .floorwrap.nerding .zoomctl { display: none; } }
+@media (max-width: 999px) { .floorwrap.nerding:not(.nerd-free) .v3views { display: none; } }   /* (Stats for nerds lies over them) */
+.in3d.squat .zoomctl { display: grid; grid-auto-flow: column; grid-template-rows: repeat(3, auto); border-radius: 22px; bottom: 10px; } .squat #zoomIn { margin-top: 0; } .squat #zoomIn::before { display: none; }   /* (a low floor: side by side) */
+@media (min-width: 1000px) { .floorwrap.nerding:not(.nerd-free) .v3 { left: calc(var(--nerdW, 490px) + 10px); } }
+.petbox { position: absolute; left: 10px; bottom: 8px; z-index: 3; pointer-events: none; display: flex; align-items: flex-end; gap: 8px; }
+.petbox button { pointer-events: auto; width: 74px; height: 84px; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 12px; flex: none; }
+.petbox .pet3 { position: absolute; left: -29.3px; bottom: -10.3px; width: 132.6px; height: 132.6px; pointer-events: none; } .petbox .pet3[hidden] { display: none; } .petbox.d3 .ppet, .petbox.d3 .pshell { visibility: hidden; } .petbox.d3 svg { animation: none !important; }
+.petbox svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.petbox .petsay { pointer-events: auto; cursor: pointer; position: relative; max-width: 220px; margin-bottom: 34px; padding: 8px 11px; border-radius: 12px; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); font-size: 13.5px; line-height: 1.35; box-shadow: 0 3px 12px rgba(0,0,0,.2); animation: petPop .2s ease-out; }
+.petbox .petsay::before { content: ""; position: absolute; left: -7px; bottom: 12px; width: 12px; height: 12px; background: var(--panel); border: solid var(--rule); border-width: 0 0 1px 1px; transform: rotate(45deg); }
+.petbox svg g { transform-box: view-box; }
+.petbox .phat { display: none; } .petbox[data-hat="santa"] .phat.santa, .petbox[data-hat="elf"] .phat.elf, .petbox[data-hat="party"] .phat.party { display: inline; }
+.petbox .ppet, .petbox .pshell { transform-origin: 50px 92px; }
+.petbox.egg .ppet { display: none; } .petbox.out .pshell { display: none; } .petbox.egg .pcrack { display: none; }
+.petbox.egg svg { transform-origin: 50% 95%; animation: petWobble 4.5s ease-in-out infinite; } .petbox.egg button:hover svg { animation-duration: 1.2s; }
+.petbox.hatching svg { transform-origin: 50% 95%; animation: petShake .9s ease-in-out; }
+.petbox.hatching .pshell.top { animation: petLid .7s 1s ease-in both; } .petbox.hatching .pshell.bot { animation: petCup .5s 1.4s ease-in both; } .petbox.hatching .ppet { animation: petOut .8s 1s cubic-bezier(.3,1.6,.5,1) both; }
+.petbox.hatching .pcrack { stroke-dasharray: 120; animation: petCrack .8s ease-in both; }
+.petbox.out .ppet { animation: petBreathe 3.4s ease-in-out infinite; } .petbox.hop .ppet { animation: petHop .5s ease-out; }
+.petbox .peyes { transform-origin: 50px 49px; animation: petBlink 5.2s infinite; }
+@keyframes petWobble { 0%, 78%, 100% { transform: none; } 82% { transform: rotate(-9deg); } 87% { transform: rotate(8deg); } 92% { transform: rotate(-5deg); } 96% { transform: rotate(3deg); } }
+@keyframes petShake { 0%, 100% { transform: none; } 15%, 45%, 75% { transform: rotate(-10deg); } 30%, 60%, 90% { transform: rotate(10deg); } }
+@keyframes petCrack { from { stroke-dashoffset: 120; } to { stroke-dashoffset: 0; } }
+@keyframes petLid { from { transform: none; opacity: 1; } to { transform: translate(34px, -46px) rotate(70deg); opacity: 0; } }
+@keyframes petCup { from { opacity: 1; } to { opacity: 0; transform: translateY(6px); } }
+@keyframes petOut { from { transform: scale(.35); opacity: 0; } 40% { opacity: 1; } to { transform: none; opacity: 1; } }
+@keyframes petBreathe { 50% { transform: scale(1.02, .97); } }
+@keyframes petHop { 30% { transform: translateY(-14px) scale(.96, 1.06); } 70% { transform: scale(1.06, .94); } }
+@keyframes petBlink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.08); } }
+@keyframes petPop { from { transform: scale(.7); opacity: 0; transform-origin: 0 100%; } }
+@media (max-width: 640px) { .petbox { left: 6px; bottom: 5px; } .petbox button { width: 58px; height: 66px; } .petbox .petsay { max-width: 180px; font-size: 13px; margin-bottom: 22px; } .in3d .petbox { bottom: 62px; } .petbox .pet3 { left: -23px; bottom: -8.1px; width: 104.2px; height: 104.2px; } }
+@media (prefers-reduced-motion: reduce) { .petbox * { animation: none !important; } }
+@media (max-width: 999px) { .floorwrap.nerding .petbox { display: none; } }
+@media (min-width: 1000px) { .floorwrap.nerding:not(.nerd-free) .petbox { left: calc(var(--nerdW, 490px) + 12px); } }
+.zoomctl button:disabled { opacity: .4; cursor: default; }
+.phoneonly { display: none; }
+.checkdot { width: 30px; height: 30px; border-radius: 50%; padding: 0; display: none; align-items: center; justify-content: center; }
+.checkdot span { width: 14px; height: 14px; border-radius: 50%; background: var(--ok); }
+.checkdot.warn span { background: var(--warn); } .checkdot.bad span { background: var(--bad); }
+.playbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 25; gap: 8px; align-items: center; padding: 8px 12px calc(8px + env(safe-area-inset-bottom)); background: var(--panel); border-top: 1px solid var(--rule); box-shadow: 0 -4px 16px rgba(0,0,0,.08); }
+.playbar button { min-width: 44px; min-height: 44px; font-size: 16px; }
+.playbar #pbPlay { min-width: 86px; }
+.pbtext { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.pbtext span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pbWhere { font: 500 12px var(--font-mono); color: var(--muted); }
+#pbWhat { font: 600 15px var(--font-display); }
+.editbtn { width: 100%; padding: 12px; font: 600 16px var(--font-display); border-radius: 10px; }
+.sheet { position: fixed; inset: auto 0 0 0; margin: 0; width: 100%; max-width: 100%; border: 0; border-radius: 14px 14px 0 0; padding: 14px 16px calc(16px + env(safe-area-inset-bottom)); background: var(--panel); color: var(--ink); box-shadow: 0 -8px 30px rgba(0,0,0,.2); }
+.sheet::backdrop { background: rgba(10, 14, 20, .35); }
+.buildstamp { color: var(--muted); font-variant-numeric: tabular-nums; margin: 12px 0 0; }
+@media (max-width: 640px) {
+  .phoneonly { display: revert; }
+  .playbar { display: flex; }
+  .checkdot { display: inline-flex; }
+  #checksOpen { display: none; }
+  .topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+  .topbar .nowplaying { order: 3; flex: 1 1 100%; font-size: 15px; }
+  .modeseg { order: 4; flex: 1 1 100%; } .modeseg button { flex: 1 1 0; padding: 6px 4px; font-size: 14px; }
+  .tbtools { width: auto !important; margin-left: auto !important; flex-wrap: nowrap !important; }
+  .tbar > .grp:first-child { display: none; }
+  .timeline:not(.more) .adv { display: none !important; }
+  body { padding-bottom: calc(76px + env(safe-area-inset-bottom)) !important; }
+  .floorwrap { height: var(--floorH, min(128vw, var(--floorCap, 60vh))) !important; min-height: 180px !important; }   /* --floorCap: see fitFloor() */
+  .floorwrap .now { display: none; }
+  .topright { top: 8px !important; }
+}
+.box { width: min(1180px, 100vw); max-width: 100vw; height: min(92vh, 100%); max-height: 100vh; padding: 16px 20px; background: var(--bg); color: var(--ink); border: 1px solid var(--rule); border-radius: 12px; }
+.box[open] { display: flex; flex-direction: column; gap: 10px; }
+.box .grow { flex: 1; }
+.dtabs { flex: none; }
+.dpanel:not([hidden]) { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+.dpanel h3 { font: 600 15px var(--font-display); margin: 6px 0 0; }
+.dpanel .hint { margin: 0; }
+#dpAdd textarea#cardText { min-height: 150px; }
+.boxacts { flex-wrap: wrap; }
+.nowbtn { border: 0; background: none; padding: 2px 4px; margin: 0 -4px; font: inherit; color: inherit; cursor: pointer; border-radius: 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-height: 0; box-shadow: none; }
+.nowbtn:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.nowbtn { flex: 0 1 auto; min-width: 0; }
+.danceschip { flex: none; margin-left: 6px; color: var(--accent); border: 1px solid var(--accent); border-radius: 999px; padding: 3px 12px; font: 600 13px var(--font-body); background: var(--panel); min-height: 0; box-shadow: none; cursor: pointer; white-space: nowrap; }
+.danceschip:hover { background: var(--accent); color: var(--accent-ink); }
+.starsave { border: 0; background: none; padding: 0 4px; font-size: 20px; line-height: 1; color: var(--muted); cursor: pointer; min-height: 0; box-shadow: none; vertical-align: -2px; }
+.starsave[aria-pressed="true"] { color: #d9a400; }

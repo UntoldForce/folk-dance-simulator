@@ -1,7 +1,7 @@
 # The places on the map, and where they were read
 
 Ryan, December 2026: "I would like to show every major dance weekend, definitely every weekly contra, and try to find all of the monthly or better contras." These are the 328 places in
-`MORE_PLACES` (index.html, `<script id="atlas">`): 216 regular dances (14 weekly, 42 two or three times a month, 160 monthly) and 112 weekends, festivals and camps. The places
+`MORE_PLACES` (`src/places/more-places.js`): 216 regular dances (14 weekly, 42 two or three times a month, 160 monthly) and 112 weekends, festivals and camps. The places
 that were there before, and the halls that are built, are in [HALLS.md](HALLS.md).
 
 **How they were chosen.** On the map: a public hall, with a date in fall 2026 or later, and at least about eight dances a year (monthly, with summer off). For a weekend: a 2026 or 2027 edition of two days or more, with contra a main part.

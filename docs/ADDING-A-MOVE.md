@@ -3,7 +3,8 @@
 Everywhere a new move touches, in the order to do it. Most moves need every step, and each is small. A move that's a new
 name for something the simulator already dances may need only steps 1, 3, 6 and 7.
 
-Everything is in `index.html`. Line numbers change, so search for the names in `code letters`.
+Everything is in `src/`; the checklist says which file. Line numbers change, so search for the names in `code letters`. After each change run
+`node tools/build.js`, which puts the page, `index.html`, together again. Never change `index.html` itself.
 
 > **How do I know I'm done?** The tests catch many things that are left out, but not all. The last column of
 > [the checklist](#checklist) says which.
@@ -168,26 +169,26 @@ wrong.
 
 ## Checklist
 
-| | Where | If you forget |
-|---|---|---|
-| ☐ | `FIGURES` | It doesn't dance; the tests say so |
-| ☐ | `HOLDS`, or `NO_HANDS` | Hands aren't drawn. **Easy to miss** |
-| ☐ | `SETUP`, if it needs a lead-in | The preview looks odd; bumps in the tests |
-| ☐ | `parseMain` | The page says it doesn't know the move |
-| ☐ | `TYPICAL_BEATS` or `PACE` | No "too fast" warning. **Easy to miss** |
-| ☐ | `MOVE_SKILL` | The difficulty is a guess. **Easy to miss** |
-| ☐ | `HOW` | *Step by step* has less to say. **Easy to miss** |
-| ☐ | `POOL` | It isn't in the move list |
-| ☐ | `DESCRIPTIONS` | Its card has no words. **Easy to miss** |
-| ☐ | `LESSONS` | Learn has no lesson for it; a test fails |
-| ☐ | `SIGNS` | Three gray shapes for a picture; a test fails |
-| ☐ | `PET_SAYS` | The pet has nothing to say |
-| ☐ | `tests/cases.js` | Nobody knows if it breaks. **Easy to miss** |
-| ☐ | `docs/FIGURES.md` | The next person starts from nothing |
+| | What | Where | If you forget |
+|---|---|---|---|
+| ☐ | `FIGURES` | `src/engine/figures.js` | It doesn't dance; the tests say so |
+| ☐ | `HOLDS`, or `NO_HANDS` | `src/engine/hands.js` or `src/engine/checks.js` | Hands aren't drawn. **Easy to miss** |
+| ☐ | `SETUP`, if it needs a lead-in | `src/engine/how-long.js` | The preview looks odd; bumps in the tests |
+| ☐ | `parseMain` | `src/engine/read-moves.js` | The page says it doesn't know the move |
+| ☐ | `TYPICAL_BEATS` or `PACE` | `src/engine/how-long.js` | No "too fast" warning. **Easy to miss** |
+| ☐ | `MOVE_SKILL` | `src/engine/ratings.js` | The difficulty is a guess. **Easy to miss** |
+| ☐ | `HOW` | `src/engine/steps.js` | *Step by step* has less to say. **Easy to miss** |
+| ☐ | `POOL` | `src/app/editor/pool.js` | It isn't in the move list |
+| ☐ | `DESCRIPTIONS` | `src/app/editor/previews.js` | Its card has no words. **Easy to miss** |
+| ☐ | `LESSONS` | `src/app/learn/lessons.js` | Learn has no lesson for it; a test fails |
+| ☐ | `SIGNS` | `src/app/editor/pictures.js` | Three gray shapes for a picture; a test fails |
+| ☐ | `PET_SAYS` | `src/app/pet/sayings.js` | The pet has nothing to say |
+| ☐ | A line for it | `tests/cases.js` | Nobody knows if it breaks. **Easy to miss** |
+| ☐ | A line for it | `docs/FIGURES.md` | The next person starts from nothing |
 
 ## Changing a move that's there
 
-- **The quick way:** open it in **Moves**, drag it right, and choose *Copy it as text*. Put the last two lines into `TUNED` in `index.html` as
+- **The quick way:** open it in **Moves**, drag it right, and choose *Copy it as text*. Put the last two lines into `TUNED` in `src/engine/made-moves.js` as
   `{ sig: '…', move: '…' }`, and everybody dances it that way. Good for a path or a hand; for how it fits other moves, change `FIGURES`.
 - **How it's danced:** `FIGURES`, then `node tests/figures.js`, then watch it. Does its picture still tell the truth?
 - **How long it takes:** `TYPICAL_BEATS` or `PACE`, and the table in FIGURES.md.

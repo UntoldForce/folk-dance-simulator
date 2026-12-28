@@ -1,0 +1,48 @@
+/* Workspace (October 2026): like a video editor, nothing scrolls on a computer screen. The floor fills the space
+   left over, the timeline is docked right under it, and the dance editor scrolls on its own at the right.
+   Settings and checks open as panels at the side, so the floor stays in view while you change things. */
+body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden; padding-block: 10px 12px; }
+.topbar { flex: none; margin-bottom: 10px; align-items: center; }
+.tbtools { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+.pill { border-radius: 999px; padding: 4px 12px; font: 500 13px var(--font-body); display: inline-flex; align-items: center; gap: 8px; background: var(--panel); }
+.pill .lights { gap: 4px; }
+.pill .light { padding: 0 7px; font-size: 12px; }
+@media (max-width: 1440px) { .pill .light small { display: none; } }
+.app { flex: 1 1 auto; min-height: 0; align-items: stretch; grid-template-rows: minmax(0, 1fr); }
+.stage { min-height: 0; gap: 8px; }
+.floorwrap { flex: 1 1 auto; height: auto; min-height: 160px; }
+.side { position: static; max-height: none; height: 100%; overflow-y: auto; }
+.timeline { flex: none; padding: 8px 10px 10px; gap: 5px; }
+.tbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-bottom: 2px; }
+.tbar .grp { display: flex; align-items: center; gap: 6px; }
+.tbar #back, .tbar #fwd { min-width: 36px; }
+.passes { display: flex; gap: 4px; overflow-x: auto; padding: 4px 0 5px 62px; align-items: center; scrollbar-width: thin; }
+.passes .plead { font: 600 12px var(--font-display); color: var(--muted); margin: 0 6px 0 -62px; width: 56px; flex: none; }
+.pbox { position: relative; flex: none; min-width: 32px; padding: 3px 7px; border-radius: 6px; font: 500 12px var(--font-mono); background: var(--bg); }
+.pbox.cur { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.pbox.bad { box-shadow: inset 0 0 0 2px var(--bad); }
+.pbox .m { position: absolute; left: 50%; width: 0; height: 0; border-left: 4px solid transparent; border-right: 4px solid transparent; transform: translateX(-50%); }
+.pbox .m.top { top: -4px; border-bottom: 5px solid var(--warn); }
+.pbox .m.bot { bottom: -4px; border-top: 5px solid var(--warn); }
+.rulerrow .plabel { font: 500 11px var(--font-body); color: var(--muted); }
+.ruler { position: relative; height: 18px; cursor: ew-resize; touch-action: none; user-select: none; border-bottom: 1px solid var(--rule); }
+.ruler .tick { position: absolute; bottom: 0; width: 1px; height: 5px; background: var(--rule); }
+.ruler .tick.bar { height: 9px; background: var(--muted); }
+.ruler .num { position: absolute; top: 0; transform: translateX(-50%); font: 500 10px var(--font-mono); color: var(--muted); }
+.ruler .rhead { position: absolute; top: 0; bottom: -1px; width: 2px; margin-left: -1px; background: var(--accent); pointer-events: none; }
+.ruler .rhead::before { content: ""; position: absolute; top: 0; left: -5px; border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 7px solid var(--accent); }
+.rows { display: flex; flex-direction: column; gap: 4px; }
+.ptrack { cursor: text; }
+@media (min-width: 641px) { body.mode-edit .rows { --rowH: 74px; } }
+@media (max-height: 820px) and (min-width: 1001px) { .rows { --rowH: 54px; } body.mode-edit .rows { --rowH: 64px; } }
+@media (max-width: 640px) { .timeline { margin: 0 -12px; padding: 8px 4px 8px 5px; } .prow { grid-template-columns: 24px minmax(0, 1fr); gap: 4px; } .prow .plabel:not(.over) small { display: none; } .prow .plabel small { font-size: 9px; } .rulerrow .plabel { font-size: 0; } .ruler .num { font-size: 9.5px; } }
+.pcursor { top: -3px; bottom: -3px; z-index: 2; }
+.drawer { position: fixed; inset: 0 0 0 auto; margin: 0; height: 100%; max-height: 100%; width: min(380px, 94vw); border: 0; border-left: 1px solid var(--rule);
+  padding: 16px 18px; background: var(--panel); color: var(--ink); box-shadow: -8px 0 24px rgba(0, 0, 0, 0.12); overflow-y: auto; z-index: 30; }
+.drawer fieldset { border: 1px solid var(--rule); border-radius: 8px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 12px; align-items: center; margin: 0 0 12px; padding: 8px 12px 12px; }
+.drawer legend { font: 600 13px var(--font-display); padding: 0 4px; }
+.drawer label { font-size: 14px; }
+.drawer .check { grid-column: 1 / -1; }
+.drawer .inline { display: flex; align-items: center; gap: 8px; }
+.drawer .checks { margin: 0; }
+#refsOpen.pill { margin-left: 0; color: var(--accent); }

@@ -1,0 +1,2 @@
+const V3_VIEWS = [['hall', 'Hall', 'From the side of the hall', 'side'], ['caller', 'Caller', 'From the stage, where the caller stands', 'call'], ['above', 'Above', 'Nearly straight down', 'floor'], ['eyes', 'Dancer', 'Through the eyes of the dancer you follow', 'watch'], ['door', 'Door', 'From inside the door, to see the hall itself: drag to look round it', 'door'], ['sea', 'Sea', 'From out at sea, to see the whole ship: drag to sail round her', 'ship']];
+
