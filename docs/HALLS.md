@@ -348,7 +348,7 @@ fewer ripples and no reflections (`low`), as it gets less of everything.
 
 ## The dances and the stories: where they came from
 
-Read in December 2026, for `NOTES`. Dance calendars change: read them again now and then, and change `NOTES_READ` when you do.
+Read in December 2026, for `NOTES`. (The dances added to the map without a hall to dance in, `MORE_PLACES`, are in [PLACES.md](PLACES.md).) Dance calendars change: read them again now and then, and change `NOTES_READ` when you do.
 
 | Hall | Dances | Stories |
 |---|---|---|

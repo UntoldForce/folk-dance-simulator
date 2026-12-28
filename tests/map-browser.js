@@ -23,6 +23,8 @@
     for (const id in NOTES) if (!PLACES.some(p => p.id === id)) bad.push(`${id} has notes, but isn’t on the map`);
     for (const id in HALLS) if (!PLACES.some(p => p.hall === id)) bad.push(`${id} is built, but isn’t on the map`);
     for (const id of ['commodoreBarry', 'princeton', 'flurry', 'beantown', 'neffa', 'sugarHill', 'peterborough']) if (!PLACES.find(p => p.id === id && (p.wish || p.hall))) bad.push(`${id} should be on the list to build`);
+    // Those in MORE_PLACES also say how often, or in which month, and where the hall is.
+    for (const p of MORE_PLACES) { if ((p.kind === 'hall') !== ['weekly', 'twice', 'monthly'].includes(p.often) || (p.kind === 'hall') === (p.month >= 1 && p.month <= 12)) say(p, 'how often, or its month'); if (!p.address || !p.when) say(p, 'its address, or when'); }
     return bad;
   });
   check(!wrong.length, `every place is filled in, and every hall that's built is a star ${wrong.join('; ')}`);
@@ -34,7 +36,7 @@
   check(await q.evaluate(() => { const c = $('mapCanvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, s = new Set(); for (let i = 0; i < d.length; i += 4000) s.add(`${d[i]},${d[i + 1]},${d[i + 2]}`); return s.size > 3; }), 'land and sea are drawn');
   const where = () => q.evaluate(() => ({ ...danceMap.view })), v0 = await where(); await q.pull('#mapCanvas', 120, 40); const v1 = await where(); check(v1.lon < v0.lon - 1 && v1.lat > v0.lat, 'dragging turns the globe');
   await q.mouse.move(400, 400); await q.mouse.wheel(0, -400); await q.waitForTimeout(150); check((await where()).R > v1.R * 1.4, 'the wheel zooms'); await q.click('#mapHome'); await q.waitForTimeout(1000); check(Math.abs((await where()).R - v0.R) < 1, 'and the globe button shows all of it again');
-  await q.click('#mapFind'); await q.keyboard.type('vermont'); check(await q.locator('.maprow').count() === 2, 'the list can be searched'); await q.fill('#mapFind', '');
+  await q.click('#mapFind'); await q.keyboard.type('vermont'); const inVermont = await q.evaluate(() => PLACES.filter(p => /vermont/i.test(JSON.stringify([p.name, p.short, p.town, p.about, NOTES[p.id].dances, NOTES[p.id].facts]))).length); check(await q.locator('.maprow').count() === inVermont && inVermont > 2 && inVermont < n / 4, `the list can be searched: ${inVermont} places for “vermont”`); await q.fill('#mapFind', '');
   const tapAt = id => q.evaluate(i => { const b = $('mapCanvas').getBoundingClientRect(), s = danceMap.spot(danceMap.place[i].u); return [b.x + s.x, b.y + s.y]; }, id);
   const before = await where(); await q.mouse.click(...await tapAt('guidingStar')); await q.waitForTimeout(1000); check((await where()).R > before.R * 1.6 && await q.isHidden('#mapCard'), 'a pin with several places in it opens out when it’s tapped');
 
