@@ -687,7 +687,7 @@ let PAGE;
       const box = await q.locator('#tourCard').boundingBox(), vp = q.viewportSize();
       if (!(box.x >= 0 && box.y >= 0 && box.x + box.width <= vp.width + 1 && box.y + box.height <= vp.height + 1)) onScreen = false;
     }
-    check(n === (label === 'phone' ? 5 : 8) && onScreen, `${label}: the tour has ${label === 'phone' ? 5 : 8} steps, its card always fully on screen (${n})`);
+    check(n === (label === 'phone' ? 6 : 8) && onScreen, `${label}: the tour has ${label === 'phone' ? 6 : 8} steps, its card always fully on screen (${n})`);
     await q.click('#tourNext'); await q.waitForTimeout(100);
     check(await q.isHidden('#tour'), `${label}: Done closes the tour`);
     await q.reload(); await q.waitForTimeout(1200);
