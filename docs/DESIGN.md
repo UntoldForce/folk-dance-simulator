@@ -1497,6 +1497,14 @@ Ryan asked for quadruple and quintuple progressions, with 40 Years of Penguin Pa
 - **The pet** hatches from an egg in the corner of the floor. Its kind, colours and name are random, and kept on the
   device (`contra.pet`). Its eyes follow the cursor, or a dancer when the cursor is still. `PET_SAYS` has its lines for each
   move: keep them short, kind and in contra words, and never at a dancer's expense.
+- **More to say** (Ryan: "clever puns, fun facts, and just general cuteness… the pet comment about the halls"; December 2026). Besides the moves:
+  `PET_ANY` (cuteness), `PET_PUNS`, `PET_FACTS`, `PET_OWN` (a few for each kind of pet), `petDay` (the hour, and a few days of the year), and what it
+  thinks of the hall you're in (`pet` in `NOTES`, in the atlas block; `PET_PLAIN` for a plain floor). It speaks up when you choose another hall in 3D, and when it
+  gets somewhere on the map. `fresh` picks one it hasn't said lately. At most 110 letters each. **A fun fact has to be true**: these are from
+  Mount Vernon (Washington, dancing for three hours in March 1779), Jane Austen's letter of December 24, 1798, the Library of Congress (Playford's first book, 105
+  dances), the Square Dance History Project (the Becket Reel, Camp Becket, 1958), the Smithsonian and Project Seahorse (seahorses), Patel and others, 2009 (Snowball the
+  cockatoo), Verghese and others, 2003 (dancing and dementia: people who danced had it less often, which isn't proof that dancing prevents it), and the National Park Service (Glen Echo's carousel
+  turns counterclockwise).
 - **The pet in 3D** (`pet3`, Ryan): when the floor goes 3D, so does the pet, or its egg. The model is made from the drawing
   itself: each piece in `petSvg` has a `data-3` saying how it fills out (turned like a pot, blown up like a cushion, painted on),
   so a change to the drawing changes both. Only backs and tails, which the drawing can't have, are added (`PET_TAILS`). Going
@@ -1935,6 +1943,9 @@ opened the menu, and Ryan took it away because the map is more fun. The menu sti
   **Dot**: a place to dance. **Diamond**: a festival, weekend or camp. Shapes, not only colours. Pins that would overlap become one with a number;
   tapping it goes closer. Everything on the map is in the list beside it as well, for keyboards and screen readers.
 - **Facts from strangers' calendars go out of date**, so a card gives a day only when it's settled, links to the place's own site, and says to check.
+- **What's on each hall's card** (Ryan: "list as many of them as possible"): `NOTES` has the dances held there (when, what, a few words), true stories
+  about the place, and the pet's lines. The card says when they were gathered (`NOTES_READ`). The search looks through them, so "tango" finds the halls with
+  tango. ☰ Menu › Dance floor › **About this hall** opens the card without a journey (`danceMap.about`). Sources are in docs/HALLS.md.
 - **One list for halls and places.** `PLACES` with a `hall` makes the menu of dance halls, so a new hall can't be on one and not the other.
 
 **The journeys** (`journeys`). `moment(s)` says where the vehicle and the pet are, s seconds in; `solid` (3D) and `flat` (2D) only draw it, so both views

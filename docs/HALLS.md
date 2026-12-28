@@ -66,6 +66,40 @@ The dance itself isn't touched. From there:
    if anything stands where people dance, or if a wall is in the way.
    And `node tests/map-browser.js`, which fails if a hall is in one list and not the other.
 5. Add it to the table above, with its sources, and take it off the list below.
+6. Fill in its `NOTES` (just after `PLACES`): at least six dances, six facts and eight lines for the pet. The map's test checks. Say below where they came from.
+
+## The dances and the stories: where they came from
+
+Read in December 2026, for `NOTES`. Dance calendars change: read them again now and then, and change `NOTES_READ` when you do.
+
+| Hall | Dances | Stories |
+|---|---|---|
+| Spanish Ballroom | [Glen Echo Park's social dances](https://glenechopark.org/social-dances), [Waltz Time](http://www.waltztimedances.org/), [Ballroom Time](https://ballroomtime.org/) | [The park's history](https://glenechopark.org/history), [SAH Archipedia](https://sah-archipedia.org/node/14419), [the Friday dance's history](https://mason.gmu.edu/~okelley/doc/fnd_intro.htm), [Wikipedia](https://en.wikipedia.org/wiki/Glen_Echo_Park_(Maryland)) |
+| Guiding Star Grange | [Its calendar](https://guidingstargrange.org/calendar), [TopHill](https://stuartkenney.com/tophill/), [Friends of Greenfield Dance](http://www.friendsofgreenfielddance.org/events/) | [About the Grange](https://guidingstargrange.org/about) |
+| Wightman School | [Pittsburgh Contra Dance](https://pittsburghcontra.org/), [PublicSource](https://www.publicsource.org/allegheny-county-senior-living-aging-activity-dance-bike-hike-pickleball/) (ballroom), [Salsa Pittsburgh](https://salsapittsburgh.com/), USA Dance Pittsburgh | [Carriage House](https://carriagehouse.org/wightman-building/), [Wikipedia](https://en.wikipedia.org/wiki/Wightman_School) |
+| Commodore Barry Club | [Thursday Contra](https://thursdaycontra.com), [the Irish Center's groups](https://www.theirishcenter.com/organizations) | [Its history](https://www.theirishcenter.com/irish-center-history) |
+| Princeton | [Princeton Country Dancers](https://www.princetoncountrydancers.org) | The same |
+| Peterborough, Nelson | [Monadnock Folklore Society](https://www.monadnockfolk.org) | [Contra dance](https://en.wikipedia.org/wiki/Contra_dance) and [Nelson](https://en.wikipedia.org/wiki/Nelson,_New_Hampshire) on Wikipedia, New Hampshire Public Radio |
+| Concord Scout House | [NEFFA](https://neffa.org/locations/concord-scout-house), [Monday Contras](https://mondaycontras.com/) | [Discover Concord](https://www.discoverconcordma.com/articles/650-where-community-meets-heritage-discover-concord-scout-house). How old the barn is, nobody agrees: about 1850 (NEFFA), about 1875 (the 2010 structure report) or the 1700s. So we don't say |
+| Capital City Grange | [Its calendar](https://capitalcitygrange.org), through search results | |
+| Folk School | [Its events](https://folkschool.org/events/) | [Wikipedia](https://en.wikipedia.org/wiki/John_C._Campbell_Folk_School) |
+| Old Farmers' Ball | [Their site](https://oldfarmersball.com) | The same |
+| New York | [CDNY](https://cdny.org) | [PFLAG](https://pflag.org/50years/) |
+| Portland, Maine | [Maine Public's calendar](https://www.mainepublic.org/community-calendar/), Portland Swing Project | [Mechanics' Hall](https://mechanicshallmaine.org), Maine Home + Design |
+| Toronto | [Toronto Contra Dance](https://sites.google.com/view/toronto-contra-dance) | The same |
+| Ann Arbor | [AACTMAD](https://aactmad.org) | [Pittsfield Union Grange](https://pittsfieldgrange.org/) |
+| Chicago | [The CDSS calendar](https://cdss.org/events/) | [Wikipedia](https://en.wikipedia.org/wiki/Irish_American_Heritage_Center) |
+| Tapestry | [DanceMN](https://dancemn.org/submissions/tapestry-folkdance-center-dances-and-classes/) (a few years old: worth checking) | [Wikipedia](https://en.wikipedia.org/wiki/Tapestry_Folkdance_Center) |
+| St. Louis | [Childgrove](https://www.childgrove.org) | The same |
+| Nashville | [Nashville Country Dancers](https://www.nashvillecountrydancers.org) | The same |
+| Atlanta | [Atlanta Contra Dance](https://www.contradance.org) | The same |
+| Orlando, Austin, Phoenix | [The CDSS calendar](https://cdss.org/events/), their Meetup pages | [Austin Chronicle, 2007](https://www.austinchronicle.com/best-of-austin/year:2007/poll:critics/category:entertainment/austin-barn-dancers-best-way-to-dance-like-your-grandparents-did/) |
+| Albuquerque | [FolkMADS](https://folkmads.org) | The same |
+| Boulder | [CFOOTMAD](https://www.cfootmad.org), [colorado.dance](https://colorado.dance/venues/avalon-ballroom-boulder/) | The same |
+| Berkeley | [BACDS](https://www.bacds.org) | The same |
+| Portland, Oregon | [PCDC](https://portlandcountrydance.org) | [Norse Hall](https://www.norsehall.org/), Travel Portland |
+| Vancouver | We found no contra calendar, and the card says so | [The Rogue Folk Club](https://roguefolk.bc.ca) |
+| Fairbanks | [Contra Borealis](https://cdss.org/organizer/contra-borealis-dancers), [Explore Fairbanks](https://www.explorefairbanks.com) | [Pioneer Park](https://en.wikipedia.org/wiki/Pioneer_Park_(Fairbanks,_Alaska)) |
 
 ## Halls we'd like to build
 
@@ -82,7 +116,7 @@ stars on the dance map. How hard: **1** simple (plain walls, few details), **2**
 | Sugar Hill Dance Weekend, Lake Monroe, Indiana | 3 | [A scout camp by a lake](https://cdss.org/event/sugar-hill-dance-weekend). (Taken to be the Sugar Hill Ryan meant: check first) | Nearly everything: we found no plans and few pictures |
 | Peterborough Town House, New Hampshire | 2 | A brick town house of 1918; the dancing is upstairs, between tall windows with fanlights. The best described: [the National Register's papers](https://npgallery.nps.gov/AssetDetail/NRIS/96000194) go window by window | Photos of the inside, its size |
 | Nelson Town Hall, New Hampshire | 1 | [Small, white and simple](https://cdss.org/venue/nelson-nh-town-hall-2), and dear to many dancers | Half a dozen photos, its size |
-| Concord Scout House, Massachusetts | 2 | [A barn of about 1850](https://neffa.org/locations/concord-scout-house) with its beams showing | How the beams join |
+| Concord Scout House, Massachusetts | 2 | [An old barn](https://neffa.org/locations/concord-scout-house) with its beams showing | How the beams join |
 | Capital City Grange, Vermont | 1 | A close cousin of the Guiding Star Grange: many of the same pieces | A few photos |
 | John C. Campbell Folk School, North Carolina | 2 | A long timber room with a stage | Its size |
 | Pinewoods Camp, Massachusetts | 3 | Pavilions among pines, with no walls. The first outdoor one, so trees have to be built | Which pavilion, photos all round |
