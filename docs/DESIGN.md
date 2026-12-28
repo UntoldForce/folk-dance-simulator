@@ -2015,3 +2015,40 @@ A drum track called **Steps** is danced as it's written: the kick drum is your l
 **Where the waltzing comes from**: Colin Hume's notes on waltzing (colinhume.com/dtwaltz.htm: count in sixes, the first step is the long one, half a turn in each bar); Dance Literacy on the waltz
 (the box, the hesitation, the line of dance, the hand going up before a turn); Stanford's Social Dance pages (cross-step waltz; "The fast lane is on the outside"); and the Library of Dance's list of waltz
 variations (the names of holds, and pivots). In cross-step waltz at Stanford the lark's right foot crosses first; here every figure begins on the lark's left, so the first cross is the left one.
+
+## Dancers people make (December 2026, Ryan)
+
+"I also want the ability for people to build their own contra dancer(s) and save them so they can see them dancing in the sets… Users should also be able to create their
+'Primary' character and 'Favorite Partner' character, who they will start dances with."
+
+![Dancers made in My dancers, on the floor of the Spanish Ballroom](pictures/my-dancers.jpg)
+
+**What was decided**
+
+- **They join the dance; nothing else changes.** With nobody made, the floor is drawn exactly as before. A saved dancer takes an ordinary dancer's place (`folks.cast`,
+  after every `build`), and `wearing(d)` says so to everything else. The engine knows nothing about them.
+- **Who dances where** (`Folk.cast`): the Primary and Favorite Partner are partners in the couple nearest the top (or the middle, or the bottom, as chosen), then everyone
+  else who's ticked, from that couple outward, so you meet the people you've made. Someone who dances either role takes whichever place is left. Nobody is put in a role they
+  don't dance, except the Partner when both of you asked for the same one. More dancers than places: the rest sit out, and the window says so.
+- **Anyone can have anything.** No choice depends on another, in the lists or in Surprise me: beards and skirts, any body, any piercing. There's no question about gender. Role
+  is only which side they like to dance. Head coverings are in a group of their own, not among the fancy dress, and a holiday hat never goes on top of one, or of any hat chosen.
+- **Found at a glance**: a star over the Primary and a heart over the Partner, everyone's names if you like, and *Find on the floor* follows them. On the flat floor, a ring in
+  the colour of their hair or hat.
+- **In their role's colour** (Learn, the move editor, or when it's ticked in Clothes) their clothes change like everyone's; their faces don't.
+
+**How a dancer is made**
+
+- `Folk` holds every list (`L`), every choice and its usual value (`F`), and `tidyLook`, which turns anything at all into a proper dancer. A saved dancer is
+  `{ v: 1, id, name, says, role, in, look }`.
+- `folkMade(look)` builds one body for one dancer, in sections (head, hair, hat, top…). Each section notes which choices it read, so moving a slider for the nose doesn't remake the
+  shoes. It hangs on the same 13 bones as everyone's, so all the dancing works as it is.
+- `folkPaint` paints one picture for each: the face, freckles, tattoos, prints, the name badge. Everything is drawn for the simulator: no logos, no known characters, nobody's art.
+- `folkGL` draws them. Bodies are made one at a time between frames, and an ordinary dancer in the same colours stands in until then. Further away, and in shadows and
+  reflections, a lighter list of corners is used (`folkLight`); pictures are only as big as they look. A dancer has about four times the triangles of an ordinary one close up.
+- Skirts are everybody's cloth, so they swing the same way.
+
+**Adding something** (a hairstyle, a hat, a tattoo): add it to the end of its list in `Folk.L`, then draw it: `HAIR_STYLES`, `folkHat`, `INKS`, `LEG_CUT` and so on. The window finds it by
+itself. `tests/folk.js` checks that each has a name and turns up by chance.
+
+**For good:** once this is out, people have files. Never rename or take away an id, or change what a number means. A new choice needs a usual value that leaves old dancers looking as they did. If
+the format ever has to change, raise `V` and keep reading the old one; `tests/folk.js` has a dancer from the first version that must always read the same.
