@@ -1919,7 +1919,8 @@ The preview opened flat for Ryan although 3D had been the standard since build 1
 "A map that shows the location of famous contra dances and halls throughout North America… Your pet, if hatched, would jump in a 3d or 2d
 car or plane to visit the place. The animation should take less than 5 seconds but would be very fanciful and fun."
 
-Opened by the pin on the floor, or ☰ Menu › Dance floor.
+Opened by the pin on the floor, or ☰ Menu › Dance floor. It's also how to change halls from the floor: there was a house button for that, which only
+opened the menu, and Ryan took it away because the map is more fun. The menu still has the list, with the plain floor.
 
 ![A pet on its way to Peterborough in a minibus](pictures/dance-map.jpg)
 

@@ -1,7 +1,7 @@
 # Dance halls
 
 The 3D view dances in a real room. Ryan asked for "a series of famous dance halls"; these are the first two. Choose one in ☰ Menu ›
-Dance floor, or with the house button on the floor. **Door**, one of the places to watch from, is there to look at the hall itself.
+Dance floor, or travel to it on the dance map (the pin on the floor) and press **Dance here**. **Door**, one of the places to watch from, is there to look at the hall itself.
 
 | Hall | Where | Size here | Built from |
 |---|---|---|---|
