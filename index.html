@@ -1409,7 +1409,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <label class="opt" for="washMoves"><span class="otext"><b>A soft colour behind each move</b><small>One for each kind of move</small></span><input id="washMoves" type="checkbox" checked></label>
     </section>
     <section data-for="floor" aria-label="Dance floor">
-      <label class="opt" for="view3d"><span class="otext"><b>3D view</b><small id="view3dNote">See the dance in 3D, with people dancing it. Drag to look round it, and tap a dancer to follow them</small></span><input id="view3d" type="checkbox"></label>
+      <label class="opt" for="view3d"><span class="otext"><b>3D view</b><small id="view3dNote">See the dance in 3D, with people dancing it. Drag to look round it, and tap a dancer to follow them</small></span><input id="view3d" type="checkbox" checked></label>
       <label class="opt" for="hall"><span class="otext"><b>Dance hall</b><small id="hallNote">The room round the dancers in the 3D view</small></span><select id="hall"><option value="plain">Plain floor</option><option value="glenEcho" selected>Spanish Ballroom, Glen Echo Park</option><option value="guidingStar">Guiding Star Grange</option></select></label>
       <label class="opt" for="lines"><span class="otext"><b>Lines</b><small>Side by side in the hall</small></span><select id="lines"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
       <label class="opt" for="sets"><span class="otext"><b>Hands-fours in each line</b></span><select id="sets"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>5</option><option>6</option></select></label>
@@ -1760,7 +1760,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <ul>
       <li>You're looking down from above, with the band at the top of the hall. Each circle is a dancer, in the colours shown for larks and robins; the number is their couple.</li>
       <li><b>Tap or click a dancer</b> to follow their couple: the others fade, and a box shows where the couple is and, under <i>Every time through</i>, their whole journey. Tap them again (or ✕) to stop.</li>
-      <li><b>3D</b>, the round button in the corner of the floor, shows the dance danced by people, with a band on the stage. Choose where to watch from: the <b>hall</b>, the <b>caller</b>’s place, from <b>above</b>, through a <b>dancer</b>’s own eyes, or from inside the <b>door</b>, to see the hall itself. Drag to look round, use ＋ and − (or two fingers, or the mouse wheel) to come closer, and tap someone to follow them. Learn has the same button. It’s also in ☰ Menu › Dance floor.</li>
+      <li><b>3D</b>, the round button in the corner of the floor, shows the dance danced by people, with a band on the stage. It’s on to begin with; press it for the plain view from overhead, and your choice is remembered. Choose where to watch from: the <b>hall</b>, the <b>caller</b>’s place, from <b>above</b>, through a <b>dancer</b>’s own eyes, or from inside the <b>door</b>, to see the hall itself. Drag to look round, use ＋ and − (or two fingers, or the mouse wheel) to come closer, and tap someone to follow them. Learn has the same button. It’s also in ☰ Menu › Dance floor.</li>
       <li><b>The dance hall</b>, the house button above 3D, changes the room: the Spanish Ballroom at Glen Echo Park, the Guiding Star Grange in Greenfield, or a plain floor. A wall that would be in your way isn’t drawn.</li>
       <li><b>＋ and −</b> in the corner of the floor zoom in and out. Zoomed in, drag the floor up or down to move along the set; follow a couple and the view moves with them. − goes back to the whole set. The page remembers your zoom on this device.</li>
       <li>In a dance that names neighbors along the set (“2nd neighbors”, “3rd neighbors”, as in 3, 33-33), the box also lists the couple’s 1st, 2nd, and 3rd neighbors this time through, and tags those dancers on the floor: blue tags for the lark’s neighbors, red for the robin’s.</li>
@@ -11169,7 +11169,7 @@ const Sheet = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 105, date: '2026-12-27', commit: '' };
+const BUILD = { number: 106, date: '2026-12-28', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -16265,24 +16265,28 @@ for (const b of document.querySelectorAll('#menu [data-go]')) b.onclick = () => 
 
 // ---------- First visit: a quick tour of the basics; Help has the rest ----------
 // Each step lights up one part of the page (none for the welcome) and says what it's for.
+const TOUR_FLOOR = ['#floor', 'The dance floor', () => { const [L, R] = roleSet().map(w => w.toLowerCase()); return $('view3d').checked ? `The number over each dancer is their couple. Squares are ${L}, and circles are ${R}.\nTap a dancer to follow their couple through the dance.` : `This is the hall from overhead, with the band at the top. Squares are ${L}, and circles are ${R}, numbered by couple.\nTap a dancer to follow their couple through the dance. The 3D button shows people dancing it.`; }];
+const TOUR_TABS = 'Watch: see the dance.\nEdit: change it, or write your own.\nCall: the dance card, as a caller reads it.\nLearn: how each move is danced.\nMusic: tunes, bands, and writing your own.\nMoves: change a move, or invent one.';
+const TOUR_WELCOME = [null, 'Welcome!', 'Watch, build, and call contras, English country dances, and more.\nHere’s a quick tour.'];
+// (Only in 3D: the buttons aren't there on the flat floor, so the step is left out.)
+const TOUR_VIEWS = ['.floorwrap .v3views', 'Look around', 'Drag the floor to look around.\nThese buttons change where you watch from, such as the caller’s place or a dancer’s own eyes. The round 3D button switches to a simpler picture from overhead.'];
 const TOUR = [
-  [null, 'Welcome!', 'This tool works for contras, English country dances, and more.\nUsing the overhead view and editor, you can import, build, watch, and call dances.\nHere’s a quick tour.'],
-  ['#floor', 'The dance floor', () => `This is an overhead view of the hall, with the band at the top. Each circle is a dancer: ${roleSet()[0].toLowerCase()} and ${roleSet()[1].toLowerCase()} in their own colours, numbered by couple. Tap a dancer to follow their couple through the dance.`],
-  ['.tbar', 'Play the dance', 'Play (or space bar) starts the dance. ◀ ▶ (or arrow keys) step one beat at a time. Other settings such as speed and music can be set.'],
-  ['#rows', 'The dance, part by part', 'Each row is a part (A1, A2, B1, and B2) of 16 beats, with a picture of each move. Click a block to jump to that move.'],
-  ['#modeSeg', 'Watch, edit, call, learn, play, or invent', 'Watch shows just the floor. Edit puts the editor beside it. Call puts the dance card beside it, as a caller reads it, with the line being danced highlighted and the next call prompted a few beats ahead. Learn teaches you each move, Music has the tunes and the bands that play them, and Moves lets you change how a move goes, or make one of your own.'],
-  ['.dancecard', 'Change the dance', 'In the Editor, click a move in the list to see it danced, set it up, and add it to a part (or drag it into a row). Formation sets how the dancers line up. Text shows the dance written out.'],
-  ['#dancesBtn', 'Choose a dance', 'Here (or on the dance’s name) are all the dances: the featured ones, your own card box (search, sort, rate, and export your cards), and ways to add one: from a photo of a card, typed in, or from scratch. ☆ saves the dance on the floor to your card box.'],
-  ['#checksOpen', 'Does it work?', 'These lights show whether the dance works: green is fine, amber is worth a look, and red is a problem, like dancers bumping or not progressing. Open Checks to see why.'],
-  ['#menuOpen', 'Everything else', 'The menu has the dances, the checks, the settings, and Help, which explains everything in more depth and can show this tour again. Enjoy the dance!'],
+  TOUR_WELCOME, TOUR_FLOOR, TOUR_VIEWS,
+  ['.tbar', 'Play the dance', 'Play (or the space bar) starts the dance. ◀ ▶ (or the arrow keys) go one beat at a time.\nThe speed and the music are here too.'],
+  ['#rows', 'The dance, part by part', 'Each row is a part of the dance (A1, A2, B1, B2), usually 16 beats, with a picture of each move.\nClick a move to jump to it.'],
+  ['#modeSeg', 'What would you like to do?', TOUR_TABS],
+  ['.dancecard', 'Change the dance', 'Click a move in the list to see it danced, set it up, and add it to a part, or drag it into a row.\nFormation sets how the dancers line up. Text shows the dance written out.'],
+  ['#dancesBtn', 'Choose a dance', 'Pick a featured dance or one from your own card box, or add one: from a photo of a card, typed in, or from scratch.\n☆ saves the dance on the floor to your card box.'],
+  ['#checksOpen', 'Does it work?', 'Green is fine, amber is worth a look, and red is a problem, like dancers bumping into each other.\nOpen Checks to see why.'],
+  ['#menuOpen', 'Everything else', 'The menu has the settings, and Help, which explains everything and can show this tour again. Enjoy the dance!'],
 ];
-// On a phone, a shorter tour: the floor, the play bar, and the menu with everything else.
+// On a phone, a shorter tour.
 const TOUR_PHONE = [
-  [null, 'Welcome!', 'This tool works for contras, English country dances, and more.\nUsing the overhead view and editor, you can import, build, watch, and call dances.\nHere’s a quick tour.'],
-  ['#floor', 'The dance floor', () => `This is an overhead view of the hall, with the band at the top. ${roleSet()[0]} and ${roleSet()[1].toLowerCase()} in their own colours. Tap a dancer to follow their couple.`],
-  ['#playbar', 'Play the dance', 'Play starts the dance. ◀ ▶ step one beat at a time. Other settings such as speed and music can be set. The bar says which part and move you’re on.'],
-  ['#modeSeg', 'Watch, edit, call, learn, play, or invent', 'Watch shows the floor. Learn teaches you each move, as a lark or a robin. Edit lets you change the dance. Call shows the dance card as a caller reads it, prompting the next call. Music has the tunes and the bands. Moves is for changing how a move goes, or making your own. This switch stays at the top as you scroll.'],
-  ['#menuOpen', 'Everything else', 'Choose a dance, beside the dance’s name, has the other dances and your own card box. The menu also has the checks, the settings, and Help. Enjoy!'],
+  TOUR_WELCOME, TOUR_FLOOR, TOUR_VIEWS,
+  ['#playbar', 'Play the dance', 'Play starts the dance. ◀ ▶ go one beat at a time. Beside them is the move being danced.\nThe speed and the music are just above.'],
+  ['#modeSeg', 'What would you like to do?', TOUR_TABS],
+  ['#dancesBtn', 'Choose a dance', 'Pick a featured dance or one from your own card box, or add your own.'],
+  ['#menuOpen', 'Everything else', 'The menu has the checks (does the dance work?), the settings, and Help, which can show this tour again. Enjoy the dance!'],
 ];
 const tour = { i: 0, el: null, steps: TOUR };
 function tourPlace() {
@@ -17232,7 +17236,8 @@ function make3D(host, o = {}) {
     if (ink.width !== W || ink.height !== Hh) { ink.width = W; ink.height = Hh; } const g = ink.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
     g.textAlign = 'center'; g.textBaseline = 'middle'; me.spots = [];
     for (const f of people.map(z => ({ f: z, p: pr(z.hd, z.hd.z + 0.3 + (hat ? 0.2 : /cowboy|straw|cap/.test(z.look.head) ? 0.05 : 0)), body: pr(z, 1) })).filter(z => z.p && z.body).sort((x, y) => y.p[2] - x.p[2])) { me.spots.push({ id: f.f.d.id, x: f.body[0], y: f.body[1], far: f.p[2] }); if (goal.who && (f.f.d.id === goal.who.d.id || f.p[2] < 0.7)) continue;
-      const size = Math.max(9, Math.min(15, h / A.tan / f.p[2] * 0.055)), mine = q.trailOf === f.f.d.id || q.focus === f.f.d.couple; g.globalAlpha = q.focus && !mine && me.view !== 'eyes' ? 0.45 : 0.92; g.font = `600 ${size}px "JetBrains Mono", monospace`; const r = size * 0.82; g.fillStyle = f.f.lark ? tokens.lark : tokens.robin; g.beginPath(); if (f.f.lark) g.roundRect ? g.roundRect(f.p[0] - r, f.p[1] - r, 2 * r, 2 * r, r * 0.35) : g.rect(f.p[0] - r, f.p[1] - r, 2 * r, 2 * r); else g.arc(f.p[0], f.p[1], r, 0, 7); g.fill();
+      const size = Math.max(9, Math.min(15, h / A.tan / f.p[2] * 0.055)), mine = q.trailOf === f.f.d.id || q.focus === f.f.d.couple; g.globalAlpha = q.focus && !mine && me.view !== 'eyes' ? 0.45 : 0.92; g.font = `600 ${size}px "JetBrains Mono", monospace`; const r = size * 0.82; g.fillStyle = f.f.lark ? tokens.lark : tokens.robin; g.beginPath(); if (f.f.lark) g.roundRect ? g.roundRect(f.p[0] - r, f.p[1] - r, 2 * r, 2 * r, r * 0.35) : g.rect(f.p[0] - r, f.p[1] - r, 2 * r, 2 * r); else g.arc(f.p[0], f.p[1], r, 0, 7); g.fill(); g.strokeStyle = 'rgba(0, 0, 0, 0.7)'; g.lineWidth = Math.max(1, size * 0.1); g.stroke();   // (an edge, or a lark's square is lost against a blue dress)
+     
       if (mine) { g.strokeStyle = tokens.ink; g.lineWidth = 2; g.stroke(); } g.fillStyle = tokens.panel; g.fillText(String(f.f.d.num), f.p[0], f.p[1] + 0.5); }
     g.globalAlpha = 1; const v = { s: 60, w, h, at: (p, up = hat ? 2.15 : 1.95) => { const z = pr(p, up); return z && z[2] > 0.7 ? [z[0], z[1] > -60 ? Math.max(34, z[1]) : z[1]] : [-999, -999]; } };
     if (q.tags) drawTags(g, v, c, t, q.tags); if (q.puzzled) drawPuzzled(g, v, c, t, 13, q.focus);

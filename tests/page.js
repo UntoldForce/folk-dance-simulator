@@ -8,11 +8,12 @@ module.exports = async () => {
   const b = await chromium.launch(), errs = [], url = `http://127.0.0.1:${server.address().port}/`;
   let failures = 0;
   const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if (!ok) failures++; };
-  // A new visitor's page (its own saved settings), with the tour out of the way.
-  const page = async (opts = { viewport: { width: 1360, height: 850 } }) => {
-    const ctx = await b.newContext(opts), q = await ctx.newPage(); q.setDefaultTimeout(8000); q.setDefaultNavigationTimeout(30000);
+  // A new visitor's page (its own saved settings), with the tour out of the way. The floor starts flat, as most tests want it: `{ first: true }` leaves it as a visitor finds it (3D, with the tour).
+  const page = async (opts = { viewport: { width: 1360, height: 850 } }, { first } = {}) => {
+    const ctx = await b.newContext(opts); if (!first) await ctx.addInitScript(() => { try { if (localStorage.getItem('contra.set.view3d') == null) localStorage.setItem('contra.set.view3d', 'off'); } catch (e) {} });
+    const q = await ctx.newPage(); q.setDefaultTimeout(8000); q.setDefaultNavigationTimeout(30000);
     q.on('pageerror', e => errs.push(e.message));
-    await q.goto(url + '?notour'); await q.waitForFunction(() => window.Contra !== undefined || typeof state !== 'undefined'); await q.waitForTimeout(500);
+    await q.goto(url + (first ? '' : '?notour')); await q.waitForFunction(() => window.Contra !== undefined || typeof state !== 'undefined'); await q.waitForTimeout(500);
     // Drag from the middle of something by so many pixels.
     q.pull = async (sel, dx, dy, at) => {
       const r = await q.locator(sel).first().boundingBox(), x = r.x + (at ? at[0] : r.width / 2), y = r.y + (at ? at[1] : r.height / 2);

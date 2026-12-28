@@ -9,7 +9,13 @@
     const near = hex => { const c = rgb(hex); let n = 0; for (let i = 0; i < d.length; i += 4) { const k = Math.max(d[i], d[i + 1], d[i + 2]) / Math.max(...c); if (k > 0.45 && [0, 1, 2].every(j => Math.abs(d[i + j] - c[j] * k) < 22)) n++; } return n / (w * h); }; return { lark: near(tokens.lark), robin: near(tokens.robin), err: gl.getError() }; }, which);
   await q.evaluate(() => { setPlaying(false); seek(20); $('hats').value = 'none'; $('hall').value = 'plain'; $('hall').dispatchEvent(new Event('change')); });   // (the colours are counted on a plain floor; the halls have their own test below)
 
-  let s = await on(q); check(!s.on && !s.box && !s.shown, 'The floor starts flat');
+  // A first visit: in 3D, in the Spanish Ballroom, and the tour says so. A choice of the flat floor or another hall is kept.
+  for (const [name, o] of [['a computer', { viewport: { width: 1360, height: 850 } }], ['a phone', devices['iPhone 13']]]) { const c = await page(o, { first: true }), at = () => c.evaluate(() => ({ on: floor3.on, view: floor3.view, hall: $('hall').value, room: floor3.el.classList.contains('inhall') }));
+    let f = await at(); check(f.on && f.view === 'hall' && f.hall === 'glenEcho' && f.room, `A first visit on ${name} is in 3D, in the Spanish Ballroom`);
+    await c.waitForSelector('#tour:not([hidden])'); await c.click('#tourNext'); const floorText = await c.textContent('#tourText'); await c.click('#tourNext'); await c.waitForTimeout(700); check(!/overhead/.test(floorText) && await c.evaluate(() => { const a = $('tourSpot').getBoundingClientRect(), b = floor3.el.querySelector('.v3views').getBoundingClientRect(), k = $('tourCard').getBoundingClientRect(); return $('tourTitle').textContent === 'Look around' && a.top <= b.top && a.bottom >= b.bottom && (k.bottom <= b.top || k.top >= b.bottom); }), 'and the tour describes what is on the screen, and shows the view buttons without covering them'); await c.evaluate(() => tourEnd());
+    await c.click('#view3dBtn'); await c.evaluate(() => { $('hall').value = 'guidingStar'; $('hall').dispatchEvent(new Event('change')); }); await c.reload(); await c.waitForTimeout(500); f = await at(); check(!f.on && f.hall === 'guidingStar', 'Choosing the flat floor or another hall is remembered'); await c.context().close(); }
+
+  let s = await on(q); check(!s.on && !s.box && !s.shown, 'The floor is flat when that was chosen');
   await q.click('#view3dBtn'); s = await on(q); check(s.on && s.box && s.btn === 'true' && s.shown, 'The 3D button turns it on, and the setting in the menu with it');
   let l = await look(q); check(l.lark > 0.004 && l.robin > 0.004 && !l.err, `Dancers in both roles' colours are drawn (${(l.lark * 100).toFixed(1)}% and ${(l.robin * 100).toFixed(1)}% of the picture)`);
 

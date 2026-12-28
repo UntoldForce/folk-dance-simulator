@@ -8,7 +8,7 @@ It's free, it runs in your web browser on a computer or a phone, and there's not
 
 ![A contra dance seen from above, with the moves laid out below the dance floor](docs/pictures/watch.png)
 
-The Folk Dance Simulator shows folk dances from above: contra dances first of all, and English country dances, squares, circle mixers and Sicilian circles too. Type in a dance, or choose one, and a hall full of dancers dances it, beat by beat.
+The Folk Dance Simulator shows folk dances in a 3D hall or from above: contra dances first of all, and English country dances, squares, circle mixers and Sicilian circles too. Type in a dance, or choose one, and a hall full of dancers dances it, beat by beat.
 
 ![The same dance in 3D, with a band on the stage](docs/pictures/3d.png)
 
