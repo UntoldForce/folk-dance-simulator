@@ -1,0 +1,84 @@
+/* ("Saved" floats under the bar for a moment, so it never squeezes the dance's name or moves the page: Nicole.) */
+.savenote { position: fixed; z-index: 40; top: 64px; left: 50%; transform: translateX(-50%); max-width: 92vw; padding: 6px 14px; border: 1px solid var(--accent); border-radius: 999px; background: var(--panel); color: var(--ink); box-shadow: 0 6px 20px rgba(0, 0, 0, .3); pointer-events: none; } .savenote:empty { display: none; }
+@media (max-width: 640px) { .savenote { top: 124px; } }
+/* The editor's line about the card box: which card this dance is on, and whether the changes are saved there. */
+.edcard { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 8px 0 2px; padding: 6px 8px; border: 1px dashed var(--rule); border-radius: 8px; font-size: 13px; color: var(--muted); }
+.edcard.changed { border-style: solid; border-color: var(--accent, var(--rule)); color: var(--ink, inherit); }
+.edcardtext { flex: 1 1 180px; min-width: 0; }
+.edcardbtns { display: flex; flex-wrap: wrap; gap: 6px; }
+#edSave, #textSave { min-width: 7.5em; }
+.nowplaying { display: inline-flex; align-items: center; gap: 2px; min-width: 0; }
+.boxlocal { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 8px 12px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 10%, transparent); font-size: 14px; line-height: 1.45; }
+.textlink, .textlink:hover { border: 0; background: none; box-shadow: none; padding: 0; min-height: 0; font: inherit; color: var(--accent); text-decoration: underline; cursor: pointer; font-weight: 600; }
+.boxhead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.boxhead h2 { margin: 0; font: 600 22px var(--font-display); }
+.boxtools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.boxtools input[type=search] { flex: 1 1 240px; min-width: 0; }
+.boxgrid { flex: 1; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 18px; align-content: start; padding: 4px 4px 12px; }
+.boxgrid .empty { grid-column: 1 / -1; }
+.boxdetail { flex: 1; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+/* A card that's open fills the window: the box's buttons, search and backup note come back with ← All cards. */
+#dpBox.cardopen > .boxacts, #dpBox.cardopen > .boxtools, #dpBox.cardopen > .boxlocal, #boxNote:empty { display: none; }
+.detailbody { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+#detailCard { flex: 1 1 420px; min-width: 0; max-width: 640px; }
+#detailCard img { width: 100%; border-radius: 6px; box-shadow: 0 2px 10px rgba(0,0,0,.25); }
+.detailside { flex: 0 1 280px; display: flex; flex-direction: column; gap: 6px; }
+.detailside textarea, .detailside input { width: 100%; }
+.detailside textarea { height: auto; min-height: 96px; resize: vertical; }
+.stars { display: flex; gap: 2px; }
+.stars button { border: 0; background: none; padding: 0 2px; font-size: 24px; line-height: 1; color: var(--muted); cursor: pointer; }
+.stars button[aria-pressed="true"] { color: #d9a400; }
+/* An index card: cream paper, a red line under the heading, blue rules, a caller's handwriting. It stays paper-coloured in dark mode. */
+.icard { --rule-h: 25px; position: relative; background: #fffdf5; color: #232a33; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,.18), 0 6px 16px rgba(0,0,0,.12);
+  font: 500 18px/var(--rule-h) "Caveat", "Segoe Print", "Bradley Hand", cursive; padding: 10px 16px 12px; cursor: pointer; text-align: left; border: 0; width: 100%; height: 220px; overflow: hidden; display: flex; flex-direction: column; }
+.icard:hover, .icard:focus-visible { box-shadow: 0 1px 2px rgba(0,0,0,.2), 0 10px 24px rgba(0,0,0,.2); transform: translateY(-1px); }
+.icard.full { height: auto; min-height: 380px; cursor: default; font-size: 24px; --rule-h: 34px; }
+.icard.full header { flex-wrap: nowrap; }
+.icard.full .ititle { flex: 1 1 auto; }
+.icard.full:hover { transform: none; }
+.icard header { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; border-bottom: 2px solid #e2898f; padding-bottom: 2px; line-height: 1.25; }
+.icard .ititle { font-weight: 700; font-size: 1.2em; flex: 1 1 100%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.icard .iform, .icard .iby { font-size: 0.85em; color: #4a5562; white-space: nowrap; }
+.icard:not(.full) .ilines { -webkit-mask-image: linear-gradient(to bottom, #000 70%, transparent); mask-image: linear-gradient(to bottom, #000 70%, transparent); }
+.icard .ilines { flex: 1; background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--rule-h) - 1px), #a9c6e8 calc(var(--rule-h) - 1px), #a9c6e8 var(--rule-h)); overflow: hidden; }
+.icard .iline { display: flex; column-gap: 8px; white-space: nowrap; }
+/* (A line isn't trimmed at its edge: handwriting leans out past its own box, and the beats lost their right side.) */
+.icard.full .iline { white-space: normal; flex-wrap: wrap; } .icard.full .ilines { overflow: visible; background: none; } .icard.full .iline { background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--rule-h) - 1px), #a9c6e8 calc(var(--rule-h) - 1px), #a9c6e8 var(--rule-h)); }
+.icard.full .iline.first:not(:first-child) { box-shadow: 0 -1px 0 #6f9bcb; } .cvcard .iline.first.next:not(:first-child) { box-shadow: 0 -1px 0 #6f9bcb, inset 4px 0 0 #6aa0d8; }
+.icard .ipart { width: calc(var(--pw, 1.6) * 1em); flex: none; color: #b2464e; font-weight: 700; }
+.icard .itext { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; } .icard.full .itext { overflow: visible; overflow-wrap: anywhere; }
+.icard button.itext { border: 0; border-radius: 3px; background: none; box-shadow: none; padding: 0; min-height: 0; font: inherit; line-height: inherit; color: inherit; text-align: left; white-space: normal; cursor: pointer; }
+.icard .ibeats { flex: none; min-width: 1.5em; padding-right: 0.3em; text-align: right; color: #56616d; font-size: 0.9em; }
+/* What the caller wrote: a note under a move, the boxes to write in, and what's left from moves that changed. */
+.icard .imark { flex: 0 0 100%; box-sizing: border-box; padding-left: calc(var(--pw, 1.6) * 1em / 0.85 + 8px); font-size: 0.85em; line-height: var(--rule-h); color: #8a4b00; overflow-wrap: anywhere; } .icard .imark[hidden] { display: none; } .icard:not(.full) .imark { display: none; }
+.icard .ipen { flex: 0 0 100%; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; margin: 2px 0 8px; padding: 8px 10px 10px; border: 1px solid #c9b98a; border-radius: 6px; background: #fbf1cb; color: #4a3a08; font: 600 13px/1.4 var(--font-body); }
+.ipen label { flex: 1 1 210px; min-width: 0; } .icard input, .icard textarea { box-sizing: border-box; width: 100%; min-height: 36px; padding: 4px 8px; border: 1px solid #a08a4a; border-radius: 4px; background: #fffdf5; color: #232a33; font: 500 max(20px, .85em)/1.3 "Caveat", "Segoe Print", "Bradley Hand", cursive; } .ipen input { display: block; margin-top: 3px; font-size: 21px; scroll-margin: 30px 0 14px; } .icard ::placeholder { color: #6b7480; opacity: 1; }
+.ipen button, .ileft button, .cvfoot button { min-height: 36px; background: #fffdf5; color: #232a33; border-color: #a08a4a; }
+.icard .ileft { margin: 8px 0 0; padding: 4px 10px 6px; border-left: 3px solid #b98a00; background: #fbf1cb; color: #4a3a08; font-size: 0.8em; line-height: 1.35; overflow-wrap: anywhere; } .icard .ileft[hidden] { display: none; } .ileft b { display: block; font: 600 12px/1.5 var(--font-body); } .ileft button { min-height: 28px; margin-left: 8px; padding: 0 8px; }
+.writing .cvcard .iline:not(.penned) .itext, #detailCard .iline:not(.penned) .itext { text-decoration: underline dotted #a08a4a 1.5px; text-underline-offset: 0.22em; } .cvcard:not(:hover) { scrollbar-width: thin; }
+.icard.cvcard .cvfoot { gap: 4px 12px; font-size: 14px; padding-top: 8px; } .cvfoot[hidden] { display: none; } .writing .cvfoot { flex-direction: column; gap: 8px; margin-top: 10px; padding: 10px; border: 1px solid #c9b98a; border-radius: 6px; background: #fbf1cb; color: #4a3a08; }
+.cvrow { display: flex; align-items: center; gap: 10px; } .cvrow > span { flex: 0 0 92px; font: 600 13px var(--font-body); } .cvrow > .called { flex: 1; min-width: 0; } .cvrow .stars button { border: 0; background: none; color: #8d7328; } .cvrow .stars button[aria-pressed="true"] { color: #a87400; }
+.detailside input[type=text] { min-height: 36px; padding: 6px 9px; border: 1px solid var(--rule); border-radius: 6px; background: var(--bg); color: var(--ink); font: 500 15px var(--font-body); } .detailside .calledrow input[type=text] { flex-basis: 60%; } .cvrow:has(> .called) { align-items: flex-start; } .cvrow:has(> .called) > span { padding-top: 9px; }
+.called { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; } .calledrow { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; } .calledrow input { min-width: 0; } .calledrow input[type=date] { flex: 0 0 136px; width: 136px; font: 500 14px var(--font-body); padding: 4px 6px; border: 1px solid var(--rule); border-radius: 6px; background: var(--bg); color: var(--ink); } .icard .calledrow input[type=date] { background: #fffdf5; color: #232a33; border-color: #a08a4a; color-scheme: light; font: 500 14px var(--font-body); } .calledrow input[type=text] { flex: 1 1 110px; } .calledrow button { min-width: 34px; padding: 0; }
+.icard footer { display: flex; gap: 10px; font: 500 12px var(--font-body); color: #5b6673; padding-top: 4px; flex-wrap: wrap; }
+.icard .itag { background: #eef2f7; border-radius: 999px; padding: 0 7px; }
+.icard .istar { color: #c99700; }
+/* The caller's notes, above the moves: two lines of them on a small card, all of them (to write in) on an open one. */
+.icard .inotes { flex: none; margin: 4px 0 2px; padding: 0 8px; border-left: 3px solid #b98a00; background: #fbf1cb; color: #4a3a08; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; white-space: pre-line; overflow-wrap: anywhere; }
+#detailNotesBox { display: block; margin: 8px 0 6px; padding: 6px 10px 8px; border-left: 3px solid #b98a00; background: #fbf1cb; color: #4a3a08; } #detailNotesBox label { display: block; font: 600 13px/1.4 var(--font-body); }
+#detailNotes { display: block; width: 100%; box-sizing: border-box; height: auto; min-height: 40px; padding: 4px 6px; border: 1px dashed #a08a4a; border-radius: 4px; background: #fffdf5; color: #232a33; font: 500 21px/1.25 "Caveat", "Segoe Print", "Bradley Hand", cursive; resize: none; overflow: hidden; } #detailNotes::placeholder { color: #5b6673; opacity: 1; }
+.cvcard .inotes textarea { display: block; resize: none; overflow: hidden; border-style: dashed; } .writing .inotes > span { display: none; } .callpanel:not(.writing) .cvcard .inotes { cursor: text; }
+.icard.cvcard .inotes { display: block; -webkit-line-clamp: none; font-size: 0.8em; padding: 4px 10px 6px; } .icard .inotes[hidden] { display: none; } .icard .inotes b { display: block; font: 600 12px/1.4 var(--font-body); }
+.icard .ibits:empty, .icard .ilevel:empty, .icard .isim:empty { display: none; }
+.icard .isim { flex-basis: 100%; }
+.icard .isim .istar { color: #5d86b0; }
+@media (max-width: 640px) { .icard.full { font-size: 20px; --rule-h: 30px; min-height: 0; } .icard.full header { flex-wrap: wrap; } .icard.full .ititle { white-space: normal; flex-basis: 100%; } .detailbody { gap: 14px; } .detailside { flex: 1 1 100%; }
+  .boxhead h2, #boxCount { order: -2; } #boxClose { order: -1; margin-left: auto; } .boxhead .grow { display: none; } .box { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border: 0; border-radius: 0; padding: 12px; } .boxgrid { grid-template-columns: 1fr; } }
+.refs { width: min(760px, 94vw); max-height: 88vh; padding: 20px 24px; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 12px; }
+.refs::backdrop { background: rgba(10, 16, 14, 0.45); }
+#leaveDialog { width: min(440px, 92vw); }
+.askbox { width: min(520px, 94vw); }
+.clkinds { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; } .clkinds button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; font-size: 12px; line-height: 1.2; } .clkinds svg { width: 34px; height: 40px; }
+.clkinds button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink, var(--panel)); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; } .chips button { padding: 5px 10px; font-size: 13px; border-radius: 999px; } .chips button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink, var(--panel)); } .swatches + .chips { margin-top: 8px; } .clfoot { flex-wrap: wrap; margin-top: 14px; }
+.swatches { display: flex; flex-wrap: wrap; gap: 6px; } .swatches button { width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 1px solid var(--muted); background: var(--sw); } .swatches button.role { background: linear-gradient(135deg, var(--sw) 50%, var(--sw2) 50%); } .swatches button[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }

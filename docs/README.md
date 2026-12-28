@@ -24,49 +24,37 @@
 | [BACKLOG.md](BACKLOG.md) | Ideas agreed on, waiting their turn |
 | [BRIEF.md](BRIEF.md) | What Ryan first asked for |
 
-## A map of `index.html`
+## A map of the code
 
-It's one long file, in this order. Search for the words in `code letters`; line numbers don't last.
+The page is `index.html`, and it's put together from the files in `src/`. **Change the files in `src/`, then run `node tools/build.js`.** Never change
+`index.html` itself: the next build writes over it.
 
-| Part | What's there | Search for |
+[`src/index.html`](../src/index.html) lists every file in order. The order matters, because the page's script runs from top to bottom. For now the files are only
+pasted one after another, so a name made in one can be used in the others. A new file needs a line in the list.
+
+| Folder | What's there | Good places to start |
 |---|---|---|
-| Styles | Themes first, then each part of the page | `<style>`, `[data-look=` |
-| The page | The floor, the rows, the windows, Settings, Help, thanks | `id="settings"`, `id="helpDialog"` |
-| **The engine** | Works out where everyone is. Never touches the page | `<script id="engine">` |
-| · moves | One entry for each move's paths | `const FIGURES` |
-| · hands | Who holds whose | `const HOLDS` |
-| · reading | From a dance's words to moves | `parseMain`, `parseDance` |
-| · cards | Callers' shorthand | `expandShorthand` |
-| · links | A dance packed into a web address | `SHARE_WORDS` |
-| · moves people make | A move as nodes on paths: smoothing, reach, packing, and turning a basic move into nodes | `Moves people make` |
-| · the floor | Who dances with whom, and progression | `compileOnce`, `formGroups` |
-| · checks | Do the moves make sense? | `moveChecks` |
-| · step by step | How to do each move | `const HOW` |
-| · where they are | `planAt`: each move by itself. `poseAt`: flowing from one to the next, as drawn | `function poseAt` |
-| · ratings | Difficulty, Flow and Speed | `MOVE_SKILL` |
-| **The score** | A tune as plain facts, and MIDI files in and out. Never touches the page | `<script id="score">` |
-| **The songbook** | Old tunes, the bands that play them, and pieces for several instruments. Never touches the page | `<script id="songbook">` |
-| **Waltz Break!** | The rhythm game by itself: what to press, how it's judged, how everybody waltzes. Never touches the page | `<script id="waltzing">` |
-| **The atlas** | The land, and every place on the dance map. Never touches the page | `<script id="atlas">` |
-| **Sheet music** | A tune written out for people to read. Never touches the page | `<script id="sheet">` |
-| **The page's script** | Everything you can press | |
-| · pictures | Each move's picture | `SIGNS`, `signMaker` |
-| · moves | The move list, and how each is set up and written | `const POOL` |
-| · my card box | A caller's own dances, kept on the device | `My card box` |
-| · the rows | Blocks, sizes, dragging | `renderRows`, `fitRows` |
-| · a move up close | The preview, the big view, the settings | `DESCRIPTIONS`, `renderBuilder` |
-| · music | The tune the dancers dance to, and the band that plays it | `tuneFor`, `danceSong`, `playBeat` |
-| · the band | The sounds of the music editor's instruments | `const Band` |
-| · the music editor | Tracks, the grid of notes, playing, your own tunes | `const maker`, `musicBox` |
-| · playing it in, medleys, sharing and saving | The parts of the music page with a name of their own | `const keys`, `drawSet`, `const saver`, `const sheet` |
-| · drawing | The floor and the dancers | `function drawFloor` |
-| · in 3D | The same dance with bodies: the shapes, the skeleton, the camera | `bodyMesh`, `function figure`, `make3D` |
-| · the dance map | The globe, the list of places, and the pet's journeys | `const danceMap`, `const journeys` |
-| · Waltz Break! | What you see, hear and press | `const waltz = ` |
-| · Learn | A lesson for every move | `LESSONS` |
-| · the move editor | Paths, hands and feet to drag, the beats, your own moves | `const moveLab`, `const moveBox` |
-| · Call mode | The card a caller reads | `callerView` |
-| · themes and fun | Colors, falling snow, hats, the pet | `LOOKS`, `SKIES`, `PET_SAYS`, `pet3` |
+| **`src/page/`** | What's on the page before any script: a file for each window and panel, and its colours and sizes in `styles/` | `floor.html`, `help.html`, `styles/themes.css` |
+| **`src/engine/`** | Works out where everyone is. Never touches the page. All one function: `start.js` opens it, `end.js` closes it | |
+| · moves | One entry for each move's paths, and the pieces they share | `figures.js`, `shared.js` |
+| · hands | Who holds whose, and how long moves take | `hands.js`, `how-long.js` |
+| · reading | From a dance's words to moves, callers' shorthand, and back to words | `read-moves.js`, `read-dance.js`, `cards.js`, `writing.js` |
+| · links, and moves people make | A dance packed into a web address; a move as nodes on paths | `share-links.js`, `made-moves.js` |
+| · the floor | Where dancers start, who dances with whom, and progression | `formations.js`, `floor.js`, `compile.js` |
+| · where they are | `planAt`: each move by itself. `poseAt`: flowing from one to the next, as drawn. Hands and feet at any moment | `flow.js`, `hands-at.js`, `feet.js` |
+| · about a dance | Do the moves make sense? How to do each. Difficulty, Flow and Speed | `checks.js`, `steps.js`, `ratings.js` |
+| **`src/dances/`** | The dances that come with the page | `samples.js`, `examples.js` |
+| **`src/music/`** | Tunes, bands, tunes as plain facts and MIDI files, sheet music. Never touches the page | `tunes.js`, `bands.js`, `score.js`, `sheet.js` |
+| **`src/places/`** | The land, and every place on the dance map. Never touches the page | `places.js`, `notes.js`, `more-places.js` |
+| **`src/body/`** | A dancer in 3D: head and hair, shape, skeleton, clothes, how they move. `people/` has the dancers people make | `mesh.js`, `skeleton.js`, `clothes.js`, `people/choices.js` |
+| **`src/scene/`** | The dance halls, a file for each, with their list and the tools they're built with; the ship | `halls/list.js`, `halls/kit.js`, `ship/ship.js` |
+| **`src/render/`** | Drawing the floor from above (`2d/`) and in 3D (`3d/`) | `2d/floor.js`, `3d/make3d.js` |
+| **`src/app/`** | Everything you can press | `core.js`, `controls.js`, `settings.js`, `start.js` |
+| · the editor | The rows, the move list, each move's picture and card | `editor/rows.js`, `editor/pool.js`, `editor/pictures.js`, `editor/builder.js` |
+| · cards | A caller's own dances, writing on them, reading a photo of one | `cards/card-box.js`, `cards/pen.js`, `cards/read-card.js` |
+| · Call, Learn, Music, Moves | The other pages | `call.js`, `learn/lessons.js`, `music/editor.js`, `moves/move-lab.js` |
+| · the dance map, Waltz Break!, the pet | | `map/map.js`, `waltz/waltz.js`, `pet/sayings.js` |
+| · the look of it | Windows and themes | `windows.js`, `themes.js` |
 
 **From a dance to the screen:** words → `parseDance` → moves → `compile` → a path for each dancer → `poseAt` → `drawFloor`.
 
@@ -74,6 +62,7 @@ It's one long file, in this order. Search for the words in `code letters`; line 
 
 | | |
 |---|---|
+| `tools/build.js` | Puts `index.html` together from `src/`. With `--check` it only says whether they match |
 | `tools/move-pictures.js` | Draws moves' pictures and says what's wrong with them |
 | `tools/bump-build.js` | The next build number |
 | `tools/preview.sh` | A copy of the page to share as a preview |

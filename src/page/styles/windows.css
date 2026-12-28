@@ -1,0 +1,45 @@
+/* Windows (December 2026, Ryan): every panel and window can be moved by its title, resized by its edges (or its corner) and
+   closed; bars between the floor, the moves and the editor share out the room. See "Windows" in the page script. */
+.app { position: relative; }
+.splitter { position: relative; z-index: 5; flex: none; touch-action: none; background: none; border: 0; padding: 0; min-height: 0; border-radius: 6px; }
+.splitter::after { content: ""; position: absolute; inset: 0; margin: auto; border-radius: 3px; background: var(--rule); transition: background .15s; }
+.splitter:hover::after, .splitter:focus-visible::after, .splitter.on::after { background: var(--accent); }
+.splitter:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+#splitFloor { height: 14px; margin: -11px 0; cursor: ns-resize; } #splitFloor::after { width: 64px; height: 4px; }
+#splitSide { position: absolute; top: 0; bottom: 0; right: calc(var(--sideW, 430px) + 1px); width: 14px; cursor: ew-resize; } #splitSide::after { width: 4px; height: 64px; }
+body.mode-watch #splitSide, body.side-free #splitSide { display: none; }
+body:not(.mode-watch) .app { grid-template-columns: minmax(0, 1fr) var(--sideW, 430px); }
+body.side-free .app { grid-template-columns: minmax(0, 1fr) !important; }
+.wingrip { flex: none; cursor: grab; touch-action: none; background: none; border: 0; box-shadow: none; color: var(--muted); min-width: 26px; min-height: 26px; padding: 0; font-size: 15px; line-height: 1; border-radius: 6px; align-self: center; }
+.wingrip:hover { color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.winx, .winback { flex: none; min-width: 30px; min-height: 28px; padding: 0 7px; font-size: 13px; line-height: 1; align-self: center; }
+.winback { color: var(--accent); }
+[data-win]:not(.win-free) .winback { display: none; }
+.nerds.win-free { background-color: rgba(11, 16, 15, .97); }
+.winhead { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.winhead button, .winhead a { cursor: pointer; } .winhead .wingrip { cursor: grab; }
+body.win-moving, body.win-moving * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.win-free { position: fixed !important; inset: auto !important; margin: 0 !important; max-width: none !important; max-height: none !important; border: 1px solid var(--rule) !important; border-radius: 12px !important; box-shadow: 0 12px 40px rgba(0, 0, 0, .28) !important; overflow: auto; }
+.win-free { left: var(--wx) !important; top: var(--wy) !important; width: var(--ww) !important; height: var(--wh) !important; }
+/* (The corner that says "pull here".) */
+@media (min-width: 641px) { .win-free, dialog[data-win] { background-image: linear-gradient(135deg, transparent 0 50%, var(--muted) 50% 56%, transparent 56% 68%, var(--muted) 68% 74%, transparent 74%); background-repeat: no-repeat; background-size: 14px 14px; background-position: right 2px bottom 2px; } }
+.cvhead .winback, .cvhead .winx:only-of-type { margin-left: auto; } .cvhead #cvWhere { flex: 1; }
+.side.win-free { background-color: var(--panel); padding: 0; } .side.win-free > section { border: 0; flex: 1 0 auto; }
+.timeline.win-free { overflow: auto; } .callpanel.win-free { display: flex; }
+.winbar { margin-left: auto; display: flex; align-items: center; gap: 4px; }
+.passrow { display: flex; align-items: center; gap: 8px; } .passrow .passes { flex: 1; min-width: 0; }
+.dancecard .tabs .tabtools { margin-left: auto; }
+.rows-shut .rows, .rows-shut .rulerrow, .rows-shut .passrow, .rows-shut #journeyView { display: none; }
+#rowsOpen { display: none; } .rows-shut #rowsOpen { display: inline-flex; }
+.ptrack { height: var(--rowH, 58px); }
+.rows.scrolls { overflow-y: auto; scrollbar-width: thin; }
+.help[open]:not(:modal), .refs[open]:not(:modal) { position: fixed; inset: 0; margin: auto; height: fit-content; z-index: 30; box-shadow: 0 12px 40px rgba(0, 0, 0, .28); }
+@media (max-width: 640px) {
+  .wingrip { min-width: 36px; min-height: 36px; } .winback { display: none; }
+  #splitFloor { height: 26px; margin: -13px 0 -11px; } #splitFloor::after { width: 74px; height: 5px; }
+  /* On a phone a window comes up from the bottom, and its title pulls it taller, shorter, or away. */
+  dialog.win-sheet { position: fixed !important; inset: auto 0 0 0 !important; width: 100% !important; max-width: 100% !important; height: var(--wh) !important; max-height: 100dvh !important; margin: 0 !important; border-radius: 14px 14px 0 0 !important; overflow: auto; }
+  .passrow .wingrip, .side .wingrip, .callpanel .wingrip { display: none; }
+}
+@media (max-width: 1000px), (max-height: 560px) { #splitSide { display: none; } body:not(.mode-watch) .app { grid-template-columns: minmax(0, 1fr); } }
+#dancesOpen, #helpOpen, #refsOpen { display: none !important; }   /* pressed by the ☰ menu */

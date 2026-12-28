@@ -1,4 +1,4 @@
-// Works out the code book for share links (SHARE_WORDS in index.html) from the shared test dances in library/: the
+// Works out the code book for share links (SHARE_WORDS in src/engine/share-links.js) from the shared test dances in library/: the
 // short phrases ("\n(8) ", "neighbors", " long lines forward & back") that save the most room when each is written as
 // one or two letters. Only phrases many dances use are kept, and never titles, choreographers or notes.
 //

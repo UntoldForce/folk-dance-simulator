@@ -5,7 +5,7 @@ For anyone changing the project, by hand or with Claude. Ryan has the last word 
 ## The way it goes
 
 1. **Start from the latest.** Make a new branch from `main`, for one thing. Give it a name that says what: `zig-zag-picture`.
-2. **Small steps.** Make one change, test it, save it (commit) with a sentence that says what's different for a dancer.
+2. **Small steps.** Make one change in `src/`, run `node tools/build.js`, test it, save it (commit) with a sentence that says what's different for a dancer.
 3. **Look at it.** On a computer and on a phone-sized window. In Dark and in Light.
 4. **Run the tests** (below).
 5. **Open a pull request**, in plain language: what changed, why, and two or three things to look at.
@@ -13,7 +13,7 @@ For anyone changing the project, by hand or with Claude. Ryan has the last word 
 
 ## When two people are working at once
 
-The whole simulator is one file, so two branches can easily touch the same lines. It's fine if you:
+Two branches can touch the same lines, and every branch changes `index.html`, which is put together from the files in `src/`. It's fine if you:
 
 - **Say what you're working on**, before you start.
 - **Keep branches short.** Days, not weeks.
@@ -25,10 +25,12 @@ The whole simulator is one file, so two branches can easily touch the same lines
 If Git says there's a conflict, both people changed the same place. Usually *both* changes are wanted. Keep both, run
 every test, and if you're not sure, ask whoever wrote the other one.
 
+**A conflict in `index.html` itself** is never settled by hand. Settle the ones in `src/`, then run `node tools/build.js`, which writes `index.html` again.
+
 The places most likely to clash: `POOL`, `SIGNS`, `DESCRIPTIONS`, `TYPICAL_BEATS`, `MOVE_SKILL`, the end of `docs/DESIGN.md`, and the build number.
 
 **The build number:** `node tools/bump-build.js`, once for each pull request, just before opening it. If someone else's went in first,
-bring in `main`, then run it again.
+bring in `main`, then run it again. (The number is in `src/app/build-number.js`; this builds the page too.)
 
 ## Tests
 
@@ -59,7 +61,8 @@ They don't get in each other's way, so run several at once. The last three need 
 - **Copy other people's words or drawings** in: a glossary's text, a website's dances. Dances go in `dances/` only with permission, noted in the file.
   See *References and thanks*.
 - **Put in anything private**: emails, keys, passwords.
-- **Add a framework, a build step or a server.** It's one file that opens and runs, and works in a hall with no signal.
+- **Edit `index.html`.** The next build writes over it. Change the file in `src/`, then run `node tools/build.js`; GitHub checks that the two match.
+- **Add a server.** The page is one file that opens and runs, and works in a hall with no signal.
 
 ## Where to put things
 

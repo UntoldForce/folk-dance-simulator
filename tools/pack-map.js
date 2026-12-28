@@ -1,4 +1,4 @@
-// The map's land, borders and lakes, packed small enough to live in the page (EARTH in index.html). Run it only to change them:
+// The map's land, borders and lakes, packed small enough to live in the page (EARTH in src/places/land.js). Run it only to change them:
 //   node tools/pack-map.js <folder>
 // The folder holds these files from Natural Earth (naturalearthdata.com), which is in the public domain. They're at
 // github.com/nvkelso/natural-earth-vector, in geojson/: ne_50m_land, ne_50m_lakes, ne_50m_admin_0_boundary_lines_land,

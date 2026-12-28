@@ -1,0 +1,51 @@
+/* Watch · Edit · Call: three ways to use the dance on the floor. Watch is the floor alone; Call puts the dance card
+   beside it (below it on a small screen, instead of it on a phone); Edit puts the editor beside it. */
+.modeseg { flex-wrap: nowrap; gap: 0; border: 1px solid var(--rule); border-radius: 999px; padding: 2px; background: var(--panel); }
+.modeseg button { border: 0; border-radius: 999px; padding: 4px 12px; font: 600 13px var(--font-body); background: none; min-height: 0; box-shadow: none; white-space: nowrap; }
+@media (max-width: 480px), (min-width: 641px) and (max-width: 1440px) { .modeseg button .ic { display: none; } .modeseg button .ic + span:not(:empty) { margin-left: 0; } }
+@media (min-width: 641px) and (max-width: 1620px) { .nowbtn .nplabel { display: none; } .modeseg button { padding: 4px 10px; } }
+.modeseg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+.callpanel { display: none; }
+body.mode-call .callpanel { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; min-height: 0; min-width: 0; overflow: hidden; }
+body:not(.mode-edit) .side { display: none; }
+body.mode-watch .app { grid-template-columns: minmax(0, 1fr); }
+.cvhead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+#cvTitle { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); } #cvWhere { font: 600 16px/1.2 var(--font-display); align-self: center; min-width: 0; }
+.callpanel .cvbody { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+/* The bar over the card: how big the writing is, only the card, and the pen. */
+.cvtools { display: inline-flex; gap: 4px; align-self: center; } .cvtools button { min-width: 36px; min-height: 34px; padding: 0 9px; font: 600 14px var(--font-body); display: inline-flex; align-items: center; justify-content: center; gap: 5px; } .cvtools button[aria-pressed="true"], .cvtools button.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); } .cvtools button:disabled { opacity: .45; }
+.callpanel.win-free #cvAlone, .callpanel.writing .cvnext { display: none; }
+.cvhint { flex: none; margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.4; } .cvhint[hidden] { display: none; }
+.icard.cvcard { flex: 1 1 auto; overflow: hidden auto; font-size: 24px; --rule-h: 36px; cursor: default; min-height: 0; }
+.icard.cvcard .iline { white-space: normal; transition: background .2s; }
+.icard.cvcard .ilines { flex: none; overflow: visible; }   /* the card itself scrolls, so no line is cut off */
+.callpanel .icard.cvcard { min-height: 0; }
+.cvcard .iline.cur { background-color: rgba(255, 225, 90, .55); }
+.cvcard .iline.next { box-shadow: inset 4px 0 0 #6aa0d8; }
+.cvnext { flex: none; border-radius: 10px; padding: 8px 14px 9px; background: var(--bg); border: 1px solid var(--rule); display: flex; align-items: center; gap: 14px; }
+.cvnext > div { flex: 1; min-width: 0; } .cvnext small { display: block; font: 600 12px/1.4 var(--font-body); color: var(--muted); }
+#cvNext { display: block; font: 700 22px/1.2 var(--font-display); overflow-wrap: anywhere; } #cvCue { display: block; font: 500 15px/1.35 var(--font-body); } #cvCue:empty { display: none; }
+#cvIn { flex: none; min-width: 48px; text-align: center; font: 600 12px/1.2 var(--font-body); color: var(--muted); } #cvIn span { display: block; font: 700 32px/1 var(--font-display); color: var(--ink); font-variant-numeric: tabular-nums; }
+.cvnext.soon { background: #fff3c4; border-color: #e6b800; color: #2b2300; } .cvnext.soon small, .cvnext.soon #cvIn { color: #6b5600; } .cvnext.soon #cvIn span { color: #2b2300; }
+/* Only the card, without the floor: the play bar comes along, as on a phone. */
+@media (min-width: 641px) { body.mode-call.card-only .stage, body.mode-call.card-only #splitSide { display: none; } body.mode-call.card-only .app { grid-template-columns: minmax(0, 1fr) !important; } body.mode-call.card-only .playbar { display: flex !important; justify-content: center; } body.mode-call.card-only .callpanel { height: var(--floorCap, 75vh) !important; } body.mode-call.card-only { padding-bottom: 70px; } body.mode-call.card-only .cvbody { width: 100%; max-width: 900px; margin: 0 auto; } }
+/* Where the page stacks in one column (a phone, or a narrow window such as Claude's side panel), the Watch · Edit · Call
+   switch stays on screen while the page scrolls: the top bar sticks with as little above the switch as it can
+   (--stickTop, set by fitFloor()). Call puts the card at the top, above the floor; Edit scrolls down to the editor. */
+@media (max-width: 1000px), (max-height: 560px) {
+  .topbar { position: sticky; top: var(--stickTop, 0px); z-index: 25; background: color-mix(in srgb, var(--bg) 93%, transparent); margin: -20px -16px 10px !important; padding: 26px 16px 6px; }
+  .side { scroll-margin-top: 64px; }
+  body.mode-call .callpanel { order: -1; height: min(560px, 75vh); }
+}
+/* On a phone the card gets the screen: the highlighted line is "now" (the play bar says it too), so only the next call
+   has a box, a slim one above the card. */
+@media (max-width: 640px) {
+  body.mode-call .stage { display: none; }
+  body.mode-call .callpanel { height: max(var(--floorCap, 60vh), 300px); overflow: hidden; padding: 8px 10px; gap: 6px; }
+  .callpanel .cvbody { gap: 8px; }
+  .callpanel #cvAlone { display: none; } .cvtools button { min-width: 40px; min-height: 40px; }
+  .callpanel .cvnext { padding: 5px 10px 6px; border-radius: 8px; } .callpanel .cvnext small { font-size: 11px; } #cvNext { font-size: 18px; } #cvIn span { font-size: 26px; }
+  .callpanel .icard.cvcard { padding: 6px 12px 10px; }
+  .icard.cvcard { --pw: 1.4; }
+}
+@media (min-width: 641px) { .phoneonly, .checkdot, .playbar { display: none !important; } }
