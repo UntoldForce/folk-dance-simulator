@@ -12,6 +12,7 @@ Dance floor, or travel to it on the dance map (the pin on the floor) and press *
 | Avonworth Pavilion | Avonworth Community Park, north of Pittsburgh, Pennsylvania (it was already there, and needing repair, in [1968](https://www.avonworthcommunitypark.org/copy-of-park-history)) | 13.4 × 20.1 m, and a bay on the front; 7.8 m to the ridge | Ryan's own photos from a summer and a fall dance. Measured from the photos (below). Also looked at: a [front view](https://thevendry.com/venue/192851/avonworth-community-park-pittsburgh-pa/space/87108) and Ralf Brown's [pictures of dances there](https://ralf.zenfolio.com/dance/avonworth_pavilion), 2015 to 2019, when it was painted blue. |
 | Kalmar Nyckel | At sea off Cape Henlopen, Delaware (**imagined**; the ship is real, 1997, designed by Thomas Gillmer and Melbourne Smith, built under Allen C. Rawl) | A deck 7 × 17 m to dance on, longer than the real one; the top of her main flagstaff about 33 m above the water | Her [published sizes](https://www.kalmarnyckel.org/ship-specification) and guidebook, and photos to look at. See [below](#the-kalmar-nyckel-whats-real-and-whats-imagined). |
 | Irish Center ballroom | Mount Airy, Philadelphia, Pennsylvania (1905, for a motoring club; Irish since 1958, and also called the Commodore Barry Club) | 19.9 × 27 m, 4.45 m high | Photos on [the center's rental page](https://www.theirishcenter.com/facility-rental-catering), photos and a film of the Thursday contra dance in 2015 on [Psalmboxkey's blog](https://psalmboxkey.com), news photos of bands on its stage, and Ryan on where the chairs go. Measured from those and from the city's 2024 photo from the air (below). |
+| Norse Hall | Portland, Oregon (1928, Elmer Feig, for the Sons of Norway's Grieg Lodge) | 18.3 × 21.3 m, 7.3 m high | The floor's size, 60 × 70 feet, and the stage's, 21 × 34 feet, are [the lodge's own](https://www.grieglodge.org/norse-hall-rental-spaces); the architect, the year and the F. C. Baker lamps are from [its history](https://www.grieglodge.org/historic-norse-hall). The rest is measured from the lodge's photo, [Bill Ward's from Raindance 2010](https://www.flickr.com/photos/billward/4577228631/) and stills of [Raindance's videos](https://www.portlandraindance.org/videos), looked at only (below). |
 
 ![The Spanish Ballroom, from the door](pictures/hall-glen-echo.jpg)
 ![The Guiding Star Grange, from the door](pictures/hall-guiding-star.jpg)
@@ -20,6 +21,7 @@ Dance floor, or travel to it on the dance map (the pin on the floor) and press *
 ![The Avonworth Pavilion, from its far end](pictures/hall-avonworth.jpg)
 ![The Kalmar Nyckel, from out at sea](pictures/hall-kalmar-nyckel.jpg)
 ![The Irish Center, from the door](pictures/hall-philadelphia.jpg)
+![Norse Hall in Portland, from the door](pictures/hall-portland.jpg)
 
 The rooms are drawn from scratch, in the dancers' flat, clean style: **inspired by the places, not copies of them**. No photo is in
 the page or in this repository, and the Grange's photos belong to the people who took them, so please don't add them.
@@ -32,6 +34,17 @@ lined up with each other and measured by it. The dark lines turned out to be a v
 comes to about 4,100 square feet; [one listing](https://www.localgymsandfitness.com/US/Pittsburgh/117654851628263/Pittsburgh's-Swing-City) says 4,000. Its depth is the least sure:
 it's counted from the ribs, taking the two ends to be alike. Ryan says there are two pairs of doors to a hallway across from the stage, very close together;
 what they look like is a guess, and so is the height at the very top. The National Register's papers (86002717) aren't online yet.
+
+**How Portland was measured.** *On record:* the floor, 60 × 70 feet. *Measured,* by putting the camera where the lodge's own photo was taken from and lining the two pictures
+up: the low aisle down each side (1.8 m deep, 2.8 m high), the arch (8.3 m wide inside its border), the stage (0.83 m high and 9.8 m wide at the front), the painted bands, the flags and
+where they hang, the doors at the stage end and on the right, and the ceiling. **The lodge says the ceiling is 30 feet high; in the photo it's about 24** if the room is 60 feet wide, so 24 is what's drawn.
+People in the photos fit a room 56 to 60 feet wide. The front of the stage comes out nearer 32 feet than 34. The two chandeliers and the balcony are there in stills taken from the balcony; the only photos
+we found that look toward the balcony have a black curtain hung over it. *Guessed:* the balcony's front, seats and back wall, the depth of the room under it (4.6 m) and its doors, the balcony half of the left
+wall (plain here), the lounge through the open door on the right, and the little name boards (too small to read, so ours only look written on). The fjord on the
+stage is our own drawing: theirs was painted by hand in the 1930s. The 70 feet are taken to end at the balcony's front.
+
+A hall with low aisles says so with `aisle`: how high they are, how deep, and how far in from the outer wall things reach above them. Watching from up there, where the flags hang, that side of
+the hall isn't drawn, so nothing comes between you and the dancers.
 
 **How the pavilion was measured.** Its posts stand on a grid, so where they fall in a photo says where the camera was. Four of Ryan's photos from inside
 agree to within a few dots of each other on one plan: six square bays by four, with two posts under the ridge. A photo of the front and one of Ryan's from the lawn
@@ -200,7 +213,7 @@ Read in December 2026, for `NOTES`. Dance calendars change: read them again now 
 | Albuquerque | [FolkMADS](https://folkmads.org) | The same |
 | Boulder | [CFOOTMAD](https://www.cfootmad.org), [colorado.dance](https://colorado.dance/venues/avalon-ballroom-boulder/) | The same |
 | Berkeley | [BACDS](https://www.bacds.org) | The same |
-| Portland, Oregon | [PCDC](https://portlandcountrydance.org) | [Norse Hall](https://www.norsehall.org/), Travel Portland |
+| Portland, Oregon | PCDC's [calendar](https://portlandcountrydance.org/calendar/), [Portland Raindance](https://www.portlandraindance.org/) and [its Sunday night](https://www.portlandraindance.org/sunday), [Portland Lindy Society](https://www.portlandlindysociety.com/calendar/) (Thursdays), [Stumptown Dance](https://stumptowndance.com/?page_id=653) (Sundays), [Salsa Vida](https://www.salsavida.com/event/oregon/portland/norse-hall-salsa-bachata/), [Sesame Dance Club](https://sesameclub.org/), [Portland Dance Eclectic](https://www.portlanddanceeclectic.com/), [Lille Leikarringen](https://www.portlanddancing.com/moreinfo.aspx?moreinfo=2176), [the lodge's special events](https://www.grieglodge.org/grieg-lodge-special-events) (the tree). The dances held elsewhere, and the Woodshed, are from [PCDC](https://portlandcountrydance.org), as they were | The lodge on [its history](https://www.grieglodge.org/historic-norse-hall) and [the rooms](https://www.grieglodge.org/norse-hall-rental-spaces) (backdrop, sign), [Wikipedia](https://en.wikipedia.org/wiki/Elmer_Feig) (the architect), PCDC's newsletters of [November 2008](https://portlandcountrydance.org/newsletters/2008-11%20Footnotes%20web.pdf) (floor, echo), [July 2009](https://portlandcountrydance.org/newsletters/2009-07%20Footnotes%20web.pdf) (190 dancers, laundry) and [September 2022](https://portlandcountrydance.org/newsletters/2022-09%20Footnotes%20web.pdf) (400 at New Year), [Travel Portland](https://www.travelportland.com/culture/the-scandinavian-community-in-portland/) (pancakes). The card used to say the ceiling is thirty feet up, as the lodge does; the photos say about 24, so it doesn't now |
 | Vancouver | We found no contra calendar, and the card says so | [The Rogue Folk Club](https://roguefolk.bc.ca) |
 | Fairbanks | [Contra Borealis](https://cdss.org/organizer/contra-borealis-dancers), [Explore Fairbanks](https://www.explorefairbanks.com) | [Pioneer Park](https://en.wikipedia.org/wiki/Pioneer_Park_(Fairbanks,_Alaska)) |
 
