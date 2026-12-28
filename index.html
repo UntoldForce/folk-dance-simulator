@@ -17081,7 +17081,7 @@ function wightmanGym(k, h) {
       const hole = z => plain || z >= arch ? [m, m] : !i ? [0, o * rise(z)] : last ? [L - o * rise(z), L] : [m - o * rise(z), m + o * rise(z)];
       for (let j = 0; j + 1 < zs.length; j++) { const z0 = zs[j], z1 = zs[j + 1], s0 = V.out(z0), s1 = V.out(z1), [a0, b0] = hole(z0 + 1e-6), [a1, b1] = hole(z1 - 1e-6), flat = (p0, p1, q0, q1) => { const c = Math.max(1, Math.ceil(Math.max(q0 - p0, q1 - p1) / 0.7)); if (Math.max(q0 - p0, q1 - p1) > 0.01) for (let e = 0; e < c; e++) { const x = (p, q, t) => p + (q - p) * t / c; k.face([at(x(p0, q0, e), z0, s0), at(x(p0, q0, e + 1), z0, s0), at(x(p1, q1, e + 1), z1, s1), at(x(p1, q1, e), z1, s1)], CREAM, mid); } };
         flat(d0, d0, a0, a1); flat(b0, b1, d1, d1);
-        if (half && z0 < arch) k.face([at(i ? L : 0, z0, 0), at(i ? L : 0, z0, s0), at(i ? L : 0, z1, s1), at(i ? L : 0, z1, 0)], k.tone(CREAM, 0.95), at(m, 1.2, 0.6));   // (the end of a corner recess: a piece of the stage wall, or of the far one)
+        if (half && z0 < arch) for (const [d, p, q] of [[0, () => 0, s => s], [0.01, s => s - 0.05, s => s + 0.12]]) { const e = i ? L + d : -d; k.face([at(e, z0, p(s0)), at(e, z0, q(s0)), at(e, z1, q(s1)), at(e, z1, p(s1))], k.tone(CREAM, 0.95), at(m, 1.2, 0.6)); }   // (the end of a corner recess: a piece of the stage wall, or of the far one; and a strip behind where they meet, so no gap shows)
         if (!plain && z0 < arch) for (const [p, q, there] of [[a0, a1, i > 0], [b0, b1, !last]]) if (there) k.face([at(p, z0, 0), at(p, z0, s0), at(q, z1, s1), at(q, z1, 0)], z0 < from ? k.tone(CREAM, 0.9) : k.tone(SHADE, 0.96), at(m, 1.2, 0.6)); }
       if (plain) continue;
       const [b0, b1] = hole(from); w.flat(A((b0 + b1) / 2), foot, b1 - b0, arch - foot, k.tone(CREAM, 0.95), 0.002);
@@ -17150,8 +17150,8 @@ function wightmanGym(k, h) {
       const x = s * 5.35, y = -h.apron - 0.05; k.turned(x, y, [[0.02, 0.3], [0.02, 1.75]], '#1a1b1d', 6); for (let i = 0; i < 3; i++) { const q = i * 2.1 + 0.5; k.face([[x, y, 0.62], [x + 0.36 * Math.cos(q), y + 0.36 * Math.sin(q), 0.01], [x + 0.36 * Math.cos(q + 0.1), y + 0.36 * Math.sin(q + 0.1), 0.01]], '#1a1b1d', [x, y - 5, 1]); } k.box([x, y, 2.02], [0.19, 0.17, 0.32], '#202225'); k.box([x, y - 0.175, 1.94], [0.15, 0.005, 0.2], '#2e3135'); }
     // The rest of that wall: paneling, and a door on each side.
     k.on('N'); const x = W / 2 - 2.45; for (const s of [-1, 1]) { const a = [s * 5.0, s * (x - 0.68), s * (x + 0.68), s * W / 2]; panel(w, Math.min(a[0], a[1]), Math.max(a[0], a[1])); panel(w, Math.min(a[2], a[3]), Math.max(a[2], a[3])); door(w, s * x, 1.05, s > 0); } }
-  // Across from the stage: two pairs of doors, to the hallway.
-  { const w = k.on('S'), x = W * 0.2; under(w, () => 0, []); panel(w, -W / 2, -x - 1); panel(w, -x + 1, x - 1); panel(w, x + 1, W / 2); for (const s of [-1, 1]) { door(w, s * x, 1.7, true, true); w.lamp(s * x, 1.6, 0.8, 1.1, 0.3); } }
+  // Across from the stage: two pairs of doors to the hallway, almost touching (Ryan).
+  { const w = k.on('S'), x = 1.13; under(w, () => 0, []); panel(w, -W / 2, -x - 1); panel(w, -x + 1, x - 1); panel(w, x + 1, W / 2); for (const s of [-1, 1]) { door(w, s * x, 1.7, true, true); w.lamp(s * x, 1.6, 0.8, 1.1, 0.2); } }
   // Two courts are painted on the floor, with the same middle: volleyball in a dark gray-blue and pickleball in red.
   k.into('lines'); { const ym = -7.8, bar = (c, z) => (x, y, a, b) => k.quad([x - a, y - b, z], [2 * a, 0, 0], [0, 2 * b, 0], c, Math.ceil(a), Math.ceil(b)), dark = bar('#4a545c', 0.003), red = bar('#b8304a', 0.0035), t = 0.025; for (const s of [-1, 1]) { dark(0, ym + s * 4.5, 9 + t, t); dark(s * 9, ym, t, 4.5); dark(s * 3, ym, t, 4.5); red(0, ym + s * 3.05, 6.7 + t, t); red(s * 6.7, ym, t, 3.05); red(s * 2.13, ym, t, 3.05); red(s * 4.42, ym, 2.29, t); } dark(0, ym, t, 4.5); }
   for (const s of [-1, 0, 1]) for (let y = -2.5; y > -L; y -= 4) k.lamp(s * W * 0.27, y, 4.9, 3.2, 0.2);

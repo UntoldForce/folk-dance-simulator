@@ -22,7 +22,7 @@ doors and windows, and anything that has changed at Glen Echo since the photos w
 **How Pittsburgh was measured.** Its floor has a pickleball court painted in red, which is always 20 × 44 feet, so two of Ryan's photos could be
 lined up with each other and measured by it. The dark lines turned out to be a volleyball court with the same middle, which agrees. The room
 comes to about 4,100 square feet; [one listing](https://www.localgymsandfitness.com/US/Pittsburgh/117654851628263/Pittsburgh's-Swing-City) says 4,000. Its depth is the least sure:
-it's counted from the ribs, taking the two ends to be alike. Ryan says there are two pairs of doors to a hallway across from the stage;
+it's counted from the ribs, taking the two ends to be alike. Ryan says there are two pairs of doors to a hallway across from the stage, very close together;
 what they look like is a guess, and so is the height at the very top. The National Register's papers (86002717) aren't online yet.
 
 ## Dancing sideways (Pittsburgh)
