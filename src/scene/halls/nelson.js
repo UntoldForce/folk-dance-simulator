@@ -1,3 +1,8 @@
+HALLS.nelson = {
+  about: 'Nelson, New Hampshire, 1846. Made from photos of dances there and the recorded size of the building; the wall on the left, as you face the band, is partly a guess.',
+  W: 10.1, L: 11, H: 3.75, top: 3.75, floor: [0.84, 0.68, 0.46], apron: 2.4, deck: 0.36, band: -1.2, warm: [1.05, 1, 0.91], base: 0.74, build: nelsonTownHall,
+};
+
 // The town hall in Nelson, New Hampshire (1846, with timbers from the meetinghouse of the 1780s). Plain boards, painted: white above, slate blue below.
 // Distances down the room are from the stage's wall (d), and at the far end from the corner by the two little doors, so the room can grow.
 function nelsonTownHall(k, h) {
@@ -70,4 +75,3 @@ function nelsonTownHall(k, h) {
   { const rows = Math.max(2, Math.round(L / 3.66)), over = Math.max(2, Math.round(W / 5)); for (let i = 0; i < rows; i++) for (let j = 0; j < over; j++) { const x = W * ((j + 0.5) / over - 0.5), y = -L * (i + 0.5) / rows, g = H - 0.72; k.turned(x, y, [[0.03, H - 0.07], [0.075, H - 0.03], [0.085, H]], '#221d19', 10); k.turned(x, y, [[0.009, g + 0.16], [0.009, H - 0.05]], '#3a3128', 5); k.turned(x, y, [[0.075, g + 0.08], [0.07, g + 0.13], [0.03, g + 0.17]], BRASS, 10); k.turned(x, y, [[0.001, g - 0.17], [0.07, g - 0.165], [0.1, g - 0.12], [0.165, g - 0.07], [0.175, g - 0.01], [0.13, g + 0.045], [0.075, g + 0.085]], '#fff4dc', 12, 1); k.lamp(x, y, g - 0.1, 2.3, 0.62); } }
   { const y = -h.apron - 0.35, z = H - 0.52; k.box([0.2, y, z], [2.95, 0.02, 0.02], IRON); for (const x of [-2.7, 0.2, 3.1]) k.box([x, y, (z + H) / 2], [0.012, 0.012, (H - z) / 2], IRON); for (const x of [-2.1, -1.75, -1.05, -0.7, 1.0, 1.35, 2.1, 2.45]) { const f = V3.norm([0, 1, -0.45]), r = [1, 0, 0], u = V3.cross(r, f); k.box([x, y, z - 0.05], [0.01, 0.01, 0.05], IRON); k.box([x, y + 0.03, z - 0.13], [0.045, 0.085, 0.045], IRON, r, f, 0, u); k.box(V3.add([x, y + 0.03, z - 0.13], f, 0.088), [0.036, 0.004, 0.036], '#fff0cc', r, f, 1, u); } for (const x of [-1.5, 1.3]) k.lamp(x, -1.7, 3.0, 1.5, 0.5); }
 }
-

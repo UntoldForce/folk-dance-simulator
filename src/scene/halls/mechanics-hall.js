@@ -1,3 +1,8 @@
+HALLS.mechanicsHall = {
+  about: 'Portland, Maine: the ballroom of about 1890, in a hall of 1859. Made from photos, and measured from two of them. The band’s place is a guess.',
+  W: 14.9, L: 19.2, H: 6.2, top: 6.2, floor: [0.9, 0.62, 0.36], apron: 2.2, deck: 0, band: -1.15, gap: 0.5, under: () => 5.4, warm: [1.03, 1, 0.93], base: 0.98, build: mechanicsBallroom,
+};
+
 // The ballroom of Mechanics' Hall, Portland, Maine (Thomas J. Sparrow, 1859; the ballroom by John Calvin Stevens, about 1890).
 // Its long sides are the same: piers with gilded tops, and between them, in turn, an arched window and a tall panel. There's no stage: the
 // band stands on the floor, before the plain wall that faces the musicians' balcony.

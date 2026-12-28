@@ -1,3 +1,8 @@
+HALLS.commodoreBarry = {
+  about: 'Mount Airy, Philadelphia, 1905. Its size is measured from a photo taken from the air, and photos of the room. With up to three lines the chairs stand in from the walls, as on a Thursday; with more, they go back to the edges.',
+  W: 19.9, L: 27, H: 4.45, top: 4.45, floor: [0.72, 0.47, 0.25], rings: true, seats: 8.8, apron: 2.3, deck: 0.95, band: -0.75, warm: [1.08, 0.99, 0.84], base: 0.86, build: irishBallroom,
+};
+
 // The ballroom of the Philadelphia Irish Center, in Mount Airy (1905, as a motoring club).
 function irishBallroom(k, h) {
   const { W, L, H } = k, D = h.deck, CREAM = '#eadbb2', LOW = '#939c90', RAIL = '#7d877c', TRIM = '#a3aca2', BLUE = '#aab4be', BLUE2 = '#8c98a5', DARK = '#33342a', TILE = '#fdf6e6', SEAM = '#dfd4bd', BRASS = '#c8963a', WHITE = '#f6f2e6', ROSE = '#a4434d', ROSE2 = '#b85a5f', LEG = '#4a3a35', BLACK = '#1f1f22', PINE = '#b98a4c', FIRE = '#fff4d0', RED = '#d8382e', dado = 0.87, far = L / 27;   // (far: places down the hall, D from its far end, are as measured in a room 27 m long)
@@ -83,4 +88,3 @@ function irishBallroom(k, h) {
     for (const y of [Y(1.6), Y(24.2)]) { const x = -W / 2 + 1.3; k.box([x, y, H - 0.55], [0.34, 0.36, 0.3], '#f2f2ee'); for (let i = 0; i < 6; i++) k.box([x + 0.345, y, H - 0.75 + i * 0.08], [0.006, 0.3, 0.02], '#c3c6c4'); for (const s of [-1, 1]) k.box([x, y + s * 0.3, H - 0.13], [0.015, 0.015, 0.13], '#8f9496'); }
     k.box([0, -4.6, H - 0.05], [2.4, 0.025, 0.02], WHITE); for (const x of [-2.1, -1.2, 1.2, 2.1]) { k.box([x, -4.55, H - 0.16], [0.05, 0.09, 0.06], WHITE); k.box([x, -4.45, H - 0.18], [0.035, 0.012, 0.035], FIRE, undefined, undefined, 1); } }
 }
-

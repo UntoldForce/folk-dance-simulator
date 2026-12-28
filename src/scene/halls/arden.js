@@ -1,3 +1,8 @@
+HALLS.arden = {
+  about: 'Arden, Delaware: a barn of about 1850, made into the village’s hall in 1910. Its size is the Arden Club’s own; the timbers are measured from photos.',
+  W: 13.4, L: 16.8, H: 6.25, top: 4.33, floor: [0.85, 0.71, 0.5], apron: 2.5, deck: 0.914, band: 0.5, under: (x, m) => Math.min(6.25, 4.33 + (m.W / 2 - Math.abs(x)) * 1.92 / 3.5), warm: [1.05, 0.99, 0.88], base: 0.72, build: gildHall,
+};
+
 // The Gild Hall, Arden, Delaware: the Derrickson barn (about 1850), made into the village's hall in 1910 (Will Price).
 // The barn's frame stands inside the walls: across the room, about every 4.5 m, a beam from wall to wall, held by a leaning post and a brace on
 // each side, with struts from the beam up to where the ceiling flattens. The last frame is in front of the stage and carries a deep board.
@@ -111,4 +116,10 @@ function gildHall(k, h) {
     k.into('lines'); { const u0 = x0 - 1.4, v0 = y - 0.45, a = half - u0, b = L + v0, nx = Math.round(a / 0.42), ny = Math.max(3, Math.round(b / 0.36)); k.quad([u0, -L, 0.003], [a, 0, 0], [0, b, 0], '#7b786a', nx, ny); const jig = Array.from({ length: (nx + 1) * (ny + 1) }, (_, i) => { const p = i % (nx + 1), q = Math.floor(i / (nx + 1)); return [u0 + a * p / nx + (p && p < nx ? (rnd() - 0.5) * 0.26 : 0), -L + b * q / ny + (q && q < ny ? (rnd() - 0.5) * 0.24 : 0)]; });
       for (let i = 0; i < nx; i++) for (let j = 0; j < ny; j++) { const P = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]].map(([p, q]) => jig[p + q * (nx + 1)]), m = [0, 1].map(q => P.reduce((t, p) => t + p[q], 0) / 4), Q = []; P.forEach((p, e) => { const r = P[(e + 1) % 4], s = P[(e + 3) % 4], near = (o, t) => [0, 1].map(q => (p[q] + (o[q] - p[q]) * t - m[q]) * 0.95 + m[q]); Q.push(near(s, 0.16), near(r, 0.16)); }); k.face(Q.map(p => [...p, 0.005]), k.tone(some(['#57564b', '#625c4d', '#4d5049', '#6a5f4f', '#5b5a52']), 0.92 + 0.16 * rnd()), [m[0], m[1], 3]); } }
   }
+}
+
+// A word in plain capitals, made of short strokes (only the letters a sign has needed).
+function signLetters(w, text, a, z, size, c, out) {
+  const at = { A: [[0, 0, 0.35, 1], [0.35, 1, 0.7, 0], [0.12, 0.35, 0.58, 0.35]], R: [[0, 0, 0, 1], [0, 1, 0.5, 0.95], [0.5, 0.95, 0.5, 0.55], [0.5, 0.55, 0, 0.5], [0.2, 0.5, 0.62, 0]], D: [[0, 0, 0, 1], [0, 1, 0.45, 0.85], [0.45, 0.85, 0.62, 0.5], [0.62, 0.5, 0.45, 0.15], [0.45, 0.15, 0, 0]], E: [[0, 0, 0, 1], [0, 1, 0.52, 1], [0, 0.52, 0.42, 0.52], [0, 0, 0.52, 0]], N: [[0, 0, 0, 1], [0, 1, 0.62, 0], [0.62, 0, 0.62, 1]] }, step = 1.02 * size, x0 = a - (text.length * step - 0.36 * size) / 2;
+  [...text].forEach((l, i) => { for (const [x, y, u, v] of at[l] || []) { const p = [x0 + i * step + x * size, z + y * size], q = [x0 + i * step + u * size, z + v * size], n = Math.hypot(q[0] - p[0], q[1] - p[1]), m = [-(q[1] - p[1]) / n * size * 0.07, (q[0] - p[0]) / n * size * 0.07]; w.shape([[p[0] - m[0], p[1] - m[1]], [q[0] - m[0], q[1] - m[1]], [q[0] + m[0], q[1] + m[1]], [p[0] + m[0], p[1] + m[1]]], c, out); } });
 }

@@ -1,3 +1,10 @@
+HALLS.avonworth = {
+  about: 'Avonworth Community Park, near Pittsburgh. An open pavilion, measured from Ryan’s photos: the lines run beside the posts in the middle, up to the band in the corner by the hill.',
+  W: 13.4, L: 20.1, H: 7.84, top: 3.35, floor: [0.4, 0.195, 0.145], gloss: 0.8, apron: 2.3, deck: 0, band: -1.05, beside: 0.25, bandAt: 0.9, sky: [0.8, 0.89, 0.95], under: (x, m, y) => PAVILION.roof(m, x, y), warm: [1, 1, 1], base: 0.76, build: avonworthPavilion,
+  // (as in the pictures of it at night that Ryan asked for: strings of lights everywhere, stars, and fireflies over the long grass)
+  night: { air: [0.26, 0.42, 0.74], warm: [1, 0.68, 0.36], base: 0.58, sky: [0.045, 0.08, 0.24], floor: [0.33, 0.13, 0.08], gloss: 0.7, far: 130, fall: [0.14, 0.1], shade: [1.02, 0.79, 0.56], glow: [0.4, 0.23, 0.08] },
+};
+
 // The Pavilion at Avonworth Community Park, Pittsburgh: the first hall outdoors. Measured from Ryan's photos (docs/HALLS.md): six square bays
 // by four, under one hipped roof, with two posts under its ridge. The lines run beside those posts, on the hill's side (E), up to the band in the
 // far corner; a wide bay on the front (W) opens to a deck, and the arch with the park's name. z = 0 is the floor: the hill is level with it, the lawn below.
@@ -128,4 +135,3 @@ function avonworthPavilion(k, h) {
   { const x = -X - 25, y = 1, z = -1.6, l = 9, d = 4.5, t = 3.2, LOG = '#b98452', TIN = '#a7a9a8'; for (let i = 0; i < 8; i++) lit([[x + d, y - l, z + t * i / 8], [x + d, y + l, z + t * i / 8], [x + d, y + l, z + t * (i + 1) / 8], [x + d, y - l, z + t * (i + 1) / 8]], k.tone(LOG, i % 2 ? 0.9 : 1.05), [99, y, 2]); for (const s of [-1, 1]) lit([[x + s * (d + 0.8), y - l - 0.8, z + t - 0.2], [x + s * (d + 0.8), y + l + 0.8, z + t - 0.2], [x, y + l + 0.8, z + t + 2.6], [x, y - l - 0.8, z + t + 2.6]], TIN, [s * 99 + x, y, 99]); for (const s of [-1, 1]) lit([[x - d, y + s * l, z], [x + d, y + s * l, z], [x + d, y + s * l, z + t], [x, y + s * l, z + t + 2.4], [x - d, y + s * l, z + t]], LOG, [x, y + s * 99, 2]);
     const g = y - 3; lit([[x + d + 2, g - 2.6, z + t - 0.3], [x + d + 2, g + 2.6, z + t - 0.3], [x + d + 2, g, z + t + 1.9]], '#c4925e', [99, g, 2]); for (const s of [-1, 1]) { lit([[x + d + 2.4, g + s * 3, z + t - 0.5], [x + d + 2.4, g, z + t + 2.1], [x + 1, g, z + t + 2.1], [x + 1, g + s * 3, z + t - 0.5]], TIN, [x, g + s * 99, 99]); block([x + d + 1.9, g + s * 2.3, z + t / 2], [0.14, 0.14, t / 2], LOG); } lit([[x + d + 0.03, g - 0.6, z], [x + d + 0.03, g + 0.6, z], [x + d + 0.03, g + 0.6, z + 2.1], [x + d + 0.03, g - 0.6, z + 2.1]], '#3f5a4a', [99, g, 1]); for (const e of [3, 5.8, -6.6]) lit([[x + d + 0.03, y + e - 0.6, z + 1], [x + d + 0.03, y + e + 0.6, z + 1], [x + d + 0.03, y + e + 0.6, z + 2.2], [x + d + 0.03, y + e - 0.6, z + 2.2]], '#5d7078', [99, y, 1]); }
 }
-

@@ -1,3 +1,8 @@
+HALLS.wightman = {
+  about: 'Squirrel Hill, Pittsburgh, 1897. The lines run across the hall here: the band is beside the middle of the set, and its head is on the left as you face them.',
+  W: 20.9, L: 18.4, H: 7.4, top: 3.65, floor: [0.86, 0.71, 0.52], apron: 1.5, deck: 0.87, band: 0.4, gap: 1.4, sideways: true, under: (x, m) => vaultOf(m.W, m.H).z(x), warm: [1.01, 1, 0.96], base: 1.08, build: wightmanGym,
+};
+
 // The third-floor gymnasium of the Wightman School, Pittsburgh (Ulysses J. L. Peoples, 1897 and later).
 // Its ceiling is one long curve, from the top of the paneling on one side to the other, a little peaked. out: how far it has come in at
 // height z; z: how high it is at x; at: a point along it, from f = 0 (the east side) to pi (the west).

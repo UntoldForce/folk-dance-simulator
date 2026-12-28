@@ -311,13 +311,14 @@ recording. The smoke stays thin on your own side, so it never hides the dancers,
 
 **How she's drawn.** `kalmarNyckel` builds her from the same groups as a room (stern N, bow S, sides E and W), so the same checks measure her. But she has `scene: kalmarScene` in
 `HALLS`: that draws the ship, sky, sea, ropes and animals with shaders of its own, and `make3D` calls it in place of the floor and the room (`scene.draw`, then `scene.after` once the dancers are
-drawn). The other new things a hall can say are `far`, `look`, `fall`, `glow`, `from` and `salute`; the comment above `HALLS` explains them. Without them, nothing changes in the other halls. A slow device gets
+drawn). The other new things a hall can say are `far`, `look`, `fall`, `glow`, `from` and `salute`; the comment above `HALLS` (`halls.js`) explains them. Without them, nothing changes in the other halls. A slow device gets
 fewer ripples and no reflections (`low`), as it gets less of everything.
 
 ## How a hall works
 
-- `HALLS` (`src/scene/halls/list.js`) has one entry for each: a line about it, its size, the colour of its floor, the
-  stage's height and how far it comes out, and `build`, which makes the room.
+- Each hall is a file of its own in `src/scene/halls/` (the ship's are in `src/scene/ship/`). It begins with the hall's facts, `HALLS.nelson = {…}`: a line about it, its size, the
+  colour of its floor, the stage's height and how far it comes out, and `build`, the function that makes the room, which comes next.
+- `halls.js` there explains every fact a hall can have; `kit.js` has the tools it's built with; `furniture.js` has a bench and a chair for any of them.
 - **Measuring.** x goes across the room from its middle, y down it from the stage's wall (0) to the far end (−L), z up; all in metres.
   `k.on('E')` gives you a wall to put things on: `a` along it from its middle, z up from the floor, `out` from it into the room.
 - **It grows.** A room is at least its true size, and longer or wider only when the dance needs it, so place things from `W` and `L`
@@ -336,7 +337,8 @@ fewer ripples and no reflections (`low`), as it gets less of everything.
 
 1. Find photos from both ends and both sides, and a plan if there is one. Government surveys (HABS) are free to use; other people's
    photos are for looking at only. Write down where each fact came from.
-2. Add a line to `HALLS` and a function like `grangeHall` in a file of its own in `src/scene/halls/`, listed in `src/index.html`. Then find the place in `PLACES` (`src/places/places.js`; add it if it's new),
+2. Make its file in `src/scene/halls/`, starting from a copy of one like it (`guiding-star.js` is the shortest), and add it to the list in `src/index.html`.
+   Then find the place in `src/places/famous-places.js` (add it if it's new, or move it there from `more-places.js`),
    take out its `wish` and write `hall: 'itsName'`, the same name as in `HALLS`. That's all the page needs: the hall joins the menu of
    dance halls, its star on the map turns gold, and its card gets a **Dance here** button.
 3. Look at it from **Door**, turning all the way round, and from **Hall**, with one line of dancers and with four; then next to the photos.
@@ -344,7 +346,7 @@ fewer ripples and no reflections (`low`), as it gets less of everything.
    if anything stands where people dance, or if a wall is in the way.
    And `node tests/map-browser.js`, which fails if a hall is in one list and not the other.
 5. Add it to the table above, with its sources, and take it off the list below.
-6. Fill in its `NOTES` (just after `PLACES`): at least six dances, six facts and eight lines for the pet. The map's test checks. Say below where they came from.
+6. Fill in its place's `dances`, `facts` and `pet`: at least six dances, six facts and eight lines for the pet. The map's test checks. Say below where they came from.
 
 ## The dances and the stories: where they came from
 
