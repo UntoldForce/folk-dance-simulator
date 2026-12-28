@@ -15,6 +15,7 @@ Dance floor, or travel to it on the dance map (the pin on the floor) and press *
 | Norse Hall | Portland, Oregon (1928, Elmer Feig, for the Sons of Norway's Grieg Lodge) | 18.3 × 21.3 m, 7.3 m high | The floor's size, 60 × 70 feet, and the stage's, 21 × 34 feet, are [the lodge's own](https://www.grieglodge.org/norse-hall-rental-spaces); the architect, the year and the F. C. Baker lamps are from [its history](https://www.grieglodge.org/historic-norse-hall). The rest is measured from the lodge's photo, [Bill Ward's from Raindance 2010](https://www.flickr.com/photos/billward/4577228631/) and stills of [Raindance's videos](https://www.portlandraindance.org/videos), looked at only (below). |
 | Gild Hall | Arden, Delaware (a barn of about 1850, made into the village's hall in 1910 by William Price) | 13.4 × 16.8 m, 6.2 m high | The size, about 47 × 44 feet with a stage of 23 × 22, is the [Arden Club's own](https://ardenclub.org/rent-the-gild-hall); the stage's height, 3 feet, is from [Arden Concerts](https://ardenconcerts.com/venue-specs). The rest is measured from Ryan's own photos and from other people's on the web, looked at only (below). History: [SAH Archipedia](https://sah-archipedia.org/node/10227). |
 | Suzanne Patterson Center | Princeton, New Jersey (now the Center for Modern Aging) | 13.1 × 19.2 m, 7.9 m high at the ridge | Its length and width are the center’s own: “Large Activity Room, 63' × 43'” on [its rental page](https://cmaprinceton.org/our-buildings/). Everything else is measured from Ryan’s own photos from dances there (below). |
+| Cambridge Masonic Hall, the Carr Banquet Hall | Porter Square, Cambridge, near Boston, Massachusetts (1910, Frederick B. Furbish) | 14.3 × 18.9 m, 4.9 m high | Its length and width, 47 × 62 feet, are [the hall's own](https://1950massave.com/banquethall/), and so is the stage, 21 × 24. The rest is measured from photos there, on [Jeff Kaufman's blog](https://www.jefftk.com/p/glycol-far-uvc-and-cfm-measurement-at-bida) (a BIDA dance, September 2025) and in [Cambridge Day](https://www.cambridgeday.com/2024/04/29/contra-dances-are-lively-colorful-and-welcoming-and-numbers-show-people-are-eager-to-take-part/) (another, April 2024) (below). |
 
 ![The Spanish Ballroom, from the door](pictures/hall-glen-echo.jpg)
 ![The Guiding Star Grange, from the door](pictures/hall-guiding-star.jpg)
@@ -26,6 +27,7 @@ Dance floor, or travel to it on the dance map (the pin on the floor) and press *
 ![Norse Hall in Portland, from the door](pictures/hall-portland.jpg)
 ![The Gild Hall in Arden, from the door](pictures/hall-arden.jpg)
 ![The Suzanne Patterson Center, from the door](pictures/hall-princeton.jpg)
+![The Cambridge Masonic Hall, from the door](pictures/hall-boston.jpg)
 
 The rooms are drawn from scratch, in the dancers' flat, clean style: **inspired by the places, not copies of them**. No photo is in
 the page or in this repository, and the Grange's photos belong to the people who took them, so please don't add them.
@@ -38,6 +40,17 @@ lined up with each other and measured by it. The dark lines turned out to be a v
 comes to about 4,100 square feet; [one listing](https://www.localgymsandfitness.com/US/Pittsburgh/117654851628263/Pittsburgh's-Swing-City) says 4,000. Its depth is the least sure:
 it's counted from the ribs, taking the two ends to be alike. Ryan says there are two pairs of doors to a hallway across from the stage, very close together;
 what they look like is a guess, and so is the height at the very top. The National Register's papers (86002717) aren't online yet.
+
+**How Boston was measured.** The building has two big rooms, and BIDA dances in the one downstairs. One photo looks up it to the stage, and another looks back from the stage. With the
+room 47 × 62 feet, each could be worked out by itself, to about a hand's width, and they agree on the doors, the lamps and the rail.
+
+- **Sourced**: the length and width; the size of the stage; four steps up to it; a wood floor, four ceiling fans, a mirror ball, and a stamped tin ceiling over the stage.
+- **Measured from photos**, give or take about 5%: the ceiling is 4.9 m (16 feet) high. Two posts on the blog guess 20 and 25 feet, but the photos don't allow it. The dark red rail is 2.2 m up. The arch is
+  7.3 m wide inside, and a little left of the middle. The windows are 1.5 m wide and about 4.6 m apart, all on the left as you face the stage.
+- **Guessed**: the door on the right nearest the stage and the one nearest the far end (both can be seen, but not clearly), exactly where the tall clock hangs, what's behind the way in, and how deep the wings of the stage are.
+- **As it is for a dance**: string lights along the rail, three of the ceiling lights on, and colored bulbs in a few of the lamps. The lodge's emblems and a flag were painted on the
+  brick behind the stage. The 2025 photo shows plain brick there, so that's what is drawn.
+- The map had this place as Beantown Stomp, a weekend a year. It's now the hall, under Boston, since BIDA dances there three Sundays a month; the Stomp is on its card. Its id is still `beantown`.
 
 **How Princeton was measured.** Six of Ryan’s nine photos (the others are close to the same) were lined up with each other by the lines on the floor, the rail
 round the walls and the tops of the partitions. With the room 63 feet long, as the center says, they make it 42 feet wide; the center says 43. The room is built inside a bigger steel shed:
@@ -222,6 +235,7 @@ Read in December 2026, for `NOTES`. Dance calendars change: read them again now 
 | Kalmar Nyckel (what's held aboard; no dances) | [Sails and tours](https://www.kalmarnyckel.org/sail-tour), [dockside parties](https://www.kalmarnyckel.org/dockside-events), [crew training](https://www.kalmarnyckel.org/winter-crew-training) | [Her specification](https://www.kalmarnyckel.org/ship-specification), the foundation's [guidebook](https://irp.cdn-website.com/51847ccb/files/uploaded/knf_guidebook.pdf) (history, launch, lion, whipstaff), [Wikipedia](https://en.wikipedia.org/wiki/Kalmar_Nyckel) (her name, the crossings, the two tails, the official tall ship), [Soundings](https://soundingsonline.com/voices/the-kalmar-nyckel-celebrates-seamanship-17th-century-style/) (seven miles of line, recycled sails, no wheel, "Two, six, heave"). Her 33 feet of open deck are our own measuring |
 | Irish Center, Philadelphia | [Thursday Contra](https://thursdaycontra.com), its [2026 calendar](https://thursdaycontra.com/2026calendar.html) and [welcome page](https://thursdaycontra.com/welcome.html), [ContraCopia](https://thursdaycontra.com/contracopia/), the Irish Center's groups ([one list](https://www.theirishcenter.com/organizations), [and another](https://theirishcenter.org/organizations/): they differ a little on the days) | [Its history](https://www.theirishcenter.com/irish-center-history), [Thursday Contra's welcome page](https://thursdaycontra.com/welcome.html) (where the dance has been), [KYW Newsradio, 2023](https://www.audacy.com/kywnewsradio/news/local/evolution-of-commodore-barry-irish-center-mount-airy) (the floors and the painting), Ryan (the chairs and the slope) |
 | Princeton | [Princeton Country Dancers](https://www.princetoncountrydancers.org) and their schedule for December 2026 to February 2027, [the Central Jersey Dance Society](https://www.centraljerseydance.org) | [The center's history](https://cmaprinceton.org/history/) (the gym, 1978), its March 2026 newsletter (pickleball, table tennis), [Princeton Day School](https://en.wikipedia.org/wiki/Princeton_Day_School) on Wikipedia (Miss Fine's was for girls), [the dancers' own histories](https://www.princetoncountrydancers.org/memory-lane) (the 30th anniversary's has the Red Room and the acoustics), [the Lawrence Ledger, 2006](http://www.contradancelinks.com/articles/njprinceton20061026.html) (Rum & Onions) |
+| Boston | [BIDA](https://www.bidadance.org/) and its calendar, [Beantown Stomp 2026](https://www.beantownstomp.com/2026) and [2027](https://www.beantownstomp.com), [Bluesy Tuesy](https://bluesytuesy.com/boston.html) (fusion), [CDS Boston](https://www.cds-boston.org/event/afternoon-english-and-evening-contra-dance-in-cambridge/) (English), [Ecstatic Dance MA](https://www.ecstaticdancema.com/event-details/vtx-harvest) | [Cambridge's landmark report](https://www.cambridgema.gov/~/media/Files/historicalcommission/pdf/Landmark_reports/L90_final_report.pdf) (1910, 1911, Furbish, vaudeville), [A.R.T.](https://americanrepertorytheater.org/venue/cambridge-masonic-temple/) (Amicable, 2009), BIDA's pages [about it](https://www.bidadance.org/about), [for callers](https://www.bidadance.org/caller-welcome) (how many dancers) and [on the stairs](https://www.bidadance.org/accessibility), and Jeff Kaufman on [the mirror ball](https://www.jefftk.com/p/hall-managing-at-bida), [the ceiling](https://www.jefftk.com/p/masonic-hall-ceiling) and [the first Stomp](https://www.jefftk.com/p/beantown-stomp-retrospective) and [its years off](https://www.jefftk.com/p/fifteen-years-aboard) |
 | Peterborough, Nelson | [Monadnock Folklore Society](https://www.monadnockfolk.org) | [Contra dance](https://en.wikipedia.org/wiki/Contra_dance) and [Nelson](https://en.wikipedia.org/wiki/Nelson,_New_Hampshire) on Wikipedia, New Hampshire Public Radio |
 | Concord Scout House | [NEFFA](https://neffa.org/locations/concord-scout-house), [Monday Contras](https://mondaycontras.com/) | [Discover Concord](https://www.discoverconcordma.com/articles/650-where-community-meets-heritage-discover-concord-scout-house). How old the barn is, nobody agrees: about 1850 (NEFFA), about 1875 (the 2010 structure report) or the 1700s. So we don't say |
 | Capital City Grange | [Its calendar](https://capitalcitygrange.org), through search results | |
@@ -246,13 +260,12 @@ Read in December 2026, for `NOTES`. Dance calendars change: read them again now 
 
 ## Halls we'd like to build
 
-Ryan would like at least ten more, on a branch of their own. The first six are Ryan's list; the rest are suggestions. They're the open
+Ryan would like at least ten more, on a branch of their own. The first four are Ryan's list; the rest are suggestions. They're the open
 stars on the dance map. How hard: **1** simple (plain walls, few details), **2** some work, **3** hard, or not enough known yet.
 
 | Place | How hard | What it's like | What's missing |
 |---|---|---|---|
 | Flurry Festival, Saratoga Springs, New York | 2 | [A conference center's](https://www.flurryfestival.org/about/) big square hall. Easy to build; what makes it the Flurry is the people | A way to draw a crowd (below) |
-| Beantown Stomp, Cambridge, Massachusetts | 2 | [A Masonic hall of 1910](https://americanrepertorytheater.org/venue/cambridge-masonic-temple/) with a raised stage | Photos of the trim, its size |
 | NEFFA, Marlborough, Massachusetts | 2 | [A hotel's](https://neffa.org/) exhibition hall | The crowd again, and which room |
 | Sugar Hill Dance Weekend, Lake Monroe, Indiana | 3 | [A scout camp by a lake](https://cdss.org/event/sugar-hill-dance-weekend). (Taken to be the Sugar Hill Ryan meant: check first) | Nearly everything: we found no plans and few pictures |
 | Peterborough Town House, New Hampshire | 2 | A brick town house of 1918; the dancing is upstairs, between tall windows with fanlights. The best described: [the National Register's papers](https://npgallery.nps.gov/AssetDetail/NRIS/96000194) go window by window | Photos of the inside, its size |
@@ -262,8 +275,8 @@ stars on the dance map. How hard: **1** simple (plain walls, few details), **2**
 | John C. Campbell Folk School, North Carolina | 2 | A long timber room with a stage | Its size |
 | Pinewoods Camp, Massachusetts | 3 | Pavilions among pines, with no walls. Avonworth shows how trees and sky are made | Which pavilion, photos all round |
 
-**A good order.** Princeton, Nelson and Capital City first (simple, and between them they give the plain walls, tall windows and grange
-pieces the others reuse), then Peterborough and Beantown Stomp. The Flurry and NEFFA go together, once there's a crowd.
+**A good order.** Nelson and Capital City first (simple, and between them they give the plain walls, tall windows and grange
+pieces the others reuse), then Peterborough. The Flurry and NEFFA go together, once there's a crowd.
 
 **A crowd** would be the one new thing the engine room needs: other sets dancing the same dance further down the hall. Every dancer costs
 drawing time, so distant ones would have to be much simpler shapes.
