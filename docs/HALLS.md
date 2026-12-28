@@ -23,6 +23,7 @@ Dance floor, or travel to it on the dance map (the pin on the floor) and press *
 | Camp Friendship | Park Slope, Brooklyn, New York (the 1880s) | 11.2 × 22.4 m, 7.15 m high | Photos looked at only: Brooklyn Contra's, on [its site](https://www.brooklyncontra.org/about-bkc) and in [Make It Cute](https://brooklyncontra.substack.com/p/make-it-cute-an-argument-for-beautiful) (2024 and 2025); the Brooklyn Arts Council's, [2015](https://www.flickr.com/photos/brooklynartscouncil/21103486112/); BK Reader's, [2026](https://www.bkreader.com/arts-entertainment/contra-folk-dancing-brings-brooklyn-to-its-feet-11899071); and the [front of the building](https://commons.wikimedia.org/wiki/File:Camp_Friendship_Park_Slope.jpg). Measured from them and from the city's outline of the building (below). |
 | Erin Ballroom | Irish American Heritage Center, Chicago, Illinois (1927, Henry J. Schlacks, as a public school) | 20.9 × 25 m, 4.8 m high | Photos on [The Vendry](https://thevendry.com) and [Wedding Spot](https://www.wedding-spot.com), by Angela Garbot, on [CDSS's page for the dance](https://cdss.org/organizer/chicago-barn-dance-company/) and on event listings, looked at only. The size is measured from them (below). |
 | Odd Fellows Hall | Santa Fe, New Mexico (the 1950s) | 9.8 × 15.7 m, 3 m high | The lodge's own photos, on [its site](https://www.ioofsfnm.org/), and those in the [Santa Fe New Mexican](https://www.santafenewmexican.com/news/local_news/the-odd-fellows-the-original-social-network/article_018c4242-6d7e-11ec-9ca6-0fe56aa0f625.html) (January 2022) and [Local Flavor](https://folkmads.org/2015/04/15/folkmads-in-localflavor-magazine) (April 2015, taken at a contra dance), looked at only. The size is measured from them (below). |
+| Irish Cultural Center, the Great Hall (An Halla Mór) | Phoenix, Arizona (2002, Paul Ahern) | 9.1 × 18.3 m, 6.9 m high at the ridge | Its size, 60 × 30 feet, is on [the Phoenix International Folk Dancers' page](https://www.phxfolkdancers.org/irish-cultural-center.html); [Eventective](https://www.eventective.com)'s 1,800 square feet agrees. The rest is measured from photos on Eventective, WeddingWire, YouTube (contra dances there in 2009 and 2011) and [the center's own site](https://www.azirish.org/about-2/irish-cultural-center/) (below). |
 
 ![The Spanish Ballroom, from the door](pictures/hall-glen-echo.jpg)
 ![The Guiding Star Grange, from the door](pictures/hall-guiding-star.jpg)
@@ -42,6 +43,7 @@ Dance floor, or travel to it on the dance map (the pin on the floor) and press *
 ![Camp Friendship in Brooklyn, from the door](pictures/hall-brooklyn.jpg)
 ![The Erin Ballroom in Chicago, from the door](pictures/hall-chicago.jpg)
 ![The Odd Fellows Hall in Santa Fe, from the door](pictures/hall-santa-fe.jpg)
+![The Irish Cultural Center, from the door](pictures/hall-phoenix.jpg)
 
 The rooms are drawn from scratch, in the dancers' flat, clean style: **inspired by the places, not copies of them**. No photo is in
 the page or in this repository, and the Grange's photos belong to the people who took them, so please don't add them.
@@ -54,6 +56,17 @@ lined up with each other and measured by it. The dark lines turned out to be a v
 comes to about 4,100 square feet; [one listing](https://www.localgymsandfitness.com/US/Pittsburgh/117654851628263/Pittsburgh's-Swing-City) says 4,000. Its depth is the least sure:
 it's counted from the ribs, taking the two ends to be alike. Ryan says there are two pairs of doors to a hallway across from the stage, very close together;
 what they look like is a guess, and so is the height at the very top. The National Register's papers (86002717) aren't online yet.
+
+**How Phoenix was measured.** One photo looks down the whole hall at the fireplace. With the wall there 30 feet wide, it gives the heights and the spaces between things.
+
+- **Sourced**: the room is 60 × 30 feet, with a floating wood floor. The fireplace's stone is from County Clare.
+- **Measured from photos**, give or take about 10%: the walls are 4.2 m high to the roof, and the ridge 6.9 m. The trusses stand about every 10 feet, and so do the doors. The doors
+  are 6 feet wide and 7 high, with stained glass above. The fireplace is 3.9 m wide and 2 m high. The outside photo shows six buttresses, so there are five pairs of doors between them.
+- **Guessed**: the far end, across from the fireplace, which no photo shows (a pair of doors, a notice board and folded chairs); how many trusses there are past the ones in
+  the photos; what hangs on the gray panels (it changes: Irish landscapes and dance dresses in 2009, framed photos lately); and the lines, which are taken to run the long way, up to the fireplace.
+- **The band** has no stage. It plays on the floor in front of the fireplace, with the piano on the right, as in both contra videos.
+- **Left out or changed**: the glass over the doors is our own pattern, not the center's, and so are the pictures and the colors of the county flags. The strings of lights are only there for weddings.
+  One pair of doors stands open, to a small painted view of the brick courtyard and the library.
 
 **How Santa Fe was measured.** *On record:* the whole building is 2,800 square feet, was nearly 70 years old in 2022, and had its dance floor put in for drill teams in the
 1950s (the New Mexican). No size for the room itself was found. *Measured,* by lining up six photos with each other and taking the double doors to be the usual 6 feet 8: 32 feet
@@ -334,7 +347,8 @@ Read in December 2026, for `NOTES`. Dance calendars change: read them again now 
 | St. Louis | [Childgrove](https://www.childgrove.org) | The same |
 | Nashville | [Nashville Country Dancers](https://www.nashvillecountrydancers.org) | The same |
 | Atlanta | [Atlanta Contra Dance](https://www.contradance.org) | The same |
-| Orlando, Austin, Phoenix | [The CDSS calendar](https://cdss.org/events/), their Meetup pages | [Austin Chronicle, 2007](https://www.austinchronicle.com/best-of-austin/year:2007/poll:critics/category:entertainment/austin-barn-dancers-best-way-to-dance-like-your-grandparents-did/) |
+| Orlando, Austin | [The CDSS calendar](https://cdss.org/events/), their Meetup pages | [Austin Chronicle, 2007](https://www.austinchronicle.com/best-of-austin/year:2007/poll:critics/category:entertainment/austin-barn-dancers-best-way-to-dance-like-your-grandparents-did/) |
+| Phoenix | [Phoenix Traditional Music and Dance](https://phxtmd.org) and [its CDSS calendar](https://cdss.org/organizer/phoenix-traditional-music-dance) (contra, English), [the center's ceili page](https://www.azirish.org/iclf-programs/ceili-dancing/), [Phoenix International Folk Dancers](https://www.phxfolkdancers.org/), [Phoenix Irish Step Dancers](https://sites.google.com/view/phxirishdance/about/faq) | [The center's own page](https://www.azirish.org/about-2/irish-cultural-center/) (the barns, the fireplace, the map in the bricks), [Salt River Stories](https://saltriverstories.org/items/show/435) (2002, the plaque, the cottage, the library), [the folk dancers' page about the hall](https://www.phxfolkdancers.org/irish-cultural-center.html) (the floor) |
 | Albuquerque | [FolkMADS](https://folkmads.org) | The same |
 | Santa Fe | [The lodge's calendar](https://www.ioofsfnm.org/our-events), [FolkMADS](https://folkmads.org) | The lodge, on [itself](https://www.ioofsfnm.org/about-us) and on [music in the schools](https://www.ioofsfnm.org/music-in-the-public-schools); the [Santa Fe New Mexican](https://www.santafenewmexican.com/news/local_news/the-odd-fellows-the-original-social-network/article_018c4242-6d7e-11ec-9ca6-0fe56aa0f625.html) (the floor); [Wikipedia](https://en.wikipedia.org/wiki/Santa_Fe,_New_Mexico) (how high the city is) |
 | Boulder | [CFOOTMAD](https://www.cfootmad.org), [colorado.dance](https://colorado.dance/venues/avalon-ballroom-boulder/) | The same |
