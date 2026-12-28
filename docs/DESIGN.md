@@ -1650,6 +1650,11 @@ The English and square moves were gone through again against the manuals (docs/R
 
 ## The 3D view (December 2026, Ryan)
 
+**Everyone starts in 3D, in the Spanish Ballroom at Glen Echo** (Ryan), until they choose the flat floor or another hall, which is remembered
+(`contra.set.view3d`, `contra.set.hall`). Only a choice is stored, so somebody who never touched the button starts in 3D too. Without 3D
+graphics the floor is flat, as before, and the tour (`TOUR`) describes whichever is showing. The browser tests choose the flat floor
+unless they ask for `page(o, { first: true })`.
+
 Ryan asked for "a 3D visualizer option with actual dancer bodies", using the engine that's already there, in Rust if that helped.
 
 **One truth, two pictures.** The 3D view decides nothing about the dance. Where people are and face comes from `poseAt`, their
