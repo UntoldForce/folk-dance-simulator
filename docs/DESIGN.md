@@ -1767,6 +1767,16 @@ taken from, is in [HALLS.md](HALLS.md). What was decided:
 - **Pittsburgh dances sideways** (build 108, Ryan): the lines run across the hall, the band is beside the middle of the set, and its head is on
   the left as you face them. The room turns round the dancers, so the engine knows nothing about it. How, and how the room was measured from
   Ryan's photos: [HALLS.md](HALLS.md).
+- **Avonworth is outdoors** (Ryan: "a unique outdoor location for a contra dance"): open sides, a hill, trees and sky, and posts down the middle, so the lines run up
+  one side of them to the band in its corner. How: [HALLS.md](HALLS.md), "Outdoors".
+- **Avonworth at night** (December 2026, Ryan: "emphasize the fairy lights and make it a really beautiful experience", then "Yes please create the night pavilion"): a choice of its own,
+  **At night**, under the hall's, only where there's a night to choose, and in Waltz Break!'s first page. Day is what it opens with. The lights are what you see by: they're warm on the
+  boards and the dancers, and in the floor. Fireflies and stars keep still for anyone who has asked for less motion.
+- **The Kalmar Nyckel** (December 2026, Ryan: "make it a contra dance at sea… absolutely beautiful… waves and dolphins and everything"): the first place that's
+  imagined. The ship is real; her longer deck and the dance aren't, and the menu, the map and Help all say so. The deck stays level and
+  the sea and the horizon tilt a little instead, so feet stay on the boards and nobody's stomach is tested. Dolphins come for a few seconds in every twenty-one, and never
+  between you and the dancers. The sea stops when the dance is paused, and keeps still for anyone who has asked for less motion.
+  Her guns fire each time the dance progresses (Ryan). They follow the dance, not the clock, so they never go off when you jump about in it or pause.
 
 ## The caller's card (December 2026)
 Ryan: notes "and other things" should be seen and changed on the card itself, and the beats at the right were cut off.
@@ -1962,3 +1972,123 @@ it hops out, with confetti. 3.3 to 4.8 seconds, by how far it is. The place's ca
 
 **A new way to travel** needs a line in `RIDES`, a model in `MODELS`, a drawing in `FLAT`, and its movement in `moment` if none of the others' will do.
 `tests/map-browser.js` tries every one in both views.
+
+## Waltz Break! (December 2026, Ryan)
+
+Ryan asked for "a fun minigame called Waltz Break!": "a rhythm game, first and foremost, but based on actual folk waltzing", that is "remarkably fun", uses the
+music editor, and has 3D views "that allow players to enjoy the beauty of the dance halls as they waltz", with combos. A waltz is what a contra dance plays before
+the break and at the end of the night, so it's the right game to find here.
+
+**What you do is what a waltzer does.** Left foot, right foot, and the lead (the hands). Waltz steps alternate, and the foot that takes the *one* changes with every
+bar, so two bars are six steps and that's how the steps are planned (`unitsOf`). The lark begins with the left and the robin with the right. The lead for a figure is
+given on the three, just before it, as it is on the floor. Where the hands stay up (a twirl), you hold the key.
+
+- **Easy**: only the one, with either foot. **Medium**: all three steps, and a figure in every eight bars. **Hard**: your feet follow the tune's own rhythm
+  (running steps, one and three, or one long step and a wait), there's a figure in every four bars, and less room for error. **Expert**: the band plays 15% faster, more of the
+  tune's rhythm is in your feet, steps show later, and a slip costs twice as much. (Ryan: "I also want you to have difficulty options, much like other games." The first three were called Gentle, Flowing and Flying at first.) **Walk me through it** teaches the first two in a minute and a half. It starts on Easy (Ryan), and then on whichever you picked last.
+- **Being in time makes the dance grow**: from the box step, to travelling, to turning (half round in each bar), to sailing right round the hall. The band grows with it,
+  from the tune, chords and bass to everybody. A missed step costs a little of that and never ends the dance: nobody is thrown off a dance floor.
+- **Figures**: twirl, promenade, away and together, lark goes and robin goes, sweetheart, cross-step, two twirls, pivots, and a dip on the last note. The same one again
+  soon is worth less, and ↓ asks for another. Each begins and ends in waltz hold facing the line of dance, so that any can follow any.
+- **Everybody goes counterclockwise**, the quicker couples outside and the slower ones nearer the middle. Your footprints stay on the floor for a while, gold where you were in time.
+
+**In time with the sound.** The game goes by the sound's own clock (`sound.follow`), takes off what the browser says about how late its sound comes out, and what you've
+set yourself by tapping along. When a dozen steps are all late, or all early, by the same amount, the beat moves to meet them, once in a dance, and says so
+(`drift`): wireless headphones are often a tenth of a second late or more, and nobody should have to know that to have fun.
+
+**How hard it is was set with pretend players** (`tests/waltz.js`): exact, good, fair, sloppy, late, a beginner, two that press everything, and one asleep, in every tune
+and level. Good timing (within about 0.025 seconds) gets five stars up to Hard and four on Expert; fair (0.045) gets four or more on Easy and Medium, four on Hard and three on Expert; pressing everything gets one. The whole band is in after about half a minute of good
+dancing. No person has tuned it yet, so the numbers in `LEVELS` and `GOT` are the place to look if it feels too hard or too easy.
+
+**The dancers** are the simulator's own bodies, but not its engine's: a waltz has no hands-fours, so `moment` says where each figure has the two of them, `pose`
+evens that out, and `feet` puts each foot down where its dancer is about to be and leaves it there until the other has taken over. `make3D` draws figures from anywhere now
+(`draw(c, t, { figures, camera, paint, names })`).
+
+**The logo** (Ryan: "a fun, retro 80s style look", "kind of like an arcade game") is chrome and neon, a striped sunset and a grid. There's nobody in it, on purpose: Ryan doesn't want the logo to say who dances which role. It's one drawing in the page, every letter a
+path, so it needs no font. Its colours are its own, as a picture's are, and the rest of the game keeps to the theme's. It stands in the hall beside the first page, and above it on a phone, and keeps still when the device asks for less motion.
+`docs/pictures/waltz-break.svg` is the same picture for other places.
+
+**Any hall will do.** `clearOf` looks at what's built in a hall and finds the biggest clear floor, or the biggest way round if there are posts in the middle. The camera moves with you
+and never turns with you: a slow look round the hall, from the middle, from behind and from in front, changing with the phrases. It keeps out of lamps, beams and posts, rises over other
+couples, and never goes faster than a brisk walk. *The corner, keeping still* is a choice, and what you get when the device asks for less motion.
+
+**Tunes.** Everything in the songbook in bars of three, and every tune of your own. *Change this tune* opens one in Music, *Write a waltz* starts one with a backing band, and *Waltz to it* brings it back.
+A drum track called **Steps** is danced as it's written: the kick drum is your left foot and the snare your right. *Keep my steps in the tune* makes one from what you just did. Three old waltzes were added, and two new ones:
+
+- *The South Wind*: Irish, in Edward Bunting's collection of 1809 (ttadev.org, with settings compared at folktunefinder.com).
+- *Sheebeg and Sheemore*: Turlough O'Carolan, 1670 to 1738, "probably the first composed" of his tunes (tunearch.org).
+- *Over the Waves*: Juventino Rosas, published 1888; he died in 1894 (tunearch.org, Wikipedia).
+- *The Waltz Before the Break* and *Three Times Round the Hall* were written for this. *Ashokan Farewell* and other waltzes people love at contra dances are still in copyright, so they aren't here; anyone can bring in a file of one for themselves.
+- Seven bands had no drumming in three, and now do (`waltz` in `BANDS`).
+
+**Where the waltzing comes from**: Colin Hume's notes on waltzing (colinhume.com/dtwaltz.htm: count in sixes, the first step is the long one, half a turn in each bar); Dance Literacy on the waltz
+(the box, the hesitation, the line of dance, the hand going up before a turn); Stanford's Social Dance pages (cross-step waltz; "The fast lane is on the outside"); and the Library of Dance's list of waltz
+variations (the names of holds, and pivots). In cross-step waltz at Stanford the lark's right foot crosses first; here every figure begins on the lark's left, so the first cross is the left one.
+
+## Dancers people make (December 2026, Ryan)
+
+"I also want the ability for people to build their own contra dancer(s) and save them so they can see them dancing in the sets… Users should also be able to create their
+'Primary' character and 'Favorite Partner' character, who they will start dances with."
+
+![Dancers made in My dancers, on the floor of the Spanish Ballroom](pictures/my-dancers.jpg)
+
+**What was decided**
+
+- **They join the dance; nothing else changes.** With nobody made, the floor is drawn exactly as before. A saved dancer takes an ordinary dancer's place (`folks.cast`,
+  after every `build`), and `wearing(d)` says so to everything else. The engine knows nothing about them.
+- **Who dances where** (`Folk.cast`): the Primary and Favorite Partner are partners in the couple nearest the top (or the middle, or the bottom, as chosen), then everyone
+  else who's ticked, from that couple outward, so you meet the people you've made. Someone who dances either role takes whichever place is left. Nobody is put in a role they
+  don't dance, except the Partner when both of you asked for the same one. More dancers than places: the rest sit out, and the window says so.
+- **Anyone can have anything.** No choice depends on another, in the lists or in Surprise me: beards and skirts, any body, any piercing. There's no question about gender. Role
+  is only which side they like to dance. Head coverings are in a group of their own, not among the fancy dress, and a holiday hat never goes on top of one, or of any hat chosen.
+- **Found at a glance**: a star over the Primary and a heart over the Partner, everyone's names if you like, and *Find on the floor* follows them. On the flat floor, a ring in
+  the colour of their hair or hat.
+- **In their role's colour** (Learn, the move editor, or when it's ticked in Clothes) their clothes change like everyone's; their faces don't.
+
+**How a dancer is made**
+
+- `Folk` holds every list (`L`), every choice and its usual value (`F`), and `tidyLook`, which turns anything at all into a proper dancer. A saved dancer is
+  `{ v: 1, id, name, says, role, in, look }`.
+- `folkMade(look)` builds one body for one dancer, in sections (head, hair, hat, top…). Each section notes which choices it read, so moving a slider for the nose doesn't remake the
+  shoes. It hangs on the same 13 bones as everyone's, so all the dancing works as it is.
+- `folkPaint` paints one picture for each: the face, freckles, tattoos, prints, the name badge. Everything is drawn for the simulator: no logos, no known characters, nobody's art.
+- `folkGL` draws them. Bodies are made one at a time between frames, and an ordinary dancer in the same colours stands in until then. Further away, and in shadows and
+  reflections, a lighter list of corners is used (`folkLight`); pictures are only as big as they look. A dancer has about four times the triangles of an ordinary one close up.
+- Skirts are everybody's cloth, so they swing the same way.
+
+**Adding something** (a hairstyle, a hat, a tattoo): add it to the end of its list in `Folk.L`, then draw it: `HAIR_STYLES`, `folkHat`, `INKS`, `LEG_CUT` and so on. The window finds it by
+itself. `tests/folk.js` checks that each has a name and turns up by chance.
+
+**For good:** once this is out, people have files. Never rename or take away an id, or change what a number means. A new choice needs a usual value that leaves old dancers looking as they did. If
+the format ever has to change, raise `V` and keep reading the old one; `tests/folk.js` has a dancer from the first version that must always read the same.
+
+## How fine the picture is (build 110, Ryan)
+
+"Can you also alter the shaders in the 3d view to allow for glossy (reflective) dance floors, and to show more light sources? I would like to showcase the fairy lights in the pavilion (night)
+scene… I would love for dynamics graphics quality, with higher-end computers showing more sophisticated shaders and light sources."
+
+![The Avonworth Pavilion at night, at High](pictures/hall-avonworth-night.jpg)
+
+**What was decided**
+
+- **Four levels** (`GFX.levels`; ☰ Menu › Dance floor › Graphics). *Simple* and *Standard* draw as the page always did. *High* and *Best* add reflections that soften with height, light from
+  where the lamps really are, soft shadows and a glow. Learn and the move editor stay at Standard: there it's the move that matters.
+- **Automatic** is usual. It begins from what the device is (`GFX.begin`: High on most, Standard on a small one or where the browser has no graphics card to draw with), times a few whole pictures, and
+  goes up if they take under `FAST` thousandths of a second or down if over `SLOW`. It also steps down if the dancing itself turns slow, one level at a time. Phones and tablets stop at High.
+  What it settles on is kept (`contra.gfxAuto`) and shown under Graphics, so somebody can tell us. The numbers are guesses until it's been tried on real machines.
+- **One pavilion with a Night button**, not two halls: it's one place, with one story and one pin on the map. The button is on the floor beside the places to watch from, only where a hall has a night.
+- **Floor shine** (Matte, As it is, Just polished) is for all levels but Simple. "As it is" is each hall's own `gloss`.
+
+**How it works** (`GFX`, `lightsOf`, `roomLight`, `FINE`, `fineKit`, then `finer` and `glossy` in `make3D`)
+
+- *Lights.* Each lamp in a hall and each bulb on a string is a light. Close together they count as one (`lightsOf`). What they do to the floor, and to the air all through the room after dark, is worked
+  out once for each hall and kept as two small pictures (`roomLight`). Each dancer is lit by the nearest few (4, or 8 at Best), so they brighten as they turn under a string.
+- *The floor.* First the hall and dancers upside down into a picture of their own, with each thing's height kept beside its colour; then a softened copy; then the floor mixes the two, sharp at the feet and softer
+  higher up, stronger the lower you look, and broken a little from board to board. At night the brightest things in it are made brighter still, or the bulbs would be lost.
+- *Shadows* are drawn into one picture too: one straight down, and one away from each of the nearest lights, all softened.
+- *The glow* is whatever is very bright, softened and added back. There's none on the plain floor in a light theme: the page itself would glow.
+- The floor's shader is made from `SHADERS.floor` by swapping its last line, and the dancers' by `LIGHTS`, so the boards are the same boards and the clothes the same clothes. `FINE.floor` says so if that line changes.
+  Saved dancers' shaders are made from the same ones (`folkShaders`), so they're lit the same way.
+- If a device can't make any of it, `me.plainer` is set and it's Standard from then on.
+
+`tests/graphics-browser.js` draws every level in every kind of place, and tries Automatic with made-up speeds.

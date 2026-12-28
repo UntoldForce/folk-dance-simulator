@@ -41,7 +41,7 @@
   { const seen = await q.evaluate(async () => {
       const out = { pages: 0, empty: [], ids: [] }; openMenu('');
       for (const k of Object.keys(MENU_PAGES)) { openMenu(k); out.pages++; const s = document.querySelector(`#menu [data-for="${k}"]`);
-        for (const o of s.querySelectorAll('.opt')) { const c = o.querySelector('input, select, button'), n = o.querySelector('b'); if (!c || !c.offsetWidth || !n || !n.textContent.trim()) out.empty.push(k + ': ' + o.textContent.trim().slice(0, 20)); else out.ids.push(c.id || c.dataset.go); } }
+        for (const o of s.querySelectorAll('.opt:not([hidden])')) { const c = o.querySelector('input, select, button'), n = o.querySelector('b'); if (!c || !c.offsetWidth || !n || !n.textContent.trim()) out.empty.push(k + ': ' + o.textContent.trim().slice(0, 20)); else out.ids.push(c.id || c.dataset.go); } }
       $('menu').close(); return out; });
     check(seen.pages === 7 && !seen.empty.length && new Set(seen.ids).size === seen.ids.length && seen.ids.length >= 22, `the menu: ${seen.pages} sections, ${seen.ids.length} settings, each with a name and a control ${seen.empty.join(', ')}`);
     const icons = await q.evaluate(() => [...document.querySelectorAll('[data-ic]')].filter(e => !e.querySelector('svg.ic path') || !UI_ICONS[e.dataset.ic]).length);
