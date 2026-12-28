@@ -580,6 +580,8 @@ Rang Tang Contra. In the shared library, dances with every line read went from 8
   - **eggbeater**: larks allemande right 1¾ while robins allemande left 1½;
   - **revolving door**: a star promenade halfway with the neighbor, then robins allemande right halfway (as Gaye's
     Groove writes it out);
+    (Nicole: the larks are dropped off on the other side of the set. As part of a bigger move, a star promenade goes by its own
+    words for who walks with whom, not by the heading; and a door that's only named has the robins' right hands in the middle.)
   - **waltz 1¼ around neighbors**: a two-hand turn 1¼;
   - **allemande ½ and a little bit more**: 5/8 (Rick Mohr: just past halfway, into a diagonal wave);
   - **balance the wave left and right**, **ones down the outsides one place** (a cast down one place),
@@ -707,7 +709,7 @@ start ... rights on ends" passes them on the ends first; the pair coming in from
 (with everyone at the corners, the robins: to check with Ryan). A ricochet ("robins ricochet", "... second time"): the
 pair reach out, touch hands at arm's length and bounce back where they came from, then follow each other's path, so the
 hey stays whole for the others. After a half hey they are home again; two ricochets in a full hey end as an ordinary
-hey. The editor's hey has a Ricochet choice (none, robins, larks). Clean dances 116 -> 118 (Five Long Years, Mad About You).
+hey (since December 2026 a full hey has one unless the card says "both times": see "Four moves cleaned up"). The editor's hey has a Ricochet choice (none, robins, larks). Clean dances 116 -> 118 (Five Long Years, Mad About You).
 
 **Changing neighbors partway through (November 2026).** In a dance marked "⁋" partway through, couples find new
 neighbors at that moment. A Becket dance doing that while partners are still across the set (out of a star, say:
@@ -1339,7 +1341,8 @@ The first is the chain and its courtesy turn; other figures come later, one at a
   already turning, a little short of facing out of the set (about 17°), at walking pace. The turn carries her on
   round, a bit more than half a circle, slowing to a stop as the couple faces in.
 - **The lark** steps a little toward the couple's middle (instead of walking a whole place) and takes her. He turns
-  nearly on the spot at first, then backs round as the couple opens out to its places.
+  nearly on the spot at first, then backs round as the couple opens out to its places. (Changed since: see "The courtesy
+  turn has two halves" below.)
 - **Smooth, measured.** Her way across is a *minimum-jerk* path, the smoothest one through the pass in the middle and
   into the turn. Jerk is how quickly acceleration changes; it is what a sudden lurch feels like. Measured paths of
   people's reaching and walking follow this kind of path closely. She goes through the middle at her average pace,
@@ -1388,6 +1391,74 @@ on by default; `P.flow` 0 turns it all off, `P.flowCarry` sets how much pace car
   lurch) 11.7 → 6.1, the worst 167 → 58. Nobody closer (closest 0.40 m both ways), the same warnings. Sudden facing jumps in
   the 402 shared dances: over 250 (after the swing and ricochet fixes; more before) → none. 346 progress, as before; no warning changed.
   `tests/run.js` ("flow:") checks all of this; its other checks look at the plan, at the very beat moves hand over.
+
+**No slingshot out of a chain (Nicole, December 2026).** Dancers seemed to be flung out of the courtesy turn. The chain's own
+plan was fine. The trouble was carrying through: it retimes a move as if the move eased in and out the usual way, but a
+chain walks at a steady pace and slows only in the turn. So the robin did the middle at about 0.4 m a beat and then rushed
+the end at up to 0.9. Now a chain is timed by the ground its walker covers (`walkedOf`, `FLOW_WALKED`): she walks at a steady
+pace nearly all the way and eases into the next move. The move either side of a chain also sets off
+or arrives no faster than its own usual pace (`endShare`): a star's dancers used to lurch in to join hands. (A hey still starts briskly, as its first
+pass does.) The path, the
+places and the beats are the same, and joins that aren't beside a chain are danced as before. The 3D view follows, as it's
+worked out from the same motion. (Timing every move this way was tried: allemandes, pull-bys and mad robins came out
+steadier, but heys, star promenades and contra corners jerkier. Other moves could join `FLOW_WALKED` one at a time.)
+Then, in Butter, she slowed a little too much at the end, from 0.40 to 0.24 m a beat, and lurched into the hey at 0.95
+(Nicole). A chain now carries all its pace on into the next move, not the usual share of it, so she keeps 0.39 right
+through the turn. A full hey starts with a quick pass and then a wait, so straight after a chain its first four beats go by the
+ground covered (`openingOf`, `FLOW_RUSHED`) and she builds up evenly to about 0.7; the rest of the hey keeps its own timing.
+(Timing the whole hey that way was tried: it hurried in the middle and crawled at the end.) She still eases a little as the
+hey begins, because there she doubles back.
+
+**No spin into a hey (Nicole, December 2026).** With the chain flowing on, the larks in Butter seemed to spin an extra time. They
+always had: those who don't start a hey drift into the place beside them while the others pass, and the hey's track curls the
+other way first, a hand's breadth. Following that curl they turned most of the way round (after swings and long lines
+as well, and the robins when the larks start). Now they look to where they'll be half a metre on (`lookTo` in `heyPlan`): about a
+quarter turn. Where everyone goes, and when, is unchanged.
+
+**Four moves cleaned up (Nicole, December 2026).**
+- **Long lines march** (`march`): a crisp start and end, a bit jerkier than other moves. Three steps in, each with a push of its
+  own, together on beat 4, and the same back, a foot down on every beat. The high five at the ends is on beat 4. In the flow
+  between moves (`FLOW_MARCH`) long lines keep their own timing: moves arrive in them and stand (a chain keeps its walk), and
+  people step off out of them no faster than the next move's usual pace.
+- **Heys are skinny** (`HEY_SHAPE`): everyone passes everyone about half a metre apart, middle to middle, shoulder to shoulder, where it was
+  over 0.6; and nobody goes outside the two lines. The track was found by trying many, for the steadiest pace. It's a shorter
+  walk, so a dance with a full hey can lose a star for Speed.
+- **A ricochet in a full hey** is one bounce unless the card says more, the last time the two meet, so they end on the other side
+  of the set from where the hey began. It was a bounce every time they met, which brought them home; that is now "both times".
+- **Where a ricochet ends** (Nicole's definition, half heys and full): on the way in, the dancer passes the opposite-role dancer
+  by one shoulder. They meet the same-role dancer at arm's length, like a quick balance: hands meet as
+  a beat starts and they put their weight in towards each other for that beat, push out and away on the next, and have the
+  last for getting into place (in a half hey: in on 6, away on 7, there on 8). While connected they turn about 45 degrees
+  (`RICOCHET`; Nicole: 30 to 60), and they back away still facing. The smoothing between moves leaves that part alone (`beat` in `flowOf`), so it's on the beat. In from the
+  top of the set means out to the bottom, and the other way round, so they and that opposite-role dancer
+  trade places, on the side of the set they came in from. In a half hey the bouncing pair end where they began it (Ryan's rule gave
+  the same places). When the bounce comes earlier in a full hey, they stop in the place it took them to, without going round the end again
+  (`tradeEnds`), so there they do end somewhere new. Only a time when they really pass counts as meeting: the two who start a hey come near each other again
+  just as it ends. A hey that ends with a bounce keeps its own timing
+  (`lateBounce`, in the flow between moves): carrying through into a swing danced the bounce late and cut off the way back, so the lark
+  never got to the robin's other side.
+  It's pressed palms, like a high ten, not a hold (`palm` on a hold, `PALMS_UP`): in 3D the hands are flat together with the fingers up,
+  elbows bending on the press. The 2D floor draws it as before. Step by step and Learn say it that way too.
+- **A swing opens up before a hey** (`openAt`, `OPEN`; Nicole): the couple finish side by side, robin on the right, facing straight
+  across the set as the swing's last beat ends, and only then step off. Blended like other joins, the robin left from the middle of the turn, near the
+  middle of the set, and whirled round to set off. So the two moves barely overlap here, the swing doesn't carry through, and which way
+  they face is smoothed on its own: the turn the swing gives them, spread evenly over its last two and a half beats, then gently to where they're going.
+- **A swing's arms** are a ballroom hold (`ballroom`, `frame` on a hold): joined hands out to the side, his other hand on her left
+  shoulder blade, hers on his shoulder (it wasn't drawn before). They used to join hands on the lark's chest. Only the arms changed.
+
+**The courtesy turn has two halves (Nicole, December 2026).** In a courtesy turn both dancers circle the point between them,
+moving equally far and equally fast. In a chain the lark had been the hub, nearly turning on the spot, while the robin
+walked a wide circle round him; that also made her hurry. Now the lark steps over into the place his own robin
+left and is already backing round when the other robin reaches him. He stands and offers his hand while the robins pull by,
+then goes in two quick steps, on beats 3 and 4 (right foot, left foot), so he's ready when the turn starts on 5
+(`P.chainSteps`; the feet in `stepPlan`). They turn
+about the couple's middle, 0.3 m each side of it at first, always opposite each other, and open out to their places as
+they finish. The robin's walk is shorter for it: about 0.4 m a beat all the way, nearly the same as the lark's in the turn.
+If he's much further from there than two steps (left out of place by the move before, as after a slice left and straight
+back), he sets off sooner instead of running. A larks chain is the mirror image. The right and left through already turned about the middle. `tests/run.js` checks it.
+- **When he's already there** (Nicole): straight from the first long lines of an improper dance, the lark's own robin is on his left, so he's
+  standing where the turn starts and has no step to make. He used to slide half a metre to his left and back round. Now he turns in
+  place to watch the robin coming, and eases into the turn from where he stands as they take hands (`ready` and `place` in `courtesyFinish`).
 
 ## Welcome and sharing (Ryan, December 2026)
 
@@ -1669,7 +1740,7 @@ Ryan asked for "a 3D visualizer option with actual dancer bodies", using the eng
 feet from `feetAt`, their hands from `handsAt`; the flat floor uses the same three. 3D adds only height. So a dance can't look
 right in one and wrong in the other, and nothing in the engine changed for it.
 
-**The body** (`figure`) is 13 bones: hips, chest, head, and for each side an upper arm, forearm, thigh, shin and foot. The feet
+**The body** (`figure`) is 15 bones: hips, chest, head, and for each side an upper arm, forearm, hand, thigh, shin and foot. (A hand goes with its forearm; only palm to palm, in a ricochet, does the wrist bend. My dancers' hands, with their rings, nails and gloves, are on it too: `folkHands`.) The feet
 are put where the engine has them; the hips ride as high as the leg with the weight on it allows, so they rise over each foot and dip between steps;
 knees and elbows bend to fit. Heels land first and toes leave last (`ankleOf`), pivoting on the heel or the ball so the foot
 doesn't slide. The body leans into a bend and against a stop, and the hips turn a little with each stride. Arms swing a little against the step, or reach for the hand they hold. Swinging couples lean back and look at each

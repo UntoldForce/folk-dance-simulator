@@ -2177,6 +2177,17 @@ const Contra = (() => {
   // to learn which way each figure wants dancers to face as it starts.
   const settle = (a0, a, u, k = 0.2) => (a0 == null || u >= k ? a : lerpAngle(a0, a, mj(u / k)));
   const bump = u => (u < 0.5 ? mj(u * 2) : mj((1 - u) * 2));
+  // Marching forward and back (Nicole: long lines have a crisp start and end, a bit jerkier than other moves). Four beats each
+  // way: three steps, each with a push of its own, and together on the fourth, standing. They're at full pace half a beat in,
+  // and they stop as sharply. (Each half beat is part of a wave: `q` is how nearly they stop between steps, 1 being altogether.)
+  const MARCH = { steps: 3, q: 0.65 };
+  function march(u) {
+    const beat = 4 * clamp01(u < 0.5 ? 2 * u : 2 - 2 * u), n = MARCH.steps, b = u < 0.5 ? Math.min(n, beat) : Math.max(0, beat - 4 + n), end = 0.5, inner = 1 - MARCH.q / 2, all = 2 * end + (2 * n - 2) * inner;
+    // (`x`: how far into this step, from its middle; the first half step and the last begin and end at rest.)
+    const part = (x, q) => 2 * x - q * (x + Math.sin(2 * Math.PI * x) / (2 * Math.PI)), k = Math.min(n - 1, Math.floor(b)), x = b - k, before = k ? end + (2 * k - 1) * inner : 0;
+    const got = x < 0.5 ? part(x, k ? MARCH.q : 1) : (k ? inner : end) + part(x, k < n - 1 ? MARCH.q : 1) - part(0.5, k < n - 1 ? MARCH.q : 1);
+    return (before + got) / all;
+  }
 
   // ---------- Shared pieces for figures ----------
   // Waves (The Caller's Box: "wave of four", "long wave"). Adjacent dancers face opposite ways, hands joined.
@@ -2545,11 +2556,12 @@ const Contra = (() => {
     return { role, hand: call.hand || (role === 'R' ? 'R' : 'L') };
   }
   // Who walks beside whom in a star promenade: partners or neighbors as the card says ("N2 neighbor star promenade"
-  // in Gaye's Groove) or the move before ("pick up neighbor"), else partners.
+  // in Gaye's Groove) or the move before ("pick up neighbor"), else partners. (As a part of a bigger move its own words come
+  // first: its line is only the heading, "Revolving door".)
   function starPromenadeMates(ps, call, ctx) {
     const keys = ctx.keys || [], ix = k => keys.indexOf(k), mates = new Array(ps.length).fill(-1);
     const byPartner = [['L1', 'R1'], ['L2', 'R2']], byNeighbor = [['L1', 'R2'], ['L2', 'R1']];
-    const ok = m => m.every(([a, b]) => ix(a) >= 0 && ix(b) >= 0), words = call.line || call.text || '';
+    const ok = m => m.every(([a, b]) => ix(a) >= 0 && ix(b) >= 0), says = /\bpartners?\b|\bneighbou?rs?\b|\bN\d\b/i, words = says.test(call.text || '') ? call.text : call.line || '';
     const pick = call.mate ? (call.mate === 'neighbors' ? byNeighbor : byPartner) : call.who === 'neighbors' || /\bneighbou?rs?\b|\bN\d\b/i.test(words) ? byNeighbor : byPartner;
     if (ok(pick)) for (const [a, b] of pick) { mates[ix(a)] = ix(b); mates[ix(b)] = ix(a); }
     return mates;
@@ -2573,9 +2585,11 @@ const Contra = (() => {
   // (In a chain the one who walks forward in the turn (the robin in a robins chain, the lark in a larks chain)
   // doesn't stop at beat 4: after the pull-by she curves on toward her partner and comes in
   // beside him already turning the way the turn goes, and the turn carries her on round, slowing to a stop. The other
-  // is the pivot: he steps a little toward the couple's middle, takes her, turns nearly on the spot at first and backs
-  // round as the turn opens out. They meet close, beside each other, a little before facing straight out of the set,
-  // so the turn is a bit more than half a circle.)
+  // steps over into the place his own robin left as she comes (two steps, on beats 3 and 4), and is already backing round
+  // when they meet. The two
+  // turn about the point midway between them, always opposite each other, going equally far and equally fast (Nicole).
+  // They meet close, beside each other, a little before facing straight out of the set, so the turn is a bit more than
+  // half a circle, and open out to their places as they finish.)
   // The smoothest way from a, at rest, through `via` (at time tv, going at velocity vv) to b, arriving with velocity
   // vb and acceleration ab (times 0 to 1): a "minimum jerk" path, the kind that describes people's reaching and
   // walking movements well (Flash and Hogan): in each coordinate, two quintics joined smoothly at `via`.
@@ -2642,28 +2656,27 @@ const Contra = (() => {
     const h = P.neighborGap / 2, right = { x: Math.sin(F1), y: -Math.cos(F1) }, out = {}, split = 0.5;
     // At the end the robin is on the lark's right.
     const fin = { R: { x: M.x + right.x * h, y: M.y + right.y * h }, L: { x: M.x - right.x * h, y: M.y - right.y * h } };
-    // W walks (crosses, then forward round the turn); V is the pivot, who stays on his side.
+    // W walks (crosses, then forward round the turn); V stays on his side, and backs round.
     const F0 = F1 - sgn * Math.PI, W = sgn > 0 ? 'R' : 'L', V = W === 'R' ? 'L' : 'R';
-    // The turn: the couple turns by th (from th0, a little short of facing out, round to facing in) about a point
-    // that starts at the pivot and moves to the couple's middle; the walker is (2 - s) r from it, the pivot s r.
+    // The turn: the couple turns by th (from th0, a little short of facing out, round to facing in) about their middle, M,
+    // each r from it, on opposite sides.
     const beta = angleTo(fin[W], fin[V]), g0 = P.courtesyClose ?? 0.3, rOf = (s, th) => tuckR(lerp(g0, h, s), th, P);
-    const piv = { x: lerp(fin[V].x, M.x, P.courtesyPivot ?? 0.6), y: lerp(fin[V].y, M.y, P.courtesyPivot ?? 0.6) };
     const C4 = centroid(ps), dW = ps[couple[W]], dV = ps[couple[V]];
-    const meetAt = th => { const r = 2 * rOf(0, th); return { x: piv.x + r * Math.cos(beta + th), y: piv.y + r * Math.sin(beta + th) }; };
+    const meetAt = (th, sd) => { const r = sd * rOf(0, th); return { x: M.x + r * Math.cos(beta + th), y: M.y + r * Math.sin(beta + th) }; };
     const lead = P.courtesyLead ?? 0.3;
-    const th0 = -sgn * lead, span = Math.PI + lead, r0 = rOf(0, th0), meet = { [V]: piv, [W]: meetAt(th0) };
+    const th0 = -sgn * lead, span = Math.PI + lead, meet = { [V]: meetAt(th0, -1), [W]: meetAt(th0, 1) };
     // The turn's pace: the walker carries on at the speed she arrived (`arrive`, per unit of the move) and slows
     // smoothly to a stop; worked out as a table of how far they've turned, read back smoothly.
     // (No faster than she can come from the middle without swinging wide: half again her pace from there.)
     const head = angleTo(dW, meet[W]), Q = { x: C4.x - Math.sin(head) * sgn * P.passOffset, y: C4.y + Math.cos(head) * sgn * P.passOffset };
-    const turnLen = span * (g0 + h), arrive = Math.min((P.courtesyArrive ?? 1) * turnLen / (1 - split), 1.5 * dist(Q, meet[W]) / (split / 2)), Vw = arrive * (1 - split), NT = 96;
-    // (Her own pace, that is: the turn's middle moves and the couple opens out as they turn, so how fast they turn
-    // is worked out from where that takes her.)
+    const turnLen = span * (g0 + h) / 2, arrive = Math.min((P.courtesyArrive ?? 1) * turnLen / (1 - split), 1.5 * dist(Q, meet[W]) / (split / 2)), Vw = arrive * (1 - split), NT = 96;
+    // (Her own pace, that is: the couple opens out as they turn, so how fast they turn is worked out from where that
+    // takes her.)
     // (The same couple's turn comes up again and again, each time through the dance, so it's remembered: this search was more
     // than half the time it took to load a dance. Remembered only for exactly the same place and pace, and worked out
     // with the arithmetic in the same order as ever, because where a dancer could turn either way, the last digit
     // decides which. Same dancing, only sooner.)
-    const FADE = P.turnFade ?? 3, tabKey = [sgn, Vw, th0, span, h, g0, FADE, P.coupleTuck, beta, piv.x, piv.y, M.x, M.y].join();
+    const FADE = P.turnFade ?? 3, tabKey = [sgn, Vw, th0, span, h, g0, FADE, P.coupleTuck, beta, M.x, M.y].join();
     let known = turnMemo.get(tabKey);
     if (!known) {
       const e = 1e-4, tuck = P.coupleTuck, W2 = 2 * NT + 1;   // (the pace is asked for at every half step)
@@ -2673,7 +2686,7 @@ const Contra = (() => {
       // Where the walker is when the turn is `s` of the way in and turned to `t`, and so how fast the couple must turn
       // for her to be walking at pace `sp`.
       let X = 0, Y = 0;
-      const at = (s, t) => { const r00 = lerp(g0, h, s), r = (r00 > tuck ? tuck + (r00 - tuck) * Math.cos(t) ** 2 : r00) * (2 - s), a = beta + t; X = lerp(piv.x, M.x, s) + r * Math.cos(a); Y = lerp(piv.y, M.y, s) + r * Math.sin(a); };
+      const at = (s, t) => { const r00 = lerp(g0, h, s), r = (r00 > tuck ? tuck + (r00 - tuck) * Math.cos(t) ** 2 : r00), a = beta + t; X = M.x + r * Math.cos(a); Y = M.y + r * Math.sin(a); };
       const spin = (k, th, sp) => { const t = th0 + sgn * th;
         at(s0[k], t); const px = X, py = Y; at(s1[k], t); const ax = (X - px) / dw[k], ay = (Y - py) / dw[k];
         at(sm[k], t - e); const qx = X, qy = Y; at(sm[k], t + e); const bx = sgn * (X - qx) / (2 * e), by = sgn * (Y - qy) / (2 * e);
@@ -2692,22 +2705,39 @@ const Contra = (() => {
     const turned = w => { if (w <= 0) return rate[0] * scale * w; const x = Math.min(1, w) * NT, k = Math.min(NT - 1, Math.floor(x)), f = x - k, f2 = f * f, f3 = f2 * f;
       return scale * ((2 * f3 - 3 * f2 + 1) * tab[k] + (f3 - 2 * f2 + f) * rate[k] / NT + (-2 * f3 + 3 * f2) * tab[k + 1] + (f3 - f2) * rate[k + 1] / NT); };
     const turnAt = (role, w) => {
-      const walker = role === W, s = mj(w), th = th0 + sgn * turned(w), rt = rOf(s, th);
-      const Cx = lerp(piv.x, M.x, s), Cy = lerp(piv.y, M.y, s), r = walker ? rt * (2 - s) : rt * s, ang = beta + th + (walker ? 0 : Math.PI);
-      return { x: Cx + r * Math.cos(ang), y: Cy + r * Math.sin(ang), a: F0 + th };
+      const th = th0 + sgn * turned(w), r = rOf(mj(w), th), ang = beta + th + (role === W ? 0 : Math.PI);
+      return { x: M.x + r * Math.cos(ang), y: M.y + r * Math.sin(ang), a: F0 + th };
     };
-    // How the turn starts for the walker (velocity and acceleration, per unit of the crossing), so her way across
-    // can run into it seamlessly.
-    const e = 1e-3, k = split / (1 - split), p0 = turnAt(W, 0), p1 = turnAt(W, e), p2 = turnAt(W, 2 * e);
-    const vIn = { x: (-3 * p0.x + 4 * p1.x - p2.x) / (2 * e) * k, y: (-3 * p0.y + 4 * p1.y - p2.y) / (2 * e) * k };
-    const aIn = { x: (p0.x - 2 * p1.x + p2.x) / (e * e) * k * k, y: (p0.y - 2 * p1.y + p2.y) / (e * e) * k * k };
+    // How the turn starts for each of them (velocity and acceleration, per unit of the crossing), so the way there can
+    // run into it seamlessly.
+    const e = 1e-3, k = split / (1 - split), into = role => { const [p0, p1, p2] = [0, e, 2 * e].map(w => turnAt(role, w)), o = { v: {}, a: {} };
+      for (const c of ['x', 'y']) { o.v[c] = (-3 * p0[c] + 4 * p1[c] - p2[c]) / (2 * e) * k; o.a[c] = (p0[c] - 2 * p1[c] + p2[c]) / (e * e) * k * k; } return o; };
+    const inW = into(W);
     // The walker's way across: from standing, through the middle halfway through the crossing (past the other
     // traveller by the named shoulder), at her average pace there and heading between the way in and the way out,
-    // and on into the turn. The pivot steps a little toward the couple's middle, arriving at rest.
+    // and on into the turn. The other's way is worked out below.
     const pos = {};
     const hIn = angleTo(dW, Q), hOut = angleTo(Q, meet[W]), hQ = hIn + wrap(hOut - hIn) / 2, vQ = (dist(dW, Q) + dist(Q, meet[W])) * (P.chainPace ?? 1);
-    pos[W] = smoothestVia(dW, Q, 0.5, { x: Math.cos(hQ) * vQ, y: Math.sin(hQ) * vQ }, meet[W], vIn, aIn);
-    pos[V] = v => { const s = mj(v); return { x: lerp(dV.x, piv.x, s), y: lerp(dV.y, piv.y, s) }; };
+    pos[W] = smoothestVia(dW, Q, 0.5, { x: Math.cos(hQ) * vQ, y: Math.sin(hQ) * vQ }, meet[W], inW.v, inW.a);
+    // (Two quick steps, on beats 3 and 4 (Nicole): from `off` to `on`, as shares of the crossing. They stand and look for the
+    // dancer coming while the two pull by, step over, and are already backing round the circle of the turn, from `slow` (a
+    // share of its pace) up to its pace, by the time they meet.)
+    let [off, on, slow] = P.chainSteps ?? [0.22, 0.58, 0.3]; const long = (1 - on) * k;
+    const backing = q => turnAt(V, -long * ((1 + slow) / 2 - slow * q - (1 - slow) * (q ** 3 - q ** 4 / 2)));   // (q 0 to 1, from `on` to the meeting)
+    const b0 = backing(0), b1 = backing(e), vb = { x: (b1.x - b0.x) / e, y: (b1.y - b0.y) / e };
+    // (Two steps cover a place's width. Somebody with further to go, left out of place by the move before, sets off sooner instead of running.)
+    const far = dist(dV, b0), near = 0.9; if (far > near) off = Math.max(0, on - (on - off) * far / near);
+    const step = on - off, sh = step / (1 - on);
+    pos[V] = v => { if (v >= on) return backing((v - on) / (1 - on));
+      const q = Math.max(0, (v - off) / step), pull = sh * (-4 * q ** 3 + 7 * q ** 4 - 3 * q ** 5), s = mj(q);
+      return { x: lerp(dV.x, b0.x, s) + vb.x * pull, y: lerp(dV.y, b0.y, s) + vb.y * pull }; };
+    // (Already where the turn starts, as in a chain from the first long lines of an improper dance, where his own robin is on his left: he
+    // has no step to make. He turns in place to watch the dancer coming, and only as they take hands does he ease into the turn, from
+    // where he stands (Nicole). `join`: from and to when, as shares of the move.)
+    const m0 = turnAt(V, 0), r0 = dist(M, dV), a0 = angleTo(M, dV), phi = wrap(angleTo(M, m0) - a0), ready = r0 > h / 2 && r0 < h * 1.4 && Math.abs(phi) < 0.6, join = P.chainJoin ?? [0.44, 0.7];
+    const place = u => { const w = (u - split) / (1 - split), x = mj(clamp01((u - join[0]) / (join[1] - join[0]))), q = turnAt(V, w), a = a0 + x * (phi + sgn * turned(w)), r = lerp(r0, dist(M, q), x);
+      return x <= 0 ? { x: dV.x, y: dV.y } : x >= 1 ? { x: q.x, y: q.y } : { x: M.x + r * Math.cos(a), y: M.y + r * Math.sin(a) }; };
+    if (ready) pos[V] = v => place(v * split);
     // Facing: everyone comes round to face the way the turn starts and eases into its spin over a little while either
     // side of the meeting, so nobody's turning jumps.
     const win = 0.08, blendIn = u => mj((u - (split - win)) / (2 * win));
@@ -2728,6 +2758,7 @@ const Contra = (() => {
       };
       out[i] = u => {
         const p = u < split ? before(u) : turnAt(role, (u - split) / (1 - split));
+        if (ready && role === V && u >= split) Object.assign(p, place(u));
         if (u <= split - win || u >= split + win) return p;
         const f = before(Math.min(u, split)).a;
         return { ...p, a: f + wrap(turnFacing(u) - f) * blendIn(u) };
@@ -2747,8 +2778,9 @@ const Contra = (() => {
     });
   }
   // Hey for four: one closed track with an extra loop. Along the axis it runs -L..L; across it, its two strands
-  // cross twice and pass a shoulder-width apart in the middle. Dancers start a quarter of the track apart:
+  // cross twice and pass shoulder to shoulder in the middle. Dancers start a quarter of the track apart:
   // the starters (about to pass in the middle) at t = pi/4 and 5pi/4, the others at 3pi/4 and 7pi/4.
+  const HEY_SHAPE = [0.349, 0.16, -0.08, -0.04];
   function heyPlan(ps, call, ctx) {
     const keys = ctx.keys, c = centroid(ps);
     let who = call.starter || 'robins';
@@ -2776,7 +2808,10 @@ const Contra = (() => {
     const along = d => (slant ? (d.x < ctx.cx ? -mD / 2 : mD / 2) : (d.x - c.x) * e.x + (d.y - c.y) * e.y);
     const perp0 = d => { const m = midOf(d); return -(d.x - m.x) * e.y + (d.y - m.y) * e.x; };
     const ha = Math.max(0.3, ...ps.map(d => Math.abs(along(d)))), hp = slant ? 0.5 : Math.max(0.3, ...ps.map(d => Math.abs(perp0(d))));
-    const L = ha / Math.SQRT1_2, w2 = 0.3 / 2, w1 = hp / Math.SQRT1_2 - w2;   // pass 0.3 m each side of the middle
+    // The track's shape, found by trying many, is a skinny one (Nicole: heys are tight, passing close, shoulder to shoulder):
+    // everyone passes everyone half a metre apart, in the middle and at the sides, at the steadiest pace. It stays inside the
+    // two lines, however far apart people begin.
+    const L = 1.39 * ha, W = HEY_SHAPE;
     const sR = call.side === 'L' ? 1 : -1;   // passing right shoulders in the middle
     // Orient the track so the starter on the -axis side sits on its track corner.
     const sA = st.find(i => along(ps[i]) < 0) ?? st[0], fs = Math.sign(perp0(ps[sA])) * sR || 1;
@@ -2785,7 +2820,7 @@ const Contra = (() => {
     // right, from a lark's the left. Told the other one, they weave the mirror image of the track, and curl round each
     // other at the start and the end so everyone still begins and finishes in the same places.
     const other = !!call.side && !call.anySide && call.side !== (perp0(ps[sA]) * (along(ps[sA]) < 0 ? 1 : -1) < 0 ? 'R' : 'L');
-    const track = (t, m = other ? -1 : 1) => { const a = -L * Math.cos(t), p = m * sR * (w1 * Math.sin(3 * t) + w2 * Math.sin(t)); return { x: c.x + e.x * a + f.x * p, y: c.y + e.y * a + f.y * p }; };
+    const track = (t, m = other ? -1 : 1) => { const a = -L * (Math.cos(t) + W[3] * Math.cos(3 * t)), p = m * sR * (W[0] * Math.sin(3 * t) + W[1] * Math.sin(t) + W[2] * Math.sin(5 * t)); return { x: c.x + e.x * a + f.x * p, y: c.y + e.y * a + f.y * p }; };
     const phase = {}, free = [3 * Math.PI / 4, 7 * Math.PI / 4];
     for (const i of st) phase[i] = along(ps[i]) < 0 && i === sA ? Math.PI / 4 : 5 * Math.PI / 4;
     for (const i of [0, 1, 2, 3].filter(i => !st.includes(i))) {
@@ -2793,6 +2828,11 @@ const Contra = (() => {
       phase[i] = got; free.splice(free.indexOf(got), 1);
     }
     const span = (call.turns || 0.5) * TAU, corners = [-1, 1].flatMap(a => [-1, 1].map(p => ({ x: c.x + e.x * a * ha + f.x * p * hp, y: c.y + e.y * a * ha + f.y * p * hp, at: slant && ps.find(d => Math.sign(along(d)) === a && Math.sign(perp0(d)) * fs === p) })));
+    // Those who don't start drift out and round into the place beside them while the others pass. The track curls the other way
+    // first, a hand's breadth, and following that they spun most of the way round (Nicole, after the chain in Butter: a lark
+    // facing in went three quarters round to his left, on top of the courtesy turn). So to begin with they look to where
+    // they'll be half a metre on: a quarter turn to the side.
+    const lookTo = (d, at) => { for (let k = 1; k <= 120; k++) if (dist(at(k / 200), d) > 0.5) return k / 200; return 0; };
     // The mirror image: the last two to pass carry on past each other, then curl round into each other's place.
     const mirrored = (d, t0, to, starts) => {
       // How far past the usual end each goes, and how long they take to join the track and to leave it (as parts of a
@@ -2805,68 +2845,115 @@ const Contra = (() => {
         if (u > 1 - z) { const k = mj((u - 1 + z) / z); p = { x: lerp(p.x, to.x, k), y: lerp(p.y, to.y, k) }; }
         return p;
       };
-      return u => ({ ...at(u), a: settle(d.a, heading(path, trap(u, 0.08)), u, 0.1) });
+      const first = starts ? 0 : lookTo(d, at);
+      // (Until they've joined the track, they face the way they're really going: it's somewhere else.)
+      return u => ({ ...at(u), a: settle(d.a, !starts && u < Math.max(on * w, first) ? heading(at, Math.max(u, first)) : heading(path, trap(u, 0.08)), u, 0.1) });
     };
     const fns = ps.map((d, i) => {
       const t0 = phase[i], endPt = track(t0 + span, 1), snap = corners.reduce((b, q) => (dist(q, endPt) < dist(b, endPt) ? q : b));
       if (other) return mirrored(d, t0, snap.at || snap, st.includes(i));
       const path = s => track(t0 + span * s);
-      return u => {
+      const at = u => {
         const s = trap(u, 0.08);
         let p = path(s);
         if (u < (slant ? 0.2 : 0.12)) { const k = mj(u / (slant ? 0.2 : 0.12)); p = { x: lerp(d.x, p.x, k), y: lerp(d.y, p.y, k) }; }
         const to = snap.at || snap, tail = snap.at ? 0.8 : 0.88;
         if (u > tail) { const k = mj((u - tail) / (1 - tail)); p = { x: lerp(p.x, to.x, k), y: lerp(p.y, to.y, k) }; }
-        return { x: p.x, y: p.y, a: settle(d.a, heading(path, s), u, 0.1) };
+        return p;
       };
+      const first = st.includes(i) ? 0 : lookTo(d, at);
+      return u => { const p = at(u); return { x: p.x, y: p.y, a: settle(d.a, heading(path, trap(Math.max(u, first), 0.08)), u, 0.1) }; };
     });
-    return call.ricochet ? ricochetPaths(fns, keys, call.ricochet, ctx) : fns;
+    return call.ricochet ? ricochetPaths(fns, keys, call.ricochet, along, 0.25 / (call.turns || 0.5)) : fns;
   }
-  // A ricochet in a hey (Ryan): the two dancers who would pass in the middle reach out, meet hands at arm's length and
-  // bounce back the way they came. Each then carries on along the path the other would have taken (the hey stays
-  // whole for everyone else), so after a half hey they are back where they started; two ricochets in a full hey end
-  // as an ordinary hey does.
-  function ricochetPaths(fns, keys, rules, ctx) {
-    const out = fns.slice(), N = 240, touches = [];
+  // A ricochet in a hey (Ryan): the two dancers who would pass in the middle reach out and meet hands at arm's length instead.
+  // Like a quick balance (Nicole): their hands meet on a beat, and for that beat they put their weight in towards each other; on the next they
+  // push out and away, still facing; and in a hey that ends there, the last beat is for getting into place (in on 6, away on 7, there on 8).
+  // While they're connected they turn about 45 degrees (Nicole: 30 to 60). So whoever came in from the top of the set goes out to the bottom, on the same side of it, and the other way
+  // round. Each then carries on along the path the other would have taken, so the hey stays whole for everyone else. "Larks ricochet" in a full
+  // hey is once, the last time they meet; "both times" is two.
+  // Where they finish (Nicole): on the side of the set they came in from, but on the other side of the dancer there. Coming in,
+  // they pass that dancer by one shoulder; off the bounce they come back past them on their other side, and so the two trade places.
+  // A half hey that ends with one takes the pair back to where they began it. Two bounces, and everyone ends as in an ordinary hey.
+  const RICOCHET = { gap: 0.95, near: 0.68, press: 1, hold: 1.4, room: 0.1 };   // how far apart they are as hands meet, and at the closest; for how many counts they press in, and hold altogether; how much wider the others go round the ends
+  function ricochetPaths(fns, keys, rules, along, half) {   // (`along`: how far out from the middle; `half`: half of a half hey, as a share of the move)
+    const out = fns.slice(), N = 240, touches = [], count = half / 4, e = 1e-4;
+    const cubic = (x, p0, v0, p1, v1) => p0 + x * (v0 + x * (3 * (p1 - p0) - 2 * v0 - v1 + x * (2 * (p0 - p1) + v0 + v1)));   // (from p0 to p1, setting off at pace v0 and arriving at v1)
     for (const rule of rules) {
       const pair = [0, 1, 2, 3].filter(i => (rule.who === 'larks' ? keys[i][0] === 'L' : rule.who === 'robins' ? keys[i][0] === 'R' : rule.who === 'ones' ? keys[i][1] === '1' : rule.who === 'twos' ? keys[i][1] === '2' : false));
       if (pair.length !== 2) continue;
-      const [i, j] = pair, fi = out[i], fj = out[j];
-      // Passing in the middle, the two come face to face about arm's length apart, curve by each other, and are face
-      // to face again on the far side: the two closest moments. The ricochet bounces at the first of them.
-      const gap = u => dist(fi(u), fj(u)), mins = [];
-      for (let k = 1; k < N; k++) { const u = k / N, g = gap(u); if (g < gap((k - 1) / N) && g <= gap((k + 1) / N) && g < 1.2 && u > 0.04 && u < 0.96) mins.push(u); }
+      const [i, j] = pair, fi = out[i], fj = out[j], gap = u => dist(fi(u), fj(u));
+      // Each time they pass in the middle: from when they're near enough to reach (a) to when they no longer are (b).
       const passes = [];
-      for (let k = 0; k < mins.length; k++) {
-        if (k + 1 < mins.length && mins[k + 1] - mins[k] < 0.3) { passes.push({ a: mins[k], b: mins[k + 1] }); k++; }
-        else passes.push({ a: Math.max(0.02, mins[k] - 0.06), b: Math.min(0.98, mins[k] + 0.06) });
+      for (let k = 1, a = null; k <= N; k++) {
+        const u = k / N, near = gap(u) < RICOCHET.gap && Math.abs(along(fi(u))) < RICOCHET.gap / 2 && along(fi(u)) * along(fj(u)) <= 1e-3 + 0.05;
+        if (near && a == null) a = u; else if (!near && a != null) { if (u - a > count / 2 && along(fi(a)) * along(fi(u)) < 0) passes.push({ a, b: u }); a = null; }   // (and they do cross: those who start the hey come near each other again as it ends)
       }
-      const chosen = passes.filter((q, k) => !rule.time || rule.time === k + 1);
+      const chosen = passes.filter((q, k) => rule.time === 'all' || (rule.time ? rule.time === k + 1 : k === passes.length - 1));
       if (!chosen.length) continue;
+      for (const q of chosen) q.on = Math.ceil(q.a / count - 0.15) * count;   // (the next beat to start)
       // Who follows whose path: they trade paths at each ricochet, so the hey stays whole for everyone else.
-      const route = (mine, other, n) => (n % 2 ? other : mine);
       const make = (mine, other) => {
-        // In the bounce: back the way they came, easing onto the other's path by the end of where the pass was.
-        const bounce = (ev, before, after, u) => {
-          const back = before(Math.max(0, 2 * ev.a - u)), on = after(u), w = mj((u - ev.a) / (ev.b - ev.a));
-          return { x: lerp(back.x, on.x, w), y: lerp(back.y, on.y, w) };
-        };
+        const evs = chosen.map((q, n) => {
+          const before = n % 2 ? other : mine, after = n % 2 ? mine : other;
+          const mid = u => { const p = fi(u), r = fj(u); return { x: (p.x + r.x) / 2, y: (p.y + r.y) / 2 }; }, c = mid((q.a + q.b) / 2);
+          const polar = p => ({ r: Math.hypot(p.x - c.x, p.y - c.y), w: Math.atan2(p.y - c.y, p.x - c.x) });
+          const slope = (f, u) => { const p = polar(f(u - e)), r = polar(f(u + e)); return { r: (r.r - p.r) / (2 * e), w: wrap(r.w - p.w) / (2 * e) }; };
+          // Their hands meet as a beat starts (`on`), so they come in a little slower than they'd pass. They let go (`off`) before the
+          // pass would have been over, and ease back into the hey's own time by `back`.
+          const on = q.on, off = on + RICOCHET.hold * count, push = on + RICOCHET.press * count, from = Math.min(q.a, on - 2.5 * count), late = q.b + 2 * count > 1, back = late ? 1 : Math.min(1, q.b + 1.5 * count);
+          const quick = on - from > 1e-6 ? Math.min(1, 1.5 * (q.a - from) / (on - from)) : 1, slow = late ? 1 : 0.8;
+          const A = polar(before(q.a)), B = polar(after(q.b)), va = slope(before, q.a), vb = slope(after, q.b), d = off - on, turn = wrap(B.w - A.w), near = RICOCHET.near / 2;
+          const coming = u => (u <= from || u >= on ? Math.min(u, q.a) : cubic((u - from) / (on - from), from, on - from, q.a, quick * (on - from)));
+          const clock = u => cubic((u - off) / (back - off), q.b, slow * (back - off), back, late ? 0 : back - off);
+          return { ...q, on, off, back, before, after, clock, coming,
+            held: u => { const w = A.w + cubic((u - on) / d, 0, va.w * quick * d, turn, vb.w * slow * d);
+              const r = u < push ? cubic((u - on) / (push - on), A.r, va.r * quick * (push - on), near, 0) : cubic((u - push) / (off - push), near, 0, B.r, vb.r * slow * (off - push));
+              return { x: c.x + r * Math.cos(w), y: c.y + r * Math.sin(w), a: w + Math.PI }; } };
+        });
         return u => {
-          const done = chosen.filter(q => u >= q.b).length, ev = chosen.find(q => u > q.a && u < q.b);
-          if (!ev) return route(mine, other, done)(u);
-          const before = route(mine, other, done), after = route(mine, other, done + 1), p = bounce(ev, before, after, u);
-          // Facing: the bounce itself is sudden (that's the fun of it), but nobody's facing jumps: from the way they
-          // came in to the way they go on, turning through the bounce. (The way they go on is taken from the path they
-          // join, at the end of the bounce, so it can't flicker where they stop and reverse.)
-          const aIn = before(ev.a).a, aOut = after(ev.b).a, w = mj((u - ev.a) / (ev.b - ev.a));
-          return { x: p.x, y: p.y, a: aIn + wrap(aOut - aIn) * w };
+          let n = 0; while (n < evs.length && evs[n].back < 1 && u >= evs[n].back) n++;
+          const ev = evs[n]; if (!ev) return (evs.length % 2 ? other : mine)(u);
+          // Facing: they turn to each other as they come in, and stay so while they hold and as they back away.
+          if (u < ev.on) { const p = ev.before(ev.coming(u)), w = mj((u - ev.on + count) / count); return w > 0 ? { ...p, a: p.a + wrap(ev.held(ev.on).a - p.a) * w } : p; }
+          if (u < ev.off) return ev.held(u);
+          const p = ev.after(Math.min(1, ev.clock(u))), face = ev.held(ev.off).a;
+          return { ...p, a: ev.back >= 1 ? face : face + wrap(ev.after(ev.back).a - face) * mj((u - ev.off) / (ev.back - ev.off)) };
         };
       };
       out[i] = make(fi, fj); out[j] = make(fj, fi);
-      for (const q of chosen) touches.push({ i, j, u: q.a });
+      for (const q of chosen) {
+        touches.push({ i, j, u: q.on - 0.2 * count, v: q.on + RICOCHET.hold * count });   // (hands take a moment to come up)
+        // The other two, going round the ends just then, go a little wider: the pair take up more room, turning.
+        for (const k of [0, 1, 2, 3]) if (k !== i && k !== j) { const f = out[k], m = q.on + 0.8 * RICOCHET.hold * count, w = 2.5 * count;
+          out[k] = u => { const p = f(u), x = (u - m) / w; if (Math.abs(x) >= 1) return p; const y = RICOCHET.room * (1 - x * x) ** 3, h = 0.01, s = along(p), g = { x: along({ ...p, x: p.x + h }) - s, y: along({ ...p, y: p.y + h }) - s }; return { ...p, x: p.x + Math.sign(s) * y * g.x / h, y: p.y + Math.sign(s) * y * g.y / h }; }; }
+      }
     }
     out.touches = touches;
-    return out;
+    return touches.length % 2 ? tradeEnds(out, fns, touches[touches.length - 1], along, half) : out;
+  }
+  // After one ricochet, the bounce takes each of the pair to the other side of the dancer they passed on the way in. When it comes late,
+  // in the last half of a half hey, that's where the hey ends. When it comes earlier, they've done it with half a hey to spare, so they stop
+  // there, and the one coming in from the middle after them takes the other place instead of sending them round the end.
+  function tradeEnds(out, fns, last, along, half) {
+    const u0 = 1 - half;
+    if ((last.u + last.v) / 2 > u0) return out;
+    const uc = 1 - half / 2, end = out.map(f => f(1)), far = out.map(f => Math.abs(along(f(uc)))), done = out.slice(); done.touches = out.touches;
+    for (const i of [0, 1, 2, 3]) {
+      const mate = [0, 1, 2, 3].filter(j => j !== i && along(end[i]) * along(end[j]) > 0)[0]; if (mate == null) return out;
+      const f = out[i], to = end[mate], bounced = (i === last.i || i === last.j) && [0, 0.25, 0.5, 0.75, 1].every(x => along(f(lerp(last.v, 1, x))) * along(to) > 0);   // (not if they cross again after it)
+      if (bounced) {
+        // Off the push, back into their place, still facing in.
+        const go = last.v, a = f(go).a;
+        done[i] = u => { if (u <= go) return f(u); const p = f(u), w = mj((u - go) / (2.5 * half / 4)); return { x: lerp(p.x, to.x, w), y: lerp(p.y, to.y, w), a }; };
+      } else if (far[i] > far[mate]) {
+        const a = f(u0).a, turn = Math.sign(wrap(f(uc).a - a)) || 1;
+        done[i] = u => { if (u <= u0) return f(u); const x = (u - u0) / (1 - u0), p = f(u), w = mj(x / 0.6); return { x: lerp(p.x, to.x, w), y: lerp(p.y, to.y, w), a: a + turn * Math.PI * mj(x / 0.9) }; };
+      } else {
+        done[i] = u => { if (u <= uc) return f(u); const p = f(u), w = mj((u - uc) / (1 - uc) / 0.8); return { ...p, x: lerp(p.x, to.x, w), y: lerp(p.y, to.y, w) }; };
+      }
+    }
+    return done;
   }
 
 
@@ -2959,12 +3046,12 @@ const Contra = (() => {
         const cy = centroid(ps).y;
         return ps.map(d => {
           const dir = Math.sign(cy - d.y) || 1, face = dir * Math.PI / 2, step = Math.max(0, Math.min(ctx.p.linesStep, Math.abs(d.y - cy) - ctx.p.bodyGap / 2));
-          return u => ({ x: d.x, y: d.y + dir * step * bump(u), a: settle(d.a, face, u) });
+          return u => ({ x: d.x, y: d.y + dir * step * march(u), a: settle(d.a, face, u) });
         });
       }
       return ps.map(d => {
         const dir = Math.sign(ctx.cx - d.x) || 1, face = dir > 0 ? 0 : Math.PI, step = Math.max(0, Math.min(ctx.p.linesStep, Math.abs(d.x - ctx.cx) - ctx.p.bodyGap / 2));
-        return u => ({ x: d.x + dir * step * bump(u), y: d.y, a: settle(d.a, face, u) });
+        return u => ({ x: d.x + dir * step * march(u), y: d.y, a: settle(d.a, face, u) });
       });
     } },
 
@@ -4736,6 +4823,7 @@ const Contra = (() => {
   // are danced without hands.
   const hold = (a, ah, b, bh, u0 = 0, u1 = 1) => ({ a, ah, b, bh, u0, u1 });
   const BODY_SPOTS = new Set(['back', 'shoulderR', 'shoulderL']);
+  const ballroom = (l, r) => [hold(l, 'L', r, 'R', 0.15, 0.85), hold(l, 'R', r, 'back', 0.15, 0.85), hold(r, 'L', l, 'shoulderR', 0.15, 0.85)].map(h => ({ ...h, frame: true }));
   // Who each dancer is nearest at a moment of a figure (to find who meets whom), among those `ok` allows.
   const nearestAt = (fns, i, u, ok) => { const p = fns[i](u); let best = null, bd = Infinity;
     fns.forEach((f, j) => { if (j === i || !ok(j)) return; const q = f(u), d = Math.hypot(p.x - q.x, p.y - q.y); if (d < bd) { bd = d; best = j; } }); return best; };
@@ -4779,11 +4867,10 @@ const Contra = (() => {
     pullBy: (ps, call) => sameHand(call.hand, 0, 0.6)(ps),
     boxTheGnat: sameHand('R', 0, 1),
     swatTheFlea: sameHand('L', 0, 1),
-    // Swing: the lark's right arm around the robin, her left hand on his shoulder; his left holds her right.
-    // Swing (ballroom hold): his left hand holds her right out to the side, his right hand is at her back, her left
-    // hand rests on his right shoulder (`quiet`: not drawn, to keep the picture clear, but it's a hand in use).
+    // Swing (ballroom hold): his left hand holds her right out to the side, his right arm goes round to her left shoulder
+    // blade, her left hand rests on his right shoulder (`frame`: held as in a ballroom; see handGeometry).
     // (Held from when they've come together, 15% of the way in, as the swing plan has it, until they open out.)
-    swing: (ps, call, ctx) => { const [l, r] = larkFirst(ctx); return [hold(l, 'L', r, 'R', 0.15, 0.85), hold(l, 'R', r, 'back', 0.15, 0.85), { ...hold(r, 'L', l, 'shoulderR', 0.15, 0.85), quiet: true }]; },
+    swing: (ps, call, ctx) => { const [l, r] = larkFirst(ctx); return ballroom(l, r); },
     californiaTwirl: (ps, call, ctx) => { const [l, r] = larkFirst(ctx); return [hold(l, 'R', r, 'L')]; },
     starThrough: (ps, call, ctx) => { const [l, r] = larkFirst(ctx); return [hold(l, 'R', r, 'L', 0, 0.8)]; },
     // Courtesy turn: left hands joined in front, the lark's right hand at the small of her back.
@@ -4844,8 +4931,8 @@ const Contra = (() => {
     swingThrough: (ps, call, ctx) => waveHolds('swingThrough', 0.9)(ps, call, ctx),
     // The wave down the middle: the two in the middle of each hands-four hold hands.
     // (Within the hands-four here; the line is joined across hands-fours where the dance is put together.)
-    // A ricochet: the two touch hands as they bounce off each other.
-    hey: (ps, call, ctx) => (call.ricochet ? heyPlan(ps, call, ctx).touches || [] : []).flatMap(q => [hold(q.i, 'R', q.j, 'L', Math.max(0, q.u - 0.03), q.u + 0.03), hold(q.i, 'L', q.j, 'R', Math.max(0, q.u - 0.03), q.u + 0.03)]),
+    // A ricochet: the two press palms, like a high ten, as they bounce off each other (`palm`: nobody is held; the 3D view and the words say so).
+    hey: (ps, call, ctx) => (call.ricochet ? heyPlan(ps, call, ctx).touches || [] : []).flatMap(q => [hold(q.i, 'R', q.j, 'L', q.u, q.v), hold(q.i, 'L', q.j, 'R', q.u, q.v)]).map(h => ({ ...h, palm: true })),
     centerWave: (ps, call, ctx) => middleLine(FIGURES.centerWave.plan(ps, call, ctx).map(f => f(1)), ctx.cx).map(([i, j]) => hold(i, 'near', j, 'near', 0.7, 1)),
     // Arch and dive: each couple holds inside hands (the arch is the archers' joined hands).
     archDive: (ps, call, ctx) => [['1'], ['2']].flatMap(([n]) => { const cp = [0, 1, 2, 3].filter(i => (ctx.keys[i] || '')[1] === n); return cp.length === 2 ? [hold(cp[0], 'near', cp[1], 'near')] : []; }),
@@ -4928,7 +5015,7 @@ const Contra = (() => {
     leadThrough: (ps, call, ctx) => { const a = [0, 1, 2, 3].filter(i => ctx.keys[i][1] === (call.who === 'twos' ? '2' : '1')); return [hold(a[0], 'near', a[1], 'near', 0.12, 0.4)]; },
     toBottom: (ps, call, ctx) => { const a = ps.map((d, i) => i).filter(i => ctx.keys[i][1] === String(call.couple || 1)); return call.inside && a.length === 2 ? [hold(a[0], 'near', a[1], 'near', 0.12, 0.75)] : []; },
     coupleRound: (ps, call, ctx) => whoSets(call.who === 'neighbors' ? 'neighbors' : 'partners', { L1: 0, R1: 1, L2: 2, R2: 3 }).flatMap(([i, j]) => { const [l, r] = (ctx.keys[i] || 'L')[0] === 'L' ? [i, j] : [j, i];
-      return call.spin ? [hold(l, 'L', r, 'R', 0.15, 0.85), hold(l, 'R', r, 'back', 0.15, 0.85), { ...hold(r, 'L', l, 'shoulderR', 0.15, 0.85), quiet: true }] : [hold(l, 'R', r, 'R', 0.15, 0.85), hold(l, 'L', r, 'L', 0.15, 0.85)]; }),
+      return call.spin ? ballroom(l, r) : [hold(l, 'R', r, 'R', 0.15, 0.85), hold(l, 'L', r, 'L', 0.15, 0.85)]; }),
     // Grand right and left: a hand with each person met, right then left, as they pass.
     grandRL: (ps, call, ctx) => {
       if (!ctx.sq) return HOLDS.squareThrough(ps, { ...call, turns: Math.max(1, Math.round((call.turns || 0.5) * 4)) }, ctx);
@@ -4948,6 +5035,7 @@ const Contra = (() => {
   // halfway between the two shoulders (stretched toward it if that's out of reach); a free hand hangs by the side.
   // A hold eases in and out over 0.4 beats. `poseOf(id)` gives each dancer's pose at time t.
   const SHOULDER = 0.17, REACH = 0.6;
+  const FRAME_OUT = 0.3, BLADE = 0.1;   // a ballroom hold: how far out to the side the joined hands are, and how far round her back his other hand is
   const MIN_HOLD = 1;   // beats: the shortest a hand is held (taking hold and letting go included)
   // Holds where crossing an arm in front of or behind the body is part of the figure.
   const CROSSED_ON_PURPOSE = new Set(['downHall', 'swing', 'courtesyTurn', 'promenade', 'promenadeAcross', 'promenadeAround', 'dixieTwirl', 'boxTheGnat', 'swatTheFlea', 'californiaTwirl', 'starThrough', 'chain', 'rightLeftThrough', 'poussette', 'twoHandTurn']);
@@ -4961,12 +5049,18 @@ const Contra = (() => {
       for (const h of ['L', 'R']) { const sh = shoulder(p, h); out[id][h] = { sh, x: sh.x + 0.1 * Math.cos(p.a), y: sh.y + 0.1 * Math.sin(p.a), held: false }; }
     }
     for (const k of holds) {
-      if (t < k.t0 || t > k.t1 || k.quiet) continue;
+      if (t < k.t0 || t > k.t1) continue;
       const ease = mj(Math.min((t - k.t0) / 0.4, (k.t1 - t) / 0.4, 1)), pa = poseOf(k.a);
       // `reach` is how far the hand has gone out toward its hold (0 at the side, 1 there).
       const set = (id, h, target, other) => {
         const hand = out[id][h], d = dist(hand.sh, target), r = Math.min(d, REACH), ux = d ? (target.x - hand.sh.x) / d : 0, uy = d ? (target.y - hand.sh.y) / d : 0;
-        out[id][h] = { sh: hand.sh, x: lerp(hand.x, hand.sh.x + ux * r, ease), y: lerp(hand.y, hand.sh.y + uy * r, ease), held: ease > 0.5, reach: ease, with: other, stretch: d - REACH, to: target, ...(k.z ? { z: k.z } : {}) };
+        out[id][h] = { sh: hand.sh, x: lerp(hand.x, hand.sh.x + ux * r, ease), y: lerp(hand.y, hand.sh.y + uy * r, ease), held: ease > 0.5, reach: ease, with: other, stretch: d - REACH, to: target, ...(k.palm ? { palm: true } : {}), ...(k.z ? { z: k.z } : {}) };
+        // (In a ballroom hold the arms are rounded, not poles: each elbow lifts out, away from the other dancer.)
+        if (k.frame) {
+          const h2 = out[id][h], q = poseOf(other), dx = h2.x - h2.sh.x, dy = h2.y - h2.sh.y, l = Math.hypot(dx, dy) || 1, m = mid(h2.sh, h2), away = Math.sign((m.x - q.x) * -dy + (m.y - q.y) * dx) || 1;
+          const by = away * ease * Math.min(k.bh === 'back' ? 0.08 : 0.04, Math.sqrt(Math.max(0, 0.3 * 0.3 - l * l / 4)));
+          h2.elbow = { x: m.x - dy / l * by, y: m.y + dx / l * by };
+        }
       };
       if (k.center) {
         const c = centroid(k.center.map(poseOf)), ah = k.ah;
@@ -4977,10 +5071,16 @@ const Contra = (() => {
       // A hand on someone (the back, a shoulder): only the one reaching moves a hand.
       if (BODY_SPOTS.has(k.bh)) {
         const spot = k.bh === 'back' ? { x: pb.x - 0.1 * Math.cos(pb.a), y: pb.y - 0.1 * Math.sin(pb.a) } : shoulder(pb, k.bh === 'shoulderR' ? 'R' : 'L');
+        if (k.frame && k.bh === 'back') { spot.x -= BLADE * Math.sin(pb.a); spot.y += BLADE * Math.cos(pb.a); }   // (her left shoulder blade: the side his arm comes round)
         set(k.a, ah, spot, k.b); out[k.a][ah].touch = true;
         continue;
       }
       const bh = k.bh === 'near' ? nearHand(pb, pa) : k.bh, m = mid(out[k.a][ah].sh, out[k.b][bh].sh);
+      // In a ballroom hold the joined hands are out to the side, to the lark's left and the robin's right.
+      if (k.frame) {
+        const sx = Math.sin(pb.a) - Math.sin(pa.a), sy = Math.cos(pa.a) - Math.cos(pb.a), sl = Math.hypot(sx, sy) || 1, px = -(pb.y - pa.y), py = pb.x - pa.x, pl = Math.hypot(px, py) || 1;
+        const x = sx / sl + px / pl, y = sy / sl + py / pl, l = Math.hypot(x, y) || 1; m.x += x / l * FRAME_OUT; m.y += y / l * FRAME_OUT;
+      }
       // Hands can't meet inside someone: side by side (a courtesy turn, a promenade) they join out in front.
       const fx = Math.cos(pa.a) + Math.cos(pb.a), fy = Math.sin(pa.a) + Math.sin(pb.a), fl = Math.hypot(fx, fy);
       for (let i = 0; i < 6 && fl > 0.5 && Math.min(dist(m, pa), dist(m, pb)) < 0.26; i++) { m.x += (fx / fl) * 0.05; m.y += (fy / fl) * 0.05; }
@@ -5499,9 +5599,10 @@ const Contra = (() => {
       const cen = t.match(/\b(lefts?|rights?) in (?:the )?cent(?:er|re)|\b(lefts?|rights?) on (?:the )?ends?/);
       const side = st ? st[2][0].toUpperCase() : cen ? (cen[1] ? cen[1][0].toUpperCase() : cen[2][0] === 'l' ? 'R' : 'L') : starter === 'larks' ? 'L' : 'R';
       // A ricochet (Ryan): instead of passing in the middle, the two dancers reach out, bounce off each other's hands
-      // and go back where they came from. "Robins ricochet" is every time they meet in the middle; "... second time" one.
-      const ricochet = [...t.matchAll(/\b(robins|ladies|women|larks|gents|men|ones|twos)\s+ricochet(?:\s+(?:the\s+)?(first|second|1st|2nd)\s+time)?/g)]
-        .map(r => ({ who: /robins|ladies|women/.test(r[1]) ? 'robins' : /larks|gents|men/.test(r[1]) ? 'larks' : r[1], time: r[2] ? (/first|1st/.test(r[2]) ? 1 : 2) : 0 }));
+      // and go back the way they came. "Robins ricochet" is once, the last time they meet in the middle; "... first time"
+      // and "... second time" say which, and "... both times" is every time.
+      const ricochet = [...t.matchAll(/\b(robins|ladies|women|larks|gents|men|ones|twos)\s+ricochet(?:\s+(?:the\s+)?(first|second|1st|2nd|both|every|each)\s+times?)?/g)]
+        .map(r => ({ who: /robins|ladies|women/.test(r[1]) ? 'robins' : /larks|gents|men/.test(r[1]) ? 'larks' : r[1], time: r[2] ? (/first|1st/.test(r[2]) ? 1 : /second|2nd/.test(r[2]) ? 2 : 'all') : 0 }));
       // "... until partners meet the second time" (ContraDB): where the hey stops.
       const um = t.match(/\b(?:until|till?)\s+(?:the\s+)?(larks?|robins?|gents|ladies|men|women|partners?|neighbou?rs?)\s+(?:meet|pass|face)(?:\s+(?:each other|neighbou?rs?|partners?))?(?:\s+(?:for\s+)?(?:the\s+|a\s+)?(first|second|third|1st|2nd|3rd)\s+time)?/);
       const until = um ? { who: /robins|ladies|women/.test(um[1]) ? 'robins' : /larks|gents|men/.test(um[1]) ? 'larks' : /partner/.test(um[1]) ? 'partners' : 'neighbors', n: um[2] ? (/first|1st/.test(um[2]) ? 1 : /second|2nd/.test(um[2]) ? 2 : 3) : 1 } : null;
@@ -5783,9 +5884,10 @@ const Contra = (() => {
     [/^(?:the\s+)?egg\s*beater$/i, () => 'larks allemande right 1 3/4 || robins allemande left 1 1/2'],
     // Revolving door (ContraDB: "robins take right hands and drop off neighbors on the other side"): as Gaye's Groove
     // writes it out, a star promenade halfway with the neighbor on the arm, then robins allemande right halfway.
+    // (The robins' right hands are in the middle: a star promenade that doesn't say has the larks' left.)
     // (Only as plainly written: Doorbits' "... as robins return - slide past partner" is a door of its own.)
     [/^revolving door(?:\s*[-:–]\s*robins take right hands (?:and|&) drop off ((?:\S+\s+)?neighbou?rs?) on (?:the )?other side)?$/i,
-      (m, b) => [[Math.round(b * 2 / 3), `${m[1] || 'neighbors'} star promenade 1/2`], [b - Math.round(b * 2 / 3), 'robins allemande right 1/2']]],
+      (m, b) => [[Math.round(b * 2 / 3), `${m[1] || 'neighbors'} star promenade 1/2, robins’ right hands in the middle`], [b - Math.round(b * 2 / 3), 'robins allemande right 1/2']]],
     // "Waltz 1 1/4 around Neighbors" (in waltz time): a two-hand turn, as far as it says.
     [/^waltz\s+(.*?)\s*around\s+(?:your\s+)?(partners?|neighbou?rs?|shadows?)$/i, m => `${m[2]} two hand turn ${m[1] || 'once'}`],
     // "Neighbors allemande right ½ and a little bit more" (Rick Mohr: just past halfway, into a diagonal wave).
@@ -8167,7 +8269,7 @@ const Contra = (() => {
       const addHolds = (name, ps, ctx, ids, as) => {
         if (!HOLDS[name] || /\bno hands\b|\bhands free\b|\bwithout hands\b|\bweave the ring\b/i.test(call.text || '')) return;   // ("circle left 4 places - no hands": none)
         for (const h of HOLDS[name](ps, as || call, ctx)) holds.push({ fig: as ? call.fig : name, a: ids[h.a], ah: h.ah, b: h.b == null ? null : ids[h.b], bh: h.bh,
-          center: h.center ? ids : null, t0: t0 + h.u0 * call.beats, t1: t0 + h.u1 * call.beats, ...(h.quiet ? { quiet: true } : {}), ...(h.z ? { z: h.z } : {}) });
+          center: h.center ? ids : null, t0: t0 + h.u0 * call.beats, t1: t0 + h.u1 * call.beats, ...(h.frame ? { frame: true } : {}), ...(h.palm ? { palm: true } : {}), ...(h.z ? { z: h.z } : {}) });
       };
       // On a diagonal: each couple's half on one side with the next group's half on the other side (see diagGroups).
       const useDiag = call.diag && fig && (F.kind === 'longways' || F.kind === 'becket') && (fig.group === 'four' || ['diagonal', 'larks', 'robins'].includes(who))
@@ -8858,7 +8960,7 @@ const Contra = (() => {
             const f = turned[d.id];
             if (call.linesGo) {
               const a = f(0), m = f(0.5), s = (lineStep[d.id] = { x: m.x - a.x, y: m.y - a.y });
-              lay[d.id] = s; turned[d.id] = u => { const q = f(u), b = bump(u / 2) - bump(u); return { ...q, x: q.x + s.x * b, y: q.y + s.y * b }; };
+              lay[d.id] = s; turned[d.id] = u => { const q = f(u), b = march(u / 2) - march(u); return { ...q, x: q.x + s.x * b, y: q.y + s.y * b }; };
             } else if (call.linesCome && lineStep[d.id]) {
               const s = lineStep[d.id]; turned[d.id] = u => { const q = f(u), b = bump(0.5 + u / 2); return { ...q, x: q.x + s.x * b, y: q.y + s.y * b }; };
             }
@@ -9288,7 +9390,9 @@ const Contra = (() => {
   function handsAt(c, t, o) {
     if (!c.calls.length) return handGeometry(c.dancers.map(d => d.id), [], id => c.start[id], t);
     const i = callIndexAt(c, Math.max(0, Math.min(c.total, t))), k = c.calls[i];
-    const out = handGeometry(c.dancers.map(d => d.id), k.holds || [], id => poseAt(c, id, t), t);
+    // (A ricochet's hands meet when the dancers do: the hey is drawn a little early or late to carry through from the move before, and they go with it.)
+    const ht = k.fig === 'hey' && k.ricochet ? k.t0 + clockOf(flowOf(c), c.segs[c.dancers[0].id][i], i, t) * (k.t1 - k.t0) : t;
+    const out = handGeometry(c.dancers.map(d => d.id), k.holds || [], id => poseAt(c, id, t), ht);
     // (Hands a made move sends somewhere of their own: `free`, where to and how far the hand has gone out to it. A hand that's holding somebody's holds it.)
     if (k.acts) for (const id in k.acts) {
       const z = actAt(k, id, t), H = z && solveMove(z.m).people[z.who].hands; if (!H || !out[id]) continue; const p = poseAt(c, id, t), ca = Math.cos(p.a), sa = Math.sin(p.a);
@@ -9437,6 +9541,14 @@ const Contra = (() => {
       }
       for (T = Math.max(T, k.t0); T < k.t1 - 1e-6 && T < to;) {
         const next = Math.min(k.t1, Math.floor(T + 1e-6) + 1), len = next - T;
+        // In a chain the one who stays steps over to the side on beat 3, with the foot on that side, and the other one follows on 4 (Nicole).
+        if (k.fig === 'chain' && Math.abs(T - (k.t0 * 3 + k.t1) / 4) < 0.01 && far(k.t0 + 1, T) < 0.25 && far(T, T + 1) > 0.2) {
+          const s = k.who === 'larks' ? -1 : 1; put(s, T, 1, footHome(c, id, s, T + 0.6)); put(-s, T + 1, 1, footHome(c, id, -s, T + 1.5)); T += 2; continue;
+        }
+        // Long lines march: a step on every beat, small as it is, and the feet together on the fourth.
+        if (k.fig === 'longLines' && len > 0.9 && far(k.t0, k.t0 + 2) > 0.1) {
+          const s = still < 2 ? -last : 1; put(s, T, 1, far(T, T + 1) > 0.05 ? footFall(c, id, s, T, 1, at[-s]) : footHome(c, id, s, T + 0.5)); T = next; continue;
+        }
         const pair = mate ? dist(poseAt(c, id, T + len / 2), poseAt(c, mate, T + len / 2)) : 9;
         if (mate && pair < 0.75 && T > k.t0 + 0.5 && T < k.t1 - 1 && len > 0.9) {
           put(1, T, 0.5, footSwing(c, id, mate, 1, T + 0.3)); put(-1, T + 0.5, 0.5, footSwing(c, id, mate, -1, T + 0.8));
@@ -9734,10 +9846,10 @@ const Contra = (() => {
       if (t < h.t0 || t > h.t1) continue;
       if (h.center) { if (h.a === id) put(h.ah === 'L' ? 'L' : 'R', { kind: 'center', ids: h.center.filter(x => x !== id), fig: h.fig }); continue; }
       const ah = h.ah === 'near' && h.b != null ? nearHand(poseAt(c, h.a, t), poseAt(c, h.b, t)) : h.ah;
-      if (h.a === id) put(ah, BODY_SPOTS.has(h.bh) ? { kind: 'body', with: h.b, spot: h.bh, fig: h.fig } : { kind: 'hand', with: h.b, theirs: h.bh === 'near' ? nearHand(poseAt(c, h.b, t), poseAt(c, h.a, t)) : h.bh, fig: h.fig });
+      if (h.a === id) put(ah, BODY_SPOTS.has(h.bh) ? { kind: 'body', with: h.b, spot: h.bh, fig: h.fig } : { kind: 'hand', with: h.b, theirs: h.bh === 'near' ? nearHand(poseAt(c, h.b, t), poseAt(c, h.a, t)) : h.bh, fig: h.fig, ...(h.palm ? { palm: true } : {}) });
       else if (h.b === id) {
         if (BODY_SPOTS.has(h.bh)) out.on.push({ who: h.a, hand: ah, spot: h.bh, fig: h.fig });
-        else put(h.bh === 'near' ? nearHand(poseAt(c, h.b, t), poseAt(c, h.a, t)) : h.bh, { kind: 'hand', with: h.a, theirs: ah, fig: h.fig });
+        else put(h.bh === 'near' ? nearHand(poseAt(c, h.b, t), poseAt(c, h.a, t)) : h.bh, { kind: 'hand', with: h.a, theirs: ah, fig: h.fig, ...(h.palm ? { palm: true } : {}) });
       }
     }
     return out;
@@ -9748,7 +9860,7 @@ const Contra = (() => {
     const nm = id => nameFor(c, id, me, t, rel, opts);
     if (v.kind === 'center') return `in the middle of the star${v.ids.length ? ` (with ${v.ids.map(id => nameFor(c, id, null, t, rel, opts)).join(', ')})` : ''}`;
     if (v.kind === 'body') return `on ${nm(v.with)}’s ${SPOT_WORD[v.spot]}`;
-    return `holding ${nm(v.with)}’s ${HAND_WORD[v.theirs] || 'hand'}`;
+    return `${v.palm ? 'palm to palm with' : 'holding'} ${nm(v.with)}’s ${HAND_WORD[v.theirs] || 'hand'}`;
   }
   // Which way a facing (or a direction of travel) points on the floor: up the hall is toward the band; left and right
   // are as seen facing the band.
@@ -9854,9 +9966,10 @@ const Contra = (() => {
       for (const h of ['R', 'L']) {
         const was = prevHs[h], now = hs[h];
         const same = (x, y) => x && y && x.kind === y.kind && x.with === y.with && (x.theirs || x.spot) === (y.theirs || y.spot);
-        if (was && !same(was, now)) parts.push(was.kind === 'center' ? `take your ${HAND_WORD[h]} out of the star` : `let go of ${nm(was.with)} with your ${HAND_WORD[h]}`);
+        if (was && !same(was, now)) parts.push(was.kind === 'center' ? `take your ${HAND_WORD[h]} out of the star` : was.palm ? `take your ${HAND_WORD[h]} away from ${nm(was.with)}’s` : `let go of ${nm(was.with)} with your ${HAND_WORD[h]}`);
         if (now && !same(was, now)) {
           parts.push(now.kind === 'center' ? `put your ${HAND_WORD[h]} into the middle of the star` : now.kind === 'body' ? `put your ${HAND_WORD[h]} on ${nm(now.with)}’s ${SPOT_WORD[now.spot]}`
+            : now.palm ? `press the palm of your ${HAND_WORD[h]} against ${nm(now.with)}’s ${HAND_WORD[now.theirs] || 'hand'}`
             : `take ${nm(now.with)}’s ${HAND_WORD[now.theirs] || 'hand'} in your ${HAND_WORD[h]}`);
           said.add(now.with);
         }
@@ -9907,7 +10020,33 @@ const Contra = (() => {
   function poseAt(c, id, t) {
     if (!c.calls.length) return c.start[id];
     t = Math.max(0, Math.min(c.total, t));
-    const i = callIndexAt(c, t), fl = flowOf(c);
+    const i = callIndexAt(c, t), fl = flowOf(c), k = fl && (fl.outs[i] && t < c.calls[i].t0 + OPEN.b ? i : fl.outs[i + 1] && t > c.calls[i + 1].t0 - OPEN.a ? i + 1 : 0);
+    return k ? openAt(c, fl, id, k, t) : drawnAt(c, fl, id, i, t);
+  }
+  // Out of a swing and into a hey (Nicole): the swing finishes in its own time, the couple opening up side by side to face across the set,
+  // robin on the right, by its last beat; and then they step off. (Blended into each other like other moves, the robin left from the middle
+  // of the turn, stranded between the lines, and whirled round to set off.) So here only which way they face is smoothed: round
+  // evenly to face across, the way the swing was turning, and from there to where they're going.
+  const OPEN = { a: 2.5, b: 1.25, w: 0.25, pace: 0.5 };   // opening up from `a` beats before the hey, turned to where they're going `b` after it starts; `w` how long the two moves overlap, `pace` how briskly they step off
+  const glide = (x, p0, v0, p1, v1) => p0 + x * (v0 + x * (3 * (p1 - p0) - 2 * v0 - v1 + x * (2 * (p0 - p1) + v0 + v1)));   // (from p0 to p1, setting off at pace v0 and arriving at v1)
+  function openAt(c, fl, id, k, t) {
+    const T = c.calls[k].t0, at = (id, t) => drawnAt(c, fl, id, callIndexAt(c, t), t), p = at(id, t); let o = fl.outs[k];
+    if (o === true) {
+      o = fl.outs[k] = {};
+      for (const h of c.calls[k - 1].holds) if (h.bh === 'back') {
+        const l = c.segs[h.a][k - 1].f(1), r = c.segs[h.b][k - 1].f(1), across = Math.atan2(r.y - l.y, r.x - l.x) + Math.PI / 2, e = 0.05;
+        for (const id of [h.a, h.b]) {
+          const pace = t => wrap(at(id, t + e).a - at(id, t - e).a) / (2 * e), a = at(id, T - OPEN.a).a, v = pace(T - OPEN.a); let n = 0, was = a;
+          for (let q = 1; q <= 40; q++) { const b = at(id, T - OPEN.a + OPEN.a * q / 40 - 1e-6).a; n += wrap(b - was); was = b; }   // (as far round as the swing takes them)
+          n += wrap(across - was);
+          o[id] = { a, n, v: v * OPEN.a, m: wrap(at(id, T + OPEN.b).a - across), z: pace(T + OPEN.b) * OPEN.b };
+        }
+      }
+    }
+    const z = o[id]; if (!z) return p;
+    return { ...p, a: t < T ? z.a + glide((t - T + OPEN.a) / OPEN.a, 0, z.v, z.n, 0) : z.a + z.n + glide((t - T) / OPEN.b, 0, 0, z.m, z.z) };
+  }
+  function drawnAt(c, fl, id, i, t) {
     if (fl) {
       const w0 = fl.w[i], w1 = fl.w[i + 1], seg = c.segs[id][i];
       if (w0 && t < seg.t0 + w0 && fl.moving[id][i] + fl.moving[id][i - 1]) return flowAt(c, fl, id, i, w0, t);
@@ -9932,18 +10071,69 @@ const Contra = (() => {
   //   abruptly.
   // Respecting the dance: where everyone is at each join is unchanged but for the corner cut, and so is where they end
   // each move; nothing in the plans changes. Moves whose snap is the point (a balance, setting, a clap, an honour: Ryan,
-  // the jolt of a balance is part of the fun) keep it: they don't carry through, and overlap a quarter of a beat at
+  // the jolt of a balance is part of the fun; long lines: Nicole, they march) keep it: they don't carry through, and overlap a quarter of a beat at
   // most. A window is up to a beat either side of the join, and at most a quarter of either move, so a short move
   // keeps its shape. (`P.flow`, 0 to 1, scales it all: 0 dances each move on its own, as before.)
   const FLOW_CRISP = new Set(['balance', 'balanceWave', 'balanceRing', 'set', 'clap', 'honour']);
+  // Long lines march: their own timing stays as crisp as it's planned. Moves arrive in them and stand, ready (a chain keeps its
+  // walk), and in the move after them they step off again, no faster than its usual pace.
+  const FLOW_MARCH = new Set(['longLines']);
   // Moves with beats of their own inside (box the gnat: in on 1, out on 2, round by 4; a petronella turn's spin and
   // claps; a twirl) keep their timing too: they blend at the joins but don't carry through.
   const FLOW_TIMED = new Set(['boxTheGnat', 'swatTheFlea', 'petronella', 'californiaTwirl', 'dixieTwirl', 'starThrough']);
+  // A hey that ends with a ricochet keeps its own timing at the end too: off the bounce each comes back past the other dancer on their other
+  // side, and carrying through into a swing danced the bounce late and cut that off (Nicole).
+  const lateBounce = k => k.fig === 'hey' && !!k.ricochet && (k.holds || []).some(h => (h.t0 + h.t1) / 2 > k.t1 - (k.t1 - k.t0) / 4 / (k.turns || 0.5));
   const flowLate = x => 2 * x - 2 * x ** 3 + x ** 4;   // the first move's clock across the window (x 0 to 1): finishes late
   // The new timing: an easing from 0 to 1 setting off at pace r0 and arriving at pace r1 (smooth: no sudden change of
   // acceleration), read through the inverse of the minimum-jerk easing the moves were planned with.
   const mjInv = y => { if (y <= 0) return 0; if (y >= 1) return 1; let lo = 0, hi = 1; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (mj(m) < y) lo = m; else hi = m; } return (lo + hi) / 2; };
   const carryEase = (u, r0, r1) => mj(u) + r0 * (u - 6 * u ** 3 + 8 * u ** 4 - 3 * u ** 5) + r1 * (-4 * u ** 3 + 7 * u ** 4 - 3 * u ** 5);
+  // A move with a pace of its own can't be read through that inverse: a chain walks steadily and slows only in the courtesy turn,
+  // so its middle was danced at half speed and its last half beat at double, a slingshot out of the turn (Nicole). It goes by how
+  // far its walker has walked instead: a table of the ground covered, by the one who goes furthest, read back the other way.
+  // (For a move that eases the usual way, the two are the same.)
+  const FLOW_WALKED = new Set(['chain']);
+  function walkedOf(fs) {
+    const N = 128, far = f => { let m = 0, p = f(0); for (let i = 1; i <= 8; i++) { const q = f(i / 8); m += Math.hypot(q.x - p.x, q.y - p.y); p = q; } return m; };
+    let f = fs[0], most = -1; for (const g of fs) { const m = far(g); if (m > most + 1e-6) { most = m; f = g; } }
+    if (!(most > 0.1)) return null;
+    const e = 1e-4, pace = [], sum = [0];   // (the pace at each step, and the ground covered so far, the pace changing evenly in between)
+    for (let i = 0; i <= N; i++) { const a = Math.max(0, i / N - e), b = Math.min(1, i / N + e), p = f(a), q = f(b); pace.push(Math.hypot(q.x - p.x, q.y - p.y) / (b - a)); }
+    for (let i = 0; i < N; i++) sum.push(sum[i] + (pace[i] + pace[i + 1]) / 2 / N);
+    const all = sum[N];
+    return y => { if (y <= 0) return 0; if (y >= 1) return 1; const d = y * all; let lo = 0, hi = N; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (sum[m] <= d) lo = m; else hi = m; }
+      const a = pace[lo], b = pace[lo + 1] - a, r = (d - sum[lo]) * N; return (lo + 2 * r / (a + Math.sqrt(Math.max(0, a * a + 2 * b * r)) || 1)) / N; };
+  }
+  // How much of the usual pace to carry through this end of a move, so nobody there goes faster than the one who walks
+  // furthest goes on average (1: all of it; less where a move does more of its going at that end).
+  function endShare(fs, end) {
+    const d = 0.04, at = u => (end ? 1 - u : u); let most = 0, quick = 0;
+    for (const f of fs) { let m = 0, p = f(0); for (let i = 1; i <= 16; i++) { const q = f(i / 16); m += Math.hypot(q.x - p.x, q.y - p.y); p = q; }
+      const a = f(at(0)), b = f(at(d)); most = Math.max(most, m); quick = Math.max(quick, Math.hypot(b.x - a.x, b.y - a.y) / mj(d)); }
+    return quick > most ? most / quick : 1;
+  }
+  // Out of a chain (or, once they've opened up, a swing) and straight into a full hey, the hey's quick first pass was a lurch, and then a wait (Nicole). Its first four beats
+  // (`until`, as a share of the move) go by the ground covered instead, at an even pace, by whoever is quickest at each moment;
+  // from there on it keeps its own timing.
+  const FLOW_RUSHED = new Set(['hey']);
+  function openingOf(fs, until) {
+    const N = 64, tab = {};
+    return (u, own) => {   // (`own`: the timing it would have had)
+      if (u >= until) return own(u);
+      const V = own(until); let T = tab[V];
+      if (!T) {
+        const e = 1e-3, sum = [0], pace = [];
+        for (let i = 0; i <= N; i++) { const a = V * Math.max(0, i / N - e), b = V * (i / N + e); let m = 0; for (const f of fs) { const p = f(a), q = f(b); m += (Math.hypot(q.x - p.x, q.y - p.y) / (b - a) * V) ** 8; } pace.push(m ** 0.125); }
+        const low = 0.25 * pace.reduce((x, y) => x + y, 0) / N; for (let i = 0; i <= N; i++) pace[i] = Math.hypot(low, pace[i]);
+        for (let i = 0; i < N; i++) sum.push(sum[i] + (pace[i] + pace[i + 1]) / 2 / N);
+        T = tab[V] = { V, sum, all: sum[N], end: pace[N] / V * (own(until + e) - own(until - e)) / (2 * e) * until };   // (`end`: how fast they're going when it hands back)
+      }
+      const x = u / until, g = T.all * (1.3 * (x - 2 * x * x + x ** 3) + 3 * x * x - 2 * x ** 3) + T.end * (x ** 3 - x * x);
+      let lo = 0, hi = N; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T.sum[m] <= g) lo = m; else hi = m; }
+      return T.V * Math.max(0, lo + (g - T.sum[lo]) / (T.sum[hi] - T.sum[lo])) / N;
+    };
+  }
   function flowOf(c) {
     if (c.flow !== undefined) return c.flow;
     const P = c.P || DEFAULTS, scale = P.flow != null ? P.flow : 1, carry = scale * (P.flowCarry != null ? P.flowCarry : 0.8), n = c.calls.length;
@@ -9964,17 +10154,31 @@ const Contra = (() => {
       const A = c.calls[k - 1], B = c.calls[k];
       if (Math.abs(A.t1 - B.t0) > 1e-6 || !ids.some(id => moving[id][k - 1] || moving[id][k])) continue;
       const crisp = FLOW_CRISP.has(A.fig) || FLOW_CRISP.has(B.fig);
-      w[k] = scale * Math.min(crisp ? 0.25 : 1, (A.t1 - A.t0) / 4, (B.t1 - B.t0) / 4);
+      const opens = A.fig === 'swing' && B.fig === 'hey';   // (see openAt)
+      w[k] = scale * Math.min(opens ? OPEN.w : crisp || FLOW_MARCH.has(B.fig) ? 0.25 : FLOW_MARCH.has(A.fig) ? 0.5 : 1, (A.t1 - A.t0) / 4, (B.t1 - B.t0) / 4);
       if (w[k] < 0.05) w[k] = 0;
       if (!crisp && carry > 0 && ids.some(id => moving[id][k - 1] && moving[id][k])) {
-        if (!FLOW_TIMED.has(A.fig) && eased(k - 1, 1)) r1[k - 1] = carry;
-        if (!FLOW_TIMED.has(B.fig) && eased(k, 0)) r0[k] = carry;
+        // (A walk carries all its pace on into the next move, not the usual share of it: Nicole, there was a sag before the hey
+        // in Butter. A little over the average, as it set off slower.)
+        if (!opens && !FLOW_TIMED.has(A.fig) && !FLOW_MARCH.has(A.fig) && !lateBounce(A) && !(FLOW_MARCH.has(B.fig) && !FLOW_WALKED.has(A.fig)) && eased(k - 1, 1)) r1[k - 1] = FLOW_WALKED.has(A.fig) ? 1.35 * carry : carry;
+        if (!FLOW_TIMED.has(B.fig) && !FLOW_MARCH.has(B.fig) && eased(k, 0)) r0[k] = opens ? (B.t1 - B.t0 > 10 ? carry * OPEN.pace / 0.8 : 0) : carry;
+        // (Beside a move that keeps a steady walk, the other sets off or arrives no faster than its own usual pace: some moves
+        // do most of their going at one end, a star coming in to join hands, and that was a second lurch out of the turn. The same setting off from long lines, where they stand.)
+        if ((FLOW_WALKED.has(A.fig) || FLOW_MARCH.has(A.fig) && !FLOW_WALKED.has(B.fig)) && r0[k]) r0[k] *= endShare(ids.map(id => c.segs[id][k].f), 0);
+        if (FLOW_WALKED.has(B.fig) && r1[k - 1]) r1[k - 1] *= endShare(ids.map(id => c.segs[id][k - 1].f), 1);
       }
     }
     // Nobody may be brought closer to anyone than the plan has them, or than a body's width (`P.bodyGap`), and joined
     // hands may not be pulled further apart than the plan has them: each dancer rounds their own corner, and two
     // corners can meet or part. Where they would, that join slows (less carrying through) and then narrows.
-    const fl = { w, r0, r1, moving }, G = P.bodyGap, idx = Object.fromEntries(ids.map((id, i) => [id, i]));
+    const walked = c.calls.map((k, i) => (FLOW_WALKED.has(k.fig) && (r0[i] || r1[i]) ? walkedOf(ids.map(id => c.segs[id][i].f)) : null));
+    const outOf = (i, fig) => i && w[i] && r0[i] && c.calls[i - 1].fig === fig && FLOW_RUSHED.has(c.calls[i].fig) && c.calls[i].t1 - c.calls[i].t0 > 10;
+    const opening = c.calls.map((k, i) => (outOf(i, 'chain') || outOf(i, 'swing') ? openingOf(ids.map(id => c.segs[id][i].f), Math.min(0.5, 4 / (k.t1 - k.t0))) : null));
+    // A ricochet is on the beat (Nicole: in on 6, away on 7): a hey with one carries through at its ends, but by the time the hands meet,
+    // until they've let go, it's danced in its own time.
+    const beat = c.calls.map((k, i) => { const h = k.fig === 'hey' && k.ricochet && (r0[i] || r1[i]) && k.holds || [], at = t => (t - k.t0) / (k.t1 - k.t0); return h.length ? { a: at(Math.min(...h.map(q => q.t0))), b: at(Math.max(...h.map(q => q.t1))) } : null; });
+    const outs = c.calls.map((k, i) => i > 0 && w[i] > 0 && k.fig === 'hey' && c.calls[i - 1].fig === 'swing' && c.calls[i - 1].t1 - c.calls[i - 1].t0 >= 4);   // (true until it's worked out: see openAt)
+    const fl = { w, r0, r1, moving, walked, opening, beat, outs }, G = P.bodyGap, idx = Object.fromEntries(ids.map((id, i) => [id, i]));
     const unsafe = k => {
       const T = c.calls[k].t0, t0 = T - w[k];
       // (The hands that matter are those held straight through the join, by the same two in both moves: new hands
@@ -10020,8 +10224,10 @@ const Contra = (() => {
   function clockOf(fl, seg, k, t) {
     const u = Math.max(0, Math.min(1, (t - seg.t0) / (seg.t1 - seg.t0)));
     if (!fl || !(fl.r0[k] || fl.r1[k])) return u;
-    const a = fl.r0[k], b = fl.r1[k], q = fl.last || (fl.last = {}); if (q.u === u && q.a === a && q.b === b) return q.v;
-    q.u = u; q.a = a; q.b = b; return (q.v = mjInv(carryEase(u, a, b)));
+    const a = fl.r0[k], b = fl.r1[k], g = fl.walked[k], q = fl.last || (fl.last = {}); if (q.u === u && q.a === a && q.b === b && q.g === g) return q.v;
+    q.u = u; q.a = a; q.b = b; q.g = g; const own = u => (g || mjInv)(carryEase(u, a, b)), o = fl.opening[k], z = fl.beat[k]; let v = o ? o(u, own) : own(u);
+    if (z) v = u + (v - u) * (u < z.a ? 1 - mj(u / z.a) : u > z.b ? mj((u - z.b) / (1 - z.b)) : 0);
+    return (q.v = v);
   }
   // One move's pose at time t (k: the call), with its timing changed to carry through where it does.
   function segAt(c, fl, id, k, t) {
@@ -12693,7 +12899,7 @@ const Sheet = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 111, date: '2026-12-28', commit: '' };
+const BUILD = { number: 112, date: '2026-12-28', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -13857,7 +14063,7 @@ const POOL = [
   { cat: 6, label: 'Half open ladies chain', fig: 'openChain', d: {}, beats: 8, say: 'Half open ladies chain', re: /open (ladies|robins|women)'? chain/, ecd: true },
   { cat: 6, label: 'Give and take', fig: 'giveAndTake', who: ['robins', 'larks'], d: { who: 'robins' }, beats: 8, say: '{who} give and take', re: /give.and.take/ },
   { cat: 7, label: 'Hey for four', fig: 'hey', who: ['robins', 'larks', 'partners', 'neighbors'], side: 'pass', amount: 'half', ricochet: true, d: { who: 'robins', side: 'R', amt: 0.5, rico: null }, beats: 8,
-    say: m => `${m.amt === 0.5 ? 'Half hey' : 'Hey for four'}, ${WHO_LABEL[m.who].toLowerCase()} pass ${m.side === 'L' ? 'left' : 'right'} to start${m.rico ? `, ${m.rico} ricochet` : ''}`, re: /\bhey\b(?! for (three|3))/ },
+    say: m => `${m.amt === 0.5 ? 'Half hey' : 'Hey for four'}, ${WHO_LABEL[m.who].toLowerCase()} pass ${m.side === 'L' ? 'left' : 'right'} to start${m.rico ? `, ${m.rico} ricochet${m.ricoWhen || ''}` : ''}`, re: /\bhey\b(?! for (three|3))/ },
   { cat: 7, label: 'Hey for three', fig: 'heyThree', side: 'pass', amount: 'half', d: { side: 'R', amt: 1 }, beats: 8,
     say: m => `${m.amt === 0.5 ? 'Half hey for three' : 'Hey for three'} on the sides, ${m.side === 'L' ? 'left' : 'right'} shoulders to start`, re: /hey for (three|3)/, setup: 'triplet' },
   { cat: 7, label: 'Around that couple', fig: 'roundCouple', who: ['heads', 'sides'], d: { who: 'heads' }, beats: 8, say: '{who} around that couple', re: /couple/, square: 'Square', setup: m => `(4) ${m.who === 'sides' ? 'Sides' : 'Heads'} lead to the right` },
@@ -13960,6 +14166,7 @@ function readMods(def, k) {
   if ('meet' in def.d) m.meet = !!k.meet;
   if (def.amount === 'steps' && k.steps) m.amt = k.steps;
   if (def.ricochet) m.rico = k.ricochet && k.ricochet[0] && ['robins', 'larks'].includes(k.ricochet[0].who) ? k.ricochet[0].who : null;
+  if (m.rico) m.ricoWhen = k.ricochet[0].time === 'all' || k.ricochet.length > 1 && k.ricochet.every(q => q.who === m.rico) ? ' both times' : k.ricochet[0].time === 1 ? ' first time' : k.ricochet[0].time === 2 ? ' second time' : '';   // (which time, if the card says)
   if (def.amount && def.amount !== 'steps') {
     if (k.fig && k.turns != null) m.amt = k.turns;
     else if (def.amount === 'half') m.amt = /half|1\/2/.test(t) ? 0.5 : /\b(full|1)\b|for four|figure eight/.test(t) && !/half/.test(t) ? 1 : m.amt;
@@ -14405,7 +14612,7 @@ const rateText = (text, swing) => {
 };
 // (Which yardstick the stars were measured with: a card's stars are worked out again when it changes.)
 const hashText = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
-const SIM_V = hashText(JSON.stringify([3, Contra.STAR_AT, Contra.MOVE_SKILL]));
+const SIM_V = hashText(JSON.stringify([5, Contra.STAR_AT, Contra.MOVE_SKILL]));
 const levelWorker = (() => {
   let w = null, failed = false, next = 0, lastTouch = 0, busy = null;
   const waiting = new Map(), line = [];   // (one at a time, and the dance on the floor goes to the front)
@@ -15269,7 +15476,7 @@ const DESCRIPTIONS = {
   'Flutterwheel': 'Robins take right hands half way across, pick up the lark there, and bring them around to the robin\'s side. Larks trade places; robins end where they started.',
   'Square through': 'Pull by right across, turn a quarter to face along and pull by left, and so on for the number of hands.',
   'Give and take': 'Everyone takes two steps in; the named dancers take two hands with the person across and draw them back to their own side, usually into a swing.',
-  'Hey for four': 'Four dancers weave along one track, a figure eight with an extra loop, passing alternate shoulders. The named pair pass first, in the middle. A half hey ends with everyone across the set. With a ricochet, the named pair don’t pass in the middle: they reach out, bounce off each other’s hands and go back where they came from, so after a half hey they are home again (two ricochets in a full hey end as an ordinary hey does).',
+  'Hey for four': 'Four dancers weave along one track, a figure eight with an extra loop, passing alternate shoulders. The named pair pass first, in the middle. A half hey ends with everyone across the set. With a ricochet, the named pair don’t pass in the middle. They press palms, like a high ten: in toward each other for one beat, then away on the next, like a quick balance, turning a little (45 degrees) as they do. The last count is for getting in place for the next figure. Each goes back to the side of the set they came in from: in from the top means out to the bottom, so they trade places with the dancer there. In a full hey they bounce the last time they meet (“both times” is two bounces, and everyone ends home).',
   'Hey for three': 'Three dancers on a side weave a figure-eight path, passing alternate shoulders. Shown in a three-couple set, with both sides heying at once; it needs three dancers on a side.',
   'Figure eight': 'The active couple cross diagonally through the other couple and cast around them. A half figure eight ends on the other side of the set.',
   'Slice': 'As couples, four steps forward on the named diagonal, then fall straight back, one place along.',
@@ -17124,7 +17331,7 @@ function drawDancers(g, v, c, t, o) {   // (`o.hats`: see drawHat; `o.fives`: hi
         if (!k.reach || k.reach < 0.05) continue;
         g.globalAlpha = dim;
         // A thin light edge keeps an arm visible where it crosses a dancer of the same colour.
-        g.beginPath(); g.moveTo(v.X(k.sh.x), v.Y(k.sh.y)); g.lineTo(v.X(k.x), v.Y(k.y));
+        g.beginPath(); g.moveTo(v.X(k.sh.x), v.Y(k.sh.y)); if (k.elbow) { const m = q => (4 * k.elbow[q] - k.sh[q] - k[q]) / 2; g.quadraticCurveTo(v.X(m('x')), v.Y(m('y')), v.X(k.x), v.Y(k.y)); } else g.lineTo(v.X(k.x), v.Y(k.y));
         g.strokeStyle = tokens.floor; g.lineWidth = armW + 2.5; g.stroke();
         g.strokeStyle = col; g.lineWidth = armW; g.stroke();
         if (!k.held) continue;
@@ -18048,7 +18255,7 @@ document.addEventListener('keydown', e => {
 // stood on those feet and reaches for those hands (`figure`), and one body, made of simple rounded shapes (`bodyMesh`), is
 // drawn on it for each dancer by the graphics card (WebGL, which every browser has: nothing to download, no library).
 // `make3D(host)` puts one in an element; the floor and Learn each have their own. Metres; x across, y up the hall, z up.
-const BONE = { hips: 0, chest: 1, head: 2, L: { arm: 3, fore: 4, thigh: 5, shin: 6, foot: 7 }, R: { arm: 8, fore: 9, thigh: 10, shin: 11, foot: 12 } }, BONES = 13;
+const BONE = { hips: 0, chest: 1, head: 2, L: { arm: 3, fore: 4, thigh: 5, shin: 6, foot: 7, hand: 13 }, R: { arm: 8, fore: 9, thigh: 10, shin: 11, foot: 12, hand: 14 } }, BONES = 15;   // (a hand goes with its forearm, except palm to palm)
 const CLOTH = { skin: 0, top: 1, bottom: 2, trim: 3, shoe: 4, hair: 5, eye: 6, mouth: 7, hat: 8, brim: 9, wood: 10, metal: 11, sole: 12, white: 13, gold: 14, sock: 15 };
 const BODY = { hip: 0.884, hipSide: 0.085, thigh: 0.41, shin: 0.41, ankle: 0.075, waist: 0.1, shoulder: 0.355, shoulderSide: 0.165, neck: 0.464, head: 1.07, arm: 0.28, fore: 0.31, top: 1.76 };
 
@@ -18149,8 +18356,8 @@ function bodyMesh() {
   part('none', () => { for (const [s, h] of sides) arm(ARM.slice(0, 5), s, h, { mat: C.skin }); });
   part('arms', () => { for (const [s, h] of sides) { arm(ARM.slice(4), s, h, { mat: C.skin });
     // A hand: a wrist, a palm, fingers together and a little curled, and a thumb to the front.
-    const H = (y, z) => [y * -s, z]; sheet([[-0.232, 0.021, 0.018, 0], [-0.252, 0.026, 0.0155, 0], [-0.285, 0.031, 0.014, 0.001], [-0.312, 0.029, 0.0125, 0.004], [-0.338, 0.024, 0.01, 0.011], [-0.354, 0.013, 0.006, 0.018], [-0.355, 0.001, 0.001, 0.018]].map(([z, w, t, y]) => [[1, 0.45], [0.55, 1], [-0.55, 1], [-1, 0.45], [-1, -0.45], [-0.55, -1], [0.55, -1], [1, -0.45]].map(([u, v]) => [w * u, H(y, z)[0] + t * v, z])), { bone: h.fore, mat: C.skin, soft: 0.25 });
-    rope([[0.016, 0, -0.25, 0.011, 0.01], [0.034, -s * 0.006, -0.272, 0.0105, 0.01], [0.042, -s * 0.01, -0.298, 0.008, 0.0075], [0.042, -s * 0.012, -0.308, 0.001]], { bone: h.fore, mat: C.skin, n: 5, soft: 0.2 }); } });
+    const H = (y, z) => [y * -s, z]; sheet([[-0.232, 0.021, 0.018, 0], [-0.252, 0.026, 0.0155, 0], [-0.285, 0.031, 0.014, 0.001], [-0.312, 0.029, 0.0125, 0.004], [-0.338, 0.024, 0.01, 0.011], [-0.354, 0.013, 0.006, 0.018], [-0.355, 0.001, 0.001, 0.018]].map(([z, w, t, y]) => [[1, 0.45], [0.55, 1], [-0.55, 1], [-1, 0.45], [-1, -0.45], [-0.55, -1], [0.55, -1], [1, -0.45]].map(([u, v]) => [w * u, H(y, z)[0] + t * v, z])), { bone: h.hand, mat: C.skin, soft: 0.25 });
+    rope([[0.016, 0, -0.25, 0.011, 0.01], [0.034, -s * 0.006, -0.272, 0.0105, 0.01], [0.042, -s * 0.01, -0.298, 0.008, 0.0075], [0.042, -s * 0.012, -0.308, 0.001]], { bone: h.hand, mat: C.skin, n: 5, soft: 0.2 }); } });
   part('short', () => { for (const [s, h] of sides) { const R = [...ARM.slice(0, 5), [-0.165, 0.045, 0.045, 0.043]]; arm(R, s, h, { mat: C.top }, 0.009); arm([[-0.166, 0.042, 0.042, 0.04], [-0.17, 0.056, 0.056, 0.053], [-0.15, 0.0545, 0.0545, 0.0515]], s, h, { mat: C.top, shade: 0.82 }); } });
   part('full', () => { for (const [s, h] of sides) { arm([...ARM.slice(0, 10), [-0.455, 0.031, 0.03, 0.028], [-0.505, 0.028, 0.027, 0.025]], s, h, { mat: C.top }, 0.008); arm([[-0.51, 0.022, 0.022, 0.02], [-0.515, 0.036, 0.035, 0.032], [-0.478, 0.0385, 0.037, 0.035]], s, h, { mat: C.top, shade: 0.82 }); } });
   // Legs: bare (or in shorts), or in trousers. The top goes partly with the hips, so there's no gap in a long step.
@@ -18263,20 +18470,25 @@ function figure(M, q) {
   put(BONE.hips, ...flat(hipA, half), O, s * girth, s * girth, s);
   const twist = a - swing * 0.35 + hipTwist * 0.45, [X, Y] = flat(twist, up), W = V3.add(O, half, D.waist * s); put(BONE.chest, X, Y, up, W, s * girth, s * girth, s);
   // The arms: hanging and swinging a little with the step, or out to a hand.
+  const flatOf = q.palm ? Math.min(1, Math.hypot(q.palm[0], q.palm[1])) : 0;
   for (const [h, k] of [['L', 1], ['R', -1]]) {
-    const S0 = V3.add(V3.add(W, up, D.shoulder * s), Y, k * D.shoulderSide * s * girth), t = hands[h], T = [t.x, t.y, z + t.z], v = V3.sub(T, S0), d = Math.hypot(...v), most = (D.arm + D.fore) * s, k2 = Math.min(1.12, Math.max(1, d / most)), end = d > most * 1.12 ? V3.add(S0, V3.norm(v), most * 1.12) : T;
+    // (Palm to palm, it's the wrist that goes there, just under the palm, and the hand bends back from it: `fore` is as far as that.)
+    const fore = D.fore - (D.fore - 0.235) * flatOf, S0 = V3.add(V3.add(W, up, D.shoulder * s), Y, k * D.shoulderSide * s * girth), t = hands[h], T = [t.x, t.y, z + t.z - 0.075 * s * flatOf], v = V3.sub(T, S0), d = Math.hypot(...v), most = (D.arm + fore) * s, k2 = Math.min(1.12, Math.max(1, d / most)), end = d > most * 1.12 ? V3.add(S0, V3.norm(v), most * 1.12) : T;
     // Which way the elbow points. With the arm forward, down and a little out (C), it's back and down (E0); for any other arm it's
     // carried round from there the shortest way. The only arm that leaves in doubt points up and back through the head.
     // (Seen from a little behind the shoulder, so that a hand passing close by it isn't in doubt either.)
     const of = (f, o, z) => V3.add(V3.add([up[0] * z, up[1] * z, up[2] * z], X, f), Y, k * o), C = of(0.508, 0.609, -0.609), n = V3.norm(V3.add(V3.sub(end, S0), C, 0.24 * s)), E0 = of(-0.782, 0.05, -0.602), pole = V3.add(E0, V3.add(C, n), -V3.dot(E0, n) / Math.max(0.05, 1 + V3.dot(C, n)));
-    const E = bend(S0, end, D.arm * s * k2, D.fore * s * k2, pole), fwd = [-pole[0], -pole[1], -pole[2]];
-    bone(BONE[h].arm, S0, E, fwd, D.arm); bone(BONE[h].fore, E, end, fwd, D.fore);
+    const E = bend(S0, end, D.arm * s * k2, fore * s * k2, pole), fwd = [-pole[0], -pole[1], -pole[2]];
+    bone(BONE[h].arm, S0, E, fwd, D.arm); bone(BONE[h].fore, E, end, fwd, fore); const f0 = BONE[h].fore * 12, h0 = BONE[h].hand * 12; M.copyWithin(h0, f0, f0 + 12);
+    if (flatOf > 0) { const N = V3.norm([q.palm[0], q.palm[1], 0]), col = n => V3.norm([M[f0 + n], M[f0 + 4 + n], M[f0 + 8 + n]]), mix = (a, b) => a.map((v, i) => lerp3(v, b[i], flatOf)), Z = V3.norm(mix(col(2), [0, 0, -1])), y0 = mix(col(1), N.map(v => -k * v)), Y2 = V3.norm(V3.add(y0, Z, -V3.dot(y0, Z)));
+      put(BONE[h].hand, V3.cross(Y2, Z), Y2, Z, V3.add(end, Z, fore * s), s, s, s); }
   }
   const N = V3.add(W, up, D.neck * s), hu = V3.norm([lean[0] * 0.4, lean[1] * 0.4, 1]); put(BONE.head, ...flat(a + look, hu), N, s * BODY.head, s * BODY.head, s * BODY.head);
   return { x: N[0], y: N[1], z: N[2] + 0.13 * s };
 }
 
 // How high joined hands are held (metres), by figure; and the figures where somebody goes under them.
+const PALMS_UP = 1.27;   // (a ricochet: palms pressed together, fingers up, between the chest and the shoulders)
 const HOLD_UP = { allemande: 1.2, handTurn: 1.2, bentleyAllemande: 1.2, star: 1.18, facingStar: 1.18, grandChain: 1.12, swing: 1.2, coupleRound: 1.12, twoHandTurn: 1.02, balanceWave: 1.24, formWave: 1.24, wave: 1.24, tradeWave: 1.24, spinTop: 1.24, swingThrough: 1.24, armTurn: 1.08 };
 const HANDS_OVER = /^(californiaTwirl|starThrough|boxTheGnat|swatTheFlea|ripSnort|archDive|dixieTwirl|halfSashay|rollAway|twirl|petronella)$/, EYES_ON = /^(swing|allemande|handTurn|bentleyAllemande|twoHandTurn|armTurn|balance|courtesyTurn|coupleRound|butterflyWhirl)$/;
 // ----- Clothes -----
@@ -18358,7 +18570,7 @@ function hipsOver(x, y, a, s, feet) {
   return hz - 0.085 * s * (1 - Math.exp(-low / (0.085 * s)));
 }
 // What each dancer is doing at a moment, as one row of numbers (the names are in CH). The hands are where they are in the hall: held, or at the side.
-const CH = { x: 0, y: 1, a: 2, leanX: 3, leanY: 4, gaze: 5, hz: 6, hip: 7, swing: 8, sway: 9, L: 10, R: 15, n: 20 };   // (each hand: x, y, z, how far it has gone out, and whether it's a high five)
+const CH = { x: 0, y: 1, a: 2, leanX: 3, leanY: 4, gaze: 5, hz: 6, hip: 7, swing: 8, sway: 9, L: 10, R: 15, palm: 20, n: 22 };   // (each hand: x, y, z, how far it has gone out, and whether it's a high five; `palm`, two numbers: which way flat hands press, and how far they're up)
 function rowsAt(c, t, o, sizes, skirts) {
   const T = Math.max(0, Math.min(c.total, t)), at = u => Math.max(0, Math.min(c.total, u)), H = Contra.handsAt(c, T, { fives: o.fives !== false }), call = c.calls.length ? c.calls[Contra.callIndexAt(c, Math.min(T, Math.max(0, c.total - 1e-6)))] : { fig: '' }, fig = call.fig || '', P = {};
   for (const d of c.dancers) P[d.id] = Contra.poseAt(c, d.id, T);
@@ -18382,12 +18594,14 @@ function rowsAt(c, t, o, sizes, skirts) {
       // (A free hand somebody has sent somewhere, in a made move.)
       if (k.free) rest = [lerp3(rest[0], k.free.x, k.free.w), lerp3(rest[1], k.free.y, k.free.w), lerp3(rest[2], k.free.z * s, k.free.w)];
       let to = rest;
-      if (w) { let z = k.five ? 1.58 : k.touch ? (fig === 'swing' && h === 'L' ? 1.33 : 1.13) : k.z || HOLD_UP[fig] || 1; if (k.with && !k.touch && !k.five) z = Math.max(Math.min(z, 1), Math.min(lerp3(z, 1.73, lift(d.id, k)), top(d.id, k)));
+      if (w) { let z = k.five ? 1.58 : k.touch ? (fig === 'swing' && h === 'L' ? 1.33 : 1.13) : k.palm ? PALMS_UP : k.z || HOLD_UP[fig] || 1; if (k.with && !k.touch && !k.five && !k.palm) z = Math.max(Math.min(z, 1), Math.min(lerp3(z, 1.73, lift(d.id, k)), top(d.id, k)));
         // (Where the hold is, once the hand has got there: `reach` says how far on its way it is.)
         const t2 = k.to || k, dx = t2.x - k.sh.x, dy = t2.y - k.sh.y, l = Math.hypot(dx, dy) || 1, r = Math.min(l, 0.62); to = [k.sh.x + dx / l * r, k.sh.y + dy / l * r, z];
         // (A hand on somebody's back lies on it, not in it: out to the outside of their body.)
         if (k.touch && k.with && P[k.with] && z < 1.2) { const q = P[k.with], sq = sizes[k.with], l2 = far(p, q) || 1, tilt = fig === 'swing' ? 0.13 * w * (z - 0.87 * sq) : 0, X = to[0] - q.x - (q.x - p.x) / l2 * tilt, Y = to[1] - q.y - (q.y - p.y) / l2 * tilt, qa = q.a || 0, u = X * Math.cos(qa) + Y * Math.sin(qa), near = (k.sh.y - q.y) * Math.cos(qa) - (k.sh.x - q.x) * Math.sin(qa), v = Y * Math.cos(qa) - X * Math.sin(qa) + 0.06 * Math.tanh(near / 0.1), g = outside(Math.hypot(u / 0.16, v / 0.205) / sq / sizes['round ' + k.with]), un = u * g - (X * Math.cos(qa) + Y * Math.sin(qa)), vn = v * g - (Y * Math.cos(qa) - X * Math.sin(qa)); to[0] += un * Math.cos(qa) - vn * Math.sin(qa); to[1] += un * Math.sin(qa) + vn * Math.cos(qa); }
-        if (k.with && EYES_ON.test(fig)) { const q = P[k.with], g = turn3(Math.atan2(q.y - p.y, q.x - p.x) - a); if (Math.abs(g) < 2) gaze = Math.max(-0.75, Math.min(0.75, g)) * w; if (fig === 'swing') { const l2 = far(p, q) || 1; lean = [(p.x - q.x) / l2 * 0.13 * w, (p.y - q.y) / l2 * 0.13 * w]; } } }
+        // (Palm to palm: each hand on its own side of where they meet, pressing toward the other dancer.)
+        if (k.palm && P[k.with]) { const q = P[k.with], l2 = far(p, q) || 1, nx = (q.x - p.x) / l2, ny = (q.y - p.y) / l2; to[0] -= nx * 0.016; to[1] -= ny * 0.016; const up = ease3(w * 1.6); if (up > Math.hypot(R[CH.palm], R[CH.palm + 1])) { R[CH.palm] = nx * up; R[CH.palm + 1] = ny * up; } }
+        if (k.with && (k.palm || EYES_ON.test(fig))) { const q = P[k.with], g = turn3(Math.atan2(q.y - p.y, q.x - p.x) - a); if (Math.abs(g) < 2) gaze = Math.max(-0.75, Math.min(0.75, g)) * w; if (fig === 'swing') { const l2 = far(p, q) || 1; lean = [(p.x - q.x) / l2 * 0.13 * w, (p.y - q.y) / l2 * 0.13 * w]; } } }
       R[m] = lerp3(rest[0], to[0], w); R[m + 1] = lerp3(rest[1], to[1], w); R[m + 2] = lerp3(rest[2], to[2], w); R[m + 3] = w; R[m + 4] = k.five || 0;
     }
     R[CH.x] = p.x + give.x; R[CH.y] = p.y + give.y; R[CH.a] = a; R[CH.leanX] = lean[0]; R[CH.leanY] = lean[1]; R[CH.gaze] = gaze; R[CH.hz] = hz; R[CH.swing] = swing; R[CH.sway] = -0.012 * feet.weight * s;   // (the hip goes out a little over the foot that has the weight)
@@ -18403,7 +18617,7 @@ function rowsAt(c, t, o, sizes, skirts) {
 // a fast one. Hands that go from one hold to the next go straight there, without dropping to the side.
 // How much further out something has to be, to be outside: `e` is how far out it is, 1 being the edge. (Eased, so nothing jumps as it gets there.)
 const outside = e => { const f = Math.max(e, 0.35); return 0.5 * (f + 1 + Math.sqrt((f - 1) ** 2 + 0.03)) / f; };
-const GRID = 8, KEPT = 128, WIDE = new Float64Array(CH.n).fill(0.55); WIDE[CH.x] = WIDE[CH.y] = 0.4; WIDE[CH.a] = 0.5; WIDE[CH.leanX] = WIDE[CH.leanY] = WIDE[CH.gaze] = 1; WIDE[CH.hz] = 0.4; WIDE[CH.hip] = 0.6; WIDE[CH.swing] = WIDE[CH.sway] = 0.6; WIDE[CH.L + 4] = WIDE[CH.R + 4] = 0.2;
+const GRID = 8, KEPT = 128, WIDE = new Float64Array(CH.n).fill(0.55); WIDE[CH.x] = WIDE[CH.y] = 0.4; WIDE[CH.a] = 0.5; WIDE[CH.leanX] = WIDE[CH.leanY] = WIDE[CH.gaze] = 1; WIDE[CH.hz] = 0.4; WIDE[CH.hip] = 0.6; WIDE[CH.swing] = WIDE[CH.sway] = 0.6; WIDE[CH.L + 4] = WIDE[CH.R + 4] = 0.2; WIDE[CH.palm] = WIDE[CH.palm + 1] = 0.45;
 const motions = new WeakMap();
 const SWISH = (() => { const lag = [], spin = [], w0 = 4.4, z = 0.3, w = w0 * Math.sqrt(1 - z * z); for (let k = 0; k <= 26; k++) { const t = k / GRID; lag.push(Math.exp(-z * w0 * t) * Math.sin(w * t)); spin.push(t * Math.exp(-t / 0.3)); } return Object.fromEntries(Object.entries({ lag, spin }).map(([n, v]) => { const s = v.reduce((a, b) => a + b, 0); return [n, v.map(q => q / s)]; })); })();
 function motionOf(c, o) {
@@ -18436,14 +18650,14 @@ function figuresAt(c, t, o = {}) {
   const T = Math.max(0, Math.min(c.total, t)), M = motionOf(c, o), now = M.at(T);
   return c.dancers.map((d, i) => {
     const R = now[i], lark = d.role === 'lark', look = wearing(d), hand = h => ({ x: R[h], y: R[h + 1], z: R[h + 2], w: Math.min(1, R[h + 3]), five: R[h + 4] });
-    return { d, i, lark, look, feet: Contra.feetAt(c, d.id, T), hands: { L: hand(CH.L), R: hand(CH.R) }, x: R[CH.x], y: R[CH.y], a: R[CH.a], s: look.s, girth: look.girth, lean: [R[CH.leanX], R[CH.leanY]], look0: R[CH.gaze], swing: R[CH.swing], hz: R[CH.hz], hipTurn: R[CH.hip], sway: R[CH.sway], hem: DRAPE[look.kind] ? M.hem(T, i, R[CH.x], R[CH.y], R[CH.a]) : null };
+    return { d, i, lark, look, feet: Contra.feetAt(c, d.id, T), hands: { L: hand(CH.L), R: hand(CH.R) }, x: R[CH.x], y: R[CH.y], a: R[CH.a], s: look.s, girth: look.girth, lean: [R[CH.leanX], R[CH.leanY]], look0: R[CH.gaze], swing: R[CH.swing], hz: R[CH.hz], hipTurn: R[CH.hip], sway: R[CH.sway], palm: [R[CH.palm], R[CH.palm + 1]], hem: DRAPE[look.kind] ? M.hem(T, i, R[CH.x], R[CH.y], R[CH.a]) : null };
   });
 }
 
 // ----- Drawing it -----
 const SHADERS = {
   body: [`attribute vec3 p; attribute vec3 n; attribute vec4 m; attribute vec3 q; attribute float s;
-uniform vec4 B[39]; uniform mat4 VP; uniform vec3 C[16]; uniform vec2 mode; uniform vec2 fall; uniform vec2 pat; varying vec4 pt; varying float pk; varying float on; varying vec3 col; varying vec3 nn; varying vec3 wp;
+uniform vec4 B[45]; uniform mat4 VP; uniform vec3 C[16]; uniform vec2 mode; uniform vec2 fall; uniform vec2 pat; varying vec4 pt; varying float pk; varying float on; varying vec3 col; varying vec3 nn; varying vec3 wp;
 vec3 by(float b, vec4 v) { int i = int(b * 3.0 + 0.5); return vec3(dot(B[i], v), dot(B[i + 1], v), dot(B[i + 2], v)); }
 void main() { wp = by(m.x, vec4(p, 1.0)); nn = by(m.x, vec4(n, 0.0)); if (m.z > 0.001) { wp = mix(wp, by(m.y, vec4(q, 1.0)), m.z); nn = mix(nn, by(m.y, vec4(n, 0.0)), m.z); } col = C[int(m.w + 0.5)] * s;
   on = m.w < 1.5 ? 1.0 : 0.0; pk = m.w > 0.5 && m.w < 1.5 ? pat.x : m.w > 1.5 && m.w < 2.5 ? pat.y : 0.0; pt = vec4(p, m.x < 1.5 ? 8.0 : m.x < 4.5 || m.x > 7.5 && m.x < 9.5 ? 3.0 : 4.0);
@@ -19051,16 +19265,16 @@ function folkShoe(K, q, S, h, inside, fake) {
   if (/^(ankle|tall|cowboy|chunky)$/.test(k)) { upper(foot.map((z, i) => z + (i > 5 ? 0.003 : 0)), M.shoe, { out: 0.0015 }); const up = { ankle: 0.7, tall: 0.49, cowboy: 0.575, chunky: 0.66 }[k], wideLeg = !BARE_LEGS(q.bottom) && /slim|leggings|joggers/.test(q.bottom) ? 0.005 : 0; shaft(up, t => ({ ankle: 0.0105, tall: 0.0085, cowboy: 0.0145, chunky: 0.0125 }[k] + 0.004 * clamp01((t - 0.76) / 0.07) + 0.004 * clamp01((0.6 - t) / 0.1) + wideLeg), M.shoe, k === 'cowboy' ? 0.016 : 0); if (k === 'chunky') { laces(0.03, 0.08, 4); for (const t of [0.7, 0.73, 0.76, 0.785]) { const [x] = S.leg(0, t, 0.0155); K.box(B.shin, M.white, [x, 0, -(t - BODY.thigh)], [0.002, 0.019, 0.003]); } } if (k === 'cowboy') for (const a of [0]) { const P = [[0.6, 0.0], [0.65, 0.3], [0.7, 0.0], [0.65, -0.3], [0.6, 0.0]].map(([t, b]) => { const [x, y] = S.leg(a + b, t, 0.0162); return [x, y, -(t - BODY.thigh), 0.0018]; }); K.rope(P, { bone: B.shin, mat: M.sole, n: 4 }); } }
 }
 
-// Hands: a palm, four fingers a little curled, and a thumb.
+// Hands: a palm, four fingers a little curled, and a thumb. (All on `hand`, not the forearm, so that they bend back when palms are pressed.)
 function folkHands(K, q, S) {
   const M = FMAT; for (const h of ['L', 'R']) { const s = h === 'L' ? 1 : -1, B = BONE[h], fake = q.aids.includes('arm' + h), glove = q.gloves !== 'none', longArm = q.sleeves === 'long' && !/off/.test(q.neck), from = longArm || LONG_OVER.test(q.over) && q.over !== 'open' ? 0.45 : q.sleeves !== 'none' && q.neck !== 'off' ? 0.022 : -0.044, skin = ARM_ROWS.filter(t => t >= from);
     if (fake) { folkArm(K, S, h, skin.filter(t => t < 0.24).concat(0.24).filter(t => t >= from), { mat: M.skin, uv: 1 }); folkArm(K, S, h, [0.205, 0.2051, 0.24, 0.28, 0.32, 0.37, 0.42, 0.47, 0.51, 0.535].filter(t => t >= Math.min(from, 0.45) || from < 0.1), { mat: M.aid, soft: 0.75, out: t => (t === 0.205 ? -0.001 : t < 0.36 ? 0.0055 : 0.001), shade: t => (t > 0.5 ? 0.8 : 1) }); if (from < 0.1) cuffOn(K, S, h, 0.355, 0.368, 0.0068, M.ink, 1); } else folkArm(K, S, h, skin, { mat: M.skin, uv: 1 });
     if (q.gloves === 'lace') folkArm(K, S, h, [0.3, 0.3001, 0.335, 0.37, 0.41, 0.45, 0.485, 0.515, 0.537], { mat: M.glove, out: t => (t === 0.3 ? -0.001 : 0.003) });
-    const palm = fake ? M.aid : glove ? M.glove : M.skin, fingers = fake ? M.aid : q.gloves === 'open' ? M.skin : palm, g = glove && !fake ? 0.0016 : 0, soft = fake ? 0.3 : 0.75, y = v => -s * v, o = { bone: B.fore, soft };
+    const palm = fake ? M.aid : glove ? M.glove : M.skin, fingers = fake ? M.aid : q.gloves === 'open' ? M.skin : palm, g = glove && !fake ? 0.0016 : 0, soft = fake ? 0.3 : 0.75, y = v => -s * v, o = { bone: B.hand, soft };
     K.grid([[-0.228, 0.0215, 0.0185, 0], [-0.245, 0.024, 0.0165, 0], [-0.262, 0.0315, 0.0155, 0], [-0.282, 0.036, 0.0145, 0.001], [-0.3, 0.0365, 0.013, 0.002], [-0.312, 0.034, 0.011, 0.004], [-0.317, 0.026, 0.006, 0.005]].map(([z, w, t, c]) => [[1, 0.4], [0.62, 1], [-0.62, 1], [-1, 0.4], [-1, -0.4], [-0.62, -1], [0.62, -1], [1, -0.4]].map(([u, v]) => [(w + g) * u - 0.002, y(c) + (t + g) * v * s * -1 * -1, z])).reverse(), { ...o, mat: palm, ring: true, flip: false });
     const F = [[0.0255, 0.05, 0.0093], [0.0085, 0.057, 0.0097], [-0.0085, 0.053, 0.0092], [-0.0245, 0.041, 0.0082]]; F.forEach(([x, len, r], i) => { const P = [[0, 0], [0.42, 0.1], [0.75, 0.3], [1, 0.52]].map(([u, c]) => [x * (1 + 0.04 * u) - 0.002, y(0.004 + c * 0.016 * (1 + 0.12 * i)), -0.306 - len * u * (1 - 0.06 * c)]), tip = P[3]; const R = [r, r * 1.02, r * 0.95, r * 0.72, 0.001], Q = [...P, [tip[0], tip[1] + y(0.0015), tip[2] - 0.004]]; K.grid(Q.map((p, j) => Array.from({ length: 7 }, (_, k) => { const a = k / 7 * TAU; return [p[0] + (R[j] + g) * Math.cos(a), p[1] + (R[j] + g) * 0.92 * Math.sin(a), p[2]]; })).reverse(), { ...o, mat: fingers, ring: true });
       if (q.nails && !fake && (!glove || q.gloves === 'open')) { const a = P[2], b = tip, m = [0.35, 1.05].map(u => [0, 1, 2].map(k => lerp3(a[k], b[k], u))); K.grid(m.reverse().map((p, j) => [-1, 0, 1].map(u => [p[0] + u * r * (j ? 0.58 : 0.42), p[1] - y(1) * (r * (j ? 0.93 : 0.78) - Math.abs(u) * r * 0.16) - y(0.0006), p[2]])), { ...o, mat: M.skin, flip: s > 0, uv: () => FOLK_UV.nail }); }
-      if (q.rings !== 'none' && !fake && !(glove && q.gloves !== 'open') && (i === 2 || (q.rings === 'few' && (i === 0 || (i === 1 && s > 0)))) && (q.rings === 'few' || s > 0)) { const c = [0, 1, 2].map(k => lerp3(P[0][k], P[1][k], 0.6)); K.grid([-0.002, 0.002].map(dz => Array.from({ length: 10 }, (_, k) => { const a = k / 10 * TAU; return [c[0] + (r + 0.0014) * Math.cos(a), c[1] + (r + 0.0012) * Math.sin(a), c[2] + dz]; })), { ...o, mat: i === 1 ? M.silver : M.gold, ring: true }); if (i !== 1) K.gem([c[0], c[1] - y(r + 0.0016), c[2]], [0.0032, 0.0022, 0.0032], { bone: B.fore, mat: M.gem, n: 6, rows: 3 }); } });
+      if (q.rings !== 'none' && !fake && !(glove && q.gloves !== 'open') && (i === 2 || (q.rings === 'few' && (i === 0 || (i === 1 && s > 0)))) && (q.rings === 'few' || s > 0)) { const c = [0, 1, 2].map(k => lerp3(P[0][k], P[1][k], 0.6)); K.grid([-0.002, 0.002].map(dz => Array.from({ length: 10 }, (_, k) => { const a = k / 10 * TAU; return [c[0] + (r + 0.0014) * Math.cos(a), c[1] + (r + 0.0012) * Math.sin(a), c[2] + dz]; })), { ...o, mat: i === 1 ? M.silver : M.gold, ring: true }); if (i !== 1) K.gem([c[0], c[1] - y(r + 0.0016), c[2]], [0.0032, 0.0022, 0.0032], { bone: B.hand, mat: M.gem, n: 6, rows: 3 }); } });
     K.grid([[0.022, 0.001, -0.246, 0.0125], [0.0375, 0.0045, -0.268, 0.0118], [0.046, 0.009, -0.292, 0.0098], [0.0475, 0.012, -0.31, 0.0074], [0.0472, 0.0125, -0.3165, 0.001]].map(([x, c, z, r]) => Array.from({ length: 7 }, (_, k) => { const a = k / 7 * TAU; return [x + (r + g) * Math.cos(a), y(c) + (r + g) * 0.92 * Math.sin(a), z + r * 0.35 * Math.cos(a)]; })).reverse(), { ...o, mat: fingers, ring: true });
     if (q.ink.some(k => k.p === 'hand' + h) && !fake && !glove) { const X = range(4, -0.03, 0.026), Z = range(4, -0.302, -0.25); K.grid(Z.map(z => X.map(x => [x, y(-0.0168 - 0.0006) + y(0.004) * (Math.abs(x + 0.002) > 0.02 ? 1.2 : 0), z])), { ...o, soft: 1, mat: M.skin, flip: s > 0, uv: (r, i) => FOLK_UV.hand(h, X[i] * (s > 0 ? 1 : -1), Z[r] + 0.277) }); } }
 }
@@ -19498,7 +19712,8 @@ function grangeHall(k, h) {
   { const w = k.on('W'), s = 1; wall(w); const D = [[-L / 2 + 6.3, 1.7, true], [-L / 2 + 10.4, 1.05, false]]; let last = -L / 2; for (const [a, wd, two] of D) { wainscot(w, last, a - wd / 2 - 0.14); door(w, a, wd, two); last = a + wd / 2 + 0.14; } wainscot(w, last, L / 2);
     for (const a of [L / 2 - 1.5, L / 2 - 4.6, -L / 2 + 1.7]) tall(w, a); for (const a of [-L / 2 + 3.9, -L / 2 + 8.4, L / 2 - 6.2]) { w.block(a, 2.45, 2.0, 1.0, 0.04, FELT); } for (const a of [-L / 2 + 3.9, -L / 2 + 8.4, L / 2 - 6.2, L / 2 - 3.05]) sconce(w, a, 2.45);
     heater(w, L / 2 - 6.4); [[8.0, 1.75, 0.34, 0.42, '#d8cba8'], [8.55, 1.8, 0.3, 0.3, '#5f7f92'], [9.05, 1.6, 0.36, 0.5, '#e8e0c8'], [11.9, 1.7, 0.3, 0.4, '#b98d5a'], [12.4, 1.68, 0.34, 0.44, '#e3d9bb']].forEach(([y, z, a, b, c]) => { if (y < L - 1) picture(w, -L / 2 + y, z, a, b, c); });
-    const p = -L / 2 + 1.7; w.block(p, 0, 1.45, 0.72, 0.6, '#3b2015', 0.06); w.block(p, 0.72, 1.45, 0.55, 0.32, '#43261a', 0.06); w.block(p, 0.7, 1.35, 0.06, 0.24, '#f2ecdc', 0.4); for (let i = 0; i < 12; i++) w.block(p - 0.6 + i * 0.109, 0.755, 0.05, 0.02, 0.14, '#1c1412', 0.4); w.block(p, 1.27, 1.5, 0.05, 0.4, '#4d2c1d', 0.04); k.box(w.at(p, 0.5, 1.05), [0.35, 0.17, 0.04], '#4a2a1b', w.U, w.N); for (const e of [-1, 1]) k.box(w.at(p + e * 0.3, 0.23, 1.05), [0.03, 0.14, 0.23], '#3b2015', w.U, w.N); }
+    // (The piano, on the floor beside the stage, on the crowd's left; room left for the door in the corner.)
+    const p = L / 2 - 1.95; w.block(p, 0, 1.45, 0.72, 0.6, '#3b2015', 0.06); w.block(p, 0.72, 1.45, 0.55, 0.32, '#43261a', 0.06); w.block(p, 0.7, 1.35, 0.06, 0.24, '#f2ecdc', 0.4); for (let i = 0; i < 12; i++) w.block(p - 0.6 + i * 0.109, 0.755, 0.05, 0.02, 0.14, '#1c1412', 0.4); w.block(p, 1.27, 1.5, 0.05, 0.4, '#4d2c1d', 0.04); k.box(w.at(p, 0.5, 1.05), [0.35, 0.17, 0.04], '#4a2a1b', w.U, w.N); for (const e of [-1, 1]) k.box(w.at(p + e * 0.3, 0.23, 1.05), [0.03, 0.14, 0.23], '#3b2015', w.U, w.N); }
   // The far end: three tall windows with glass-fronted bookcases between them.
   { const w = k.on('S'); wall(w); wainscot(w, -W / 2, W / 2); for (const x of [-1, 0, 1]) tall(w, x * W * 0.33); for (const x of [-1, 1]) { const a = x * W * 0.165; w.block(a, 1.3, 0.95, 1.45, 0.22, '#5a2f1c'); w.flat(a, 1.4, 0.8, 1.22, '#2f1d15', 0.23); for (let i = 0; i < 3; i++) { for (let j = 0; j < 9; j++) w.block(a - 0.35 + j * 0.087, 1.44 + i * 0.4, 0.06, 0.24 + 0.06 * ((i * 5 + j * 3) % 4) / 3, 0.02, ['#8a3b2c', '#c8a45a', '#39566b', '#5d6b45', '#7b5a3c'][(i * 2 + j) % 5], 0.23); w.block(a, 1.4 + i * 0.4, 0.8, 0.03, 0.03, '#6b3a22', 0.23); } w.block(a, 1.3, 0.03, 1.4, 0.04, '#6b3a22', 0.23); sconce(w, a, 3.05); } for (const x of [-1, 1]) sconce(w, x * (W / 2 - 0.75), 2.4); }
   // The stage end: a wide dark wood arch, the stage behind it, and a door on either side.
@@ -22086,15 +22301,15 @@ const LESSONS = {
   'Dixie twirl': { s: [[1, 'In a line of four with hands joined, the middle pair raise an arch.'], [2, 'One end leads across and under the arch while the other end walks around the front.'], [4, 'Unwind into a line of four facing the other way.']], end: 'In a line of four, facing the other way.', tip: 'Never let go. If you’re in a knot, you let go.' },
   'Turn alone': { s: [[1, 'Turn around on the spot, toward the one beside you.'], [2, 'Face back the way you came.']], end: 'In the same place, facing the other way.', tip: 'Turning toward your partner is friendlier than turning away.' },
   'Orbit': { by: 'active', s: [[1, 'Let go, and walk around the outside of the pair in the middle, {T}.', 'Turn each other in the middle while the others walk around you.'], [4, 'Carry on around the outside, to the far side.', 'Keep turning: you have more turns than you think.'], [8, 'Arrive on the other side, and face in.', 'Let go, and come out to the side.']], end: 'Half way puts the ones outside on the far side of the set.', tip: 'Outside, take long steps; inside, short ones. The trick is to arrive together.' },
-  'Robins chain': { by: 'active', who: 'robins', s: [[1, 'Walk to the middle and take right hands with the other robin.', 'Take a step to your right as your robin leaves, into the space they left.'], [2, 'Pull past them, and give your left hand to the lark across.', 'Offer your left hand to the robin coming toward you.'], [5, 'Your left hand in theirs, walk forward as you’re turned around counter-clockwise.', 'Your right hand on the small of their back, back up and turn together, counter-clockwise.'], [8, 'Finish beside them, facing in.', 'Finish with them on your right, facing in.']], end: 'The robins have changed sides; the larks are where they began.', tip: 'Robins: look for the lark’s left hand as soon as you’ve passed. Larks: turn toward them early, so there’s a hand to find.' },
-  'Larks chain': { by: 'active', who: 'larks', s: [[1, 'Walk to the middle and take left hands with the other lark.', 'Step to your left as your lark leaves, into the space they left.'], [2, 'Pull past them, and give your right hand to the robin across.', 'Offer your right hand to the lark coming toward you.'], [5, 'Your right hand in theirs, walk forward as you’re turned around clockwise.', 'Your left hand on the small of their back, back up and turn together, clockwise.'], [8, 'Finish beside them, facing in.', 'Finish with them on your left, facing in.']], end: 'The larks have changed sides; the robins are where they began.', tip: 'It’s the robins chain in a mirror: left hands in the middle.' },
+  'Robins chain': { by: 'active', who: 'robins', s: [[1, 'Walk to the middle and take right hands with the other robin.', 'Let your robin go, and turn toward the one coming to you.'], [2, 'Pull past them, and give your left hand to the lark across.', 'Offer your left hand to the robin coming toward you.'], [3, 'Curve to your right, toward the lark.', 'Two quick steps to your right, into the space your robin left: right foot, left foot.'], [5, 'Your left hand in theirs, walk forward as you’re turned around counter-clockwise.', 'Your right hand on the small of their back, back up and turn together, counter-clockwise.'], [8, 'Finish beside them, facing in.', 'Finish with them on your right, facing in.']], end: 'The robins have changed sides; the larks are where they began.', tip: 'Robins: look for the lark’s left hand as soon as you’ve passed. Larks: turn toward them early, so there’s a hand to find.' },
+  'Larks chain': { by: 'active', who: 'larks', s: [[1, 'Walk to the middle and take left hands with the other lark.', 'Let your lark go, and turn toward the one coming to you.'], [2, 'Pull past them, and give your right hand to the robin across.', 'Offer your right hand to the lark coming toward you.'], [3, 'Curve to your left, toward the robin.', 'Two quick steps to your left, into the space your lark left: left foot, right foot.'], [5, 'Your right hand in theirs, walk forward as you’re turned around clockwise.', 'Your left hand on the small of their back, back up and turn together, clockwise.'], [8, 'Finish beside them, facing in.', 'Finish with them on your left, facing in.']], end: 'The larks have changed sides; the robins are where they began.', tip: 'It’s the robins chain in a mirror: left hands in the middle.' },
   'Right and left through': { s: [[1, 'Pass through: walk across, passing the one coming toward you by the right.'], [4, 'Take the robin beside you: left hands in front, your right hand on the small of their back.', 'Give your left hand to the lark beside you.'], [5, 'Back up, turning the two of you counter-clockwise.', 'Walk forward around, turning counter-clockwise.'], [8, 'Finish facing in, side by side.']], end: 'Across the set, facing in, still on the same side of each other.', tip: 'It’s a pass through and a courtesy turn, joined up.' },
   'Flutterwheel': { s: [[1, 'Wait while the robins turn each other in the middle, and get your right hand ready.', 'Take right hands with the other robin and walk half way around.'], [4, 'Give your right hand to the robin who comes by.', 'Pick up the lark there with your free hand.'], [5, 'Walk back across with them.', 'Bring them back across with you.'], [8, 'Finish side by side, facing in.']], end: 'Robins home, with a different lark beside them.', tip: 'Robins drive; larks hitch a ride.' },
   'Square through': { s: [[1, 'Take right hands with the one facing you, and pull by.'], [2, 'Turn a quarter to face the next one.'], [3, 'Take left hands with them, and pull by.'], [4, 'Turn a quarter, and carry on: right, left, for as many hands as called.']], end: 'Facing out after an even number of hands, unless there’s more.', tip: 'Right, turn, left, turn. After the last hand, don’t turn: just walk on.' },
   'Rights and lefts': { s: [[1, 'Take right hands with your partner and change places.'], [4, 'Turn in, to face your neighbor.'], [5, 'Take left hands with them and change places.'], [9, 'Right hands with your partner again,'], [13, 'and left with your neighbor.']], end: 'Four changes bring you home.', tip: 'Four steps to each change. In English dancing the hands barely touch.' },
   'Half open ladies chain': { s: [[1, 'Turn away and walk a little loop along your side, out of your place and back.', 'Walk to the middle and pull by right hands with the other robin.'], [4, 'Take the arriving robin by the left hand.', 'Give your left hand to the lark on the far side.'], [5, 'Turn them half around.', 'Turn half around with them.'], [8, 'Finish in your own place, facing in.']], end: 'Larks home; robins on the other side of the set.', tip: 'Open means no hand on the back: just the left hands.' },
   'Give and take': { by: 'active', s: [[1, 'Walk forward toward the one across, hands out.', 'Walk forward to meet them, and give them your hands.'], [5, 'Draw them back with you to your side.', 'Go with them, to their side.'], [7, 'Come close, ready to swing.']], end: 'Both of you on the side of the one who takes.', tip: 'A swing follows, so let the draw become its first turn.' },
-  'Hey for four': { by: 'active', s: [[1, 'Start: walk to the middle and pass the other one of your role by the {S} shoulder.', 'Wait a moment, then come in behind them.'], [3, 'Pass the next one, at the side, by the {O} shoulder.', 'Pass the first one to arrive by the {O} shoulder.'], [5, 'Loop out at the end, turning back in.', 'Cross the middle, passing the other one of your role by the {S} shoulder.'], [7, 'Come in again behind the others.', 'Pass by the {O} shoulder at the side, and out.']], end: 'Half a hey puts everyone across the set; a full hey brings everyone home.', tip: '{S} shoulders in the middle, {O} shoulders at the sides. It’s a figure eight with four people on it: if you’re lost, keep walking and look for the gap.' },
+  'Hey for four': { by: 'active', s: [[1, 'Start: walk to the middle and pass the other one of your role by the {S} shoulder.', 'Wait a moment, then come in behind them.'], [3, 'Pass the next one, at the side, by the {O} shoulder.', 'Pass the first one to arrive by the {O} shoulder.'], [5, 'Loop out at the end, turning back in.', 'Cross the middle, passing the other one of your role by the {S} shoulder.'], [7, 'Come in again behind the others.', 'Pass by the {O} shoulder at the side, and out.']], end: 'Half a hey puts everyone across the set; a full hey brings everyone home.', tip: '{S} shoulders in the middle, {O} shoulders at the sides. It’s a figure eight with four people on it: if you’re lost, keep walking and look for the gap. With a ricochet, the two in the middle press palms, fingers up, like a high ten. Press in for one beat and push away on the next, like a quick balance. Then use the last count to get in place for the next figure.' },
   'Hey for three': { s: [[1, 'The one in the middle passes one of the others by the {S} shoulder.'], [3, 'Weave on along the line: every pass is by the other shoulder from the last.'], [5, 'At each end, loop wide and come back in.'], [7, 'Follow the eight back to your own place.']], end: 'A full hey brings you home.', tip: 'Everyone walks the same figure eight, starting from three different places.' },
   'Dolphin hey': { by: 'active', s: [[1, 'Go as a pair, one right behind the other, weaving past the first of the others.', 'Weave as if they were one person.'], [5, 'At the end of the line, both turn around: the one who was behind now leads.', 'Keep weaving on around the eight.'], [9, 'Weave back across, and change the lead again at the other end.', 'Pass them again in the middle.'], [15, 'Finish in place.', 'Finish in place.']], end: 'Everyone back where they began.', tip: 'It’s a hey for three, where one of the three is two people.' },
   'Crossover mirror hey': { by: 'active', who: 'ones', s: [[1, 'Cross over with your partner, and pass the second couple on the outside.', 'Weave along the side, going the mirror way to your partner across the set.'], [5, 'Weave down the far side.', 'Keep the hey going past whoever comes.'], [11, 'Come back up through the middle.', 'Finish the eight.'], [15, 'Settle on the side you crossed to.', 'Settle in your place.']], end: 'The first couple are on each other’s side.', tip: 'Watch your partner across the set: you’re each other’s reflection.' },
