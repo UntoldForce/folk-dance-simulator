@@ -694,18 +694,51 @@ for (const k of c.calls) {
   const at = (r, id, t) => Contra.poseAt(r.c, id, t), near = (p, q) => Math.hypot(p.x - q.x, p.y - q.y) < 0.05;
   const half = run('Larks start a half hey - lefts in center, rights on ends, robins ricochet'), plain = run('Larks start a half hey - lefts in center, rights on ends');
   const robins = half.ids.filter(id => id.endsWith('R')), larks = half.ids.filter(id => id.endsWith('L'));
+  const cx = half.ids.reduce((sum, id) => sum + at(half, id, half.k.t0).x, 0) / 4;
   check(robins.every(id => near(at(half, id, half.k.t1), at(half, id, half.k.t0))) && larks.every(id => near(at(half, id, half.k.t1), at(plain, id, plain.k.t1))),
     'half hey, robins ricochet: the robins end back where they started; the larks end where an ordinary half hey takes them');
+  // (Nicole) On the way in they pass the other role by one shoulder; off the bounce they come back past them on the other side, and the two
+  // trade places on that side of the set. As planned, and as drawn: smoothing into the swing must not cut the way back short.
+  for (const r of [half, run('Robins start a half hey - rights in center, lefts on ends, larks ricochet'), run('Larks start a full hey - lefts in center, rights on ends, robins ricochet'),
+    run('Robins start a full hey - rights in center, lefts on ends, larks ricochet'), run('Robins start a full hey - rights in center, lefts on ends, robins ricochet')])
+    for (const [how, pose] of [['planned', Contra.poseAt], ['drawn', livePoseAt]]) {
+      const P = (id, t) => pose(r.c, id, t), touch = r.k.holds.filter(h => r.ids.includes(h.a)).pop(), t0 = (touch.t0 + touch.t1) / 2, b = r.k.beats / r.k.turns / 16;   // (b: a beat of a half hey)
+      check([touch.a, touch.b].every(id => {
+        const side = Math.sign(P(id, t0).x - cx), others = r.ids.filter(q => q !== touch.a && q !== touch.b), by = t => others.map(q => P(q, t)).filter(q => (q.x - cx) * side > 0.3);
+        let before = 0, after = 0, home = true;
+        for (let t = t0 - 2 * b; t <= t0 + 2.75 * b; t += b / 8) { const p = P(id, t); if (t > t0 && (p.x - cx) * side < 0) home = false; for (const q of by(t)) { if (t < t0 && Math.abs(p.y - q.y) > Math.abs(before)) before = p.y - q.y; if (t > t0 && Math.sign(p.y - q.y) !== Math.sign(before) && Math.abs(p.y - q.y) > Math.abs(after)) after = p.y - q.y; } }
+        return home && Math.abs(before) > 0.5 && Math.abs(after) > 0.5;
+      }), `${r.k.text}, ${how}: past the other role on one side going in, and on the other side coming back from the bounce`);
+    }
+  // (Nicole) The connection holds for a full count or so, turning 30 to 60 degrees, and the hands go with the bodies.
+  for (const h of ['Robins start a half hey - rights in center, lefts on ends, larks ricochet', 'Robins start a full hey - rights in center, lefts on ends, robins ricochet']) {
+    const c = Contra.compile(Contra.parseDance(dance(h).replace(/A2\n\(8\)/, h.includes('full') ? 'A2\n(16)' : 'A2\n(8)')), { lines: 1, sets: 2, passes: 1 }), k = c.calls.find(q => q.fig === 'hey'), q = k.holds[0];
+    let beats = 0, turn = 0, was = null, far = 0, first = null, near = 9, nearAt = 0;
+    for (let t = k.t0; t < k.t1; t += 0.05) {
+      if (!Contra.handsAt(c, t, { fives: false })[q.a].R.held) continue;
+      const p = livePoseAt(c, q.a, t), r = livePoseAt(c, q.b, t), w = Math.atan2(p.y - r.y, p.x - r.x);
+      if (was != null) { let d = w - was; d -= 2 * Math.PI * Math.round(d / (2 * Math.PI)); turn += d * 180 / Math.PI; } was = w; beats += 0.05; const d = Math.hypot(p.x - r.x, p.y - r.y); far = Math.max(far, d); if (first == null) first = t - k.t0; if (d < near) { near = d; nearAt = t - k.t0; }
+    }
+    check(beats > 0.95 && beats < 1.75 && Math.abs(turn) >= 30 && Math.abs(turn) <= 60 && far < 1.1, `${h}: hands hold for ${beats.toFixed(1)} beats, turning ${Math.abs(turn).toFixed(0)} degrees, never more than ${far.toFixed(2)} m apart`);
+    // On the beat: hands meet as a beat starts (6 in a half hey), they're closest as it ends, and apart and going on the next.
+    const on = Math.round(first), gone = Math.hypot(...['x', 'y'].map(z => livePoseAt(c, q.a, k.t0 + on + 1.75)[z] - livePoseAt(c, q.b, k.t0 + on + 1.75)[z]));
+    check(Math.abs(first - on) < 0.11 && (h.includes('full') || on === 5) && Math.abs(nearAt - on - 1) < 0.35 && gone > 1.2, `${h}: in on ${on + 1}, away on ${on + 2} (hands meet ${first.toFixed(2)} beats in, closest at ${nearAt.toFixed(2)}, ${gone.toFixed(2)} m apart by ${(on + 1.75).toFixed(2)})`);
+  }
   let closest = 9, crossed = false;
-  const cx = half.ids.reduce((sum, id) => sum + at(half, id, half.k.t0).x, 0) / 4;
   for (let t = half.k.t0; t <= half.k.t1; t += 0.05) {
     const [p, q] = robins.map(id => at(half, id, t)); closest = Math.min(closest, Math.hypot(p.x - q.x, p.y - q.y));
     if (Math.sign(p.x - cx) !== Math.sign(at(half, robins[0], half.k.t0).x - cx)) crossed = true;
   }
   check(closest > 0.55 && !crossed && !half.c.warnings.some(w => w.bump), `the robins meet at arm's length and bounce back without crossing the set, nobody bumping (closest ${closest.toFixed(2)} m)`);
   check((half.k.holds || []).some(h => robins.includes(h.a) && robins.includes(h.b)), 'the robins touch hands as they bounce');
-  const full = run('Larks start a full hey - lefts in center, rights on ends, robins ricochet');
+  const full = run('Larks start a full hey - lefts in center, rights on ends, robins ricochet both times');
   check(full.ids.every(id => near(at(full, id, full.k.t0 + full.k.beats), at(full, id, full.k.t0))), 'full hey with the robins ricocheting both times: everyone ends home, as in an ordinary hey');
+  // Once, in a full hey, is the last time they meet, and it takes them across (Nicole: somebody who ricochets at the end of a hey
+  // ends on a different side than they started).
+  for (const [who, mine] of [['robins', 'R'], ['larks', 'L']]) for (const when of ['', ' second time', ' first time']) {
+    const one = run(`Larks start a full hey - lefts in center, rights on ends, ${who} ricochet${when}`), x = (id, t) => at(one, id, t).x - cx;
+    check(one.ids.every(id => (x(id, one.k.t0) * x(id, one.k.t0 + one.k.beats) < 0) === id.endsWith(mine)), `full hey, ${who} ricochet${when}: the ${who} end on the other side, the others on their own`);
+  }
   check(Contra.review(fs.readFileSync(path.join(__dirname, '..', 'dances', 'five-long-years.txt'), 'utf8')).ok, 'Five Long Years (ricochet hey) runs with no problems');
 }
 
@@ -1682,6 +1715,61 @@ for (const k of c.calls) {
     `Butter: the robin keeps her walk to the end of the chain (${Math.min(...walk).toFixed(2)} to ${Math.max(...walk).toFixed(2)} m a beat) and builds up into the hey (never under ${Math.min(...over(-0.75, 1)).toFixed(2)}, never over ${Math.max(...into).toFixed(2)})`);
 }
 
+// Heys are skinny: everybody passes shoulder to shoulder, and nobody goes outside the lines (Nicole).
+for (const line of ['(16) Hey, robins pass right to start', '(8) Half hey, robins pass right to start', '(8) Half hey, larks pass left to start', '(8) Half hey, robins pass left to start', '(16) Hey, larks pass right to start']) {
+  const c = Contra.compile(Contra.parseDance(`Formation: improper\nA1\n(8) Neighbors balance\n(8) Neighbors swing\nA2\n(8) Long lines forward and back\n${line}`), { lines: 1, sets: 1, passes: 1, loop: false });
+  const k = c.calls[3], ids = c.dancers.map(d => d.id), at = t => ids.map(id => livePoseAt(c, id, t)), cy = at(k.t0).reduce((s, p) => s + p.y, 0) / 4, near = {}; let wide = 0;
+  for (let t = k.t0 + 1; t < k.t1 - 1; t += 0.05) { const ps = at(t); for (const p of ps) wide = Math.max(wide, Math.abs(p.y - cy)); for (let i = 0; i < 4; i++) for (let j = i + 1; j < 4; j++) near[ids[i] + ids[j]] = Math.min(near[ids[i] + ids[j]] || 9, Math.hypot(ps[i].x - ps[j].x, ps[i].y - ps[j].y)); }
+  const g = Object.values(near);
+  check(Math.min(...g) > 0.4 && Math.max(...g) < 0.6 && wide < 0.52, `${line}: everybody passes everybody close, shoulder to shoulder (${Math.min(...g).toFixed(2)} to ${Math.max(...g).toFixed(2)} m), inside the lines (${wide.toFixed(2)} m from the middle)`);
+}
+
+// Long lines march (Nicole): off at once, a push on each of three steps, together on the fourth beat, and back the same, with a foot
+// down on every beat; and nobody lurches out of them.
+{
+  const c = Contra.compile(Contra.parseDance('Formation: improper\nA1\n(8) Neighbors balance\n(8) Neighbors swing\nA2\n(8) Long lines forward and back\n(8) Partners swing'), { lines: 1, sets: 1, passes: 1, loop: false });
+  const T = c.calls[2].t0, pace = (id, t) => { const p = livePoseAt(c, id, T + t - 0.02), q = livePoseAt(c, id, T + t + 0.02); return Math.hypot(q.x - p.x, q.y - p.y) * 25; }, v = t => pace('0.1L', t);
+  check(v(0) < 0.05 && v(0.5) > 0.2 && [1, 2].every(b => v(b) < 0.5 * v(0.5)) && v(1.5) > 0.2 && v(2.5) > 0.2 && v(3.3) < 0.01 && v(3.9) < 0.01 && v(4.5) > 0.2 && v(7.3) < 0.01, 'long lines march: three crisp steps in, together, three back, together');
+  Contra.feetAt(c, '0.1L', T + 9); const lands = [...c.feet['0.1L'].L, ...c.feet['0.1L'].R].map(q => q.t1 - T);
+  check([0, 1, 2, 3, 4, 5, 6, 7].every(b => lands.some(t => Math.abs(t - b) < 0.05)), 'long lines: a foot comes down on every beat');
+  let most = 0; for (const d of c.dancers) for (let t = 7; t < 9.5; t += 0.05) most = Math.max(most, pace(d.id, t));
+  check(most < 0.8, `long lines, then a swing: they step off without a lurch (${most.toFixed(2)} m a beat at most)`);
+}
+
+// A swing is danced in a ballroom hold (Nicole): the joined hands out to the side, clear of both; his other hand on her back, on the
+// side his arm comes round; her other hand on his shoulder.
+{
+  const c = Contra.compile(Contra.parseDance('Formation: improper\nA1\n(8) Neighbors swing'), { lines: 1, sets: 1, passes: 1, loop: false }), k = c.calls[0], l = k.holds.find(h => h.bh === 'back').a, r = k.holds.find(h => h.bh === 'back').b;
+  let ok = true; for (let t = 2; t < 6; t += 0.25) {
+    const H = Contra.handsAt(c, t), a = Contra.planAt(c, l, t), b = Contra.planAt(c, r, t), J = H[l].L, side = (p, q) => -(q.x - p.x) * Math.sin(p.a) + (q.y - p.y) * Math.cos(p.a), far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+    ok = ok && far(J, H[r].R) < 0.02 && far(J, a) > 0.35 && far(J, b) > 0.35 && side(a, J) > 0.2 && side(b, J) < -0.2 && far(H[l].R, b) < 0.2 && side(b, H[l].R) > 0.05 && far(H[r].L, H[l].R.sh) < 0.02;
+  }
+  check(ok, 'swing: a ballroom hold, all the way round');
+}
+
+// A chain where the one who stays already stands where the turn starts, their own partner in the turn before them on the other side
+// (Nicole): they turn in place while the others pull by, with no step to the side. After a swing they still step over.
+{
+  const go = (before, who) => { const c = Contra.compile(Contra.parseDance(`Formation: improper\nA1\n${before}\n(8) ${who} chain\nA2\n(8) Circle left`), { lines: 1, sets: 1, passes: 1, loop: false }), id = who === 'Robins' ? '0.1L' : '0.1R', at = t => livePoseAt(c, id, 8 + t), o = at(0.5); let far = 0, turn = 0;
+    for (let t = 0.5; t <= 4; t += 0.1) { const p = at(t), q = at(t + 0.1); far = Math.max(far, Math.hypot(p.x - o.x, p.y - o.y)); turn += Math.atan2(Math.sin(q.a - p.a), Math.cos(q.a - p.a)); } return { far, turn }; };
+  const r = go('(8) Long lines forward and back', 'Robins'), l = go('(8) Long lines forward and back', 'Larks'), s = go('(8) Neighbors swing', 'Robins');
+  check(r.far < 0.05 && r.turn > 1.5 && l.far < 0.05 && l.turn < -1.5 && s.far > 0.4, `a chain to someone already in place: they turn where they stand (${r.far.toFixed(2)}, ${l.far.toFixed(2)} m; after a swing they step over ${s.far.toFixed(2)} m)`);
+}
+
+// Out of a swing and into a hey (Nicole): the couple open up side by side, robin on the right, facing straight across from their own side
+// of the set as the hey begins; nobody whirls round to set off, and nobody is close to anyone for it.
+{
+  const out = [], deg = 180 / Math.PI, turnTo = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)) * deg;
+  for (const form of ['improper', 'Becket']) for (const swing of ['(8) Neighbors swing', '(16) Partners balance & swing']) for (const line of ['(16) Hey, robins pass right to start, robins ricochet', '(16) Hey, larks pass left to start', '(8) Half hey, robins pass right to start, larks ricochet']) {
+    const c = Contra.compile(Contra.parseDance(`Formation: ${form}\nA1\n(8) Circle left 3/4\n${swing}\nA2\n${line}\nB1\n(8) Circle left`), { lines: 1, sets: 2, passes: 1, loop: false }), k = c.calls.findIndex(q => q.fig === 'hey'), T = c.calls[k].t0; let off = 0, far = 0, turn = 0, close = 9;
+    for (const h of c.calls[k - 1].holds.filter(q => q.bh === 'back')) { const l = livePoseAt(c, h.a, T), r = livePoseAt(c, h.b, T), across = l.x > 0 ? Math.PI : 0;
+      off = Math.max(off, Math.abs(turnTo(l.a, across)), Math.abs(turnTo(r.a, across)), Math.abs(turnTo(Math.atan2(r.y - l.y, r.x - l.x), across - Math.PI / 2))); far = Math.max(far, Math.abs(Math.abs(l.x) - 0.6), Math.abs(Math.abs(r.x) - 0.6)); }
+    for (const d of c.dancers) for (let t = -2.5; t < 1.5; t += 0.1) { const p = livePoseAt(c, d.id, T + t); turn = Math.max(turn, Math.abs(turnTo(livePoseAt(c, d.id, T + t + 0.5).a, p.a))); for (const e of c.dancers) if (e.id > d.id) { const r = livePoseAt(c, e.id, T + t); close = Math.min(close, Math.hypot(p.x - r.x, p.y - r.y)); } }
+    if (off > 5 || far > 0.1 || turn > 110 || close < 0.47) out.push(`${form}, ${swing}, ${line}: ${off.toFixed(0)} degrees off across, ${far.toFixed(2)} m off their side, ${turn.toFixed(0)} degrees in half a beat, ${close.toFixed(2)} m apart`);
+  }
+  check(!out.length, `a swing, then a hey: they open up to face across, and step off from there ${out.join('; ')}`);
+}
+
 // Nobody spins on their way into a hey (Nicole, on Butter): those who don't start only turn a little to where they're going.
 {
   const most = {};
@@ -1754,9 +1842,9 @@ for (const k of c.calls) {
   const gk = gc.calls[1];
   let gdiff = 0; for (let t = gk.t0 + 1; t <= gk.t1 - 1; t += 0.125) for (const d of gc.dancers) { const p = livePoseAt(gc, d.id, t), q = Contra.planAt(gc, d.id, t); gdiff = Math.max(gdiff, Math.hypot(p.x - q.x, p.y - q.y)); }
   check(gdiff < 1e-6, `flow: box the gnat keeps its own beats (${gdiff.toFixed(3)} m off in its middle)`);
-  // A swing flows into a walk: the swing's last beats and a long lines forward meet at a walking pace, not a stop.
-  const sc = Contra.compile(Contra.parseDance('Formation: improper\nA1\n(8) Neighbors swing\n(8) Long lines forward and back'), { lines: 1, sets: 2, passes: 1, loop: false });
-  check(speed(t => livePoseAt(sc, '0.1L', t), 8) > 0.1, `flow: a swing flows on into long lines without stopping dead (${speed(t => livePoseAt(sc, '0.1L', t), 8).toFixed(2)} m/beat at the join, as planned ${speed(t => Contra.planAt(sc, '0.1L', t), 8).toFixed(2)})`);
+  // A swing flows into a walk: the swing's last beats and a circle meet at a walking pace, not a stop.
+  const sc = Contra.compile(Contra.parseDance('Formation: improper\nA1\n(8) Neighbors swing\n(8) Circle left'), { lines: 1, sets: 2, passes: 1, loop: false });
+  check(speed(t => livePoseAt(sc, '0.1L', t), 8) > 0.1, `flow: a swing flows on into a circle without stopping dead (${speed(t => livePoseAt(sc, '0.1L', t), 8).toFixed(2)} m/beat at the join, as planned ${speed(t => Contra.planAt(sc, '0.1L', t), 8).toFixed(2)})`);
 }
 
 // Share links: a dance packed into a web address comes back the same.
@@ -1884,7 +1972,7 @@ for (const k of c.calls) {
 {
   const dance = (form, line) => Contra.compile(Contra.parseDance(`FormationBase: ${form}\nA1\n(8) ${line}\n(8) Circle left once\nA2\n(8) Neighbor swing\n(8) ${line}`), { lines: 1, sets: 2, passes: 1 });
   const c = dance('Duple Minor - Improper', 'In long lines, go forward and back'), f = Contra.highFives(c, 0);
-  check(f.length === 2 && f.every(q => q.a.slice(0, -1) === q.b.slice(0, -1) && Math.abs(q.t - 4) <= 0.5), `high fives: long lines have two, at the top and the bottom, as the lines meet (${f.map(q => q.a + '+' + q.b + '@' + q.t).join(' ')})`);
+  check(f.length === 2 && f.every(q => q.a.slice(0, -1) === q.b.slice(0, -1) && Math.abs(q.t - 3) <= 0.5), `high fives: long lines have two, at the top and the bottom, as the lines meet (${f.map(q => q.a + '+' + q.b + '@' + q.t).join(' ')})`);
   const H = Contra.handsAt(c, f[0].t), a = H[f[0].a][f[0].ah], b = H[f[0].b][f[0].bh];
   check(a.held && b.held && Math.hypot(a.x - b.x, a.y - b.y) < 0.02, 'and the two hands really touch');
   const later = Contra.handsAt(c, 6.5)[f[0].a][f[0].ah], plain = Contra.handsAt(c, f[0].t, { fives: false })[f[0].a][f[0].ah];

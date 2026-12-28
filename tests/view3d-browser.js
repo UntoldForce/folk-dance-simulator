@@ -24,13 +24,21 @@
           for (const h of ['L', 'R']) {
             const an = at(BONE[h].shin, -BODY.shin), ft = f.feet[h], off = Math.hypot(an[0] - ft.x, an[1] - ft.y); far.push(off); if (off > 0.7) say(`${h} foot ${off.toFixed(2)} m from its place`);
             const thigh = at(BONE[h].thigh, -BODY.thigh), knee = at(BONE[h].shin, 0); if (Math.hypot(...thigh.map((v, j) => v - knee[j])) > 0.02) say(`${h} knee has come apart`);
-            const hd2 = f.hands[h]; if (hd2 && hd2.w > 0.99) { const e = at(BONE[h].fore, -BODY.fore), k = H[f.d.id][h]; ends[f.d.id + h] = [e, k, f]; }
+            const hd2 = f.hands[h]; if (hd2 && hd2.w > 0.99) { const e = at(BONE[h].hand, -BODY.fore), k = H[f.d.id][h]; ends[f.d.id + h] = [e, k, f]; }
           } }
         // Joined hands meet.
         for (const [id, [e, k, f]] of Object.entries(ends)) { if (!k.with || k.touch || k.stretch > 0.02) continue; const o = ['L', 'R'].map(h => ends[k.with + h]).filter(z => z && z[1].with === f.d.id).map(z => Math.hypot(...z[0].map((v, j) => v - e[j]))); if (o.length && Math.min(...o) > 0.15) out.push(`${def.label} at beat ${(t - pv.t0).toFixed(1)}: ${id}'s hand is ${Math.min(...o).toFixed(2)} m from the one it holds`); } } }
     far.sort((x, y) => x - y); const near = far.filter(v => v < 0.08).length / far.length; if (near < 0.97) out.push(`only ${(near * 100).toFixed(1)}% of feet are in place`);
     return { n, near, most: far[far.length - 1], bad: out.length, out: out.filter((x, i) => out.findIndex(y => y.split(' at')[0] === x.split(' at')[0]) === i).slice(0, 12) };
   });
+  // A ricochet: palms flat together, fingers up, like a high ten; and nowhere else do hands bend back like that.
+  const palms = await q.evaluate(() => {
+    const c = Contra.compile(Contra.parseDance('Formation: improper\nA1\n(8) Neighbors swing\n(8) Half hey, robins pass right to start, larks ricochet\nA2\n(8) Neighbors allemande right 1x'), { lines: 1, sets: 1, passes: 1 }), M = new Float32Array(BONES * 12), H = c.calls[1].holds[0];
+    const hands = t => figuresAt(c, t).filter(f => f.lark).map(f => { figure(M, { ...f, look: f.look0 }); return ['L', 'R'].map(h => { const b = BONE[h].hand * 12, g = BONE[h].fore * 12, k = h === 'L' ? 1 : -1; return { up: -M[b + 10], palm: [-k * M[b + 1], -k * M[b + 5]], at: [0, 1, 2].map(r => M[b + r * 4 + 2] * -BODY.fore + M[b + r * 4 + 3]), bent: M.subarray(b, b + 12).some((v, i) => Math.abs(v - M[g + i]) > 1e-6) }; }); });
+    const [a, b] = hands((H.t0 + H.t1) / 2), apart = Math.max(...[0, 1].map(i => Math.hypot(...a[i].at.map((v, n) => v - b[1 - i].at[n])))), facing = Math.max(...[0, 1].map(i => a[i].palm[0] * b[1 - i].palm[0] + a[i].palm[1] * b[1 - i].palm[1]));
+    return { up: Math.min(...[...a, ...b].map(h => h.up)), apart, facing, high: a[0].at[2], others: [4, 20].some(t => hands(t).flat().some(h => h.bent)) };
+  });
+  check(palms.up > 0.97 && palms.facing < -0.95 && palms.apart < 0.06 && palms.high > 1.1 && palms.high < 1.45 && !palms.others, `A ricochet is palm to palm, fingers up (${JSON.stringify(palms)})`);
   check(bad.bad === 0 && bad.n > 5000, `In every move, the bodies stand on the dance's feet and hold its hands (${bad.n} figures looked at; ${(bad.near * 100).toFixed(1)}% of feet in place, the furthest ${bad.most.toFixed(2)} m off, on its toes${bad.bad ? `; ${bad.bad} wrong: ${bad.out.join('; ')}` : ''})`);
 
   // Nothing about a body jerks: how suddenly each part changes its speed (metres per beat, per beat), over every move.
