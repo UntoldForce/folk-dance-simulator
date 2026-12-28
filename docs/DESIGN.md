@@ -1980,8 +1980,9 @@ the break and at the end of the night, so it's the right game to find here.
 bar, so two bars are six steps and that's how the steps are planned (`unitsOf`). The lark begins with the left and the robin with the right. The lead for a figure is
 given on the three, just before it, as it is on the floor. Where the hands stay up (a twirl), you hold the key.
 
-- **Gentle**: only the one, with either foot. **Flowing**: all three steps, and a figure in every eight bars. **Flying**: your feet follow the tune's own rhythm
-  (running steps, one and three, or one long step and a wait) and there's a figure in every four bars. **Walk me through it** teaches those in a minute and a half.
+- **Easy**: only the one, with either foot. **Medium**: all three steps, and a figure in every eight bars. **Hard**: your feet follow the tune's own rhythm
+  (running steps, one and three, or one long step and a wait), there's a figure in every four bars, and less room for error. **Expert**: the band plays 15% faster, more of the
+  tune's rhythm is in your feet, steps show later, and a slip costs twice as much. (Ryan: "I also want you to have difficulty options, much like other games." The first three were called Gentle, Flowing and Flying at first.) **Walk me through it** teaches the first two in a minute and a half. It starts on Easy (Ryan), and then on whichever you picked last.
 - **Being in time makes the dance grow**: from the box step, to travelling, to turning (half round in each bar), to sailing right round the hall. The band grows with it,
   from the tune, chords and bass to everybody. A missed step costs a little of that and never ends the dance: nobody is thrown off a dance floor.
 - **Figures**: twirl, promenade, away and together, lark goes and robin goes, sweetheart, cross-step, two twirls, pivots, and a dip on the last note. The same one again
@@ -1993,12 +1994,16 @@ set yourself by tapping along. When a dozen steps are all late, or all early, by
 (`drift`): wireless headphones are often a tenth of a second late or more, and nobody should have to know that to have fun.
 
 **How hard it is was set with pretend players** (`tests/waltz.js`): exact, good, fair, sloppy, late, a beginner, two that press everything, and one asleep, in every tune
-and level. Good timing (within about 0.025 seconds) gets five stars; fair (0.045) gets four or more on the first two levels; pressing everything gets one. The whole band is in after about half a minute of good
+and level. Good timing (within about 0.025 seconds) gets five stars up to Hard and four on Expert; fair (0.045) gets four or more on Easy and Medium, four on Hard and three on Expert; pressing everything gets one. The whole band is in after about half a minute of good
 dancing. No person has tuned it yet, so the numbers in `LEVELS` and `GOT` are the place to look if it feels too hard or too easy.
 
 **The dancers** are the simulator's own bodies, but not its engine's: a waltz has no hands-fours, so `moment` says where each figure has the two of them, `pose`
 evens that out, and `feet` puts each foot down where its dancer is about to be and leaves it there until the other has taken over. `make3D` draws figures from anywhere now
 (`draw(c, t, { figures, camera, paint, names })`).
+
+**The logo** (Ryan: "a fun, retro 80s style look", "kind of like an arcade game") is chrome and neon, a striped sunset and a grid. There's nobody in it, on purpose: Ryan doesn't want the logo to say who dances which role. It's one drawing in the page, every letter a
+path, so it needs no font. Its colours are its own, as a picture's are, and the rest of the game keeps to the theme's. It stands in the hall beside the first page, and above it on a phone, and keeps still when the device asks for less motion.
+`docs/pictures/waltz-break.svg` is the same picture for other places.
 
 **Any hall will do.** `clearOf` looks at what's built in a hall and finds the biggest clear floor, or the biggest way round if there are posts in the middle. The camera moves with you
 and never turns with you: a slow look round the hall, from the middle, from behind and from in front, changing with the phrases. It keeps out of lamps, beams and posts, rises over other

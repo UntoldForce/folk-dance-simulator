@@ -25,13 +25,15 @@ The Folk Dance Simulator shows folk dances in a 3D hall or from above: contra da
 - **Make your own music** for it: start from old tunes played by a dozen bands, layer fiddles, horns, strings and drums, or write just the tune and let a band join in. Share it by link, save it to play at a dance, or print the sheet music.
 - **See it in 3D**, danced by people: from the hall, from the caller's place, or through a dancer's own eyes. Dance in a famous hall: the Spanish Ballroom at Glen Echo Park, the Guiding Star Grange, Pacific Lodge in Amherst, the Wightman School in Pittsburgh, the Gild Hall in Arden, the open-air Avonworth Pavilion, the deck of a tall ship at sea, the Irish Center in Philadelphia, the Suzanne Patterson Center in Princeton, the Cambridge Masonic Hall near Boston, the Town Hall in Nelson, the Capital City Grange in Vermont, the old wooden gym near Asheville, the gym under the Church of the Village in New York, Camp Friendship in Brooklyn, Mechanics’ Hall in Portland, Maine, the Erin Ballroom in Chicago, the Odd Fellows Hall in Santa Fe, the Irish Cultural Center in Phoenix, or Norse Hall in Portland, Oregon. In Amherst and Pittsburgh the lines run sideways ([about the halls](docs/HALLS.md)).
 - **Find a dance on the map**: famous dances and halls across North America, and a pet that drives, flies or cycles there to see them.
-- **Waltz**: Waltz Break! is a rhythm game. Step on the beat and waltz round the hall with your partner, to old tunes or ones you write yourself.
+- **Waltz**: Waltz Break! is a rhythm game. Step on the beat and waltz round the hall with your partner, from Easy to Expert, to old tunes or ones you write yourself.
 - **Learn** any move, from either role, slowly and step by step.
 - **Make your own moves**, or change how any move is danced: bend each dancer's path on the floor, say when they get where, and place their hands and feet, seen from above or in 3D.
 - **Edit**: drag moves into place, change their beats, or type the dance in as you'd write it on a card.
 - **Call**: the dance as an index card, with each call lit up in time to give it.
 - **Check** it: do the beats add up, does everyone meet new neighbors, does anyone bump, get lost, or need three hands?
 - **Share** a dance with a link, or hold up its square code for a room full of phones. The whole dance is packed into the link itself; nothing is stored on a website.
+
+<img src="docs/pictures/waltz-break.svg" alt="Waltz Break! in chrome and neon letters, over a striped sunset and a glowing grid" width="420">
 
 <img src="docs/pictures/phone.png" alt="The caller's card on a phone" width="260">
 
