@@ -2,10 +2,10 @@
 // a phone, and a tune somebody writes can be waltzed to. Run: node tests/waltz-browser.js   (the game by itself, without a page: tests/waltz.js)
 (async () => {
   const { page, done, check, devices } = await require('./page')();
-  // (While it plays, the scene is drawn one time in six: without a graphics card each drawing takes so long that the pretend player would be late.)
+  // (While it plays, the scene isn't drawn: without a graphics card each drawing takes so long that the pretend player would be late.)
   // Press what's asked for, `late` seconds late, until beat `to` (or the end). The browser's own keys or fingers, at the moment they're due.
   const dance = (q, secs, how) => q.evaluate(([secs, how]) => new Promise(ok => {
-    const three = waltz.three, whole = three && three.draw; let n = 0; if (whole) three.draw = (...a) => { if (n++ % 6 === 0) whole(...a); }; const over = ok; ok = () => { if (whole) three.draw = whole; over(); };
+    const three = waltz.three, whole = three && three.draw; if (whole) three.draw = () => {}; const over = ok; ok = () => { if (whole) three.draw = whole; over(); };
     const t0 = performance.now(), pad = $('wzPlay'), r = pad.getBoundingClientRect(), at = { L: 0.2, R: 0.8, H: 0.5 }, code = { L: 'KeyF', R: 'KeyJ', H: 'Space' }; let id = 10;
     const press = (lane, len) => { if (how === 'touch') { const n = id++, o = { pointerId: n, clientX: r.width * at[lane], clientY: r.height * 0.8, bubbles: true, cancelable: true, button: 0, pointerType: 'touch' }; pad.dispatchEvent(new PointerEvent('pointerdown', o)); setTimeout(() => pad.dispatchEvent(new PointerEvent('pointerup', o)), len); } else { const o = { code: code[lane], key: code[lane], bubbles: true, cancelable: true }; pad.dispatchEvent(new KeyboardEvent('keydown', o)); setTimeout(() => pad.dispatchEvent(new KeyboardEvent('keyup', o)), len); } };
     const look = () => { const g = waltz.g; if (!g || waltz.mode === 'done' || performance.now() - t0 > secs * 1000) return ok(); const t = waltz.sound.beat(); for (const n of g.notes) if (!n.done && !n.got && t >= n.t && t < n.t + 0.3) { n.done = true; press(n.lane === 'A' ? 'L' : n.lane, n.len ? n.len / waltz.bps * 1000 + 40 : 60); } setTimeout(look, 4); }; look();
