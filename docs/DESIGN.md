@@ -1773,6 +1773,7 @@ taken from, is in [HALLS.md](HALLS.md). What was decided:
   imagined. The ship is real; her longer deck and the dance aren't, and the menu, the map and Help all say so. The deck stays level and
   the sea and the horizon tilt a little instead, so feet stay on the boards and nobody's stomach is tested. Dolphins come for a few seconds in every twenty-one, and never
   between you and the dancers. The sea stops when the dance is paused, and keeps still for anyone who has asked for less motion.
+  Her guns fire each time the dance progresses (Ryan). They follow the dance, not the clock, so they never go off when you jump about in it or pause.
 
 ## The caller's card (December 2026)
 Ryan: notes "and other things" should be seen and changed on the card itself, and the beats at the right were cut off.

@@ -289,11 +289,16 @@ the map and Help all say that it's imagined (`imagined: true` in `PLACES`), and 
 - **It grows** as the other halls do. With more lines the whole ship gets wider, and taller by less, so she keeps her looks.
 - **Photos were only looked at**: those of the ship on Wikimedia Commons and the foundation's own site, and one visitor's pictures from on deck. None is in the page or here.
 
+**Her guns** (Ryan: "have the guns fire every time people progress in the dance"). The real ship has fittings for ten guns and carries four, as here. The salute is imagined. Two fire forward, and two
+aft on the next beat, whenever the dance progresses: where a contra changes neighbors, even partway through, and otherwise at the end of each time through that leaves people somewhere new
+(`progressBeats`). A square where everybody goes home is quiet. You hear them only with the music on, in time with it (`saluteAt`, called from `scheduleMusic`); the sound is made from noise by `gunSound`, not a
+recording. The smoke stays thin on your own side, so it never hides the dancers, and there's no fire or smoke for anyone who has asked for less motion.
+
 **Good to hear about from anybody who has been aboard:** what's really in the waist, how it looks under the forecastle, and the colours inside her rails.
 
 **How she's drawn.** `kalmarNyckel` builds her from the same groups as a room (stern N, bow S, sides E and W), so the same checks measure her. But she has `scene: kalmarScene` in
 `HALLS`: that draws the ship, sky, sea, ropes and animals with shaders of its own, and `make3D` calls it in place of the floor and the room (`scene.draw`, then `scene.after` once the dancers are
-drawn). The other new things a hall can say are `far`, `look`, `fall`, `glow` and `from`; the comment above `HALLS` explains them. Without them, nothing changes in the other halls. A slow device gets
+drawn). The other new things a hall can say are `far`, `look`, `fall`, `glow`, `from` and `salute`; the comment above `HALLS` explains them. Without them, nothing changes in the other halls. A slow device gets
 fewer ripples and no reflections (`low`), as it gets less of everything.
 
 ## How a hall works
