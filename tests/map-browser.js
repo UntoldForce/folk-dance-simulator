@@ -1,0 +1,81 @@
+// The dance map and the pet's journeys, in a real browser. Run: node tests/map-browser.js
+(async () => {
+  const { page, done, check, devices } = await require('./page')();
+  const wide = { viewport: { width: 1280, height: 800 } }, hatch = q => q.evaluate(() => { pet.me = { hue: 200, hue2: 20, kind: 'bunny', coat: 'spots', name: 'Petronella', out: true }; petSave(); petDraw(); petShow(); });
+  const q = await page(wide);
+
+  // ---- The atlas ----
+  const wrong = await q.evaluate(() => {
+    const bad = [], ids = new Set(), say = (p, t) => bad.push(`${p.id}: ${t}`);
+    for (const p of PLACES) {
+      if (ids.has(p.id)) say(p, 'twice'); ids.add(p.id);
+      const [lat, lon] = p.at; if (!(lat > 14 && lat < 72 && lon > -170 && lon < -52)) say(p, 'not in North America');
+      for (const k of ['name', 'short', 'town', 'about']) if (!p[k] || /!/.test(p[k])) say(p, `its ${k}`); if (!/^https:\/\//.test(p.web)) say(p, 'its website'); if (!['hall', 'fest', 'camp'].includes(p.kind)) say(p, 'its kind');
+      if (p.hall && !HALLS[p.hall]) say(p, 'its hall isn’t in HALLS'); if (p.wish && !([1, 2, 3].includes(p.wish[0]) && p.wish[1])) say(p, 'its wish'); if (p.sea && !['east', 'west'].includes(p.sea)) say(p, 'its sea');
+    }
+    for (const id in HALLS) if (!PLACES.some(p => p.hall === id)) bad.push(`${id} is built, but isn’t on the map`);
+    for (const id of ['commodoreBarry', 'princeton', 'flurry', 'beantown', 'neffa', 'sugarHill', 'peterborough']) if (!PLACES.find(p => p.id === id && (p.wish || p.hall))) bad.push(`${id} should be on the list to build`);
+    return bad;
+  });
+  check(!wrong.length, `every place is filled in, and every hall that's built is a star ${wrong.join('; ')}`);
+  check(await q.evaluate(() => [...$('hall').options].map(o => o.value).join() === ['plain', ...PLACES.filter(p => p.hall).map(p => p.hall)].join() && $('hall').value === 'glenEcho'), 'the menu of dance halls is made from the map, and starts in the Spanish Ballroom');
+
+  // ---- Opening it, and moving about ----
+  await hatch(q); await q.click('#mapBtn'); await q.waitForTimeout(400);
+  const n = await q.evaluate(() => PLACES.length); check(await q.locator('.maprow').count() === n, `the button on the floor opens the map, and all ${n} places are in its list`);
+  check(await q.evaluate(() => { const c = $('mapCanvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, s = new Set(); for (let i = 0; i < d.length; i += 4000) s.add(`${d[i]},${d[i + 1]},${d[i + 2]}`); return s.size > 3; }), 'land and sea are drawn');
+  const where = () => q.evaluate(() => ({ ...danceMap.view })), v0 = await where(); await q.pull('#mapCanvas', 120, 40); const v1 = await where(); check(v1.lon < v0.lon - 1 && v1.lat > v0.lat, 'dragging turns the globe');
+  await q.mouse.move(400, 400); await q.mouse.wheel(0, -400); await q.waitForTimeout(150); check((await where()).R > v1.R * 1.4, 'the wheel zooms'); await q.click('#mapHome'); await q.waitForTimeout(1000); check(Math.abs((await where()).R - v0.R) < 1, 'and the globe button shows all of it again');
+  await q.click('#mapFind'); await q.keyboard.type('vermont'); check(await q.locator('.maprow').count() === 2, 'the list can be searched'); await q.fill('#mapFind', '');
+  const tapAt = id => q.evaluate(i => { const b = $('mapCanvas').getBoundingClientRect(), s = danceMap.spot(danceMap.place[i].u); return [b.x + s.x, b.y + s.y]; }, id);
+  const before = await where(); await q.mouse.click(...await tapAt('guidingStar')); await q.waitForTimeout(1000); check((await where()).R > before.R * 1.6 && await q.isHidden('#mapCard'), 'a pin with several places in it opens out when it’s tapped');
+
+  // ---- Every way of travelling, flat and solid ----
+  const trip = (from, to, want) => q.evaluate(([a, b, w]) => { danceMap.finish(); danceMap.picked = danceMap.at = b; return journeys.go(danceMap.place[a], danceMap.place[b], false, w); }, [from, to, want]);
+  // At moments all the way through, from when the map has swung round to the pet: is everything a number, and is the pet (or its vehicle) on the map?
+  const through = () => q.evaluate(async () => {
+    const long = journeys.now ? danceMap.fly.ms / 1000 : 0, odd = []; let seen = 0, all = 0; const flat = o => Object.entries(o).flatMap(([k, v]) => (v && typeof v === 'object' ? flat(v) : typeof v === 'number' && !Number.isFinite(v) ? [k] : []));
+    for (let s = 0.6; s < long - 0.05; s += 0.35) {
+      const f = danceMap.fly; f.t0 = performance.now() - s * 1000; f.step(s / long); odd.push(...flat(journeys.now())); journeys.tick(performance.now(), true); all++;
+      const c = document.querySelector('.ride3'); if (journeys.solid && c) { const gl = c.getContext('webgl'), w = c.width, h = c.height, d = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, d); let k = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) k++; if (k > 300) seen++; }
+      else { const m = $('mapCanvas').getBoundingClientRect(); if ([...document.querySelectorAll('#mapRide svg')].some(e => { const b = e.getBoundingClientRect(); return getComputedStyle(e).visibility !== 'hidden' && b.width > 10 && b.right > m.left && b.left < m.right && b.bottom > m.top && b.top < m.bottom; })) seen++; }
+    } return { long, odd: [...new Set(odd)], seen, all };
+  });
+  for (const solid of [false, true]) {
+    if (solid) { await q.click('#mapClose'); await q.click('#view3dBtn'); await q.waitForTimeout(300); await q.click('#mapBtn'); await q.waitForTimeout(200); check(await q.evaluate(() => journeys.solid && !!document.querySelector('.ride3')), 'with the 3D view on, the pet on the map is solid too'); }
+    for (const ride of await q.evaluate(() => journeys.rides)) {
+      const ways = /boat|sub/.test(ride) ? ['berkeley', 'juneau'] : /cycle/.test(ride) ? ['glenEcho', 'commodoreBarry'] : ['folkSchool', 'annArbor']; const off = await trip(...ways, ride), r = await through();
+      // (The plane goes over the viewer's shoulder, so for a moment it's out of sight.)
+      check(off && !r.odd.length && r.long < 5 && r.seen >= r.all - (ride === 'plane' ? 3 : 0), `${solid ? '3D' : 'flat'}: ${ride}, ${r.long.toFixed(1)} s, seen at ${r.seen} of ${r.all} moments ${r.odd.join()}`);
+    }
+  }
+  await q.evaluate(() => danceMap.finish());
+  // Which one: by how far it is, and a boat only along a coast.
+  const rides = await q.evaluate(() => { const go = (a, b) => { const o = new Set(); for (let i = 0; i < 60; i++) { journeys.go(danceMap.place[a], danceMap.place[b], i % 2 > 0); danceMap.finish(); o.add(journeys.log[journeys.log.length - 1]); } return [...o].sort().join(); }; return { near: go('beantown', 'scoutHouse'), far: go('glenEcho', 'fairbanks'), day: go('glenEcho', 'guidingStar'), sea: go('berkeley', 'juneau') }; });
+  check(rides.near === 'bicycle,unicycle' && rides.far === 'plane' && /car/.test(rides.day) && /bus/.test(rides.day) && !/plane|boat|sub/.test(rides.day) && /boat/.test(rides.sea) && /sub/.test(rides.sea), `the way it travels suits the distance ${JSON.stringify(rides)}`);
+
+  // ---- Choosing a place ----
+  await q.evaluate(() => { danceMap.picked = null; danceMap.card(); danceMap.list(); }); await q.click('[data-place="peterborough"]'); await q.waitForTimeout(300);
+  check(await q.textContent('#mapName') === 'Peterborough Town House' && /Some work to build/.test(await q.textContent('#mapCard')) && await q.evaluate(() => !!danceMap.fly.ride), 'choosing a place sends the pet, and shows its card straight away: on the list, and how hard it would be');
+  const t0 = Date.now(); await q.waitForFunction(() => !danceMap.fly, null, { timeout: 9000 }); await q.waitForTimeout(100); check(Date.now() - t0 < 6500 && await q.isVisible('#mapSay'), 'it gets there by itself, and has something to say');
+  await q.click('#mapAgain'); await q.waitForTimeout(300); const mid = await q.evaluate(() => !!danceMap.fly && danceMap.fly.ride); await q.mouse.click(400, 300); await q.waitForTimeout(100); check(mid && await q.evaluate(() => !(danceMap.fly && danceMap.fly.ride)), '“Travel again” goes once more, and a tap on the map skips to the end');
+  await q.click('#mapBack'); check(await q.isVisible('#mapFind') && /been to 2 of/.test(await q.textContent('#mapPet')) && await q.locator('.mapbeen').count() === 2, 'the list remembers where the pet has been');
+  await q.click('[data-place="guidingStar"]'); await q.click('#mapDance'); await q.waitForTimeout(300); check(await q.evaluate(() => !$('mapDialog').open && $('hall').value === 'guidingStar' && $('view3d').checked), '“Dance here” closes the map and takes the dancers to that hall');
+  check(await q.evaluate(() => !document.querySelector('.ride3')), 'and the map’s 3D is put away');
+  await q.reload(); await q.waitForTimeout(600); check(await q.evaluate(() => $('hall').value) === 'guidingStar', 'the hall is kept for next time'); await q.click('#mapBtn'); await q.waitForTimeout(200); check(await q.evaluate(() => danceMap.at) === 'guidingStar', 'and so is where the pet is');
+
+  // ---- An egg, no pet, less motion, and nonsense in what was saved ----
+  const landed = () => q.waitForFunction(() => !danceMap.fly, null, { timeout: 9000 });
+  await q.evaluate(() => { $('mapDialog').close(); pet.me = { ...pet.me, out: false }; petSave(); petDraw(); petShow(); }); await q.click('#mapBtn'); check(/the egg/i.test(await q.textContent('#mapPet')) && /Hatch it/.test(await q.textContent('#mapPet')), 'an egg travels too, and the map says it can be hatched');
+  await q.click('[data-place="chicago"]'); await q.waitForTimeout(250); check(await q.evaluate(() => !!(danceMap.fly && danceMap.fly.ride) && danceMap.at === 'chicago') && await q.textContent('#mapAgain') === 'Travel again', 'choosing a place sends the egg, and there’s a button to travel again'); await landed(); await q.waitForTimeout(100); check(/egg/.test(await q.textContent('#mapSay')), 'the egg has something to say about it');
+  await q.evaluate(() => { $('mapDialog').close(); $('pet').checked = false; petShow(); store('contra.map', '{"at":"__proto__","been":["constructor",5,"nelson"]}'); danceMap.at = null; }); await q.click('#mapBtn'); check(await q.evaluate(() => danceMap.at === 'guidingStar' && danceMap.been.join() === 'nelson'), 'nonsense in what was saved is ignored');
+  await q.click('#mapBack'); await q.click('[data-place="nashville"]'); await q.waitForTimeout(250); const alone = await through(); check(alone.seen >= alone.all - 3 && !alone.odd.length && await q.isVisible('#mapAgain'), `with the pet turned off, the car goes by itself, seen at ${alone.seen} of ${alone.all} moments`); await landed(); await q.waitForTimeout(100); check(await q.isHidden('#mapSay'), 'and nobody says anything');
+  const calm = await page({ ...wide, reducedMotion: 'reduce' }); await hatch(calm); await calm.click('#mapBtn'); await calm.click('[data-place="berkeley"]'); await calm.waitForTimeout(150); check(await calm.evaluate(() => !danceMap.fly && danceMap.at === 'berkeley' && Math.abs(danceMap.view.lon + 122) < 1), 'with less motion asked for, the pet is simply there'); await calm.close();
+
+  // ---- On a phone ----
+  const p = await page(devices['iPhone 13']); await hatch(p); await p.click('#mapBtn'); await p.waitForTimeout(400);
+  const f = await p.evaluate(() => { const d = $('mapDialog').getBoundingClientRect(), m = $('mapCanvas').getBoundingClientRect(); return { over: document.documentElement.scrollWidth - innerWidth, d: [d.left, d.right - innerWidth, d.bottom - innerHeight], m: [m.width, m.height], row: document.querySelector('.maprow').getBoundingClientRect().height }; }); check(f.over <= 0 && f.d[0] >= -1 && f.d[1] <= 1 && f.d[2] <= 1 && f.m[0] > 300 && f.m[1] > 220 && f.row >= 44, `on a phone the map is over the list, and all of it fits ${JSON.stringify(f)}`);
+  await p.tap('[data-place="princeton"]'); await p.waitForTimeout(200); check(await p.isVisible('#mapName') && await p.evaluate(() => danceMap.covers()), 'a place opens with a tap, and the dancers behind aren’t drawn meanwhile'); await p.click('#mapClose'); await p.waitForTimeout(100); check(await p.evaluate(() => !danceMap.covers() && !danceMap.fly), 'closing the map stops the journey');
+  await p.click('#menuBtn').catch(() => p.evaluate(() => openMenu())); await p.evaluate(() => openMenu('floor')); await p.click('#mapOpen'); check(await p.evaluate(() => $('mapDialog').open && !$('menu').open), '☰ Menu › Dance floor opens it too');
+  await done();
+})();

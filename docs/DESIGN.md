@@ -1904,3 +1904,47 @@ the plane facing you. Everything that can be dragged can also be typed or chosen
 - **The same for the other half.** Most moves are the same for whoever's opposite, so changing one changes both, until you say not.
 - **It saves itself**, except a basic move, which is only changed once you say **Dance it this way**.
 - A dance keeps the version it was given. Changing a move later doesn't change dances behind your back: **Update it in the dance** does it for the one on the floor.
+
+## Starting in 3D, really (December 2026, Ryan)
+
+The preview opened flat for Ryan although 3D had been the standard since build 105. Two ways that could happen, both mended in build 107:
+
+- **An old choice.** The page remembers the last view chosen, and it still knew one from before 3D was how everyone starts. It's forgotten once
+  (`contra.3dfirst`); a choice made after that is kept.
+- **Graphics that weren't ready.** If the browser couldn't start 3D at that very moment, the page gave up until it was opened again. Now it's flat for the
+  moment and tries again: after 0.3 seconds, then 0.6, and so on, six times, and whenever the page is looked at again (`late3D`). What's remembered isn't touched.
+
+## The dance map (December 2026, Ryan)
+
+"A map that shows the location of famous contra dances and halls throughout North America… Your pet, if hatched, would jump in a 3d or 2d
+car or plane to visit the place. The animation should take less than 5 seconds but would be very fanciful and fun."
+
+Opened by the pin on the floor, or ☰ Menu › Dance floor. It's also how to change halls from the floor: there was a house button for that, which only
+opened the menu, and Ryan took it away because the map is more fun. The menu still has the list, with the plain floor.
+
+![A pet on its way to Peterborough in a minibus](pictures/dance-map.jpg)
+
+- **It works with no signal**, like everything else, so there are no map tiles and nothing is fetched. `EARTH` is Natural Earth's land, lakes,
+  countries and states (public domain) to about a kilometer, packed into 25 KB by `tools/pack-map.js`.
+- **A globe, not a flat map**: each place is a direction from the Earth's middle, turned and looked at from far away (`danceMap.spot`). Alaska isn't
+  stretched, and it turns under a finger. The land is only drawn again when it moves.
+- **Gold star**: a hall you can dance in here. **Open star**: on the list to build (docs/HALLS.md), and its card says how hard it would be.
+  **Dot**: a place to dance. **Diamond**: a festival, weekend or camp. Shapes, not only colours. Pins that would overlap become one with a number;
+  tapping it goes closer. Everything on the map is in the list beside it as well, for keyboards and screen readers.
+- **Facts from strangers' calendars go out of date**, so a card gives a day only when it's settled, links to the place's own site, and says to check.
+- **One list for halls and places.** `PLACES` with a `hall` makes the menu of dance halls, so a new hall can't be on one and not the other.
+
+**The journeys** (`journeys`). `moment(s)` says where the vehicle and the pet are, s seconds in; `solid` (3D) and `flat` (2D) only draw it, so both views
+make the same journey. Every one is the same three acts: the vehicle comes to the pet and it somersaults in; the trip, with the map moving below;
+it hops out, with confetti. 3.3 to 4.8 seconds, by how far it is. The place's card is there from the start, and a tap skips to the end.
+
+- **By distance** (`near`, in kilometers): the convertible and the minibus up to about a day or two's drive, the propeller plane for long ways. The plane
+  climbs toward you and over your shoulder, and comes down again at the other end.
+- **Surprises** (`egg`), about one trip in four: a hot-air balloon, a tugboat or a submarine between two places by the same sea, a bicycle on a short
+  hop, and a unicycle, juggling. "Travel again" picks something different.
+- **The pet is the one you hatched**, hat and all, from the same model as on the floor.
+- An egg travels too (Ryan, build 107), and with the pet switched off the vehicle makes the trip by itself, so there's always a journey. With *less motion* asked for on the device, the pet is simply there.
+- The dancers behind aren't drawn during a journey, or at all behind the map on a phone, so it stays smooth. The dance and its music go on.
+
+**A new way to travel** needs a line in `RIDES`, a model in `MODELS`, a drawing in `FLAT`, and its movement in `moment` if none of the others' will do.
+`tests/map-browser.js` tries every one in both views.

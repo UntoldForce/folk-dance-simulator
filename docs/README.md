@@ -44,6 +44,7 @@ It's one long file, in this order. Search for the words in `code letters`; line 
 | · ratings | Difficulty, Flow and Speed | `MOVE_SKILL` |
 | **The score** | A tune as plain facts, and MIDI files in and out. Never touches the page | `<script id="score">` |
 | **The songbook** | Old tunes, the bands that play them, and pieces for several instruments. Never touches the page | `<script id="songbook">` |
+| **The atlas** | The land, and every place on the dance map. Never touches the page | `<script id="atlas">` |
 | **Sheet music** | A tune written out for people to read. Never touches the page | `<script id="sheet">` |
 | **The page's script** | Everything you can press | |
 | · pictures | Each move's picture | `SIGNS`, `signMaker` |
@@ -57,6 +58,7 @@ It's one long file, in this order. Search for the words in `code letters`; line 
 | · playing it in, medleys, sharing and saving | The parts of the music page with a name of their own | `const keys`, `drawSet`, `const saver`, `const sheet` |
 | · drawing | The floor and the dancers | `function drawFloor` |
 | · in 3D | The same dance with bodies: the shapes, the skeleton, the camera | `bodyMesh`, `function figure`, `make3D` |
+| · the dance map | The globe, the list of places, and the pet's journeys | `const danceMap`, `const journeys` |
 | · Learn | A lesson for every move | `LESSONS` |
 | · the move editor | Paths, hands and feet to drag, the beats, your own moves | `const moveLab`, `const moveBox` |
 | · Call mode | The card a caller reads | `callerView` |
