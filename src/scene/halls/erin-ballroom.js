@@ -1,3 +1,8 @@
+HALLS.erinBallroom = {
+  about: 'Chicago, 1927: the ballroom on the fourth floor of an old school. Made from photos; its size, about 68 by 82 feet, is measured from them by the ceiling’s two-foot tiles.',
+  W: 20.9, L: 25, H: 4.77, top: 4.5, floor: [0.88, 0.71, 0.5], apron: 2.1, deck: 0.93, band: -1.15, warm: [1.03, 0.99, 0.9], base: 0.76, build: erinBallroom,
+};
+
 // The Erin Ballroom, on the fourth floor of the Irish American Heritage Center, Chicago (a school by Henry J. Schlacks, 1927): twelve
 // ceiling panels with hidden lights round them, ten crystal chandeliers, tall pairs of church-like windows, and a carved bar across from the stage.
 function erinBallroom(k, h) {
@@ -102,4 +107,3 @@ function erinBallroom(k, h) {
       w.block(-0.5, 1.1, 0.06, 0.28, 0.06, '#d8d9da', o + 0.2); w.block(-0.5, 1.38, 0.62, 0.07, 0.07, '#d8d9da', o + 0.195); ['#2d6b45', '#20201f', '#c8a13f', '#7a2f28', '#2f4f86'].forEach((c, i) => w.block(-0.74 + i * 0.12, 1.45, 0.045, 0.17, 0.045, c, o + 0.21)); for (let i = 0; i < 9; i++) w.block(1.9 + i * 0.09, 1.1, 0.06, 0.12, 0.06, '#e6eceb', o + 0.12 + 0.09 * (i % 2)); }
     w.lamp(0, 3.0, 1.0, 2.2, 0.4); for (const s of [-1, 1]) w.lamp(s * 3.0, 2.6, 0.8, 1.3, 0.3); }
 }
-

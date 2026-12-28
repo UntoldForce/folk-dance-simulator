@@ -1,3 +1,8 @@
+HALLS.phoenixIrish = {
+  about: 'Phoenix, Arizona, 2002: the Great Hall, built like an old Irish barn. Its size, 60 by 30 feet, is from the Phoenix folk dancers’ own page; the rest is measured from photos. The end by the lobby is a guess.',
+  W: 9.14, L: 18.29, H: 6.94, top: 4.2, floor: [0.87, 0.64, 0.4], apron: 2.3, deck: 0, band: -1.15, gap: 0.6, under: (x, m) => m.H - (m.H - 4.2) * Math.min(1, Math.abs(x) / (m.W / 2)), warm: [1.06, 0.99, 0.86], base: 0.72, build: irishCenterHall,
+};
+
 // The Great Hall (An Halla Mór) of the Irish Cultural Center, Phoenix, Arizona (Paul Ahern, 2002): a white hall like an old Irish barn,
 // with timber trusses, a fireplace of black stone that the band plays in front of, and five pairs of doors to a courtyard.
 function irishCenterHall(k, h) {
@@ -110,4 +115,3 @@ function irishCenterHall(k, h) {
     for (let j = 0; j < 3; j++) { const a = j * 2.094 + 0.4, p = [x + (R - 0.02) * Math.cos(a), y + (R - 0.02) * Math.sin(a), z + 0.27], q = [x + 0.03 * Math.cos(a), y + 0.03 * Math.sin(a), c], u = V3.norm(V3.sub(q, p)), v = [-Math.sin(a), Math.cos(a), 0]; k.box([0, 1, 2].map(t => (p[t] + q[t]) / 2), [Math.hypot(...V3.sub(q, p)) / 2, 0.008, 0.008], '#d9d6cc', u, v, 0, V3.norm(V3.cross(u, v))); }
     k.lamp(x, y, z + 0.75, 2.4, 0.85); k.lamp(x, y, z - 0.3, 2.6, 0.5); }
 }
-

@@ -1,5 +1,5 @@
 // Many more places to dance (Ryan, December 2026: every major dance weekend, every weekly contra, and every one that meets monthly or better).
-// One line each, with its NOTES on the same line. Besides what PLACES says above:
+// One line each, with the same facts as in famous-places.js, and always these:
 //   often: 'weekly', 'twice' (two or three times a month) or 'monthly' (some rest in summer). A regular dance has this.
 //   month: 1 to 12, the month it usually begins. A weekend, a festival or a camp has this instead.
 //   address: the hall's street address. Always a public place: nobody's home goes on the map.

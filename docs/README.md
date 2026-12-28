@@ -45,9 +45,9 @@ pasted one after another, so a name made in one can be used in the others. A new
 | · about a dance | Do the moves make sense? How to do each. Difficulty, Flow and Speed | `checks.js`, `steps.js`, `ratings.js` |
 | **`src/dances/`** | The dances that come with the page | `samples.js`, `examples.js` |
 | **`src/music/`** | Tunes, bands, tunes as plain facts and MIDI files, sheet music. Never touches the page | `tunes.js`, `bands.js`, `score.js`, `sheet.js` |
-| **`src/places/`** | The land, and every place on the dance map. Never touches the page | `places.js`, `notes.js`, `more-places.js` |
+| **`src/places/`** | The land, and every place on the dance map. Never touches the page | `famous-places.js`, `more-places.js`, `places.js` |
 | **`src/body/`** | A dancer in 3D: head and hair, shape, skeleton, clothes, how they move. `people/` has the dancers people make | `mesh.js`, `skeleton.js`, `clothes.js`, `people/choices.js` |
-| **`src/scene/`** | The dance halls, a file for each, with their list and the tools they're built with; the ship | `halls/list.js`, `halls/kit.js`, `ship/ship.js` |
+| **`src/scene/`** | The dance halls, a file for each with its size, floor and light, then how it's built; the ship | `halls/halls.js`, `halls/kit.js`, `halls/nelson.js`, `ship/ship.js` |
 | **`src/render/`** | Drawing the floor from above (`2d/`) and in 3D (`3d/`) | `2d/floor.js`, `3d/make3d.js` |
 | **`src/app/`** | Everything you can press | `core.js`, `controls.js`, `settings.js`, `start.js` |
 | · the editor | The rows, the move list, each move's picture and card | `editor/rows.js`, `editor/pool.js`, `editor/pictures.js`, `editor/builder.js` |

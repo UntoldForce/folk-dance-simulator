@@ -1,3 +1,8 @@
+HALLS.masonic = {
+  about: 'Cambridge, Massachusetts, 1910: the big room downstairs, where BIDA dances. Its length and width are the hall’s own; the rest is measured from photos.',
+  W: 14.3, L: 18.9, H: 4.9, top: 4.9, floor: [0.92, 0.76, 0.53], apron: 1, deck: 0.8, warm: [1.02, 1, 0.95], base: 0.82, build: masonicHall,
+};
+
 // The Cambridge Masonic Hall, Massachusetts (Frederick B. Furbish, 1910): the big room downstairs, where BIDA dances on Sundays and Beantown Stomp is held.
 // Tall curtained windows down the left as you face the stage, doors down the right, and a dark red rail all the way round. docs/HALLS.md says how it was measured.
 function masonicHall(k, h) {
@@ -93,4 +98,3 @@ function masonicHall(k, h) {
   k.into('fan'); for (let i = 0; i < 3; i++) { const a = i / 3 * 2 * Math.PI, u = [Math.cos(a), Math.sin(a), 0], v = [-Math.sin(a), Math.cos(a), 0.14]; for (const s of [1, -1]) k.poly([u[0] * 0.1, u[1] * 0.1, 0], u, v.map(q => q * s), [[0, -0.045], [0.12, -0.075], [0.58, -0.06], [0.61, 0], [0.58, 0.06], [0.12, 0.075], [0, 0.045]], '#e4e2da', 0.6); }
   for (const s of [-1, 1]) for (let y = -4.5; y > -L + 2; y -= 4.6) k.lamp(s * W * 0.22, y, H - 1.3, 3.4, 0.34);
 }
-

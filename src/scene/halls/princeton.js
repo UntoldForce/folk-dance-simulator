@@ -1,3 +1,12 @@
+HALLS.princeton = {
+  about: 'Princeton, New Jersey: the big room of what is now the Center for Modern Aging. Its size is the center’s own; the rest is measured from Ryan’s photos.',
+  W: 13.1, L: 19.2, H: 7.95, top: 5.65, floor: [0.86, 0.65, 0.38], apron: 2.1, deck: 0, band: -0.95, gap: 0.5, under: (x, m) => gableOf(m.W, m.H).z(x), warm: [1.04, 1, 0.92], base: 0.95, build: pattersonCenter,
+};
+
+// The big room of the Suzanne Patterson Center, Princeton, New Jersey (now the Center for Modern Aging): a low-pitched steel shed with
+// rooms built inside it. The partitions on two sides stop at 10 feet, and the roof goes on over them to the outer walls behind.
+// The roof: how high it is at x. Its ridge is over the middle of the whole shed, not of the dance floor. east, west, south: how far behind this room's walls the outer ones are.
+const gableOf = (W, H, east = 4.9, west = 0.35, eave = 5.65) => { const mid = (east - west) / 2, half = (W + east + west) / 2; return { east, west, south: 4.7, mid, half, eave, slope: (H - eave) / half, z: x => H - (H - eave) * Math.min(1, Math.abs(x - mid) / half) }; };
 function pattersonCenter(k, h) {
   const { W, L, H } = k, G = gableOf(W, H), M = G.mid, XE = W / 2 + G.east, XW = -W / 2 - G.west, YS = -L - G.south, LID = 2.9, PART = 3.06, RAIL = 2.1, near = V3.add,
     WHITE = '#f1ede3', CLOTH = '#d5ccba', PINE = '#c98f4a', PINE2 = '#a56d33', MAPLE = '#d99c52', MAPLE2 = '#cb8d45', NAVY = '#262f4a', BASE = '#22232a', BLOCK = '#aaa49a', FELT = '#b7a68b', DECK = '#bcae97', STEEL = '#a99a83', BOARD = '#efe8d8', DUCT = '#d3c6ae', NIGHT = '#1c2734', BLACK = '#1b1c20', DARK = '#3b3834', ROOM = [0, -L / 2, 2];
@@ -132,4 +141,3 @@ function pattersonCenter(k, h) {
   k.into('lines'); { const t = 0.025, c = '#33436b', x0 = -1.92, foot = 0.3048, net = -L / 2 + 0.1, bar = (x, y, a, b) => k.quad([x - a, y - b, 0.003], [2 * a, 0, 0], [0, 2 * b, 0], c, Math.ceil(2 * a), Math.ceil(2 * b)), end = 22 * foot, no = 7 * foot, mid = x0 + 10 * foot;
     bar(x0, net, t, end); bar(x0 + 0.02, net, 0.09, 0.045); for (const s of [-1, 1]) { bar(-0.7, net + s * no, 4.9, t); bar(mid, net + s * (no + end) / 2, t, (end - no) / 2); } bar((x0 + 4.2) / 2, net - end, (4.2 - x0) / 2, t); }
 }
-

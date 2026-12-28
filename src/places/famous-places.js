@@ -1,11 +1,20 @@
-// More about each place, by its id: what the map's card lists under "The dances" and "Did you know?", and what the pet says there.
-//   dances: [when, what, a few words more] for as many of the dances as we could find. Halls only. Where the dance is imagined (`imagined` in PLACES), what's truly held there.
+// The best-known places to dance, and every hall that's built. Each place:
+//   id, name; short: its name on the map; town; at: [latitude, longitude], within a kilometre or so; web: its own site.
+//   kind: 'hall' (a place to dance), 'fest' (a festival or a dance weekend) or 'camp'. when: only if it's settled enough to print.
+//   hall: its name in HALLS, once it's built: that makes it a star on the map, and the map's "Dance here" goes there.
+//   wish: on the list to build. [how hard, why], where how hard is 1 (simple), 2 (some work) or 3 (hard). docs/HALLS.md says more.
+//   sea: 'east' or 'west', if a boat could get there.
+//   imagined: true if nobody dances there in real life. Then `about` says so, and the map's card says so as well.
+//   often: 'weekly', 'twice' (two or three times a month) or 'monthly', for a regular dance that says so; month: 1 to 12, when a weekend, a festival or a camp usually begins.
+// Then what the map's card lists under "The dances" and "Did you know?", and what the pet says there:
+//   dances: [when, what, a few words more] for as many of the dances as we could find. Halls only. Where the dance is `imagined`, what's truly held there.
 //   facts: true things about the hall or its dancers, each with a source in docs/HALLS.md. Halls only.
 //   pet: what the pet says when it gets there, and in the 3D view of a hall that's built. 110 letters at most, and true where it's a fact.
-// Gathered in December 2026 (NOTES_READ, which the card shows). A new hall needs all three; tests/map-browser.js checks.
-const NOTES_READ = 'December 2026';
-const NOTES = {
-  glenEcho: {
+// A new hall needs all three; tests/map-browser.js checks.
+// Facts were checked on the organizers' own pages and the Country Dance and Song Society's calendar in December 2026. Dances move, so the
+// page always says to check before travelling.
+const FAMOUS_PLACES = [
+  { id: 'glenEcho', name: 'Spanish Ballroom', short: 'Glen Echo', town: 'Glen Echo Park, Maryland', at: [38.97, -77.142], kind: 'hall', when: 'Thursdays to Sundays', often: 'weekly', web: 'https://glenechopark.org', hall: 'glenEcho', sea: 'east', about: 'A 1933 ballroom left over from an amusement park beside the Potomac, with a floor big enough for hundreds.',
     dances: [
       ['Fridays', 'Contra and squares', 'The Friday Night Dancers, with a live band every week'],
       ['Sundays', 'Contra and squares', 'The Folklore Society of Greater Washington, in the evening'],
@@ -34,9 +43,8 @@ const NOTES = {
     ],
     pet: ['This used to be an amusement park. It still amuses me.', 'Echo! …Echo! …No, just a very good floor.', 'This floor was planned for 1,800 dancers. I’ve saved you a spot.', 'The carousel outside goes counterclockwise. So technically, it circles RIGHT.',
       'In the sixties this room was a jungle ride. I checked for tigers. Twice.', 'In 1960, students stood up for everybody here. They did it by sitting down on a carousel.', 'The nurse who founded the American Red Cross lived next door. Very handy for blisters.', 'Big bands played here in the 1940s. If you’re quiet, you can hear a trombone sigh.',
-      'About 60,000 people a year dance at this park. I wave to all of them.', 'Such lovely arches. I arched my back to match.', 'Contra, swing, waltz, blues, tango, samba… does this floor ever get to sit down?'],
-  },
-  guidingStar: {
+      'About 60,000 people a year dance at this park. I wave to all of them.', 'Such lovely arches. I arched my back to match.', 'Contra, swing, waltz, blues, tango, samba… does this floor ever get to sit down?'] },
+  { id: 'guidingStar', name: 'Guiding Star Grange', short: 'Greenfield', town: 'Greenfield, Massachusetts', at: [42.606, -72.603], kind: 'hall', when: 'Most weekends, and Wednesdays', often: 'weekly', web: 'https://guidingstargrange.org', hall: 'guidingStar', about: 'A small wooden hall that many dancers call the heart of contra. Bands and callers come from all over to play it.',
     dances: [
       ['Wednesdays', 'English country dance', 'Every week, with callers and musicians taking turns'],
       ['First Fridays', 'Mostly Waltz', 'Waltzes, with some hambo, schottische, swing and tango'],
@@ -65,9 +73,8 @@ const NOTES = {
     ],
     pet: ['Grange number one in Massachusetts! Not because it won. Because it was first.', 'They sold aprons for ten cents each to pay for this place. I apron-ciate that.', 'About 600 people came to watch the mortgage burn. Best bonfire a bank ever lost.', 'The Ladies’ Circle dared the men to build this hall in a year. Circle won.',
       'It’s a maple floor. That’s why the dancing here is so sweet.', 'I asked which nights they dance here. They said “yes.”', 'Grange meetings have a password. I guessed “balance.” It is not “balance.”', 'I’m star-struck. Guiding-Star-struck.', 'Dancers come here from all over the world. I came from an egg.',
-      'A supper in 1905 made $171.12 for this hall. I like to think I’d have been the twelve cents.', 'Contra, English, waltz, Swedish… this little hall speaks more dance than I do.'],
-  },
-  amherst: {
+      'A supper in 1905 made $171.12 for this hall. I like to think I’d have been the twelve cents.', 'Contra, English, waltz, Swedish… this little hall speaks more dance than I do.'] },
+  { id: 'amherst', name: 'Downtown Amherst Contra', short: 'Amherst', town: 'Pacific Lodge, Amherst, Massachusetts', at: [42.375, -72.518], kind: 'hall', when: 'Third Wednesdays', often: 'monthly', web: 'https://www.amherstcontra.org', hall: 'amherst', about: 'A Masonic hall of 1911 in the middle of town: tall windows with blue curtains, a stage that glows orange, and lines that run the length of the room, past the band.',
     dances: [
       ['Third Wednesdays', 'Contra', '7:30 to 10, to live music, with a lesson at 7'],
       ['September', 'Anniversary dance', 'The dance’s birthday, with treats at the break'],
@@ -99,9 +106,8 @@ const NOTES = {
       'Six little steps up to the stage. That’s only one and a half balances.',
       'Lark on the left, robin on the right, pet underfoot.',
       'They even dance on the Town Common in July. Grass is just a very soft floor.',
-    ],
-  },
-  pittsburgh: {
+    ] },
+  { id: 'pittsburgh', name: 'Wightman School', short: 'Pittsburgh', town: 'Squirrel Hill, Pittsburgh, Pennsylvania', at: [40.443, -79.926], kind: 'hall', when: 'Third, fourth and fifth Fridays', often: 'twice', web: 'https://pittsburghcontra.org', hall: 'wightman', about: 'A gymnasium on the top floor of an 1897 school, with a grand plaster arch round its stage. The lines run sideways here, across the hall.',
     dances: [
       ['Third, fourth and fifth Fridays', 'Pittsburgh Contra Dance', '8 to 11, with a lesson at 7:30. Pay what you can'],
       ['Fifth Fridays', 'Contra workshop', 'Something extra to learn before the dance'],
@@ -121,9 +127,33 @@ const NOTES = {
       'The floor was refinished in 2026, so bring soft soles. You may be asked to dance in your socks.',
     ],
     pet: ['The lines go sideways here! So do I, after a swing.', 'Soft soles only. I’m a soft soul, so I’m fine.', 'Over the stage it says “work conquers all.” I’m fairly sure they meant footwork.', 'You might be asked to dance in socks here. SOCK HOP!', 'It’s a school gym, but nobody gets picked last. I promise.', 'Third floor! By the time you’re up the stairs, you’ve warmed up.',
-      'This school opened in 1897. I’m still getting my egg-ucation.', 'It’s named for a glassmaker. Mind the windows when you balance.', 'Class is in session. Today: long lines, forward and back.', 'There are cherubs on the front of this school. Never missed a beat. Never moved, either.', 'It’s heated from under the ground. This building has a warm sole.'],
-  },
-  avonworth: {
+      'This school opened in 1897. I’m still getting my egg-ucation.', 'It’s named for a glassmaker. Mind the windows when you balance.', 'Class is in session. Today: long lines, forward and back.', 'There are cherubs on the front of this school. Never missed a beat. Never moved, either.', 'It’s heated from under the ground. This building has a warm sole.'] },
+  { id: 'arden', name: 'Gild Hall', short: 'Arden', town: 'Arden, Delaware', at: [39.809, -75.487], kind: 'hall', when: 'First Sundays, most months', often: 'monthly', web: 'https://ardenclub.org', hall: 'arden', about: 'A barn from about 1850 that an artists’ village turned into its hall in 1910, with the old timber frame still standing inside.',
+    dances: [
+      ['First Sundays, most months', 'Contra', 'The Arden Folk Gild, 2:30 to 5, with live music and a lesson at 2'],
+      ['Most Thursdays', 'Scottish and English country dance', 'No partner needed, led by Line Farr and Jill Emery'],
+      ['First Wednesdays', 'Israeli dance', 'New dances and old favorites, except in summer'],
+      ['Other Wednesdays', 'International folk dance', 'The leaders take turns, and one of the sessions is in the afternoon'],
+      ['A Sunday evening most months', 'Arden in Motion', 'Improvised dancing to live music, for anybody'],
+      ['New Year’s Day', 'Dance party', 'International and Israeli dances, then a potluck, then contra until late'],
+      ['December 2025', 'ESCape', 'An English, Scottish and contra party, with live music'],
+    ],
+    facts: [
+      'It was the barn of the Derrickson farm, built in about 1850. The village turned it into a hall and dedicated it on July 4, 1910.',
+      'The men of the village laid the floor together in June 1910. Two of them were the writer Upton Sinclair and the economist Scott Nearing.',
+      'The architect, William Price, left the inside rustic on purpose. That’s why you can still see how the barn stands up.',
+      'Price and the sculptor Frank Stephens started Arden in 1900, to try out Henry George’s idea of a single tax on land. People own their houses, but still rent the ground.',
+      'The clubs here are called gilds, and dancing has its own, the Folk Gild. The spelling probably follows George Bernard Shaw, who wanted simpler English.',
+      'The village’s motto is “You are welcome hither.”',
+      'About 1,100 small white lights are wound round the beams, and they stay up all year.',
+      'The Arden Fair helps to pay for the hall. It was held for the 117th time in 2025.',
+      'Under the hall, where the hill drops away, was an open-air stage called the Moonlight Theater.',
+      'The whole village has been on the National Register of Historic Places since 1973.',
+    ],
+    pet: ['It used to be a barn. I asked about hay, and everybody said “hay for four!”', 'There are 1,100 little lights up there. I counted. Then somebody swung me, and I had to start again.', 'A famous writer helped to lay this floor. It’s a very good story. Well, upper story.', 'Mind the posts! They were here first, by about 175 years.',
+      'The clubs here are called gilds. No U. So I’m bringing you.', 'The motto here is “You are welcome hither.” I came hither AND thither.', 'All these beams! I’m beaming too.', 'A big stone fireplace, right by the door. I’ve picked my napping spot for the waltz.',
+      'You can own a house in Arden, but not the ground under it. I feel that way about my partner’s feet.', 'Contra, Scottish, English, Israeli… this barn has better footwork than the horses ever did.', 'They have a potluck on New Year’s Day. I’m bringing my appetite. It’s homemade.'] },
+  { id: 'avonworth', name: 'Avonworth Pavilion', short: 'Avonworth', town: 'Avonworth Community Park, north of Pittsburgh, Pennsylvania', at: [40.521, -80.084], kind: 'hall', when: 'One Sunday a month, May to October', often: 'monthly', web: 'https://pittsburghcontra.org', hall: 'avonworth', about: 'An open-sided pavilion in an old camp among the trees. There’s waltzing at noon and then contra, with a hillside where the wall would be.',
     dances: [
       ['One Sunday a month, May to October', 'Contra', 'Pittsburgh Contra Dance, 2 to 4:30, with a lesson at 1:30. Pay what you can'],
       ['The same Sundays, at noon', 'Waltz', 'An hour and a half, usually with the band that plays for the contra'],
@@ -145,10 +175,8 @@ const NOTES = {
     ],
     pet: ['No walls! If you miss your neighbor, you may meet a squirrel.', 'Waltz at noon, contra at two. That’s what I call a balanced lunch.', 'Fresh air, big trees, live music. I may never go back inside.', 'This was a summer camp once. I’ve packed my sleeping bag, just in case.',
       'Mind the posts down the middle. They never learned to swing.', 'There’s a hill where the wall should be. Best wallflowers I’ve ever seen.', 'There used to be a lake here, four feet deep. That’s nearly up to my hat.', 'If it rains, we’ll be fine. The roof knows how to hold a long line.',
-      'Long lines, forward and back. Any further back and you’re on the lawn.', 'Cajun, contra, waltz and West Coast swing? This floor really gets out.'],
-  },
-
-  kalmarNyckel: {
+      'Long lines, forward and back. Any further back and you’re on the lawn.', 'Cajun, contra, waltz and West Coast swing? This floor really gets out.'] },
+  { id: 'kalmarNyckel', name: 'Kalmar Nyckel', short: 'Kalmar Nyckel', town: 'At sea, off Cape Henlopen, Delaware', at: [38.75, -74.82], kind: 'hall', web: 'https://www.kalmarnyckel.org', hall: 'kalmarNyckel', sea: 'east', imagined: true, about: 'Delaware’s tall ship, a copy of the one that brought the settlers of New Sweden in 1638. The ship is real. Dancing aboard her at sea is imagined, and so is the longer deck we gave her for it.',
     dances: [
       ['Weekends in May and in fall', 'River cruises', 'An hour and a half on the Christina River in Wilmington, with a pirate story for children'],
       ['Some days in spring and August', 'Day sails', 'Two and a half hours on the Delaware River, from Historic New Castle'],
@@ -173,36 +201,8 @@ const NOTES = {
     ],
     pet: ['A contra dance at sea! For once, the floor swings YOU.', 'The ship is real. This party is made up. The dolphins won’t say which they are.', 'The lion at the front has two tails. I’m trying not to be jealous.', 'Seven miles of rope on board, and none of it is for jumping. I asked.',
       'There’s no steering wheel. They steer with a big stick called a whipstaff.', '“Two, six, HEAVE!” That’s how sailors count. We go up to eight.', 'The first Kalmar Nyckel crossed the ocean and back four times. I get seasick in the bath.', 'Down the hall is toward the bow here. Please stop before the lion.',
-      'Her sails are made of recycled plastic. My raincoat says hello.', 'Circle to port? Circle to starboard? Just circle LEFT, sailor.', 'Press Sea and you can see the whole ship. Wave! I’ll wave back.', 'In winter you can take a class and learn to sail her. I’m still on knot number one.', 'BOOM! That means you’ve progressed. Say hello to your new neighbors, if you can hear them.'],
-  },
-
-  arden: {
-    dances: [
-      ['First Sundays, most months', 'Contra', 'The Arden Folk Gild, 2:30 to 5, with live music and a lesson at 2'],
-      ['Most Thursdays', 'Scottish and English country dance', 'No partner needed, led by Line Farr and Jill Emery'],
-      ['First Wednesdays', 'Israeli dance', 'New dances and old favorites, except in summer'],
-      ['Other Wednesdays', 'International folk dance', 'The leaders take turns, and one of the sessions is in the afternoon'],
-      ['A Sunday evening most months', 'Arden in Motion', 'Improvised dancing to live music, for anybody'],
-      ['New Year’s Day', 'Dance party', 'International and Israeli dances, then a potluck, then contra until late'],
-      ['December 2025', 'ESCape', 'An English, Scottish and contra party, with live music'],
-    ],
-    facts: [
-      'It was the barn of the Derrickson farm, built in about 1850. The village turned it into a hall and dedicated it on July 4, 1910.',
-      'The men of the village laid the floor together in June 1910. Two of them were the writer Upton Sinclair and the economist Scott Nearing.',
-      'The architect, William Price, left the inside rustic on purpose. That’s why you can still see how the barn stands up.',
-      'Price and the sculptor Frank Stephens started Arden in 1900, to try out Henry George’s idea of a single tax on land. People own their houses, but still rent the ground.',
-      'The clubs here are called gilds, and dancing has its own, the Folk Gild. The spelling probably follows George Bernard Shaw, who wanted simpler English.',
-      'The village’s motto is “You are welcome hither.”',
-      'About 1,100 small white lights are wound round the beams, and they stay up all year.',
-      'The Arden Fair helps to pay for the hall. It was held for the 117th time in 2025.',
-      'Under the hall, where the hill drops away, was an open-air stage called the Moonlight Theater.',
-      'The whole village has been on the National Register of Historic Places since 1973.',
-    ],
-    pet: ['It used to be a barn. I asked about hay, and everybody said “hay for four!”', 'There are 1,100 little lights up there. I counted. Then somebody swung me, and I had to start again.', 'A famous writer helped to lay this floor. It’s a very good story. Well, upper story.', 'Mind the posts! They were here first, by about 175 years.',
-      'The clubs here are called gilds. No U. So I’m bringing you.', 'The motto here is “You are welcome hither.” I came hither AND thither.', 'All these beams! I’m beaming too.', 'A big stone fireplace, right by the door. I’ve picked my napping spot for the waltz.',
-      'You can own a house in Arden, but not the ground under it. I feel that way about my partner’s feet.', 'Contra, Scottish, English, Israeli… this barn has better footwork than the horses ever did.', 'They have a potluck on New Year’s Day. I’m bringing my appetite. It’s homemade.'],
-  },
-  commodoreBarry: {
+      'Her sails are made of recycled plastic. My raincoat says hello.', 'Circle to port? Circle to starboard? Just circle LEFT, sailor.', 'Press Sea and you can see the whole ship. Wave! I’ll wave back.', 'In winter you can take a class and learn to sail her. I’m still on knot number one.', 'BOOM! That means you’ve progressed. Say hello to your new neighbors, if you can hear them.'] },
+  { id: 'commodoreBarry', name: 'Irish Center', short: 'Philadelphia', town: 'Mount Airy, Philadelphia, Pennsylvania', at: [40.05, -75.191], kind: 'hall', when: 'Thursdays', often: 'weekly', web: 'https://www.theirishcenter.com', sea: 'east', hall: 'commodoreBarry', about: 'PATMAD’s Thursday Night Contra dances in the ballroom of the Irish Center, also called the Commodore Barry Club. It was built in 1905 for a motoring club, and its floorboards run round the room in rings.',
     dances: [
       ['Thursdays', 'Contra', '8 to 11, with a lesson at 7:30. Every week but Thanksgiving and Christmas. Pay what you wish'],
       ['New Year’s Eve', 'Contra', '8 to 11, so you can be home by midnight'],
@@ -230,9 +230,8 @@ const NOTES = {
     ],
     pet: ['It began as a club for cars. Now everybody’s do-si-doing without a license.', 'The open band here is called SPUDS. Four potatoes, please!', 'This floor goes round in rings, like a tree. I counted. It’s very old, or I’m bad at counting.',
       'There was a bowling alley here once. That explains how I roll.', 'A mirror ball! There are forty of me, and we’re all delighted.', 'I tried to walk into that painting. The road looked lovely. The wall was firm.',
-      'A car club with its own mechanic. My balance could use a tune-up.', 'The chairs come in to dance too. They only know long lines.', 'Every Thursday but Thanksgiving. Then it’s ContraCopia, so it’s pie, nap, dance.', 'Captain Barry had a ship. I have a good partner and no idea which way is port.'],
-  },
-  princeton: {
+      'A car club with its own mechanic. My balance could use a tune-up.', 'The chairs come in to dance too. They only know long lines.', 'Every Thursday but Thanksgiving. Then it’s ContraCopia, so it’s pie, nap, dance.', 'Captain Barry had a ship. I have a good partner and no idea which way is port.'] },
+  { id: 'princeton', name: 'Suzanne Patterson Center', short: 'Princeton', town: 'Princeton, New Jersey', at: [40.347, -74.666], kind: 'hall', when: 'Wednesdays', often: 'weekly', web: 'https://www.princetoncountrydancers.org', about: 'Now the Center for Modern Aging, behind the old Borough Hall. The Princeton Country Dancers meet here every week.', hall: 'princeton',
     dances: [
       ['Wednesdays', 'Contra', 'The Princeton Country Dancers, 7:30 to 10, with the basics at 7'],
       ['Second Saturdays, most months', 'English country dance', 'With the basics first'],
@@ -261,15 +260,40 @@ const NOTES = {
     ],
     pet: ['The band here is the MAD Band. They seemed very cheerful to me.', 'Princeton! I’m doing a degree in swinging. All 360 of them.', 'This was a school gym once. I’d have picked you first for my team.', 'These lines are for pickleball. I’ve followed every one, and still no pickle.',
       'Contra, English, swing, salsa, ballroom. This floor is better educated than I am.', 'A band called Rum & Onions! I’ll have neither, thank you. Is there cake?', 'They dance in costume at Halloween. I came as an egg. It’s a classic.', 'So many closets! One of them must be where they keep the spare fiddlers.',
-      'Carols at the Winter Cotillion! I know all the words to the humming.', 'I sang at the far end to test the echo. The echo asked me to stop.', 'That piano is heavier than it looks. I gave it weight. It didn’t give any back.'],
-  },
-
-  peterborough: {
+      'Carols at the Winter Cotillion! I know all the words to the humming.', 'I sang at the far end to test the echo. The echo asked me to stop.', 'That piano is heavier than it looks. I gave it weight. It didn’t give any back.'] },
+  { id: 'flurry', name: 'Flurry Festival', short: 'The Flurry', town: 'Saratoga Springs, New York', at: [43.085, -73.783], kind: 'fest', when: 'February', month: 2, web: 'https://www.flurryfestival.org', about: 'A winter weekend of dance and music that fills the city’s conference center and hotels, with hundreds of dancers on one floor.', wish: [2, 'The hall itself is simple: big, square and modern. What makes it the Flurry is the crowd, and we’d need a way to draw hundreds of dancers.'], pet: ['A whole flurry of dancers, and not one of them melted.'] },
+  { id: 'beantown', name: 'Cambridge Masonic Hall', short: 'Boston', town: 'Porter Square, Cambridge, near Boston, Massachusetts', at: [42.39, -71.121], kind: 'hall', when: 'First, third and fourth Sundays', often: 'twice', web: 'https://www.bidadance.org', hall: 'masonic', sea: 'east', about: 'Boston’s big contra dance, run by BIDA in a lodge building of 1910. Its dance weekend, Beantown Stomp, fills the same room every March.',
+    dances: [
+      ['First and third Sundays', 'Contra with BIDA', 'Dancing 7:30 to 10:30, with a lesson at 7. Live music, and everyone picks their own role'],
+      ['Fourth Sundays', 'Afternoon contra', 'The same dance in daylight, 4:30 to 7:30'],
+      ['Some Sundays, before the contra', 'Family dance', 'An hour for children and their grown-ups'],
+      ['A weekend in March', 'Beantown Stomp', 'Two bands, two callers, and contras from Friday night to Sunday'],
+      ['At the Stomp', 'Waltzing and techno contra', 'Sunday morning waltzes, couple dancing and a contra to electronic music'],
+      ['Second Sundays, from January 2027', 'Second Sun Rising', 'A fusion dance, 8 to 11, with a lesson first'],
+      ['May 2, 2027', 'Klezmer contra', 'BIDA, with Will Mentor calling'],
+      ['Now and then', 'English country dance', 'An afternoon with CDS Boston in June 2026, then a potluck, then contra'],
+      ['Now and then', 'Ecstatic dance', 'No steps to learn, and no caller'],
+    ],
+    facts: [
+      'Cambridge’s Masons broke ground for this building in 1910 and dedicated it in 1911. Frederick B. Furbish, who designed it, belonged to one of the lodges himself.',
+      'To help pay for it they rented the stage to vaudeville shows. The mortgage was paid off in the 1920s.',
+      'One of its lodges, Amicable, was founded in 1805. The building has been a Cambridge landmark since 2009.',
+      'The dancing is downstairs, but the ceiling is about 16 feet up. You climb nine steps to the front door, then go down sixteen.',
+      'BIDA stands for Boston Intergenerational Dance Advocates. It began in the fall of 2008, and its first dance was in Arlington the next February.',
+      'An ordinary Sunday brings about 170 dancers, and around 30 of them have never danced contra before.',
+      'Partway through the night the big lights go off and the mirror ball comes on, timed to a change of tune.',
+      'The first Beantown Stomp was in March 2019, and it sold out. There was none in 2020 or 2021.',
+      'The panels over the dancers aren’t the first ceiling. The one over the stage is stamped tin, and it may be what the whole room once had.',
+    ],
+    pet: ['Beantown Stomp! I stomped. No beans were harmed.', 'Nine steps up, then sixteen down. My first dance figure was the stairs.', 'Vaudeville played on this stage. I have an act too. It’s mostly falling over.', 'The mirror ball comes on when the tune changes. I try to catch the dots. Every time.', 'BIDA dances here three Sundays a month. On the others, I nap.',
+      'The Masons have secret handshakes. Contra dancers have allemandes. Nobody has told me either.', 'Red curtains, blue curtains, gold trim. I’ve never felt so underdressed.', 'Less than a block from the Porter Square train. I came by egg.', 'That clock on the wall is taller than me. It’s been watching my balance.', 'It’s a basement with a sixteen-foot ceiling. I want one.', 'Four windows on one side, and none on the other. I checked twice.'] },
+  { id: 'neffa', name: 'NEFFA', short: 'NEFFA', town: 'Marlborough, Massachusetts', at: [42.339, -71.59], kind: 'fest', when: 'April', month: 4, web: 'https://neffa.org', about: 'The New England Folk Festival: dozens of rooms of dancing, music and crafts, run by volunteers since 1944.', wish: [2, 'The big room is a hotel’s exhibition hall: easy to build, and hard to make special without the crowd.'], pet: ['Dozens of rooms, all dancing. I need more feet. I need more ME.'] },
+  { id: 'sugarHill', name: 'Sugar Hill Dance Weekend', short: 'Sugar Hill', town: 'Lake Monroe, near Bloomington, Indiana', at: [39.054, -86.43], kind: 'fest', when: 'Late August', month: 8, web: 'https://bloomingtoncontra.org/sugar-hill', about: 'A late-summer weekend at a scout camp on the lake, going for more than forty years.', wish: [3, 'We found no plans, and few pictures, of where the dancing happens. It would start with somebody taking photos there.'], pet: ['Sugar Hill! I licked it. It’s just a hill.'] },
+  { id: 'peterborough', name: 'Peterborough Town House', short: 'Peterborough', town: 'Peterborough, New Hampshire', at: [42.876, -71.951], kind: 'hall', when: 'First Saturdays', often: 'monthly', web: 'https://www.monadnockfolk.org', about: 'The town’s grand brick hall of 1918. The dancing is upstairs, lit by tall windows with fanlights.', wish: [2, 'The best described of the list: the National Register’s papers give every window. Needs photos of the inside, and the room’s size.'],
     dances: [['First Saturdays', 'Contra', 'The Monadnock Folklore Society, with a lesson for beginners'], ['January', 'The Snow Ball', 'Noon to midnight. 2027’s is the 31st'], ['Some first Saturdays', 'Trad Night', 'The old New England dances they call chestnuts']],
     facts: ['The caller Tod Whittemore started the first-Saturday dance here in the early 1980s.', 'At the Snow Ball, anybody of 25 or under pays their age.', 'A picture of dancers in this hall was in the Smithsonian’s Folklife Festival book in 1999.'],
-    pet: ['The Snow Ball goes from noon to midnight. I’ll need two snacks. Three.', 'Old dances are called chestnuts here. I tried to bury one for winter.'],
-  },
-  nelson: {
+    pet: ['The Snow Ball goes from noon to midnight. I’ll need two snacks. Three.', 'Old dances are called chestnuts here. I tried to bury one for winter.'] },
+  { id: 'nelson', name: 'Nelson Town Hall', short: 'Nelson', town: 'Nelson, New Hampshire', at: [42.988, -72.129], kind: 'hall', when: 'Mondays', often: 'weekly', web: 'https://www.monadnockfolk.org', hall: 'nelson', about: 'A plain white hall of 1846 on the village common, and one of contra’s home places. Its floor sloped until 2014, and one dance was written just to climb back up it.',
     dances: [
       ['Mondays', 'Contra', '7:30 to 10, nearly every week, all year round. $5'],
       ['Mondays at 6', 'Musicians’ jam', 'Not a dance: players meet to make music together first'],
@@ -290,14 +314,12 @@ const NOTES = {
     ],
     pet: ['Dancing every Monday? That fixes Mondays. Somebody tell the other Mondays.', 'This floor used to slope. They leveled it, so now I trip all on my own.', 'There’s a dance about getting out of the hole in Nelson. I’ve looked. No hole. Lovely floor.', 'A dance on Christmas night, and it’s free, and there’s dessert. I’ve been so good this year.',
       'Some of these timbers came from the old meetinghouse. They’ve heard a LOT of announcements.', 'At the solstice party, people in costume interrupt the dance. At last, a hall that understands me.', 'Nelson hired a dancing master in 1799. I hope they paid him in pie.', 'The musicians come at six to play together. I come at six to be in the way.',
-      'It’s a small hall. If you get lost, the wall will send you back.', 'So many coat pegs, and not one at my height. I’ll be raising it at town meeting.'],
-  },
-  scoutHouse: {
+      'It’s a small hall. If you get lost, the wall will send you back.', 'So many coat pegs, and not one at my height. I’ll be raising it at town meeting.'] },
+  { id: 'scoutHouse', name: 'Concord Scout House', short: 'Concord Scout House', town: 'Concord, Massachusetts', at: [42.458, -71.349], kind: 'hall', when: 'Mondays, and first and third Thursdays', often: 'weekly', web: 'https://neffa.org/locations/concord-scout-house', about: 'An old farm barn that the Girl Scouts made into a hall, loved by dancers for its floor and its beams.', wish: [2, 'The beams are the hard part, and the best part. Needs photos of how they join.'],
     dances: [['Mondays', 'Contra', 'The Scout House’s own dance'], ['First and third Thursdays', 'Contra', 'The New England Folk Festival Association, 7:30 to 10'], ['Now and then', 'Challenging contras', 'For experienced dancers, to raise money for the hall'], ['Some weekends', 'Special dances', 'Soirees, fundraisers and English evenings']],
     facts: ['It was a barn on the Stow family’s farm. The Girl Scouts bought it in 1930 and turned it into a hall with a stage.', 'The first scout rally here was on June 5, 1931.', 'Concord’s schoolchildren have learned to dance here since the 1940s.', 'It’s ten minutes’ walk from the train.'],
-    pet: ['It’s a barn dance. In an actual barn! Somebody read the instructions.', 'Scouts’ motto: be prepared. I’ve brought spare socks and a biscuit.'],
-  },
-  capitalGrange: {
+    pet: ['It’s a barn dance. In an actual barn! Somebody read the instructions.', 'Scouts’ motto: be prepared. I’ve brought spare socks and a biscuit.'] },
+  { id: 'capitalGrange', name: 'Capital City Grange', short: 'Capital City Grange', town: 'Berlin, near Montpelier, Vermont', at: [44.236, -72.596], kind: 'hall', when: 'First, third and fifth Saturdays', often: 'twice', web: 'https://capitalcitygrange.org', about: 'A grange hall beside the road south of Montpelier, with contra dances since the 1980s.', hall: 'capitalGrange',
     dances: [
       ['First, third and fifth Saturdays', 'Contra', '8 to 11, with a lesson for newcomers'],
       ['Before some of the contras', 'Waltz', 'Three quarters of an hour, in three-quarter time'],
@@ -321,14 +343,15 @@ const NOTES = {
     ],
     pet: ['There’s a dance here called “Dance, Sing and Jump Around.” That’s my whole plan for life.', 'The littlest state capital is just up the road. I like it. It’s my size.', 'Some of the old floor was made into a mandolin. Now it gets to play the tunes.', 'Seventy-one people once joined this Grange all together. That’s what I call a long line.',
       'Somebody here was given a sweater that says “super-hero.” I hope it comes in my size.', 'So many quilts on the walls! I’m in stitches.', 'The gray panels soak up the echo. Listen. Psst! …See? Gone.', 'The Pony Boys used to play for dances here. Giddy-up, two, three, four.',
-      'Two hundred people came the night the dancing started again. I’d have saved every one of them a dance.', 'Some nights there’s a potluck and then a contra. I understand Vermont completely.', 'Drums on Tuesday, fiddles on Saturday. This floor keeps very good company.'],
-  },
-  folkSchool: {
+      'Two hundred people came the night the dancing started again. I’d have saved every one of them a dance.', 'Some nights there’s a potluck and then a contra. I understand Vermont completely.', 'Drums on Tuesday, fiddles on Saturday. This floor keeps very good company.'] },
+  { id: 'dawnDance', name: 'Brattleboro Dawn Dance', short: 'Dawn Dance', town: 'Brattleboro, Vermont', at: [42.856, -72.56], kind: 'fest', when: 'Memorial Day and Labor Day weekends', month: 5, web: 'https://dawndance.org', about: 'Dusk until dawn, twice a year, since 1976. It began as a way to pay for a new floor.', pet: ['Dusk till dawn? I packed pajamas and dancing shoes. They’re the same thing.'] },
+  { id: 'folkSchool', name: 'John C. Campbell Folk School', short: 'Folk School', town: 'Brasstown, North Carolina', at: [35.035, -83.964], kind: 'hall', web: 'https://folkschool.org', about: 'A school for crafts and music in the mountains, where people have danced since the 1920s.', wish: [2, 'A long timber room with a stage. Well photographed, so mostly a matter of its size.'],
     dances: [['Weekly', 'Contra', 'For students, visitors and neighbors'], ['The week after Christmas', 'Winter Dance Week', 'Contra, squares, English, swords and singing'], ['May', 'May Day', 'With a parade and a maypole'], ['Through the year', 'Morris, garland, clogging and rapper sword', 'The school’s own teams']],
     facts: ['It opened in 1925, and folk dancing was one of its first classes.', 'Its motto is “I sing behind the plow.”', 'Winter Dance Week has been held since 1979.', 'A mule carved at the school stood on President Franklin D. Roosevelt’s desk.'],
-    pet: ['Their motto is “I sing behind the plow.” Mine is “I nap in front of it.”', 'A mule carved here once stood on the President’s desk. I’m available too.'],
-  },
-  oldFarmers: {
+    pet: ['Their motto is “I sing behind the plow.” Mine is “I nap in front of it.”', 'A mule carved here once stood on the President’s desk. I’m available too.'] },
+  { id: 'pinewoods', name: 'Pinewoods Camp', short: 'Pinewoods', town: 'Plymouth, Massachusetts', at: [41.854, -70.603], kind: 'camp', when: 'Summer', month: 7, web: 'https://pinewoods.org', sea: 'east', about: 'Open-sided dance pavilions among the pines, between two ponds. Folk dancers have come since the 1920s.', wish: [3, 'A pavilion in a wood: there are no walls, so the trees have to be built instead, as at Avonworth. Needs photos all round.'], pet: ['You can hear the pines do long lines when the wind blows.'] },
+  { id: 'ashokan', name: 'Ashokan Center', short: 'Ashokan', town: 'Olivebridge, New York', at: [41.932, -74.198], kind: 'camp', when: 'Summer', month: 7, web: 'https://ashokancenter.org', about: 'Home of the fiddle and dance camps led by Jay Ungar and Molly Mason, and of the waltz Ashokan Farewell.', pet: ['“Ashokan Farewell” is from 1982. It just sounds as if it’s always been here.'] },
+  { id: 'oldFarmers', name: 'Old Farmers’ Ball', short: 'Old Farmers’ Ball', town: 'Swannanoa, near Asheville, North Carolina', at: [35.614, -82.439], kind: 'hall', when: 'Thursdays', often: 'weekly', web: 'https://oldfarmersball.com', hall: 'oldFarmers', about: 'A lively weekly dance in Bryson Gym at Warren Wilson College, which calls it the oldest wooden gym in North Carolina. Mountains are painted on its climbing wall.',
     dances: [
       ['Most Thursdays', 'Contra', '8 to 11, with a lesson for beginners at 7:30'],
       ['First Thursdays', 'Social hour', 'Not a dance: 6:30 to 7:30, to meet the people you’re about to swing'],
@@ -354,9 +377,9 @@ const NOTES = {
     ],
     pet: ['I met no old farmers. I did meet a ball. It was me. I’m quite round.', 'Even their annual meeting has a dance in it. All meetings should.', 'There are mountains painted on the climbing wall. I got as far as the foothills.', 'A blizzard took the roof off their first hall. They just danced down the road to this one.',
       'It’s a gym, so this counts as exercise. I’ve done one whole swing.', 'Your second dance here is free. So the trick is to skip straight to the second.', 'The first night, back in the old hall, cost two dollars. I’ve got two buttons. Close?', 'All this wood, and not one splinter group. Everybody’s in the same line.',
-      'Those trusses have held hands up there for about a hundred years. Good frame!', 'At the old hall, people came early to sweep. I help too. I roll, and the dust comes along.', 'Basketball, climbing, contra. This room has never once sat out.'],
-  },
-  newYork: {
+      'Those trusses have held hands up there for about a hundred years. Good frame!', 'At the old hall, people came early to sweep. I help too. I roll, and the dust comes along.', 'Basketball, climbing, contra. This room has never once sat out.'] },
+  { id: 'berea', name: 'Christmas Country Dance School', short: 'Berea', town: 'Berea, Kentucky', at: [37.573, -84.292], kind: 'camp', when: 'The week after Christmas', month: 12, web: 'https://bereaccds.org', about: 'A midwinter week of English, contra, squares and Danish dances, handed down for generations.', pet: ['A whole week of dancing, straight after the pudding. Brave.'] },
+  { id: 'newYork', name: 'Country Dance New York', short: 'New York City', town: 'Church of the Village, Manhattan', at: [40.738, -74], kind: 'hall', when: 'Tuesdays, and most Saturdays', often: 'weekly', web: 'https://cdny.org', hall: 'newYork', sea: 'east', about: 'English dancing and city contra, both to live music, in the gym under a Greenwich Village church.',
     dances: [
       ['Tuesdays', 'English country dance', 'Every week in season, 7 to 10, to live music'],
       ['Most Saturdays', 'Contra', '7 to 10, with a lesson for beginners at 6:30'],
@@ -388,9 +411,8 @@ const NOTES = {
       'I rang the bell at the red door. Then I rang it again. It’s a very good bell.',
       'No mistakes here, only happy improvisations. I’ve made nine so far.',
       'The lamps are all icicles, and it’s still warm. That’s good dancing.',
-    ],
-  },
-  brooklyn: {
+    ] },
+  { id: 'brooklyn', name: 'Brooklyn Contra', short: 'Brooklyn', town: 'Camp Friendship, Park Slope, Brooklyn', at: [40.669, -73.984], kind: 'hall', when: 'About twice a month', often: 'twice', web: 'https://www.brooklyncontra.org', hall: 'brooklyn', sea: 'east', about: 'A church of 1884 turned gym: dark timber arches, blue and yellow walls, bare brick behind the band, and a chandelier made of Christmas lights.',
     dances: [
       ['Twice most months', 'Contra', 'A Saturday night or a Sunday afternoon, with a lesson first'],
       ['A Saturday most months', 'Barefoot Boogie', 'Freestyle dancing to DJs, for all ages'],
@@ -423,9 +445,8 @@ const NOTES = {
       'The Barefoot Boogie! Finally, a dance with my dress code.',
       'Homemade flags on both walls. I was counting them, and then a waltz came on.',
       'The stage is only eighteen inches high. For me, that’s a balcony.',
-    ],
-  },
-  maine: {
+    ] },
+  { id: 'maine', name: 'Mechanics’ Hall', short: 'Portland, Maine', town: 'Portland, Maine', at: [43.656, -70.261], kind: 'hall', when: 'Some Wednesdays in winter', web: 'https://mechanicshallmaine.org', sea: 'east', hall: 'mechanicsHall', about: 'A tall white ballroom upstairs in a granite hall from 1859, with a little balcony for musicians over the way in.',
     dances: [
       ['Some Wednesdays in winter', 'Contra', 'With a live band, and a lesson for beginners at 7'],
       ['First Tuesdays', 'Line dancing', 'From 6 to 8, for absolute beginners'],
@@ -448,19 +469,17 @@ const NOTES = {
     ],
     pet: ['Mechanics built this hall. That’s why the turns are so well oiled.', 'There’s a library downstairs, so please stomp in a whisper.', 'A dance teacher had this room made. I’m standing up very straight.', 'That little balcony is for musicians. Or for one small pet with a big opinion.',
       'No stage here! The band is down on the floor with us. I can almost reach the fiddle.', 'People learned to ride the first bicycles in this building. I prefer partners with feet.', 'This room sat out for seventy-two years. Now it says yes to everybody.', 'It was city hall for three years. All in favor of another waltz, say aye!',
-      'Vulcan is carved on the front, hammer and all. I bet he has a very strong balance.', 'There’s a step all round the edge of the floor. I’ve claimed the bit by the heater.', 'Such fancy gold trim! I counted the little brackets, and then I lost count, and then I danced.'],
-  },
-  toronto: {
+      'Vulcan is carved on the front, hammer and all. I bet he has a very strong balance.', 'There’s a step all round the edge of the floor. I’ve claimed the bit by the heater.', 'Such fancy gold trim! I counted the little brackets, and then I lost count, and then I danced.'] },
+  { id: 'montreal', name: 'Bonjour-Hey', short: 'Montréal', town: 'Montréal, Québec', at: [45.553, -73.6], kind: 'fest', when: 'Spring', month: 4, web: 'https://cdss.org/events/', about: 'Montréal’s contra dance weekend, called in two languages.', pet: ['Bonjour! Hey! That’s two greetings and one of them’s a figure.'] },
+  { id: 'toronto', name: 'Toronto Contra Dance', short: 'Toronto', town: 'St. Barnabas on the Danforth, Toronto', at: [43.678, -79.355], kind: 'hall', when: 'Second and fourth Saturdays, September to June', often: 'twice', web: 'https://sites.google.com/view/toronto-contra-dance', about: 'A friendly church-hall dance with live bands, just off the Danforth.',
     dances: [['Second and fourth Saturdays, September to June', 'Contra', '7 to 10:30, with a free lesson first']],
     facts: ['Come early for the lesson at your first dance, and your second dance is free.', 'No street shoes on this floor: bring a clean pair.', 'The Danforth is Toronto’s Greek neighborhood, so supper is easy.'],
-    pet: ['They’re so polite here that the do-si-dos say “sorry” twice.', 'Is it “eh” or “hey”? I did a figure eight just in case.'],
-  },
-  annArbor: {
+    pet: ['They’re so polite here that the do-si-dos say “sorry” twice.', 'Is it “eh” or “hey”? I did a figure eight just in case.'] },
+  { id: 'annArbor', name: 'Pittsfield Union Grange', short: 'Ann Arbor', town: 'Ann Arbor, Michigan', at: [42.241, -83.769], kind: 'hall', when: 'First and third Saturdays', often: 'monthly', web: 'https://aactmad.org', about: 'A grange hall just outside town, home to contra, English dancing and an open band.',
     dances: [['First Saturdays', 'Contra', 'Often with the Pittsfield Open Band'], ['Third Saturdays', 'Contra', 'All dances taught'], ['Now and then', 'English country dance', 'Specials from the Tuesday English dancers'], ['Some Sunday afternoons', 'Mostly Waltz', 'Couple dances'], ['A few Saturday afternoons a year', 'Family folk dance', 'The Grange’s own']],
     facts: ['This is Pittsfield Union Grange No. 882. Its members run “from farmer to artisan to university professor”.', 'The Grange holds an Apple Day every year.', 'Its newsletter is the PUG Times.'],
-    pet: ['Their newsletter is the PUG Times. I’ve subscribed for the pugs.', 'They have an Apple Day. I’d balance to the core for that.'],
-  },
-  chicago: {
+    pet: ['Their newsletter is the PUG Times. I’ve subscribed for the pugs.', 'They have an Apple Day. I’d balance to the core for that.'] },
+  { id: 'chicago', name: 'Chicago Barn Dance Company', short: 'Chicago', town: 'Irish American Heritage Center, Chicago', at: [41.965, -87.744], kind: 'hall', when: 'Mondays', often: 'weekly', web: 'https://www.chicagobarndance.org', hall: 'erinBallroom', about: 'Contra and squares in the Erin Ballroom, on the fourth floor of an old school.',
     dances: [
       ['Mondays', 'Contra and squares', 'Every week but holidays, in the Erin Ballroom, with a lesson at 6:30'],
       ['Tuesdays', 'Irish set dancing', 'Lessons from the Francis O’Neill Club'],
@@ -482,44 +501,36 @@ const NOTES = {
     ],
     pet: ['Fourth floor! When everybody balances, the third floor files a report.', 'The Windy City! That’ll be all those twirling skirts.', 'Ten chandeliers. I counted them lying on my back. It’s called research.', 'They do birthdays on second Mondays here. I’ve decided mine is always the next one.',
       'A police chief here spent his spare time saving Irish tunes. No jig ever got away from him.', 'This was a school once. I’d have come top of the class in recess.', 'Clean, dry shoes only! I’ve wiped every foot I’ve got.', 'A lesson at half past six, and no homework. I like this school.',
-      'That bar takes up half the wall. I asked for water, but I asked very grandly.', 'Two hundred dancers on a good Monday. That’s four hundred feet, and they all know where to go.', 'A table of sweets, on first Saturdays. I’ll be waltzing over there. And back. And over there.'],
-  },
-  tapestry: {
+      'That bar takes up half the wall. I asked for water, but I asked very grandly.', 'Two hundred dancers on a good Monday. That’s four hundred feet, and they all know where to go.', 'A table of sweets, on first Saturdays. I’ll be waltzing over there. And back. And over there.'] },
+  { id: 'tapestry', name: 'Tapestry Folkdance Center', short: 'Tapestry', town: 'Minneapolis, Minnesota', at: [44.935, -93.225], kind: 'hall', when: 'Saturdays', often: 'weekly', web: 'https://www.tapestryfolkdance.org', about: 'A whole building for folk dancing of every kind.',
     dances: [['Saturdays', 'Contra', 'With a lesson at 7:30'], ['Fridays', 'International folk dance', 'A lesson, then requests'], ['Sundays', 'English country dance', 'Usually live music on the second Sunday'], ['Monthly', 'Nordic dance', 'Scandinavian couple dances'], ['Through the week', 'Israeli, Bollywood, Romani, swing and more', 'Classes and evenings that change with the season']],
     facts: ['It began in 1983 with dancers from a place called the Saltari Folkdance Emporium.', 'A board member noticed this building for sale while riding a bike. Hundreds of people gave money to buy it in 1999.', 'It was once a car dealer’s. Look for the Model T wheels carved on the front.'],
-    pet: ['Somebody found this building while riding a bike. I only ever find puddles.', 'So many kinds of dancing woven together. I see why it’s called Tapestry.'],
-  },
-  stLouis: {
+    pet: ['Somebody found this building while riding a bike. I only ever find puddles.', 'So many kinds of dancing woven together. I see why it’s called Tapestry.'] },
+  { id: 'stLouis', name: 'Childgrove Country Dancers', short: 'St. Louis', town: 'Webster Groves, near St. Louis, Missouri', at: [38.592, -90.355], kind: 'hall', when: 'Sundays', often: 'weekly', web: 'https://www.childgrove.org', about: 'Contra and English dances in the clubhouse of the Monday Club.',
     dances: [['Sundays', 'Contra', 'Open calling on first Sundays, for anybody who’d like a try'], ['Some Sundays', 'English country dance', ''], ['Now and then', 'Queer contra', 'Gender-free calling, at the Focal Point'], ['New Year’s Eve', 'Dance and potluck', 'Tuxes and ball gowns welcome'], ['Labor Day weekend', 'High Tea', 'A weekend of English dancing']],
     facts: ['New Year’s Eve has a dress code: fancy is fine, but no hoop skirts.', 'On open-calling nights they ask for dancers “of any-or-no skill”, to help the new callers.'],
-    pet: ['The Monday Club, where they dance on Sundays. I love it here already.', 'No hoop skirts on New Year’s Eve. I’ve hung mine back up.'],
-  },
-  nashville: {
+    pet: ['The Monday Club, where they dance on Sundays. I love it here already.', 'No hoop skirts on New Year’s Eve. I’ve hung mine back up.'] },
+  { id: 'nashville', name: 'Nashville Country Dancers', short: 'Nashville', town: 'Nashville, Tennessee', at: [36.112, -86.8], kind: 'hall', when: 'First, third and fifth Fridays', often: 'twice', web: 'https://www.nashvillecountrydancers.org', about: 'Friday contras in Music City, so you can guess what the bands are like.',
     dances: [['First, third and fifth Fridays', 'Contra', 'Fifth Fridays are for an open band or a DJ'], ['Second Fridays', 'Callers’ workshop dance', 'At St. John’s Lutheran'], ['Mondays', 'English country dance', 'Free, to recorded music, at Sevier Park'], ['Second Sundays, September to May', 'English country dance', 'To live music, at the Friends Meeting House']],
     facts: ['A household’s membership is twenty dollars a year.', 'If you’ve only tried contra, the free Monday English dance is meant for you.'],
-    pet: ['Music City! Even the crickets here are in a band.', 'I brought my tiny guitar. It’s a peanut with a hair on it.'],
-  },
-  atlanta: {
+    pet: ['Music City! Even the crickets here are in a band.', 'I brought my tiny guitar. It’s a peanut with a hair on it.'] },
+  { id: 'atlanta', name: 'Atlanta Contra Dance', short: 'Atlanta', town: 'Decatur Recreation Center, Georgia', at: [33.775, -84.294], kind: 'hall', when: 'Fridays', often: 'weekly', web: 'https://www.contradance.org', about: 'Going since 1975, which makes it one of the longest-running dances in the South.',
     dances: [['Fridays', 'Contra', 'A live band and a lesson']],
     facts: ['They’ve been dancing together since 1975.', 'One dancer here says contra leaves them “smiling from head to toe”.'],
-    pet: ['Going since 1975! That’s about four hundred thousand petronellas. I guessed.', 'Peachy! I mean the dancing. Also the peaches.'],
-  },
-  orlando: {
+    pet: ['Going since 1975! That’s about four hundred thousand petronellas. I guessed.', 'Peachy! I mean the dancing. Also the peaches.'] },
+  { id: 'orlando', name: 'Orlando Contra Dance', short: 'Orlando', town: 'Winter Park, Florida', at: [28.607, -81.296], kind: 'hall', when: 'First and third Fridays', often: 'twice', web: 'https://cdss.org/events/', about: 'Contra in a ballroom studio, far enough south to dance in shorts all winter.',
     dances: [['First and third Fridays, most months', 'Contra', 'High-energy, from 7 to 10:30, with a lesson first']],
     facts: ['It’s free for students, for anybody looking for a job, and on your second visit.'],
-    pet: ['There’s a famous mouse near here. I hear it’s a very good lead.', 'It’s warm! I’m melting into a slightly rounder shape.'],
-  },
-  austin: {
+    pet: ['There’s a famous mouse near here. I hear it’s a very good lead.', 'It’s warm! I’m melting into a slightly rounder shape.'] },
+  { id: 'austin', name: 'Austin Barn Dancers', short: 'Austin', town: 'Hancock Recreation Center, Austin, Texas', at: [30.3, -97.724], kind: 'hall', when: 'Wednesdays', often: 'weekly', web: 'https://cdss.org/events/', about: 'A free weekly dance to an open band.',
     dances: [['Wednesdays', 'Contra', 'Free, 7:30 to 9:30'], ['Mondays', 'English country dance', 'In the same hall, except on holidays']],
     facts: ['The house band is the Local On-Call Orchestra, or LOCO.', 'In 2007 the Austin Chronicle gave them a prize: “Best Way to Dance Like Your Grandparents Did”.'],
-    pet: ['The band here is called LOCO. In a good way! It’s an open band. Anybody can go LOCO.', 'Everything’s bigger in Texas. Even my hop. Watch.'],
-  },
-  albuquerque: {
+    pet: ['The band here is called LOCO. In a good way! It’s an open band. Anybody can go LOCO.', 'Everything’s bigger in Texas. Even my hop. Watch.'] },
+  { id: 'albuquerque', name: 'New Mexico FolkMADS', short: 'Albuquerque', town: 'Albuquerque, New Mexico', at: [35.162, -106.59], kind: 'hall', when: 'Fourth Sundays', often: 'monthly', web: 'https://folkmads.org', about: 'Contra in the high desert, with dances in Santa Fe too.',
     dances: [['Fourth Sundays', 'Contra', 'An afternoon at the Albuquerque Square Dance Center'], ['Second Sundays', 'English country dance', 'In the same hall'], ['First and third Saturdays', 'Contra in Santa Fe', 'At the Odd Fellows Hall'], ['A few times a year', 'Family dance', 'Around the city'], ['March', 'Sage Assembly', 'An English ball, with rehearsals in the afternoon']],
     facts: ['Both cities have a “megaband” that anybody can come and play in.', 'FolkMADS stands for the New Mexico Folk Music and Dance Society.'],
-    pet: ['I asked for a snack here. They said “red or green?” I said “YES.”', 'The desert is just a very big dance floor with nobody on it yet.'],
-  },
-  santaFe: {
+    pet: ['I asked for a snack here. They said “red or green?” I said “YES.”', 'The desert is just a very big dance floor with nobody on it yet.'] },
+  { id: 'santaFe', name: 'Odd Fellows Hall', short: 'Santa Fe', town: 'Santa Fe, New Mexico', at: [35.674, -105.96], kind: 'hall', when: 'First and third Saturdays', often: 'twice', web: 'https://folkmads.org', hall: 'santaFe', about: 'A low lodge room under pine beams, with three carved red chairs behind the band. Drill teams had its floor put in, and dancers have used it ever since.',
     dances: [
       ['First and third Saturdays', 'Contra', 'FolkMADS, 7 to 10, with a lesson at 6:30'],
       ['Mondays', 'Swing', 'Santa Fe Swing, with a lesson first'],
@@ -548,9 +559,8 @@ const NOTES = {
       'The highest state capital there is. That’s why I’m puffing. It isn’t the cookies.',
       'Swing on Monday, folk on Wednesday, contra on Saturday. I nap on Tuesday.',
       'A band so big it’s called a megaband. I’m practicing my megahop.',
-    ],
-  },
-  phoenix: {
+    ] },
+  { id: 'phoenix', name: 'Irish Cultural Center', short: 'Phoenix', town: 'Phoenix, Arizona', at: [33.46, -112.074], kind: 'hall', when: 'Fourth Fridays', often: 'monthly', web: 'https://phxtmd.org', hall: 'phoenixIrish', about: 'Desert contra beside a stone cottage and a castle of a library. Phoenix Traditional Music and Dance meets in the Great Hall, where the band plays in front of a big stone fireplace.',
     dances: [
       ['Fourth Fridays', 'Contra', '7 to 10, with a lesson at 6:30. Phoenix Traditional Music and Dance'],
       ['New Year’s Eve', 'Contra party', 'A lesson at 7:30, then dancing to midnight, for 2026'],
@@ -576,19 +586,18 @@ const NOTES = {
       'Five pairs of doors to the courtyard. If I miss my partner, I’ve five ways to look casual.', 'Look up: big beams, big bolts. That roof isn’t going anywhere, however hard we stomp.',
       'So many little flags. I’ve picked a favorite and I’m not telling the others.', 'The stone came all the way from County Clare. I came all the way from the last hall.',
       'Glass knots over the doors! That’s how my hey for four looks from above.',
-    ],
-  },
-  boulder: {
+    ] },
+  { id: 'boulder', name: 'Avalon Ballroom', short: 'Boulder', town: 'Boulder, Colorado', at: [40.015, -105.209], kind: 'hall', when: 'First and third Fridays', often: 'twice', web: 'https://www.cfootmad.org', about: 'A ballroom at the foot of the Rockies, with dances run by CFOOTMAD.',
     dances: [['First and third Fridays', 'Contra', 'CFOOTMAD, with a lesson'], ['New Year’s Day', 'English country dance', 'Free'], ['Wednesdays', 'Waltz and more', 'Ballroom, Latin, swing and tango too'], ['Thursdays', 'Salsa, bachata and west coast swing', 'Three rooms at once'], ['Some Saturdays', 'Swing', 'With live bands'], ['Sundays', 'Rueda, salsa and ecstatic dance', 'Classes by day, dancing in the evening'], ['Now and then', 'Argentine tango, country and two-step', 'In the ballroom, or the tango studio']],
     facts: ['On Thursdays there are three rooms of lessons, and then three rooms of dancing.', 'CFOOTMAD is the Colorado Friends of Old-Time Music and Dance. Say it out loud.'],
-    pet: ['The dancers here are called CFOOTMAD. Best name. No notes. Well, some notes. It’s a band.', 'A mile up! The twirls are longer, and so is the breathing after.'],
-  },
-  berkeley: {
+    pet: ['The dancers here are called CFOOTMAD. Best name. No notes. Well, some notes. It’s a band.', 'A mile up! The twirls are longer, and so is the breathing after.'] },
+  { id: 'lava', name: 'Lava Meltdown', short: 'Lava Meltdown', town: 'Lava Hot Springs, Idaho', at: [42.619, -112.012], kind: 'fest', when: 'Late winter', month: 2, web: 'https://cdss.org/events/', about: 'Dance until you melt, then soak in the hot springs, then dance again.', pet: ['Dance, soak, dance, soak. I’m a very happy dumpling.'] },
+  { id: 'pasadena', name: 'Fiddling Frog', short: 'Pasadena', town: 'Pasadena, California', at: [34.142, -118.143], kind: 'fest', month: 2, web: 'https://www.sccdc.org', sea: 'west', about: 'Southern California’s dance weekend, in the ballroom of the Pasadena Masonic Temple.', pet: ['The Fiddling Frog! Ribbit-ed for his pleasure. I mean, riveting.'] },
+  { id: 'berkeley', name: 'Bay Area Country Dance Society', short: 'Berkeley', town: 'Christ Church, Berkeley, California', at: [37.878, -122.268], kind: 'hall', when: 'Wednesdays', often: 'twice', web: 'https://www.bacds.org', sea: 'west', about: 'The home of the Bay Area’s dancers, who also run camps in the redwoods.',
     dances: [['Wednesdays', 'Contra some weeks, English others', 'Look at the calendar for whose turn it is'], ['Other days, around the bay', 'Contra and English', 'Palo Alto, San José, San Francisco, Hayward and more'], ['Spring', 'The Playford Ball', 'English dancing in fine clothes, with workshops first'], ['New Year’s Eve', 'Contra ball', 'Past midnight'], ['Summer', 'Dance camps', 'For English dancers, for American ones, and for families']],
     facts: ['Before the Playford Ball there are workshops all round the bay to practice its dances.', 'The Playford Ball is named for John Playford, whose book of country dances came out in London in 1651.'],
-    pet: ['Contra or English this week? I packed both kinds of feet.', 'The fog came in and did a lovely slow poussette.'],
-  },
-  portland: {
+    pet: ['Contra or English this week? I packed both kinds of feet.', 'The fog came in and did a lovely slow poussette.'] },
+  { id: 'portland', name: 'Norse Hall', short: 'Portland, Oregon', town: 'Portland, Oregon', at: [45.524, -122.655], kind: 'hall', often: 'monthly', web: 'https://portlandcountrydance.org', hall: 'norse', sea: 'west', about: 'The Sons of Norway’s ballroom of 1928, hung with Nordic flags, for special dances: New Year’s, and the Portland Raindance weekend in spring. The regular Saturdays are at Fulton Park.',
     dances: [
       ['New Year', 'Contra', 'The Portland Country Dance Community’s celebration, on the first Saturday of 2027'],
       ['A weekend in April', 'Portland Raindance', 'Three days of contra, April 23 to 25 in 2027'],
@@ -619,55 +628,15 @@ const NOTES = {
       'New dances are tried out at an evening called the Woodshed.',
     ],
     pet: ['A Norse hall! I’ve brought my smallest helmet.', 'I looked for the tide on that fjord. It’s painted. My paws are dry.', 'All these flags, and not one of them is dropped on a balance.', 'The sign outside says “Dance Tonight.” I do like clear instructions.', 'Pie socials helped to pay for this hall. That’s my kind of round dance.',
-      'They have a Viking Pancake Breakfast here. I came, I saw, I had seconds.', 'It’s called Raindance, but it’s indoors. I checked the ceiling anyway.', 'One Raindance sent home 4,836 pounds of damp laundry. None of it was mine. I’m wash and wear.', 'Watch for longships in the long lines.', 'Maple floor, pancakes on second Sundays… somebody planned this.', 'There’s a balcony up there. I’ve reserved the front rail.', 'How do you say “swing your neighbor” in Norwegian? With both arms.'],
-  },
-  vancouver: {
+      'They have a Viking Pancake Breakfast here. I came, I saw, I had seconds.', 'It’s called Raindance, but it’s indoors. I checked the ceiling anyway.', 'One Raindance sent home 4,836 pounds of damp laundry. None of it was mine. I’m wash and wear.', 'Watch for longships in the long lines.', 'Maple floor, pancakes on second Sundays… somebody planned this.', 'There’s a balcony up there. I’ve reserved the front rail.', 'How do you say “swing your neighbor” in Norwegian? With both arms.'] },
+  { id: 'folklife', name: 'Northwest Folklife', short: 'Folklife', town: 'Seattle, Washington', at: [47.622, -122.35], kind: 'fest', when: 'Memorial Day weekend', month: 5, web: 'https://nwfolklife.org', sea: 'west', about: 'One of the largest free folk festivals in the country, with contra under the Space Needle all weekend.', pet: ['They danced right under the Space Needle. I tried to thread it.'] },
+  { id: 'vancouver', name: 'St. James Hall', short: 'Vancouver', town: 'Kitsilano, Vancouver, British Columbia', at: [49.264, -123.172], kind: 'hall', often: 'monthly', web: 'https://roguefolk.bc.ca', sea: 'west', about: 'The Rogue Folk Club’s hall, where Vancouver’s contra dancers have met for many years.',
     dances: [['Some evenings', 'Contra', 'Ask locally before you go: we couldn’t find a calendar for it'], ['Most weeks', 'Concerts', 'The Rogue Folk Club’s folk, roots and Celtic music']],
     facts: ['It was built as a church in 1928, and has belonged to the neighborhood since 1993.', 'The CBC picked it as one of “50 magical Canadian concert venues”.', 'The Rogue Folk Club got its start from Expo 86, the world’s fair.'],
-    pet: ['One of Canada’s fifty most magical places to hear a band. I felt a tingle. Or an itch.', 'Mountains! Sea! A small balcony! I can’t pick.'],
-  },
-  fairbanks: {
+    pet: ['One of Canada’s fifty most magical places to hear a band. I felt a tingle. Or an itch.', 'Mountains! Sea! A small balcony! I can’t pick.'] },
+  { id: 'juneau', name: 'Alaska Folk Festival', short: 'Juneau', town: 'Juneau, Alaska', at: [58.302, -134.42], kind: 'fest', when: 'April', month: 4, web: 'https://akfolkfest.org', sea: 'west', about: 'A week of free music with a contra dance at the end of it. No road goes to Juneau, so your pet has to be inventive.', pet: ['No road goes to Juneau. I got here on pure enthusiasm.'] },
+  { id: 'fairbanks', name: 'Pioneer Park Dance Hall', short: 'Fairbanks', town: 'Fairbanks, Alaska', at: [64.837, -147.773], kind: 'hall', web: 'https://cdss.org/events/', about: 'The farthest north on the map. In midsummer it’s still light when the dance ends.',
     dances: [['Now and then', 'Contra', 'Contra Borealis, with live music'], ['In season', 'English country dance', 'Fairbanks English Country Dancers, 7:30 to 9:30'], ['Labor Day weekend', 'Dance Camp North', 'A dance in town, then a weekend at Lost Lake']],
     facts: ['The contra group is called Contra Borealis.', 'Dance Camp North is at a scout camp about an hour out of town.', 'Pioneer Park has a paddle steamer in it, the SS Nenana.'],
-    pet: ['Contra Borealis! The lights went green and did a hey.', 'It’s chilly. I’ve put a hat on my hat.'],
-  },
-  flurry: { pet: ['A whole flurry of dancers, and not one of them melted.'] },
-  beantown: {
-    dances: [
-      ['First and third Sundays', 'Contra with BIDA', 'Dancing 7:30 to 10:30, with a lesson at 7. Live music, and everyone picks their own role'],
-      ['Fourth Sundays', 'Afternoon contra', 'The same dance in daylight, 4:30 to 7:30'],
-      ['Some Sundays, before the contra', 'Family dance', 'An hour for children and their grown-ups'],
-      ['A weekend in March', 'Beantown Stomp', 'Two bands, two callers, and contras from Friday night to Sunday'],
-      ['At the Stomp', 'Waltzing and techno contra', 'Sunday morning waltzes, couple dancing and a contra to electronic music'],
-      ['Second Sundays, from January 2027', 'Second Sun Rising', 'A fusion dance, 8 to 11, with a lesson first'],
-      ['May 2, 2027', 'Klezmer contra', 'BIDA, with Will Mentor calling'],
-      ['Now and then', 'English country dance', 'An afternoon with CDS Boston in June 2026, then a potluck, then contra'],
-      ['Now and then', 'Ecstatic dance', 'No steps to learn, and no caller'],
-    ],
-    facts: [
-      'Cambridge’s Masons broke ground for this building in 1910 and dedicated it in 1911. Frederick B. Furbish, who designed it, belonged to one of the lodges himself.',
-      'To help pay for it they rented the stage to vaudeville shows. The mortgage was paid off in the 1920s.',
-      'One of its lodges, Amicable, was founded in 1805. The building has been a Cambridge landmark since 2009.',
-      'The dancing is downstairs, but the ceiling is about 16 feet up. You climb nine steps to the front door, then go down sixteen.',
-      'BIDA stands for Boston Intergenerational Dance Advocates. It began in the fall of 2008, and its first dance was in Arlington the next February.',
-      'An ordinary Sunday brings about 170 dancers, and around 30 of them have never danced contra before.',
-      'Partway through the night the big lights go off and the mirror ball comes on, timed to a change of tune.',
-      'The first Beantown Stomp was in March 2019, and it sold out. There was none in 2020 or 2021.',
-      'The panels over the dancers aren’t the first ceiling. The one over the stage is stamped tin, and it may be what the whole room once had.',
-    ],
-    pet: ['Beantown Stomp! I stomped. No beans were harmed.', 'Nine steps up, then sixteen down. My first dance figure was the stairs.', 'Vaudeville played on this stage. I have an act too. It’s mostly falling over.', 'The mirror ball comes on when the tune changes. I try to catch the dots. Every time.', 'BIDA dances here three Sundays a month. On the others, I nap.',
-      'The Masons have secret handshakes. Contra dancers have allemandes. Nobody has told me either.', 'Red curtains, blue curtains, gold trim. I’ve never felt so underdressed.', 'Less than a block from the Porter Square train. I came by egg.', 'That clock on the wall is taller than me. It’s been watching my balance.', 'It’s a basement with a sixteen-foot ceiling. I want one.', 'Four windows on one side, and none on the other. I checked twice.'],
-  },
-  neffa: { pet: ['Dozens of rooms, all dancing. I need more feet. I need more ME.'] },
-  sugarHill: { pet: ['Sugar Hill! I licked it. It’s just a hill.'] },
-  dawnDance: { pet: ['Dusk till dawn? I packed pajamas and dancing shoes. They’re the same thing.'] },
-  pinewoods: { pet: ['You can hear the pines do long lines when the wind blows.'] },
-  ashokan: { pet: ['“Ashokan Farewell” is from 1982. It just sounds as if it’s always been here.'] },
-  berea: { pet: ['A whole week of dancing, straight after the pudding. Brave.'] },
-  montreal: { pet: ['Bonjour! Hey! That’s two greetings and one of them’s a figure.'] },
-  lava: { pet: ['Dance, soak, dance, soak. I’m a very happy dumpling.'] },
-  pasadena: { pet: ['The Fiddling Frog! Ribbit-ed for his pleasure. I mean, riveting.'] },
-  folklife: { pet: ['They danced right under the Space Needle. I tried to thread it.'] },
-  juneau: { pet: ['No road goes to Juneau. I got here on pure enthusiasm.'] },
-};
-
+    pet: ['Contra Borealis! The lights went green and did a hey.', 'It’s chilly. I’ve put a hat on my hat.'] },
+];

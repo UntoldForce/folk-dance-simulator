@@ -1,3 +1,8 @@
+HALLS.glenEcho = {
+  about: 'Glen Echo, Maryland, 1933. Made from the measured drawings and color photos in the Library of Congress.',
+  W: 20.7, L: 33.5, H: 6.7, top: 5.5, floor: [0.82, 0.57, 0.34], apron: 1.3, deck: 0.8, warm: [1.08, 0.99, 0.82], base: 0.78, build: spanishBallroom,
+};
+
 // The Old Spanish Ballroom at Glen Echo Park, Maryland (Edward Schoeppe, 1933).
 function spanishBallroom(k, h) {
   const { W, L, H } = k, top = h.top, OLIVE = '#d8c874', CREAM = '#f2dfae', TEAL = '#26697f', COPPER = '#b5692c', SALMON = '#d9714f', RED = '#c2463a', TILE = '#5b8fae', GOLD = '#e0b23c', NIGHT = '#1b2b47', GREEN = '#6f8a5c', IRON = '#2c2a2e', FRAME = '#ded3a0', WHITE = '#f3e9cf';

@@ -1,3 +1,8 @@
+HALLS.newYork = {
+  about: 'Greenwich Village, New York, 1932: the gym under the Church of the Village. Its size is measured from photos, by the lines of its basketball court.',
+  W: 12.5, L: 17.3, H: 5.52, top: 5.52, floor: [0.93, 0.78, 0.56], apron: 2.2, deck: 0, band: -1.05, gap: 0.55, warm: [1.02, 1, 0.95], base: 1.2, build: villageGym,
+};
+
 // The gymnasium under the Church of the Village, New York (Louis E. Jallade, 1932), where Country Dance New York dances: green pads round the walls,
 // a gallery along one side, a window on to the landing over the band, and a small basketball court on the floor.
 function villageGym(k, h) {
@@ -111,4 +116,3 @@ function villageGym(k, h) {
   k.into('lines'); { const G = '#1f4f41', w = 0.025, bar = (x, y, a, b, c, z = 0.003) => k.quad([xm + x - a, ym + y - b, z], [2 * a, 0, 0], [0, 2 * b, 0], c, Math.max(1, Math.ceil(a)), Math.max(1, Math.ceil(b))), end = 8.2, ft = 3.35, hoop = 7.68, side = 5.5, arc = (y, r, f0, f1, m, c = G, z = 0.0032) => { for (let i = 0; i < m; i++) { const p = (i, q) => { const f = f0 + (f1 - f0) * i / m; return [xm + (r + q) * Math.cos(f), ym + y + (r + q) * Math.sin(f), z]; }; k.face([p(i, -w), p(i, w), p(i + 1, w), p(i + 1, -w)], c, [xm, ym + y, 9]); } };
     for (const s of [-1, 1]) { bar(s * 4.57, 0, w, end, '#f3f1e8', 0.0026); bar(0, s * 3.05, 4.57, w, '#f3f1e8', 0.0026); bar(s * side, 0, w, end, G); bar(0, s * end, side, w, G); bar(0, s * ft, 1.83, w, G); for (const e of [-1, 1]) { bar(e * 1.83, s * (ft + end) / 2, w, (end - ft) / 2, G); for (const q of [0.95, 1.85, 2.75]) bar(e * 1.99, s * (ft + q), 0.11, w, G); } arc(s * ft, 1.83, s > 0 ? Math.PI : 0, s > 0 ? T : Math.PI, 20); const f = Math.asin(2.45 / 6.02), g = s > 0 ? Math.PI : 0; arc(s * hoop, 6.02, g + f, g + Math.PI - f, 34); } bar(0, 0, side, w, G); arc(0, 1.22, 0, T, 28); }
 }
-

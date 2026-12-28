@@ -1,3 +1,8 @@
+HALLS.capitalGrange = {
+  about: 'Berlin, near Montpelier, Vermont, 1953. Made from photos of the hall and the size of its floor, 2,000 square feet.',
+  W: 11.2, L: 16.6, H: 3.35, top: 2.85, floor: [0.95, 0.79, 0.57], apron: 0.9, deck: 0.87, under: (x, m) => capitalSlope.z(x, m.W, m.H, 2.85), warm: [1.09, 1, 0.86], base: 0.92, build: capitalGrangeHall,
+};
+
 // The Capital City Grange, Berlin, near Montpelier, Vermont (built by its members, 1952 and 1953), as it is in 2026.
 // Its ceiling is flat, but for the last step at each side, where it slopes down to the tops of the walls. slope: how high it is at x.
 const capitalSlope = { in: 1.05, z: (x, W, H, top) => H - (H - top) * Math.max(0, Math.min(1, (Math.abs(x) - W / 2 + 1.05) / 1.05)) };

@@ -1,3 +1,4 @@
+for (const p of PLACES) if (HALLS[p.hall]) HALLS[p.hall].name = hallName(p);   // (written once, with the place)
 $('view3d').addEventListener('change', show3D);
 for (const id of ['view3dBtn', 'learn3d']) $(id).onclick = () => { $('view3d').checked = !$('view3d').checked; $('view3d').dispatchEvent(new Event('change')); };
 // The dance hall is chosen in ☰ Menu › Dance floor; the button on the floor goes there.

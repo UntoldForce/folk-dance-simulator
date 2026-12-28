@@ -1,3 +1,8 @@
+HALLS.guidingStar = {
+  about: 'Greenfield, Massachusetts, 1932. Made from photos of the hall; its size is judged by eye.',
+  W: 11.6, L: 18.5, H: 3.9, top: 3.9, floor: [0.84, 0.71, 0.54], apron: 0.1, deck: 0.62, warm: [1.08, 0.97, 0.8], base: 0.62, build: grangeHall,
+};
+
 // The Guiding Star Grange, Greenfield, Massachusetts (1932).
 function grangeHall(k, h) {
   const { W, L, H } = k, CREAM = '#efe2c4', FIR = '#a4552b', FIR2 = '#8d4522', CAP = '#7a3a1c', OAK = '#b5703a', DARK = '#3c211a', MAHO = '#4b2519', FELT = '#cfc4a6', DUSK = '#2b4a68', DOOR = '#4a2a1b', WHITE = '#f4efe2';

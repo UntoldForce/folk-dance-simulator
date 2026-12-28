@@ -1,3 +1,8 @@
+HALLS.norse = {
+  about: 'Portland, Oregon, 1928: the Sons of Norway’s ballroom, with their flags, a gilded arch and a painted fjord. Its length and width are the lodge’s own; the rest is measured from photos.',
+  W: 18.3, L: 21.3, H: 7.3, top: 7.3, floor: [0.88, 0.69, 0.47], apron: 0.6, deck: 0.83, band: 0.7, aisle: [2.79, 1.78, 4.1], warm: [1.02, 0.99, 0.93], base: 1.4, build: norseHall,
+};
+
 // Norse Hall, Portland, Oregon: the ballroom of the Sons of Norway's Grieg Lodge (Elmer Feig, 1928).
 // A tall middle with a low aisle down each side: above the aisles the wall stands `A` inside the outer one, and carries the painted bands, the
 // lamps and the Nordic flags. The band is under a wide gilded arch at one end; at the other there's a balcony, open below.
@@ -116,4 +121,3 @@ function norseHall(k, h) {
     // And near the balcony: a bigger one, a ring of crystal over dark scrolls that meet in a point.
     { const x = 0, y = -(L - 5.4), z = H - 0.95; k.turned(x, y, [[0.001, H - 0.1], [0.2, H - 0.07], [0.22, H]], IRON, 10); rod([x, y, H - 0.08], [x, y, z - 0.8], 0.028, IRON); for (let i = 0; i < 6; i++) { const a = i * TAU / 6; rod([x + 0.04 * Math.cos(a), y + 0.04 * Math.sin(a), H - 0.25], [x + 0.6 * Math.cos(a), y + 0.6 * Math.sin(a), z + 0.1], 0.01, '#8a7a55'); } k.turned(x, y, [[0.62, z - 0.1], [0.66, z - 0.04], [0.66, z + 0.06], [0.62, z + 0.12]], '#fff4da', 20, 1); rim(x, y, z + 0.08, 0.67, 24, [0.09, 0.01, 0.015], '#a88a4a'); rim(x, y, z - 0.17, 0.64, 32, [0.02, 0.02, 0.08], '#f4f3ee', 0.97); rim(x, y, z - 0.14, 0.42, 20, [0.02, 0.02, 0.08], '#fbf3df', 0.97); k.turned(x, y, [[0.001, z - 0.26], [0.2, z - 0.2], [0.36, z - 0.08], [0.4, z]], '#ffedc6', 12, 1); for (let i = 0; i < 8; i++) { const a = i * TAU / 8 + 0.2, P = [[0.6, -0.12], [0.5, -0.34], [0.34, -0.5], [0.18, -0.58], [0.07, -0.72]]; for (let j = 0; j < 4; j++) rod([x + P[j][0] * Math.cos(a), y + P[j][0] * Math.sin(a), z + P[j][1]], [x + P[j + 1][0] * Math.cos(a), y + P[j + 1][0] * Math.sin(a), z + P[j + 1][1]], 0.018, IRON); } k.turned(x, y, [[0.001, z - 0.98], [0.06, z - 0.93], [0.08, z - 0.86], [0.04, z - 0.78], [0.08, z - 0.72]], '#e9d6a4', 8, 0.8); k.lamp(x, y, z - 0.6, 3.4, 1.05); k.lamp(x, y, H - 0.5, 1.5, 0.5); } }
 }
-
