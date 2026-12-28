@@ -1956,6 +1956,18 @@ opened the menu, and Ryan took it away because the map is more fun. The menu sti
 - **What's on each hall's card** (Ryan: "list as many of them as possible"): `NOTES` has the dances held there (when, what, a few words), true stories
   about the place, and the pet's lines. The card says when they were gathered (`NOTES_READ`). The search looks through them, so "tango" finds the halls with
   tango. ☰ Menu › Dance floor › **About this hall** opens the card without a journey (`danceMap.about`). Sources are in docs/HALLS.md.
+- **Every dance we could find** (Ryan, December 2026: "having 40 or so locations tends to make it seem a little difficult to find a dance"): `MORE_PLACES`, at the end of
+  the atlas, adds the weekly, monthly and better contras of the United States and Canada, and the dance weekends and camps, that have a date ahead. One line each, with its website and
+  its hall. They join `PLACES` and `NOTES`, so everything that works for one place works for them. How they were chosen, where each was read, and those we couldn't confirm: PLACES.md.
+- **Finding one among hundreds**: **All, Weekly, Monthly or more, Weekends** over the list (`danceMap.when`, from `often` and `month`), and the globe shows only what the list does
+  (`danceMap.shown`), when you search as well. The dances are under their state or province (`stateOf`), and the weekends under the month they begin. A row says when, and a card has the address.
+  Tapping a pin whose places never come apart (ten camps at Pinewoods) lists them (`danceMap.bunch`).
+- **Every place can be chosen on the map** (Ryan: Brooklyn couldn't be, so close to Manhattan). The map goes five times closer than it did (`RMAX`). Places that are still on top of each other
+  there, in one building or a few streets apart, hang in a fan round their spot, each on a thread (`knots`, `fanOf`, from `FAN` in). The test taps its way to every place from the whole map:
+  three taps at most, four on a phone. Choosing one that's already in view close up keeps the map as close as it is (`stay`).
+- **The biggest dance's name comes first** (Ryan: Arden, small and monthly, stood where Philadelphia, large and weekly, should). `sizeOf`: how often it meets, a little more for a hall you can
+  dance in here, and more for a dance that goes by a great city's name (`CITIES`). The biggest gives a shared pin its place and its name, names are written biggest first, and the biggest are
+  always named. A gold number means there's a hall you can dance in behind it. On the whole map the pet is drawn smaller, so it doesn't stand in front of half of New England.
 - **One list for halls and places.** `PLACES` with a `hall` makes the menu of dance halls, so a new hall can't be on one and not the other.
 
 **The journeys** (`journeys`). `moment(s)` says where the vehicle and the pet are, s seconds in; `solid` (3D) and `flat` (2D) only draw it, so both views
