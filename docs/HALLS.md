@@ -21,6 +21,7 @@ Dance floor, or travel to it on the dance map (the pin on the floor) and press *
 | Bryson Gym (the Old Farmers' Ball) | Warren Wilson College, Swannanoa, near Asheville, North Carolina (1920, William H. Lord) | 15.55 × 24.8 m, 6 m high at the walls, 9.6 m at the ridge | The college's photos of [the empty gym](https://www.warren-wilson.edu/about/conferences-events/event-spaces/) and [a Thursday dance](https://www.warren-wilson.edu/student-life/campus-photos/), its student paper's [story on the dance](https://wwcecho.squarespace.com/photostories/oldfarmersball), and [Atlas Obscura](https://www.atlasobscura.com/places/the-old-farmers-ball-swannanoa-north-carolina), looked at and not copied. Measured from the first two (below). History: [North Carolina Architects & Builders](https://ncarchitects.lib.ncsu.edu/buildings/B003347). |
 | The gym under the Church of the Village | Greenwich Village, New York (1931–32, Louis E. Jallade) | 12.5 × 17.3 m, 5.5 m high | Photos taken at Country Dance New York's dances: on [its own pages](https://cdny.org/what-is-contra), on its YouTube channel (2024 to 2026), and in a video by Sdkb on Wikimedia Commons ("CDNY contra dance, December 2022", CC BY-SA 4.0). All looked at only. Measured from them (below). |
 | Camp Friendship | Park Slope, Brooklyn, New York (the 1880s) | 11.2 × 22.4 m, 7.15 m high | Photos looked at only: Brooklyn Contra's, on [its site](https://www.brooklyncontra.org/about-bkc) and in [Make It Cute](https://brooklyncontra.substack.com/p/make-it-cute-an-argument-for-beautiful) (2024 and 2025); the Brooklyn Arts Council's, [2015](https://www.flickr.com/photos/brooklynartscouncil/21103486112/); BK Reader's, [2026](https://www.bkreader.com/arts-entertainment/contra-folk-dancing-brings-brooklyn-to-its-feet-11899071); and the [front of the building](https://commons.wikimedia.org/wiki/File:Camp_Friendship_Park_Slope.jpg). Measured from them and from the city's outline of the building (below). |
+| Erin Ballroom | Irish American Heritage Center, Chicago, Illinois (1927, Henry J. Schlacks, as a public school) | 20.9 × 25 m, 4.8 m high | Photos on [The Vendry](https://thevendry.com) and [Wedding Spot](https://www.wedding-spot.com), by Angela Garbot, on [CDSS's page for the dance](https://cdss.org/organizer/chicago-barn-dance-company/) and on event listings, looked at only. The size is measured from them (below). |
 
 ![The Spanish Ballroom, from the door](pictures/hall-glen-echo.jpg)
 ![The Guiding Star Grange, from the door](pictures/hall-guiding-star.jpg)
@@ -38,6 +39,7 @@ Dance floor, or travel to it on the dance map (the pin on the floor) and press *
 ![Bryson Gym near Asheville, from the door](pictures/hall-asheville.jpg)
 ![The gym under the Church of the Village, from the door](pictures/hall-new-york.jpg)
 ![Camp Friendship in Brooklyn, from the door](pictures/hall-brooklyn.jpg)
+![The Erin Ballroom in Chicago, from the door](pictures/hall-chicago.jpg)
 
 The rooms are drawn from scratch, in the dancers' flat, clean style: **inspired by the places, not copies of them**. No photo is in
 the page or in this repository, and the Grange's photos belong to the people who took them, so please don't add them.
@@ -50,6 +52,13 @@ lined up with each other and measured by it. The dark lines turned out to be a v
 comes to about 4,100 square feet; [one listing](https://www.localgymsandfitness.com/US/Pittsburgh/117654851628263/Pittsburgh's-Swing-City) says 4,000. Its depth is the least sure:
 it's counted from the ribs, taking the two ends to be alike. Ryan says there are two pairs of doors to a hallway across from the stage, very close together;
 what they look like is a guess, and so is the height at the very top. The National Register's papers (86002717) aren't online yet.
+
+**How Chicago was measured.** *On record:* the ballroom is on the fourth floor and holds 300 people. No size for it was found. *Measured,* by lining up the photos with each other, with the ceiling's
+two-foot tiles as the ruler: 68½ feet wide (give or take 2), 82 long (give or take 2), 14 feet 9 to the ceiling and nearly 16 inside its sunken panels. One photo taken straight at a side wall agrees: it makes the
+ceiling 4.5 m high when the lamps are 3.75 m apart, as the others say, and puts the top of the rail at 7 feet. The photos also show what stands where: twelve panels with hidden lights, ten chandeliers, the pairs of
+pointed windows, the blind arches, the bar with its mirror, the doors on either side of it, and the stage with its steps. The lines run up to the stage, and the band and the caller are on it: CDSS's
+and the listings' photos show both. *Guessed:* how deep the stage is (about 7 feet, the least sure), where the side doors lead, what's outside the windows (drawn as dusk), what's on the shelves behind the bar, and where the
+chairs go on a dance night. The curtains are drawn back from the middle window, as in CDSS's photo; in others they're shut.
 
 **How Brooklyn was measured.** *On record:* the city's [outline of the building](https://data.cityofnewyork.us/resource/5zhs-2jue.json?base_bbl=3009990046), made from the air, is 39½ feet
 wide and 94 deep outside, with a break about 19 feet from the back, where the brick wall behind the band stands. *Measured,* by lining up two photos taken from the street end, nine years apart, with
@@ -309,7 +318,7 @@ Read in December 2026, for `NOTES`. Dance calendars change: read them again now 
 | Portland, Maine | [Maine Public's calendar](https://www.mainepublic.org/community-calendar/), Portland Swing Project | [Mechanics' Hall](https://mechanicshallmaine.org), Maine Home + Design |
 | Toronto | [Toronto Contra Dance](https://sites.google.com/view/toronto-contra-dance) | The same |
 | Ann Arbor | [AACTMAD](https://aactmad.org) | [Pittsfield Union Grange](https://pittsfieldgrange.org/) |
-| Chicago | [The CDSS calendar](https://cdss.org/events/) | [Wikipedia](https://en.wikipedia.org/wiki/Irish_American_Heritage_Center) |
+| Chicago | [CDSS](https://cdss.org/organizer/chicago-barn-dance-company/) (contra), [the Francis O'Neill Club](https://www.francisoneillclub.org/Events) (céilí and set dancing), [Celtic Social Dance](https://irish-american.org/celtic-social-dance/), [Trinity Irish Dance](https://trinityirishdance.com/iahc) | [Open House Chicago](https://openhousechicago.org) (the building), the Center on [itself](https://irish-american.org/about) and on [the O'Neill Club](https://irish-american.org/francis-oneill-club), the dance's own listings on [Happening Next](https://happeningnext.com) (how many come, birthdays, shoes), [Wikipedia](https://en.wikipedia.org/wiki/Irish_American_Heritage_Center) (1976, the Presidents). It says the Center opened in 1985; the Center says it bought the school then and opened it to the public in 1991, so the card says 'bought' |
 | Tapestry | [DanceMN](https://dancemn.org/submissions/tapestry-folkdance-center-dances-and-classes/) (a few years old: worth checking) | [Wikipedia](https://en.wikipedia.org/wiki/Tapestry_Folkdance_Center) |
 | St. Louis | [Childgrove](https://www.childgrove.org) | The same |
 | Nashville | [Nashville Country Dancers](https://www.nashvillecountrydancers.org) | The same |
