@@ -11,6 +11,8 @@ Leads came from [TryContra](https://trycontra.com) (Jeff Kaufman and others, MIT
 
 **Keeping it true.** Dances move. Go through this once a year, best in September when seasons start: open each page, fix `when` and `web`, and take a dance off when it has no date ahead. No homes, no organizers' phone numbers or addresses.
 
+**Adding one.** `often` also decides how big it counts for on the map, and so whose name shows first where dances crowd together. A dance that's known by a great city's name goes in `CITIES` too (just after `MORE_PLACES`).
+
 ## Regular dances
 
 | Place | Where | When | Read at | Sure by |
