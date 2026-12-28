@@ -1,12 +1,13 @@
 # Dance halls
 
-The 3D view dances in a real room. Ryan asked for "a series of famous dance halls"; these are the ones <<<O ones |||B <<<O three ===T so far, and a tall ship >>> |||B three ===T four >>>. Choose one in ☰ Menu ›
+The 3D view dances in a real room. Ryan asked for "a series of famous dance halls"; these are the ones so far, and a tall ship. Choose one in ☰ Menu ›
 Dance floor, or travel to it on the dance map (the pin on the floor) and press **Dance here**. **Door**, one of the places to watch from, is there to look at the hall itself.
 
 | Hall | Where | Size here | Built from |
 |---|---|---|---|
 | Old Spanish Ballroom | Glen Echo Park, Maryland (1933, Edward Schoeppe) | 20.7 × 33.5 m, 6.7 m high | The Historic American Buildings Survey's measured drawings and photos by Jack E. Boucher, [HABS MD-1080-B](https://www.loc.gov/pictures/item/md1467/), Library of Congress. No known restrictions on images made by the U.S. Government. |
 | Guiding Star Grange | Greenfield, Massachusetts (1932) | 11.6 × 18.5 m, 3.9 m high | Photos on [guidingstargrange.org](https://guidingstargrange.org) and by the Friends of Greenfield Dance. The size is judged by eye from the photos. |
+| Pacific Lodge | Amherst, Massachusetts (1911) | 15.15 × 10.3 m, 3.5 m high | [The town's property card](https://gis.amherstma.gov/images/cards/4801.pdf) for its length and width. Photos looked at only: six from the dances, on [Downtown Amherst Contra's site](https://www.amherstcontra.org). Measured from them (below). |
 | Wightman School gymnasium | Squirrel Hill, Pittsburgh, Pennsylvania (1897, Ulysses J. L. Peoples; the gymnasium came with a later wing) | 20.9 × 18.4 m, 7.4 m high | Ryan's own photos from dances there, and those on the pages of [the building](https://carriagehouse.org/wightman-building/) and [Pittsburgh Contra Dance](https://pittsburghcontra.org). Measured from the photos (below). History: [Wikipedia](https://en.wikipedia.org/wiki/Wightman_School). |
 | Avonworth Pavilion | Avonworth Community Park, north of Pittsburgh, Pennsylvania (it was already there, and needing repair, in [1968](https://www.avonworthcommunitypark.org/copy-of-park-history)) | 13.4 × 20.1 m, and a bay on the front; 7.8 m to the ridge | Ryan's own photos from a summer and a fall dance. Measured from the photos (below). Also looked at: a [front view](https://thevendry.com/venue/192851/avonworth-community-park-pittsburgh-pa/space/87108) and Ralf Brown's [pictures of dances there](https://ralf.zenfolio.com/dance/avonworth_pavilion), 2015 to 2019, when it was painted blue. |
 | Kalmar Nyckel | At sea off Cape Henlopen, Delaware (**imagined**; the ship is real, 1997, designed by Thomas Gillmer and Melbourne Smith, built under Allen C. Rawl) | A deck 7 × 17 m to dance on, longer than the real one; the top of her main flagstaff about 33 m above the water | Her [published sizes](https://www.kalmarnyckel.org/ship-specification) and guidebook, and photos to look at. See [below](#the-kalmar-nyckel-whats-real-and-whats-imagined). |
@@ -14,6 +15,7 @@ Dance floor, or travel to it on the dance map (the pin on the floor) and press *
 
 ![The Spanish Ballroom, from the door](pictures/hall-glen-echo.jpg)
 ![The Guiding Star Grange, from the door](pictures/hall-guiding-star.jpg)
+![Pacific Lodge in Amherst, from the door](pictures/hall-amherst.jpg)
 ![The Wightman School, from the door](pictures/hall-pittsburgh.jpg)
 ![The Avonworth Pavilion, from its far end](pictures/hall-avonworth.jpg)
 ![The Kalmar Nyckel, from out at sea](pictures/hall-kalmar-nyckel.jpg)
@@ -79,9 +81,18 @@ leave the floor flat, which is also what the dancers' feet are worked out for.
 
 **Boards in rings (Philadelphia).** The floorboards run round the room, along the nearest wall, and meet at the corners. A hall says so with `rings: true`.
 
-## Dancing sideways (Pittsburgh)
+**How Amherst was measured.** *On record:* the town's property card gives the wing with the hall in it as 52 × 36 feet outside, and the stage's
+bay as 30 × 12. Its outline on OpenStreetMap agrees within a foot or two. Taking about a foot for each wall leaves a room some 50 × 34 feet.
+*Measured,* by lining up six photos with each other, taken from both ends, with the length held to the card's: the ceiling is about 11½ feet, give or take half a foot; the stage's opening is
+about 14½ feet wide, and its floor 2 feet 8 inches up; the windows' heads come nearly to the ceiling; and the end boards of the floor go in about 14 feet, give or take 2. Where the windows, doors, beams, piers and
+lights stand is from the photos too, mostly within 8 inches. The two ends of the room are alike.
+*Guessed:* how deep the stage is inside, the steps behind its right-hand door (the dance's [parking page](https://www.amherstcontra.org/directions-parking) says about six narrow wooden ones), what's in the front hall,
+and the piano's exact place. *Our own:* the lettering of the sign, and a plain rainbow flag where the dancers hang another design. *Different every night:* the chairs, the fans in the windows, the flowers and the notes on a string.
+The town dates the building 1912; [the lodge's history](https://masonicgenealogy.com/MediaWiki/index.php?title=Pacific2) says it was dedicated in June 1911 (on the 8th in one place, the 10th in another), and we go by that.
 
-In Pittsburgh the lines run **across** the hall. The band plays on its stage, beside the middle of the set, and the head of the set is on
+## Dancing sideways (Pittsburgh and Amherst)
+
+In Pittsburgh, and in Amherst, the lines run **across** the hall. The band plays on its stage, beside the middle of the set, and the head of the set is on
 the left as you look at the band. A hall says so with `sideways: true`, and `hallPlace` turns the *room* a quarter turn round the dancers.
 The dance itself isn't touched. From there:
 
@@ -137,6 +148,8 @@ fewer ripples and no reflections (`low`), as it gets less of everything.
   isn't drawn, nor the ceiling from above, like a doll's house. So put a thing in the group of the wall it stands against.
 - **Light.** `k.lamp` (or `w.lamp`) puts a light somewhere. How it falls on the walls is worked out once, when the room is made, so
   more lamps don't slow the dancing. Things that shine themselves have a last number, `glow`, of about 1.
+- **Boards that turn (Amherst).** `rings: 4.3` lays the floorboards along the nearest wall, so they meet at the corners, as far in as
+  4.3 m; beyond that they run the length of the room. The floor's shader does it, from the same number.
 - **Curved ceilings**: `k.face` makes a face through any corners; `under` in `HALLS` says how high the ceiling is at x (see `vaultOf`). Things painted
   on the floor go in the group `lines`.
 - The hall never changes the dance. The set stands near the stage, as at a real dance, and the band is on the hall's own stage.
@@ -163,6 +176,7 @@ Read in December 2026, for `NOTES`. Dance calendars change: read them again now 
 |---|---|---|
 | Spanish Ballroom | [Glen Echo Park's social dances](https://glenechopark.org/social-dances), [Waltz Time](http://www.waltztimedances.org/), [Ballroom Time](https://ballroomtime.org/) | [The park's history](https://glenechopark.org/history), [SAH Archipedia](https://sah-archipedia.org/node/14419), [the Friday dance's history](https://mason.gmu.edu/~okelley/doc/fnd_intro.htm), [Wikipedia](https://en.wikipedia.org/wiki/Glen_Echo_Park_(Maryland)) |
 | Guiding Star Grange | [Its calendar](https://guidingstargrange.org/calendar), [TopHill](https://stuartkenney.com/tophill/), [Friends of Greenfield Dance](http://www.friendsofgreenfielddance.org/events/) | [About the Grange](https://guidingstargrange.org/about) |
+| Amherst | [Downtown Amherst Contra's events](https://www.amherstcontra.org/events); [Meetup](https://www.meetup.com/downtown-amherst-contra-dance/events/307038785) (techno, April 2025); the titles and notes of videos on YouTube, on the dance's own channel (Halloween 2019) and Will Loving's (techno, 2014 and 2016); [Prime](https://primeontheweb.com/featurestory/contradancingacros) (the waltzes) | [About the dance](https://www.amherstcontra.org/about-us) (ages, the fund), [its parking page](https://www.amherstcontra.org/directions-parking) (the steps), [its links page](https://www.amherstcontra.org/more-fun) (the 1970s); Will Loving's note on the first dance's video (September 29, 2010); the [Daily Hampshire Gazette](https://www.gazettenet.com/Contra-Dancing-weekend-feature-31980100), January 2020 (how many come); [Pacific Lodge's history](https://masonicgenealogy.com/MediaWiki/index.php?title=Pacific2) (the building) |
 | Wightman School | [Pittsburgh Contra Dance](https://pittsburghcontra.org/), [PublicSource](https://www.publicsource.org/allegheny-county-senior-living-aging-activity-dance-bike-hike-pickleball/) (ballroom), [Salsa Pittsburgh](https://salsapittsburgh.com/), USA Dance Pittsburgh | [Carriage House](https://carriagehouse.org/wightman-building/), [Wikipedia](https://en.wikipedia.org/wiki/Wightman_School) |
 | Avonworth Pavilion | [Avonworth Dances 2026](https://pittsburghcontra.org/avonworth-dances-2025/) (contra, waltz, Cajun, West Coast swing), QBurgh's calendar for [June](https://qburgh.com/?p=10019295) and [September](https://qburgh.com/?p=10019298) 2025 (412Step), [the summer party of 2018](https://discover.events.com/us/pennsylvania/pittsburgh/e/leisure/5th-annual-outdoor-summer-dance-party-498-camp-horne-pittsburgh-pennsylvania-15237-247586913) | [The park's history](https://www.avonworthcommunitypark.org/park-history), [the Heinz History Center](https://www.heinzhistorycenter.org/blog/food-fitness-camp-horne-perfect-summer-retreat). When the pavilion was built, neither says. The land was bought in 1907 (the park) and the camp opened in 1910 (the History Center) |
 | Kalmar Nyckel (what's held aboard; no dances) | [Sails and tours](https://www.kalmarnyckel.org/sail-tour), [dockside parties](https://www.kalmarnyckel.org/dockside-events), [crew training](https://www.kalmarnyckel.org/winter-crew-training) | [Her specification](https://www.kalmarnyckel.org/ship-specification), the foundation's [guidebook](https://irp.cdn-website.com/51847ccb/files/uploaded/knf_guidebook.pdf) (history, launch, lion, whipstaff), [Wikipedia](https://en.wikipedia.org/wiki/Kalmar_Nyckel) (her name, the crossings, the two tails, the official tall ship), [Soundings](https://soundingsonline.com/voices/the-kalmar-nyckel-celebrates-seamanship-17th-century-style/) (seven miles of line, recycled sails, no wheel, "Two, six, heave"). Her 33 feet of open deck are our own measuring |
