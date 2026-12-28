@@ -17,6 +17,7 @@ Dance floor, or travel to it on the dance map (the pin on the floor) and press *
 | Suzanne Patterson Center | Princeton, New Jersey (now the Center for Modern Aging) | 13.1 × 19.2 m, 7.9 m high at the ridge | Its length and width are the center’s own: “Large Activity Room, 63' × 43'” on [its rental page](https://cmaprinceton.org/our-buildings/). Everything else is measured from Ryan’s own photos from dances there (below). |
 | Cambridge Masonic Hall, the Carr Banquet Hall | Porter Square, Cambridge, near Boston, Massachusetts (1910, Frederick B. Furbish) | 14.3 × 18.9 m, 4.9 m high | Its length and width, 47 × 62 feet, are [the hall's own](https://1950massave.com/banquethall/), and so is the stage, 21 × 24. The rest is measured from photos there, on [Jeff Kaufman's blog](https://www.jefftk.com/p/glycol-far-uvc-and-cfm-measurement-at-bida) (a BIDA dance, September 2025) and in [Cambridge Day](https://www.cambridgeday.com/2024/04/29/contra-dances-are-lively-colorful-and-welcoming-and-numbers-show-people-are-eager-to-take-part/) (another, April 2024) (below). |
 | Nelson Town Hall | Nelson, New Hampshire (1846, with timbers from the meetinghouse of the 1780s) | 10.1 × 11 m, 3.75 m high | The building's size, 34 × 48 feet, is on record at [Nelson In Common](https://nelsonincommon.org), the town's history site; [New Hampshire Magazine](https://www.nhmagazine.com/the-lure-of-the-dance/) (2006) gives the dance floor as about 10 × 12 yards. The rest is from photos of dances there, in the same magazine, the Keene Sentinel and [Discover Monadnock](https://discovermonadnock.com/blog/dancing-forever-in-the-nelson-town-hall/) (below). |
+| Capital City Grange | Berlin, near Montpelier, Vermont (built by its members, 1952 and 1953) | 11.2 × 16.6 m, 3.35 m high (2.85 m at the sides) | Photos on [capitalcitygrange.org](https://capitalcitygrange.org) (its dances, its [new floor](https://capitalcitygrange.org/gallery-new-dance-floor/), its [improvements](https://capitalcitygrange.org/grange-hall-improvements/)) and by [Vermont Public](https://www.vermontpublic.org), looked at and not copied. The floor's 2,000 square feet are the Grange's own figure; the rest is measured from the photos (below). |
 
 ![The Spanish Ballroom, from the door](pictures/hall-glen-echo.jpg)
 ![The Guiding Star Grange, from the door](pictures/hall-guiding-star.jpg)
@@ -30,6 +31,7 @@ Dance floor, or travel to it on the dance map (the pin on the floor) and press *
 ![The Suzanne Patterson Center, from the door](pictures/hall-princeton.jpg)
 ![The Cambridge Masonic Hall, from the door](pictures/hall-boston.jpg)
 ![The Nelson Town Hall, from the door](pictures/hall-nelson.jpg)
+![The Capital City Grange, from the door](pictures/hall-capital-city.jpg)
 
 The rooms are drawn from scratch, in the dancers' flat, clean style: **inspired by the places, not copies of them**. No photo is in
 the page or in this repository, and the Grange's photos belong to the people who took them, so please don't add them.
@@ -42,6 +44,20 @@ lined up with each other and measured by it. The dark lines turned out to be a v
 comes to about 4,100 square feet; [one listing](https://www.localgymsandfitness.com/US/Pittsburgh/117654851628263/Pittsburgh's-Swing-City) says 4,000. Its depth is the least sure:
 it's counted from the ribs, taking the two ends to be alike. Ryan says there are two pairs of doors to a hallway across from the stage, very close together;
 what they look like is a guess, and so is the height at the very top. The National Register's papers (86002717) aren't online yet.
+
+**How the Capital City Grange was measured.** It's drawn as it was in 2026: the maple floor of 2012, the gray acoustic panels of 2019, the stage end
+painted a warmer color than the rest, the air duct and the air cleaner.
+
+- *From the Grange's own pages:* the main hall's floor is 2,000 square feet of Vermont maple; the stage is at the north end, the way in is by its
+  northeast corner, and the old way in is at the south end; the screen in front of the stage is 90 inches; when each thing was changed.
+- *Measured from the photos, give or take 5 to 10%:* how long the room is for its width, from the photos of the empty hall, with doors (2.03 m) as the
+  ruler; that and 2,000 square feet give 11.2 × 16.6 m. The heights, the stage (0.87 m high, its opening 5.6 m wide), seven windows a side about
+  2.3 m apart, the three rows of lamps, and the order of what hangs on each wall.
+- *Guessed:* the ceiling's height is the least sure; how far each lamp is from the ends; the entry hall beyond the doors; the small pictures and the
+  patterns of the quilts, which are only like the real ones; and exactly where things stand on the stage. The steps at one side of the stage may have
+  changed when its wheelchair lift was put in, and what's on the walls may well have been moved since.
+
+It isn't the Guiding Star Grange over again: it's lower and plainer, with a sloping edge to its ceiling (`under`, as in Pittsburgh), and nothing is shared with `grangeHall` but `chair`.
 
 **How Nelson was measured.** The hall is as wide inside as a 34-foot building allows. Its length is the 12 yards the magazine gives, which may or may not
 include the stage. *Measured from photos, against people and the known width:* the end windows, the blue boards (1.3 m), the ceiling, the exit door and first
@@ -249,7 +265,7 @@ Read in December 2026, for `NOTES`. Dance calendars change: read them again now 
 | Peterborough | [Monadnock Folklore Society](https://www.monadnockfolk.org) | [Contra dance](https://en.wikipedia.org/wiki/Contra_dance) on Wikipedia, New Hampshire Public Radio |
 | Nelson | Monadnock Folklore Society: [Mondays](https://www.monadnockfolk.org/contra-dances/the-nelson-monday-night-dance/), [Old Home Day](https://www.monadnockfolk.org/category/contra-dance/page/2/), [its calendar](https://www.monadnockfolk.org/events/) (Solstice and Christmas), [English](https://www.monadnockfolk.org/category/dance/); the jam is on [the CDSS calendar](https://cdss.org/organizer/monadnock-folklore-society) too | The Monday dance: the first of those pages. The timbers: [Gordon Peery](https://discovermonadnock.com/blog/dancing-forever-in-the-nelson-town-hall/) and [Nelson In Common](https://nelsonincommon.org), which gives 1846 and calls two hundred years of dancing in this hall a myth. The slope and its dance: Peery; [the leveling](https://monadnockfolk.org/town-hall-renovation-budget-approved-at-town-meeting/). [The Boston Globe, May 4, 1969](https://www.monadnockfolk.org/archives/the-town-hall-swings-boston-globe-may-4th-1969/). [Ralph Page](https://en.wikipedia.org/wiki/Ralph_Page) on Wikipedia. New Hampshire Magazine: [Bob McQuillen](https://www.nhmagazine.com/the-lure-of-the-dance/) (2006), [1799 and Chorus Jig](https://www.nhmagazine.com/learn-how-to-contra-dance/) (2019) |
 | Concord Scout House | [NEFFA](https://neffa.org/locations/concord-scout-house), [Monday Contras](https://mondaycontras.com/) | [Discover Concord](https://www.discoverconcordma.com/articles/650-where-community-meets-heritage-discover-concord-scout-house). How old the barn is, nobody agrees: about 1850 (NEFFA), about 1875 (the 2010 structure report) or the 1700s. So we don't say |
-| Capital City Grange | [Its calendar](https://capitalcitygrange.org), through search results | |
+| Capital City Grange | [Its dances](https://capitalcitygrange.org/dancing/), [its calendar](https://capitalcitygrange.org/events/), [Montpelier Contra Dance](https://www.montpeliercontradance.org/), and for the family dance [Find & Go Seek](https://findandgoseek.net/dance-sing-and-jump-around-at-capital-city-grange) and [Oazis](https://oazis.app/en/venue/capital-city-grange) | [Its history](https://capitalcitygrange.org/history-of-the-capital-city-grange/), [its improvements](https://capitalcitygrange.org/grange-hall-improvements/), [its contra page](https://capitalcitygrange.org/dancing/contradancing/) (2022), [VTDigger, 2014](https://vtdigger.org/2014/06/15/state-dancing-gives-new-life-grange-hall/) (the Pony Boys, the 71 new members, the mandolin), [Wikipedia](https://en.wikipedia.org/wiki/Montpelier,_Vermont) (the smallest capital) |
 | Folk School | [Its events](https://folkschool.org/events/) | [Wikipedia](https://en.wikipedia.org/wiki/John_C._Campbell_Folk_School) |
 | Old Farmers' Ball | [Their site](https://oldfarmersball.com) | The same |
 | New York | [CDNY](https://cdny.org) | [PFLAG](https://pflag.org/50years/) |
@@ -281,11 +297,10 @@ stars on the dance map. How hard: **1** simple (plain walls, few details), **2**
 | Sugar Hill Dance Weekend, Lake Monroe, Indiana | 3 | [A scout camp by a lake](https://cdss.org/event/sugar-hill-dance-weekend). (Taken to be the Sugar Hill Ryan meant: check first) | Nearly everything: we found no plans and few pictures |
 | Peterborough Town House, New Hampshire | 2 | A brick town house of 1918; the dancing is upstairs, between tall windows with fanlights. The best described: [the National Register's papers](https://npgallery.nps.gov/AssetDetail/NRIS/96000194) go window by window | Photos of the inside, its size |
 | Concord Scout House, Massachusetts | 2 | [An old barn](https://neffa.org/locations/concord-scout-house) with its beams showing | How the beams join |
-| Capital City Grange, Vermont | 1 | A close cousin of the Guiding Star Grange: many of the same pieces | A few photos |
 | John C. Campbell Folk School, North Carolina | 2 | A long timber room with a stage | Its size |
 | Pinewoods Camp, Massachusetts | 3 | Pavilions among pines, with no walls. Avonworth shows how trees and sky are made | Which pavilion, photos all round |
 
-**A good order.** Capital City first (simple, with plain walls and tall windows), then Peterborough. The Flurry and NEFFA go together, once there's a crowd.
+**A good order.** Peterborough next. The Flurry and NEFFA go together, once there's a crowd.
 
 **A crowd** would be the one new thing the engine room needs: other sets dancing the same dance further down the hall. Every dancer costs
 drawing time, so distant ones would have to be much simpler shapes.
