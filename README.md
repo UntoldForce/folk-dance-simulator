@@ -23,7 +23,7 @@ The Folk Dance Simulator shows folk dances in a 3D hall or from above: contra da
 
 - **Watch** any dance, with old dance tunes to go with it, played by the band you choose: a contra band, an Irish session, brass, jazz and more.
 - **Make your own music** for it: start from old tunes played by a dozen bands, layer fiddles, horns, strings and drums, or write just the tune and let a band join in. Share it by link, save it to play at a dance, or print the sheet music.
-- **See it in 3D**, danced by people: from the hall, from the caller's place, or through a dancer's own eyes. Dance in a famous hall: the Spanish Ballroom at Glen Echo Park, the Guiding Star Grange, the Wightman School in Pittsburgh, the open-air Avonworth Pavilion, or the deck of a tall ship at sea. In Pittsburgh the lines run sideways ([about the halls](docs/HALLS.md)).
+- **See it in 3D**, danced by people: from the hall, from the caller's place, or through a dancer's own eyes. Dance in a famous hall: the Spanish Ballroom at Glen Echo Park, the Guiding Star Grange, the Wightman School in Pittsburgh, the open-air Avonworth Pavilion, the deck of a tall ship at sea, or the Irish Center in Philadelphia. In Pittsburgh the lines run sideways ([about the halls](docs/HALLS.md)).
 - **Find a dance on the map**: famous dances and halls across North America, and a pet that drives, flies or cycles there to see them.
 - **Learn** any move, from either role, slowly and step by step.
 - **Make your own moves**, or change how any move is danced: bend each dancer's path on the floor, say when they get where, and place their hands and feet, seen from above or in 3D.

@@ -1,6 +1,6 @@
 # Dance halls
 
-The 3D view dances in a real room. Ryan asked for "a series of famous dance halls"; these are the ones <<<O ones |||B three ===T so far, and a tall ship >>>. Choose one in ☰ Menu ›
+The 3D view dances in a real room. Ryan asked for "a series of famous dance halls"; these are the ones <<<O ones |||B <<<O three ===T so far, and a tall ship >>> |||B three ===T four >>>. Choose one in ☰ Menu ›
 Dance floor, or travel to it on the dance map (the pin on the floor) and press **Dance here**. **Door**, one of the places to watch from, is there to look at the hall itself.
 
 | Hall | Where | Size here | Built from |
@@ -10,12 +10,14 @@ Dance floor, or travel to it on the dance map (the pin on the floor) and press *
 | Wightman School gymnasium | Squirrel Hill, Pittsburgh, Pennsylvania (1897, Ulysses J. L. Peoples; the gymnasium came with a later wing) | 20.9 × 18.4 m, 7.4 m high | Ryan's own photos from dances there, and those on the pages of [the building](https://carriagehouse.org/wightman-building/) and [Pittsburgh Contra Dance](https://pittsburghcontra.org). Measured from the photos (below). History: [Wikipedia](https://en.wikipedia.org/wiki/Wightman_School). |
 | Avonworth Pavilion | Avonworth Community Park, north of Pittsburgh, Pennsylvania (it was already there, and needing repair, in [1968](https://www.avonworthcommunitypark.org/copy-of-park-history)) | 13.4 × 20.1 m, and a bay on the front; 7.8 m to the ridge | Ryan's own photos from a summer and a fall dance. Measured from the photos (below). Also looked at: a [front view](https://thevendry.com/venue/192851/avonworth-community-park-pittsburgh-pa/space/87108) and Ralf Brown's [pictures of dances there](https://ralf.zenfolio.com/dance/avonworth_pavilion), 2015 to 2019, when it was painted blue. |
 | Kalmar Nyckel | At sea off Cape Henlopen, Delaware (**imagined**; the ship is real, 1997, designed by Thomas Gillmer and Melbourne Smith, built under Allen C. Rawl) | A deck 7 × 17 m to dance on, longer than the real one; the top of her main flagstaff about 33 m above the water | Her [published sizes](https://www.kalmarnyckel.org/ship-specification) and guidebook, and photos to look at. See [below](#the-kalmar-nyckel-whats-real-and-whats-imagined). |
+| Irish Center ballroom | Mount Airy, Philadelphia, Pennsylvania (1905, for a motoring club; Irish since 1958, and also called the Commodore Barry Club) | 19.9 × 27 m, 4.45 m high | Photos on [the center's rental page](https://www.theirishcenter.com/facility-rental-catering), photos and a film of the Thursday contra dance in 2015 on [Psalmboxkey's blog](https://psalmboxkey.com), news photos of bands on its stage, and Ryan on where the chairs go. Measured from those and from the city's 2024 photo from the air (below). |
 
 ![The Spanish Ballroom, from the door](pictures/hall-glen-echo.jpg)
 ![The Guiding Star Grange, from the door](pictures/hall-guiding-star.jpg)
 ![The Wightman School, from the door](pictures/hall-pittsburgh.jpg)
 ![The Avonworth Pavilion, from its far end](pictures/hall-avonworth.jpg)
 ![The Kalmar Nyckel, from out at sea](pictures/hall-kalmar-nyckel.jpg)
+![The Irish Center, from the door](pictures/hall-philadelphia.jpg)
 
 The rooms are drawn from scratch, in the dancers' flat, clean style: **inspired by the places, not copies of them**. No photo is in
 the page or in this repository, and the Grange's photos belong to the people who took them, so please don't add them.
@@ -53,6 +55,29 @@ The pavilion is the first hall with no walls to speak of. What's different:
 - `gloss` is how little the floor shines (0.8 is usual). A hall with a `gloss` of its own has true reflections of the room in its floor. The other halls ask for them too, but don't
   get them: the floor's own depth, left behind when its shape is marked out, hides everything below it. Clearing that depth for every hall would turn them on.
 - `under` is given y as well as x, for a roof that slopes four ways.
+
+**How Philadelphia was measured.** We found no plan and no published size, and Ryan has no photos of it.
+
+- *Measured:* the width, 19.9 m, from [the city's 2024 photo from the air](https://www.pasda.psu.edu) (the ballroom's part of the building is 20.7 × 31.7 m outside,
+  with the stage). The length from the far end to the stage's wall, 27 m, the ceiling, 4.45 m, and where the doors, lamps and openings are, by lining up
+  five photos of the room with one another. The length is the least sure: give or take 2 m. The center says 340 can sit at tables or 550 in rows, which fits.
+- *Seen in photos, sized by eye:* the stage (about 0.95 m high, its front about 2.3 m out from the wall), the painting, the chandeliers.
+- *Guessed:* the wall to the left of the stage as you look out from it (drawn like the other side), how many chandeliers there are and just where, the room behind the
+  glass doors, and how the stage looks now. The photos are from the 2000s to 2026, and in 2024 the center was planning new curtains and work on the sound.
+- The painting on the stage is a crossroads in Ireland. Ours is our own simple landscape, not a copy.
+
+**Where the chairs go (Philadelphia).** From Ryan, who dances there:
+
+- *A regular Thursday* is usually three lines wide, so the chairs are moved in from the edges to match. The rows are wider apart than the stage, and they keep dancers off
+  the floor near the edges, where it slopes; the slope is more pronounced the nearer you get to the edge.
+- *A big event*, like ContraCopia: the chairs are pushed all the way to the edges of the hall, for five lines or more.
+
+The hall follows the number of lines: up to three, the chairs stand in; four or more, they're at the walls. A hall asks for this with `seats` (metres): when the dancers take
+up no more than that across, `k.near` is true while the room is built (8.8 here: three lines take 7.2, four take 10.2). One square, or one small circle, counts as a small
+dance too. *Guessed:* how far in the rows stand (their fronts are 5.5 m from the middle; the stage's sides are 4.55), and the gaps in them. **The slope isn't drawn.** Ryan was asked, and chose to
+leave the floor flat, which is also what the dancers' feet are worked out for.
+
+**Boards in rings (Philadelphia).** The floorboards run round the room, along the nearest wall, and meet at the corners. A hall says so with `rings: true`.
 
 ## Dancing sideways (Pittsburgh)
 
@@ -141,7 +166,7 @@ Read in December 2026, for `NOTES`. Dance calendars change: read them again now 
 | Wightman School | [Pittsburgh Contra Dance](https://pittsburghcontra.org/), [PublicSource](https://www.publicsource.org/allegheny-county-senior-living-aging-activity-dance-bike-hike-pickleball/) (ballroom), [Salsa Pittsburgh](https://salsapittsburgh.com/), USA Dance Pittsburgh | [Carriage House](https://carriagehouse.org/wightman-building/), [Wikipedia](https://en.wikipedia.org/wiki/Wightman_School) |
 | Avonworth Pavilion | [Avonworth Dances 2026](https://pittsburghcontra.org/avonworth-dances-2025/) (contra, waltz, Cajun, West Coast swing), QBurgh's calendar for [June](https://qburgh.com/?p=10019295) and [September](https://qburgh.com/?p=10019298) 2025 (412Step), [the summer party of 2018](https://discover.events.com/us/pennsylvania/pittsburgh/e/leisure/5th-annual-outdoor-summer-dance-party-498-camp-horne-pittsburgh-pennsylvania-15237-247586913) | [The park's history](https://www.avonworthcommunitypark.org/park-history), [the Heinz History Center](https://www.heinzhistorycenter.org/blog/food-fitness-camp-horne-perfect-summer-retreat). When the pavilion was built, neither says. The land was bought in 1907 (the park) and the camp opened in 1910 (the History Center) |
 | Kalmar Nyckel (what's held aboard; no dances) | [Sails and tours](https://www.kalmarnyckel.org/sail-tour), [dockside parties](https://www.kalmarnyckel.org/dockside-events), [crew training](https://www.kalmarnyckel.org/winter-crew-training) | [Her specification](https://www.kalmarnyckel.org/ship-specification), the foundation's [guidebook](https://irp.cdn-website.com/51847ccb/files/uploaded/knf_guidebook.pdf) (history, launch, lion, whipstaff), [Wikipedia](https://en.wikipedia.org/wiki/Kalmar_Nyckel) (her name, the crossings, the two tails, the official tall ship), [Soundings](https://soundingsonline.com/voices/the-kalmar-nyckel-celebrates-seamanship-17th-century-style/) (seven miles of line, recycled sails, no wheel, "Two, six, heave"). Her 33 feet of open deck are our own measuring |
-| Commodore Barry Club | [Thursday Contra](https://thursdaycontra.com), [the Irish Center's groups](https://www.theirishcenter.com/organizations) | [Its history](https://www.theirishcenter.com/irish-center-history) |
+| Irish Center, Philadelphia | [Thursday Contra](https://thursdaycontra.com), its [2026 calendar](https://thursdaycontra.com/2026calendar.html) and [welcome page](https://thursdaycontra.com/welcome.html), [ContraCopia](https://thursdaycontra.com/contracopia/), the Irish Center's groups ([one list](https://www.theirishcenter.com/organizations), [and another](https://theirishcenter.org/organizations/): they differ a little on the days) | [Its history](https://www.theirishcenter.com/irish-center-history), [Thursday Contra's welcome page](https://thursdaycontra.com/welcome.html) (where the dance has been), [KYW Newsradio, 2023](https://www.audacy.com/kywnewsradio/news/local/evolution-of-commodore-barry-irish-center-mount-airy) (the floors and the painting), Ryan (the chairs and the slope) |
 | Princeton | [Princeton Country Dancers](https://www.princetoncountrydancers.org) | The same |
 | Peterborough, Nelson | [Monadnock Folklore Society](https://www.monadnockfolk.org) | [Contra dance](https://en.wikipedia.org/wiki/Contra_dance) and [Nelson](https://en.wikipedia.org/wiki/Nelson,_New_Hampshire) on Wikipedia, New Hampshire Public Radio |
 | Concord Scout House | [NEFFA](https://neffa.org/locations/concord-scout-house), [Monday Contras](https://mondaycontras.com/) | [Discover Concord](https://www.discoverconcordma.com/articles/650-where-community-meets-heritage-discover-concord-scout-house). How old the barn is, nobody agrees: about 1850 (NEFFA), about 1875 (the 2010 structure report) or the 1700s. So we don't say |
@@ -167,12 +192,11 @@ Read in December 2026, for `NOTES`. Dance calendars change: read them again now 
 
 ## Halls we'd like to build
 
-Ryan would like at least ten more, on a branch of their own. The first seven are Ryan's list; the rest are suggestions. They're the open
+Ryan would like at least ten more, on a branch of their own. The first six are Ryan's list; the rest are suggestions. They're the open
 stars on the dance map. How hard: **1** simple (plain walls, few details), **2** some work, **3** hard, or not enough known yet.
 
 | Place | How hard | What it's like | What's missing |
 |---|---|---|---|
-| Commodore Barry Club, Philadelphia, Pennsylvania | 2 | The Irish Center's ballroom: one long room with a stage. [Its rental page](https://www.theirishcenter.com/facility-rental-catering) says it seats 340 at tables or 550 in rows | A dozen photos, its length and width |
 | Suzanne Patterson Center (now the Center for Modern Aging), Princeton, New Jersey | 1 | [A plain, airy room](https://cdss.org/venue/suzanne-patterson-center) | Half a dozen photos, its size |
 | Flurry Festival, Saratoga Springs, New York | 2 | [A conference center's](https://www.flurryfestival.org/about/) big square hall. Easy to build; what makes it the Flurry is the people | A way to draw a crowd (below) |
 | Beantown Stomp, Cambridge, Massachusetts | 2 | [A Masonic hall of 1910](https://americanrepertorytheater.org/venue/cambridge-masonic-temple/) with a raised stage | Photos of the trim, its size |
@@ -186,7 +210,7 @@ stars on the dance map. How hard: **1** simple (plain walls, few details), **2**
 | Pinewoods Camp, Massachusetts | 3 | Pavilions among pines, with no walls. Avonworth shows how trees and sky are made | Which pavilion, photos all round |
 
 **A good order.** Princeton, Nelson and Capital City first (simple, and between them they give the plain walls, tall windows and grange
-pieces the others reuse), then Commodore Barry, Peterborough and Beantown Stomp. The Flurry and NEFFA go together, once there's a crowd.
+pieces the others reuse), then Peterborough and Beantown Stomp. The Flurry and NEFFA go together, once there's a crowd.
 
 **A crowd** would be the one new thing the engine room needs: other sets dancing the same dance further down the hall. Every dancer costs
 drawing time, so distant ones would have to be much simpler shapes.
