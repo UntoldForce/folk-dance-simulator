@@ -218,6 +218,19 @@ The pavilion is the first hall with no walls to speak of. What's different:
   get them: the floor's own depth, left behind when its shape is marked out, hides everything below it. Clearing that depth for every hall would turn them on.
 - `under` is given y as well as x, for a roof that slopes four ways.
 
+### At night
+
+![The Avonworth Pavilion at night](pictures/hall-avonworth-night.jpg)
+
+A hall with `night` in `HALLS` can be danced after dark (☰ Menu › Dance floor › At night, `#hallNight`; `hallAt` puts what's in `night` over the rest). It's the same room, built by the same function, which sees `h.air`:
+
+- `air` is the colour of what light the sky gives, `warm` the lamps', and `base` how much of the first there is. After dark nothing glows with daylight (`glow` is left out), so everything is lit by `k.lamp`.
+- `k.spark(group, x, y, z, how wide, colour, kind)` is a small light with a glow: a bulb (0), a star (1, its width in dots; group `sky`, always there) or a firefly (2, which wanders). They're points, so a thousand of them cost next to nothing.
+  They're in the floor too. Those under a roof that has been taken out of your way are fainter.
+- `shade` colours the light on the dancers, `glow` and `from` the light round their edges, `fall` which way shadows go.
+
+*Real:* that the pavilion has strings of small lights under its roof (Ryan's photos). *Imagined, for the look of it:* how many there are at night, the ones round the posts, over the steps and along the arch, the stars and the fireflies. Nobody sent a photo of it after dark.
+
 **How Philadelphia was measured.** We found no plan and no published size, and Ryan has no photos of it.
 
 - *Measured:* the width, 19.9 m, from [the city's 2024 photo from the air](https://www.pasda.psu.edu) (the ballroom's part of the building is 20.7 × 31.7 m outside,

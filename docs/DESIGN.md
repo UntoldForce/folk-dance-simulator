@@ -1769,6 +1769,9 @@ taken from, is in [HALLS.md](HALLS.md). What was decided:
   Ryan's photos: [HALLS.md](HALLS.md).
 - **Avonworth is outdoors** (Ryan: "a unique outdoor location for a contra dance"): open sides, a hill, trees and sky, and posts down the middle, so the lines run up
   one side of them to the band in its corner. How: [HALLS.md](HALLS.md), "Outdoors".
+- **Avonworth at night** (December 2026, Ryan: "emphasize the fairy lights and make it a really beautiful experience", then "Yes please create the night pavilion"): a choice of its own,
+  **At night**, under the hall's, only where there's a night to choose, and in Waltz Break!'s first page. Day is what it opens with. The lights are what you see by: they're warm on the
+  boards and the dancers, and in the floor. Fireflies and stars keep still for anyone who has asked for less motion.
 - **The Kalmar Nyckel** (December 2026, Ryan: "make it a contra dance at sea… absolutely beautiful… waves and dolphins and everything"): the first place that's
   imagined. The ship is real; her longer deck and the dance aren't, and the menu, the map and Help all say so. The deck stays level and
   the sea and the horizon tilt a little instead, so feet stay on the boards and nobody's stomach is tested. Dolphins come for a few seconds in every twenty-one, and never
