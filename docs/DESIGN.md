@@ -1968,3 +1968,50 @@ it hops out, with confetti. 3.3 to 4.8 seconds, by how far it is. The place's ca
 
 **A new way to travel** needs a line in `RIDES`, a model in `MODELS`, a drawing in `FLAT`, and its movement in `moment` if none of the others' will do.
 `tests/map-browser.js` tries every one in both views.
+
+## Waltz Break! (December 2026, Ryan)
+
+Ryan asked for "a fun minigame called Waltz Break!": "a rhythm game, first and foremost, but based on actual folk waltzing", that is "remarkably fun", uses the
+music editor, and has 3D views "that allow players to enjoy the beauty of the dance halls as they waltz", with combos. A waltz is what a contra dance plays before
+the break and at the end of the night, so it's the right game to find here.
+
+**What you do is what a waltzer does.** Left foot, right foot, and the lead (the hands). Waltz steps alternate, and the foot that takes the *one* changes with every
+bar, so two bars are six steps and that's how the steps are planned (`unitsOf`). The lark begins with the left and the robin with the right. The lead for a figure is
+given on the three, just before it, as it is on the floor. Where the hands stay up (a twirl), you hold the key.
+
+- **Gentle**: only the one, with either foot. **Flowing**: all three steps, and a figure in every eight bars. **Flying**: your feet follow the tune's own rhythm
+  (running steps, one and three, or one long step and a wait) and there's a figure in every four bars. **Walk me through it** teaches those in a minute and a half.
+- **Being in time makes the dance grow**: from the box step, to travelling, to turning (half round in each bar), to sailing right round the hall. The band grows with it,
+  from the tune, chords and bass to everybody. A missed step costs a little of that and never ends the dance: nobody is thrown off a dance floor.
+- **Figures**: twirl, promenade, away and together, lark goes and robin goes, sweetheart, cross-step, two twirls, pivots, and a dip on the last note. The same one again
+  soon is worth less, and ↓ asks for another. Each begins and ends in waltz hold facing the line of dance, so that any can follow any.
+- **Everybody goes counterclockwise**, the quicker couples outside and the slower ones nearer the middle. Your footprints stay on the floor for a while, gold where you were in time.
+
+**In time with the sound.** The game goes by the sound's own clock (`sound.follow`), takes off what the browser says about how late its sound comes out, and what you've
+set yourself by tapping along. When a dozen steps are all late, or all early, by the same amount, the beat moves to meet them, once in a dance, and says so
+(`drift`): wireless headphones are often a tenth of a second late or more, and nobody should have to know that to have fun.
+
+**How hard it is was set with pretend players** (`tests/waltz.js`): exact, good, fair, sloppy, late, a beginner, two that press everything, and one asleep, in every tune
+and level. Good timing (within about 0.025 seconds) gets five stars; fair (0.045) gets four or more on the first two levels; pressing everything gets one. The whole band is in after about half a minute of good
+dancing. No person has tuned it yet, so the numbers in `LEVELS` and `GOT` are the place to look if it feels too hard or too easy.
+
+**The dancers** are the simulator's own bodies, but not its engine's: a waltz has no hands-fours, so `moment` says where each figure has the two of them, `pose`
+evens that out, and `feet` puts each foot down where its dancer is about to be and leaves it there until the other has taken over. `make3D` draws figures from anywhere now
+(`draw(c, t, { figures, camera, paint, names })`).
+
+**Any hall will do.** `clearOf` looks at what's built in a hall and finds the biggest clear floor, or the biggest way round if there are posts in the middle. The camera moves with you
+and never turns with you: a slow look round the hall, from the middle, from behind and from in front, changing with the phrases. It keeps out of lamps, beams and posts, rises over other
+couples, and never goes faster than a brisk walk. *The corner, keeping still* is a choice, and what you get when the device asks for less motion.
+
+**Tunes.** Everything in the songbook in bars of three, and every tune of your own. *Change this tune* opens one in Music, *Write a waltz* starts one with a backing band, and *Waltz to it* brings it back.
+A drum track called **Steps** is danced as it's written: the kick drum is your left foot and the snare your right. *Keep my steps in the tune* makes one from what you just did. Three old waltzes were added, and two new ones:
+
+- *The South Wind*: Irish, in Edward Bunting's collection of 1809 (ttadev.org, with settings compared at folktunefinder.com).
+- *Sheebeg and Sheemore*: Turlough O'Carolan, 1670 to 1738, "probably the first composed" of his tunes (tunearch.org).
+- *Over the Waves*: Juventino Rosas, published 1888; he died in 1894 (tunearch.org, Wikipedia).
+- *The Waltz Before the Break* and *Three Times Round the Hall* were written for this. *Ashokan Farewell* and other waltzes people love at contra dances are still in copyright, so they aren't here; anyone can bring in a file of one for themselves.
+- Seven bands had no drumming in three, and now do (`waltz` in `BANDS`).
+
+**Where the waltzing comes from**: Colin Hume's notes on waltzing (colinhume.com/dtwaltz.htm: count in sixes, the first step is the long one, half a turn in each bar); Dance Literacy on the waltz
+(the box, the hesitation, the line of dance, the hand going up before a turn); Stanford's Social Dance pages (cross-step waltz; "The fast lane is on the outside"); and the Library of Dance's list of waltz
+variations (the names of holds, and pivots). In cross-step waltz at Stanford the lark's right foot crosses first; here every figure begins on the lark's left, so the first cross is the left one.
