@@ -1905,6 +1905,15 @@ the plane facing you. Everything that can be dragged can also be typed or chosen
 - **It saves itself**, except a basic move, which is only changed once you say **Dance it this way**.
 - A dance keeps the version it was given. Changing a move later doesn't change dances behind your back: **Update it in the dance** does it for the one on the floor.
 
+## Starting in 3D, really (December 2026, Ryan)
+
+The preview opened flat for Ryan although 3D had been the standard since build 105. Two ways that could happen, both mended in build 107:
+
+- **An old choice.** The page remembers the last view chosen, and it still knew one from before 3D was how everyone starts. It's forgotten once
+  (`contra.3dfirst`); a choice made after that is kept.
+- **Graphics that weren't ready.** If the browser couldn't start 3D at that very moment, the page gave up until it was opened again. Now it's flat for the
+  moment and tries again: after 0.3 seconds, then 0.6, and so on, six times, and whenever the page is looked at again (`late3D`). What's remembered isn't touched.
+
 ## The dance map (December 2026, Ryan)
 
 "A map that shows the location of famous contra dances and halls throughout North America… Your pet, if hatched, would jump in a 3d or 2d
@@ -1933,7 +1942,7 @@ it hops out, with confetti. 3.3 to 4.8 seconds, by how far it is. The place's ca
 - **Surprises** (`egg`), about one trip in four: a hot-air balloon, a tugboat or a submarine between two places by the same sea, a bicycle on a short
   hop, and a unicycle, juggling. "Travel again" picks something different.
 - **The pet is the one you hatched**, hat and all, from the same model as on the floor.
-- An egg stays at home, and the map says so. With *less motion* asked for on the device, the pet is simply there.
+- An egg travels too (Ryan, build 107), and with the pet switched off the vehicle makes the trip by itself, so there's always a journey. With *less motion* asked for on the device, the pet is simply there.
 - The dancers behind aren't drawn during a journey, or at all behind the map on a phone, so it stays smooth. The dance and its music go on.
 
 **A new way to travel** needs a line in `RIDES`, a model in `MODELS`, a drawing in `FLAT`, and its movement in `moment` if none of the others' will do.

@@ -27,7 +27,7 @@ let PAGE;
   const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if (!ok) failures++; };
   const b = await chromium.launch();
   // (Everyone starts in 3D; these tests are of the flat floor, and choose it. tests/view3d-browser.js has the first visit.)
-  const fresh = b.newContext.bind(b); b.newContext = async o => { const c = await fresh(o); await c.addInitScript(() => { try { if (localStorage.getItem('contra.set.view3d') == null) localStorage.setItem('contra.set.view3d', 'off'); } catch (e) {} }); return c; };
+  const fresh = b.newContext.bind(b); b.newContext = async o => { const c = await fresh(o); await c.addInitScript(() => { try { localStorage.setItem('contra.3dfirst', 'yes'); if (localStorage.getItem('contra.set.view3d') == null) localStorage.setItem('contra.set.view3d', 'off'); } catch (e) {} }); return c; };
   if (PART !== '2') {
   const p = await b.newPage({ viewport: { width: 1440, height: 1100 } });
   // (The first-visit tour is tested on its own below; here it has been seen already.)

@@ -1793,7 +1793,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li><b>Tap or click a dancer</b> to follow their couple: the others fade, and a box shows where the couple is and, under <i>Every time through</i>, their whole journey. Tap them again (or ✕) to stop.</li>
       <li><b>3D</b>, the round button in the corner of the floor, shows the dance danced by people, with a band on the stage. It’s on to begin with; press it for the plain view from overhead, and your choice is remembered. Choose where to watch from: the <b>hall</b>, the <b>caller</b>’s place, from <b>above</b>, through a <b>dancer</b>’s own eyes, or from inside the <b>door</b>, to see the hall itself. Drag to look round, use ＋ and − (or two fingers, or the mouse wheel) to come closer, and tap someone to follow them. Learn has the same button. It’s also in ☰ Menu › Dance floor.</li>
       <li><b>The dance hall</b>, the house button above 3D, changes the room: the Spanish Ballroom at Glen Echo Park, the Guiding Star Grange in Greenfield, or a plain floor. A wall that would be in your way isn’t drawn.</li>
-      <li><b>The dance map</b>, the pin below the house, shows famous dances and halls across North America. Gold stars are halls you can dance in here; open stars are the ones we’d like to build next. Choose a place and your pet, once it’s hatched, sets off to see it. Tap the map to skip to the end. Dances move, so check a place’s own website before you travel.</li>
+      <li><b>The dance map</b>, the pin below the house, shows famous dances and halls across North America. Gold stars are halls you can dance in here; open stars are the ones we’d like to build next. Choose a place and your pet sets off to see it, even if it’s still an egg. Tap the map to skip to the end. Dances move, so check a place’s own website before you travel.</li>
       <li><b>＋ and −</b> in the corner of the floor zoom in and out. Zoomed in, drag the floor up or down to move along the set; follow a couple and the view moves with them. − goes back to the whole set. The page remembers your zoom on this device.</li>
       <li>In a dance that names neighbors along the set (“2nd neighbors”, “3rd neighbors”, as in 3, 33-33), the box also lists the couple’s 1st, 2nd, and 3rd neighbors this time through, and tags those dancers on the floor: blue tags for the lark’s neighbors, red for the robin’s.</li>
       <li>Couples at the ends of the line <b>wait out</b> and come back in, as on a real floor: they step just beyond the end of the set, out of the way, facing into it, and walk back in about 4 beats before the next couple reaches them. <b>Next end effect ⏭</b> jumps to the next time that happens.</li>
@@ -16295,6 +16295,8 @@ const REMEMBERED = ['lines', 'sets', 'passes', 'tempo', 'swingRate', 'experience
 // The menu of dance halls: the places on the map that are built. The first visit starts in the Spanish Ballroom.
 const hallName = p => `${p.name}, ${p.short}`;
 for (const p of PLACES) if (p.hall) $('hall').add(new Option(hallName(p), p.hall, p.hall === 'glenEcho', p.hall === 'glenEcho'));
+// (Once only: a flat floor chosen before 3D was how everyone starts is forgotten. From then on the choice is kept, as ever.)
+if (!recall('contra.3dfirst')) { store('contra.set.view3d', 'on'); store('contra.3dfirst', 'yes'); }
 for (const id of REMEMBERED) {
   const el = $(id), v = recall('contra.set.' + id), box = el.type === 'checkbox';
   if (v != null) { if (box) el.checked = v === 'on'; else el.value = v; }
@@ -18048,10 +18050,16 @@ setZoom(state.zoom);
 var floor3 = make3D(canvas.parentElement, { before: $('nerds'), keep: 'contra.view3d.from', onPick: id => (clothes.pick(id) ? null : followDancer(id && state.c.dancers.find(d => d.id === id))),
   // (Through someone's eyes: somebody has to be followed.)
   onView: v => { if (v === 'eyes' && state.c && !state.highlight && floor3 && floor3.on) followDancer(state.c.dancers[Math.floor(state.c.dancers.length / 2)]); } });
+// If the graphics aren't ready (a page opened in the background, or a busy device), it's flat for now and tries again: a few times by itself,
+// and whenever the page is looked at again.
+const late3D = { note: $('view3dNote').textContent, title: $('view3dBtn').title, tries: 0, timer: 0, want: false };
+late3D.again = () => { clearTimeout(late3D.timer); if (!late3D.want || floor3.on) return; $('view3d').checked = true; show3D(); if (floor3.on) petShow(); };
+document.addEventListener('visibilitychange', () => { if (!document.hidden) late3D.again(); });
 const show3D = () => {
   const on = $('view3d').checked, ok = floor3.show(on); learn.show3D(on && ok); moveLab.show3D(on && ok);
-  if (!ok) { $('view3d').checked = false; $('view3dNote').textContent = 'This browser or device can’t draw 3D, so the floor stays as it is'; }
-  for (const id of ['view3dBtn', 'learn3d']) { $(id).setAttribute('aria-pressed', String($('view3d').checked)); if (!ok) { $(id).disabled = true; $(id).title = $('view3dNote').textContent; } }
+  if (!ok) { $('view3d').checked = false; $('view3dNote').textContent = 'This browser or device can’t draw 3D, so the floor stays as it is'; if (late3D.tries < 6) late3D.timer = setTimeout(late3D.again, 300 * 2 ** late3D.tries++); }
+  else if (late3D.want) $('view3dNote').textContent = late3D.note; late3D.want = !ok;
+  for (const id of ['view3dBtn', 'learn3d']) { $(id).setAttribute('aria-pressed', String($('view3d').checked)); if (!ok) { $(id).disabled = true; $(id).title = $('view3dNote').textContent; } else if ($(id).disabled) { $(id).disabled = false; $(id).title = late3D.title; } }
   canvas.parentElement.classList.toggle('in3d', $('view3d').checked); $('learnFloor').classList.toggle('in3d', $('view3d').checked); setZoom(state.zoom);
 };
 // ----- Choosing clothes (the Clothes window) -----
@@ -18732,9 +18740,9 @@ const danceMap = (() => {
   const GROUPS = [['Dance here in the simulator', p => p.hall], ['Halls we’d like to build', p => p.wish && !p.hall], ['More places to dance', p => !p.wish && !p.hall && p.kind === 'hall'], ['Festivals, weekends and camps', p => !p.wish && !p.hall && p.kind !== 'hall']];
   function list() {
     const box = $('mapList'), find = $('mapFind').value.trim().toLowerCase(), hit = p => !find || [p.name, p.short, p.town, p.about].join(' ').toLowerCase().includes(find); box.replaceChildren(); let any = false;
-    for (const [title, is] of GROUPS) { const of = all.filter(p => is(p) && hit(p)); if (!of.length) continue; any = true; box.append(make('h3', '', title)); const ul = make('ul'); for (const p of of) { const b = make('button', 'maprow'); b.type = 'button'; b.dataset.place = p.id; b.innerHTML = mark(p); const t = make('span'); t.append(make('b', '', p.name), make('small', '', p.town)); b.append(t); if (me.been.includes(p.id) && petHere() && pet.me.out) b.append(make('i', 'mapbeen', 'visited')); b.onclick = () => choose(p.id); const li = make('li'); li.append(b); ul.append(li); } box.append(ul); }
+    for (const [title, is] of GROUPS) { const of = all.filter(p => is(p) && hit(p)); if (!of.length) continue; any = true; box.append(make('h3', '', title)); const ul = make('ul'); for (const p of of) { const b = make('button', 'maprow'); b.type = 'button'; b.dataset.place = p.id; b.innerHTML = mark(p); const t = make('span'); t.append(make('b', '', p.name), make('small', '', p.town)); b.append(t); if (me.been.includes(p.id)) b.append(make('i', 'mapbeen', 'visited')); b.onclick = () => choose(p.id); const li = make('li'); li.append(b); ul.append(li); } box.append(ul); }
     if (!any) box.append(make('p', 'small', 'No place by that name on the map yet.'));
-    const out = petHere() && pet.me.out, n = me.been.length; $('mapPet').textContent = out ? (n > 1 ? `${pet.me.name} has been to ${n} of the ${all.length} places.` : `Choose a place, and ${pet.me.name} will go and see it.`) : petHere() ? 'Hatch the egg on the dance floor, and your pet will travel with you.' : 'Choose a place to see it on the map.';
+    const n = me.been.length, egg = petHere() && !pet.me.out, who = egg ? 'the egg' : petHere() ? pet.me.name : ''; $('mapPet').textContent = (n > 1 ? `${egg ? 'The egg has' : who ? who + ' has' : 'You’ve'} been to ${n} of the ${all.length} places.` : who ? `Choose a place, and ${who} will go and see it.` : 'Choose a place to travel there.') + (egg ? ' Hatch it on the dance floor to see who’s inside.' : '');
   }
   const HARD = ['', 'Simple to build', 'Some work to build', 'Hard to build'];
   function card() {
@@ -18746,7 +18754,7 @@ const danceMap = (() => {
     const row = make('div', 'row'), go = (text, act, cls) => { const b = make('button', cls, text); b.type = 'button'; b.onclick = act; row.append(b); return b; };
     if (p.hall) go('Dance here', () => dance(p), 'primary').id = 'mapDance';
     const a = make('a', 'btnlink', 'Their website'); a.href = p.web; a.target = '_blank'; a.rel = 'noopener'; row.append(a);
-    if (petHere() && pet.me.out && !calm.matches) { const b = go('Travel again', () => again()); b.id = 'mapAgain'; b.title = 'Go once more, some other way'; }
+    if (!calm.matches) { const b = go(me.from && me.from !== p.id ? 'Travel again' : 'Travel here', () => again()); b.id = 'mapAgain'; b.title = 'Go once more, some other way'; }
     box.append(row, make('p', 'small', 'Dances move and change. Check with the organizers before you travel.')); $('mapSide').scrollTop = 0;
   }
   function dance(p) { me.finish(); el.close(); setMode('watch'); $('hall').value = p.hall; $('hall').dispatchEvent(new Event('change', { bubbles: true })); if (!$('view3d').checked && !$('view3d').disabled) { $('view3d').checked = true; $('view3d').dispatchEvent(new Event('change', { bubbles: true })); } }
@@ -18754,7 +18762,7 @@ const danceMap = (() => {
   const near = p => { const [lat, lon] = p.at; return { lat, lon, R: clamp(me.view.R, 2600, 6000) }; };
   function choose(id) {
     const p = place[id]; if (!p) return; me.finish(); const from = me.at; me.picked = id; me.trail = null; me.stale = true;
-    const goes = petHere() && pet.me.out && from !== id; if (goes) { me.from = from; me.at = id; if (!me.been.includes(from)) me.been.push(from); if (!me.been.includes(id)) me.been.push(id); keep(); }
+    const goes = from !== id; if (goes) { me.from = from; me.at = id; if (!me.been.includes(from)) me.been.push(from); if (!me.been.includes(id)) me.been.push(id); keep(); }
     card(); list(); if (goes && !calm.matches && el.open && journeys.go(place[from], p)) return; glide(near(p), 900);
   }
   // The same trip again, another way.
@@ -18900,7 +18908,7 @@ const journeys = (() => {
   // ---- Which one ----
   const deck = {};
   function pickRide(a, b, more) {
-    const far = danceMap.km(a.u, b.u), sea = a.sea && a.sea === b.sea, can = Object.keys(RIDES).filter(k => { const r = RIDES[k]; return far >= r.near[0] && far <= r.near[1] && (!/sea|dive/.test(r.kind) || sea); }), usual = can.filter(k => !RIDES[k].egg), eggs = can.filter(k => RIDES[k].egg);
+    const far = danceMap.km(a.u, b.u), sea = a.sea && a.sea === b.sea, can = Object.keys(RIDES).filter(k => { const r = RIDES[k]; return far >= r.near[0] && far <= r.near[1] && (!/sea|dive/.test(r.kind) || sea) && (k !== 'unicycle' || danceMap.petHere()); }), usual = can.filter(k => !RIDES[k].egg), eggs = can.filter(k => RIDES[k].egg);
     // "Travel again" goes through all of them in turn; otherwise a surprise turns up about one time in four.
     const from = more ? can : eggs.length && (!usual.length || Math.random() < 0.26) ? eggs : usual, fresh = from.filter(k => k !== me.was); const list = fresh.length ? fresh : from.length ? from : ['plane'];
     return me.was = list.sort((x, y) => (deck[x] || 0) - (deck[y] || 0) || Math.random() - 0.5)[0];
@@ -18946,7 +18954,7 @@ const journeys = (() => {
   }
   // Off it goes. False if it can't be shown, and the map just glides there.
   me.go = (a, b, more, want) => {
-    const { W, H, view } = danceMap; if (!W || !pet.me || !pet.me.out) return false; const ride = want && RIDES[want] ? want : pickRide(a, b, more), kind = RIDES[ride].kind, far = danceMap.apart(a.u, b.u), path = pathOf(a, b, kind); deck[ride] = (deck[ride] || 0) + 1; me.log.push(ride); hush();
+    const { W, H, view } = danceMap; if (!W) return false; const ride = want && RIDES[want] ? want : pickRide(a, b, more), kind = RIDES[ride].kind, far = danceMap.apart(a.u, b.u), path = pathOf(a, b, kind); deck[ride] = (deck[ride] || 0) + 1; me.log.push(ride); hush();
     const long = clamp(3.3 + Math.log2(1 + far * 6371 / 300) * 0.36 + (kind === 'air' ? 0.35 : 0), 3.3, 4.8), S = danceMap.smallest(), start = danceMap.near(a), wide = clamp(W * (kind === 'air' ? 0.8 : 1.15) / Math.max(far, 1e-4), S, danceMap.RMAX * 0.8), last = Math.max(3200, Math.min(6000, wide * 0.8)), from = { ...view }, fu = danceMap.unit(from.lat, from.lon), R0 = clamp(view.R, Math.min(wide, 2600), 6000), size = clamp(Math.min(W, H * 1.25) / 620, 0.62, 1.05);
     const A = danceMap.spot(a.u, danceMap.turned({ ...view, ...latlon(path(0.5)) })), B = danceMap.spot(b.u, danceMap.turned({ ...view, ...latlon(path(0.5)) })); let ang = Math.atan2(A.y - B.y, B.x - A.x); if (!Number.isFinite(ang)) ang = 0;
     trip = { ride, a: ang, left: Math.cos(ang) < 0 ? -1 : 1, long, path, size, pace: 0.5 + Math.min(1, far * 6), t0: performance.now(), s: 0 }; dust = []; dress(); danceMap.trail = { path, upTo: 0 }; el.dataset.ride = ride; danceMap.fly = { ride, t0: performance.now(), ms: long * 1000, done: () => land(b), step: k => {
@@ -18954,20 +18962,23 @@ const journeys = (() => {
     } }; return true;
   };
   const latlon = u => { const [lat, lon] = danceMap.backTo(u); return { lat, lon }; };
-  function land(b) { const r = RIDES[trip.ride], cut = trip.s < trip.long - 0.05; trip = null; el.dataset.ride = ''; if (cut) danceMap.glide(danceMap.near(b), 350); danceMap.stale = true; dress(); if (r && !cut) say(pick(r.says)); }
+  function land(b) { const r = RIDES[trip.ride], cut = trip.s < trip.long - 0.05; trip = null; el.dataset.ride = ''; if (cut) danceMap.glide(danceMap.near(b), 350); danceMap.stale = true; dress(); if (r && !cut && danceMap.petHere()) say(pick(pet.me.out ? r.says : EGG_SAYS)); }
+  const EGG_SAYS = ['(from inside the egg) Are we there yet?', '(from inside the egg) I felt every bump. I liked it.', '(from inside the egg) Is that a fiddle? Somebody describe it to me.', '(from inside the egg) Which way up am I?', 'The egg wobbles happily.'];
+  // Whose colors to use: with no pet, the car goes by itself, and a balloon still needs its stripes.
+  let spare = null; const rider = () => pet.me || (spare = spare || newEgg());
   function say(t) { words = t; const e = $('mapSay'); e.textContent = t; e.hidden = false; clearTimeout(sayTimer); sayTimer = setTimeout(hush, 3400 + t.length * 45); danceMap.stale = true; }
   function hush() { clearTimeout(sayTimer); words = null; $('mapSay').hidden = true; }
 
   // ---- Drawn with drawings ----
   let flatFor = '';
   function dress() {
-    const m = pet.me; if (!m) return; const key = JSON.stringify(m) + (trip ? trip.ride : ''); if (key === flatFor) return; flatFor = key; el.querySelector('.rpet').innerHTML = petSvg(m); el.querySelector('.rpet').className = `rpet petbox ${m.out ? 'out' : 'egg'}`; el.querySelector('.rpet').dataset.hat = $('petBox').dataset.hat || ''; const d = trip ? FLAT[trip.ride](JSON.parse(el.querySelector('.rpet svg').dataset.tones)) : ['', '']; el.querySelectorAll('.rveh').forEach((v, i) => { v.innerHTML = d[i] ? `<svg viewBox="-160 -310 320 350" aria-hidden="true">${d[i]}</svg>` : ''; });
+    const m = rider(), key = JSON.stringify(m) + (trip ? trip.ride : ''); if (key === flatFor) return; flatFor = key; el.querySelector('.rpet').innerHTML = petSvg(m); el.querySelector('.rpet').className = `rpet petbox ${m.out ? 'out' : 'egg'}`; el.querySelector('.rpet').dataset.hat = $('petBox').dataset.hat || ''; const d = trip ? FLAT[trip.ride](JSON.parse(el.querySelector('.rpet svg').dataset.tones)) : ['', '']; el.querySelectorAll('.rveh').forEach((v, i) => { v.innerHTML = d[i] ? `<svg viewBox="-160 -310 320 350" aria-hidden="true">${d[i]}</svg>` : ''; });
   }
   function flat(q, p) {
     const [behind, front] = el.querySelectorAll('.rveh'), who = el.querySelector('.rpet'), k = trip ? trip.size * 0.9 : danceMap.W < 480 ? 0.5 : 0.62; if (!p) { who.style.visibility = behind.style.visibility = front.style.visibility = 'hidden'; return; } who.style.visibility = '';
     const at = (e, x, y, s, r, fx, sq = 1) => { e.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${(-r).toFixed(3)}rad) scale(${(s * fx).toFixed(4)},${(s * sq).toFixed(4)})`; }; if (!q) { behind.style.visibility = front.style.visibility = 'hidden'; at(who, p.x, p.y, k, 0, 1); return; }
     const seat = seatNow(q), near = 1000 / Math.max(120, 1000 - q.z), s = k * q.big * near, r = (q.pitch + (q.tip || 0)) * q.dir + q.roll * 0.5, X = p.x + q.x * near, Y = p.y - q.y * near, c = Math.cos(r), n = Math.sin(r), sx = seat[0] * q.dir * s, sy = seat[1] * s, w = q.pet; for (const e of [behind, front]) { e.style.visibility = q.show > 0.02 ? '' : 'hidden'; e.style.opacity = q.show; at(e, X, Y, s, r, q.dir); }
-    const px = mix(p.x, X + sx * c - sy * n, w.in), py = mix(p.y, Y - sx * n - sy * c, w.in); who.style.visibility = q.show < 0.02 && w.in > 0.5 ? 'hidden' : ''; who.style.zIndex = w.in < 0.9 ? 1 : 'auto';   // (in front while it's in the air)
+    const px = mix(p.x, X + sx * c - sy * n, w.in), py = mix(p.y, Y - sx * n - sy * c, w.in); who.style.visibility = q.show < 0.02 && w.in > 0.5 ? 'hidden' : ''; if (!danceMap.petHere()) who.style.visibility = 'hidden'; who.style.zIndex = w.in < 0.9 ? 1 : 'auto';   // (in front while it's in the air)
     at(who, px, py - w.hop * k, mix(k, s, w.in), r * w.in + w.flip * (w.in < 1 ? 1 : 0), 1, w.squash);
     const wet = q.cut ? (q.y - q.cut[1]) / (k * q.big) : 0, line = q.cut ? `inset(-300px -300px ${Math.max(0, 40 - wet).toFixed(1)}px -300px)` : ''; for (const e of [behind, front]) for (const v of e.children) v.style.clipPath = line; for (const v of who.children) v.style.clipPath = q.cut && w.in > 0.98 ? `inset(-60px -60px ${Math.max(0, 8 - wet - seat[1]).toFixed(1)}px -60px)` : ''; const scope = behind.querySelector('[data-scope]'); if (scope) scope.setAttribute('transform', `translate(0 ${(-76 * (q.deep || 0)).toFixed(1)})`);
     for (const e of front.querySelectorAll('[data-spin]')) { const [x, y, z] = e.dataset.spin.split(' '); e.setAttribute('transform', `rotate(${(-q.turn * 18 / z * 57.3).toFixed(1)} ${x} ${y})`); } for (const e of front.querySelectorAll('[data-prop]')) { const [x, y] = e.dataset.prop.split(' '); e.setAttribute('transform', `translate(0 ${y}) scale(1 ${Math.cos(q.turn * 2.3).toFixed(2)}) translate(0 ${-y})`); } for (const e of front.querySelectorAll('[data-ball]')) { const b = ball(+e.dataset.ball); e.setAttribute('cx', b[0]); e.setAttribute('cy', -b[1]); }
@@ -18992,14 +19003,14 @@ void main() { vec4 q = M * vec4(p, 1.0); nn = mat3(M[0].xyz, M[1].xyz, M[2].xyz)
   const rot = (ax, a) => { const c = Math.cos(a), s = Math.sin(a); return ax === 'x' ? [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1] : ax === 'y' ? [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1] : [c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; }, about = (x, y, z, m) => all(move(x, y, z), m, move(-x, -y, -z));
   function solid(q, p, now) {
     const { W, H } = danceMap, dpr = Math.min(2, devicePixelRatio || 1), cw = Math.round(W * dpr), ch = Math.round(H * dpr), side = Math.max(cw, ch); if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; } gl.viewport((cw - side) / 2, (ch - side) / 2, side, side); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if (!p) return;
-    const key = JSON.stringify(pet.me); if (petFor !== key) { petFor = key; load('pet', pet3.model()); } gl.enable(gl.DEPTH_TEST); gl.cullFace(gl.FRONT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform3f(G.u.view, p.x - W / 2, H / 2 - p.y, Math.max(W, H) / 2);
+    const here = danceMap.petHere(), key = JSON.stringify(rider()); if (petFor !== key) { petFor = key; if (here) load('pet', pet3.model()); } gl.enable(gl.DEPTH_TEST); gl.cullFace(gl.FRONT); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform3f(G.u.view, p.x - W / 2, H / 2 - p.y, Math.max(W, H) / 2);
     const paint = (o, at, list, see = 1, cut = [0, 0, 0, 1]) => { gl.bindBuffer(gl.ARRAY_BUFFER, o.v); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, o.i); [[3, 0], [3, 3], [3, 6], [4, 9]].forEach(([n, off], i) => { gl.enableVertexAttribArray(G.a[i]); gl.vertexAttribPointer(G.a[i], n, gl.FLOAT, false, 52, off * 4); }); gl.uniform1f(G.u.solid, see); gl.uniform4f(G.u.cut, ...cut); for (const ink of [1.7, 0]) { gl.uniform1f(G.u.ink, ink); gl[ink ? 'enable' : 'disable'](gl.CULL_FACE); for (const r of list) { gl.uniformMatrix4fv(G.u.M, false, at(r)); gl.drawElements(gl.TRIANGLES, o.runs[r][1], gl.UNSIGNED_SHORT, o.runs[r][0] * 2); } } };
     const k = trip ? trip.size : W < 480 ? 0.52 : 0.66, t = now / 1000, tip = q ? q.tilt : 0, water = q && q.cut ? [0, Math.cos(tip), Math.sin(tip), -q.cut[1] * Math.cos(tip)] : undefined; let body = null;
     if (q && q.show > 0.02) { const name = trip.ride, o = made[name] || load(name, models[name + (name === 'balloon' ? petFor : '')] = models[name + (name === 'balloon' ? petFor : '')] || MODELS[name]({ tones: JSON.parse(el.querySelector('.rpet svg').dataset.tones) }));
       body = all(move(q.x, q.y, q.z), rot('x', q.tilt), rot('y', q.yaw), rot('x', q.roll), rot('z', q.pitch), size(k * q.big)); const part = r => { const a = o.axles && o.axles[r]; if (r === 'wheelie') return all(body, about(17, 64, 0, rot('z', 0.5))); if (a) return all(body, about(a[0], a[1], 0, rot('z', q.turn))); if (r === 'prop') return all(body, about(0, o.prop[0], 0, rot('x', q.turn * 1.7))); if (r === 'scope') return all(body, move(0, 76 * (q.deep || 0), 0), about(16, 0, 0, rot('y', (q.deep || 0) * 0.7 * Math.sin(trip.s * 5)))); if (r === 'flag') return all(body, about(-104, 74, 0, rot('y', 0.4 * Math.sin(t * 9)))); if (r[0] === 'j' && r.length === 2) { const b = ball(+r[1]); return all(body, move(...b)); } return body; };
       paint(o, part, Object.keys(o.runs), q.show, water); }
     // The pet: its own place on the map, or its seat, or between the two.
-    const w = q ? q.pet : { in: 0, hop: 0, flip: 0, squash: calm.matches ? 1 : 1 + 0.012 * Math.sin(t * 2.2), yaw: 0, turn: 0.25 * Math.sin(t * 0.7), arms: 0 }, seat = q ? seatNow(q) : null; if (q && w.in > 0.99 && !body) return;
+    const w = q ? q.pet : { in: 0, hop: 0, flip: 0, squash: calm.matches ? 1 : 1 + 0.012 * Math.sin(t * 2.2), yaw: 0, turn: 0.25 * Math.sin(t * 0.7), arms: 0 }, seat = q ? seatNow(q) : null; if (!here || (q && w.in > 0.99 && !body)) return;
     let x = 0, y = 0, z = 0, lean = 0; if (w.in && body) { const s = mul(body, move(...seat)); [x, y, z] = [s[12] * w.in, s[13] * w.in, s[14] * w.in]; lean = (q.pitch * Math.cos(q.yaw) + q.roll * Math.sin(q.yaw)) * w.in; } const big = mix(k, k * (q ? q.big : 1), w.in), sq = w.squash, base = all(move(x, y + w.hop * k, z), rot('x', (q ? q.tilt : 0.36) * 0.55), rot('z', lean), move(0, 40 * big, 0), rot('z', w.flip), move(0, -40 * big, 0), rot('y', w.yaw + w.turn), size(big / Math.sqrt(sq), big * sq, big / Math.sqrt(sq)));
     const o = made.pet, hat = 'hat ' + ($('petBox').dataset.hat || ''), J = PET_JOINTS, wind = q && w.in > 0.9 ? 0.16 * Math.sin(t * 26) * Math.sin(Math.PI * q.far) : 0, blink = !calm.matches && t % 3.7 < 0.12 ? 0.12 : 1, turn = (r, m, d = 0) => all(base, about(J[r][0], J[r][1], d, m)), eye = (r, still) => { const [ex, ey, ez, , a] = o.eyes[r], look = still ? 0 : q ? 0 : 0.25 * Math.sin(t * 0.9); return all(base, move(ex, ey, ez), rot('y', a), size(1, blink, 0.55), rot('y', look - a), move(-ex, -ey, -ez)); }, pedal = q && /cycle/.test(trip.ride) && w.in > 0.9 ? 7 : 0;
     const at = r => (r === 'earL' ? turn('earL', rot('z', w.arms * 0.35 + wind)) : r === 'earR' ? turn('earR', rot('z', -w.arms * 0.35 + wind)) : r === 'wingL' ? turn('wingL', rot('z', -w.arms * 0.9)) : r === 'wingR' ? turn('wingR', rot('z', w.arms * 0.9)) : r === 'footL' ? turn('footL', move(0, pedal * Math.sin(q ? q.turn : 0), pedal * Math.cos(q ? q.turn : 0))) : r === 'footR' ? turn('footR', move(0, -pedal * Math.sin(q ? q.turn : 0), -pedal * Math.cos(q ? q.turn : 0))) : r === 'pupilL' || r === 'pupilR' ? eye(r) : r === 'eyeL' ? eye('pupilL', true) : r === 'eyeR' ? eye('pupilR', true) : r === 'tail' ? turn('tail', rot('y', 0.2 * Math.sin(t * 3)), -28) : base);
@@ -19021,13 +19032,13 @@ void main() { vec4 q = M * vec4(p, 1.0); nn = mat3(M[0].xyz, M[1].xyz, M[2].xyz)
 
   // ---- Every picture ----
   let lastAt = 0, lastFlat = '';
-  me.wake = () => { flatFor = lastFlat = ''; dress(); const want = petSolid() && !pet3.broken; me.solid = false; if (want) { try { if (!gl) start(); me.solid = true; cv.hidden = false; } catch (e) { stop(); } } el.hidden = me.solid || !danceMap.petHere(); };
+  me.wake = () => { flatFor = lastFlat = ''; dress(); const want = petSolid() && !pet3.broken; me.solid = false; if (want) { try { if (!gl) start(); me.solid = true; cv.hidden = false; } catch (e) { stop(); } } el.hidden = me.solid; };
   me.sleep = () => { trip = null; dust = []; hush(); stop(); me.solid = false; g.clearRect(0, 0, sky.width, sky.height); };
   me.tick = (now, moved) => {
     const dt = Math.min(60, now - lastAt), here = danceMap.petHere(); if (!trip && !moved && !dust.length && (dt < 45 || !me.solid)) return; lastAt = now; const v = danceMap.turned(danceMap.view); let q = trip && trip.now, p = null;
-    if (trip) { if (!q) return; p = danceMap.spot(trip.u, v); } else if (here) p = danceMap.spotOfPet(v); if (!here) { q = null; p = null; }
+    if (trip) { if (!q) return; p = danceMap.spot(trip.u, v); } else if (here) p = danceMap.spotOfPet(v);
     if (words) { const e = $('mapSay'); if (p) { const x = clamp(p.x, 96, danceMap.W - 96); e.style.transform = `translate(${x.toFixed(1)}px,${(p.y - (danceMap.W < 480 ? 62 : 74)).toFixed(1)}px) translate(-50%,-100%)`; } e.style.visibility = p ? '' : 'hidden'; }
-    if (me.solid) solid(q, p, now); else { el.hidden = !here; dress(); flat(q, p); } weather(q, p, now, dt);
+    if (me.solid) solid(q, p, now); else { el.hidden = !here && !trip; dress(); flat(q, p); } weather(q, p, now, dt);
   };
   me.rides = Object.keys(RIDES); me.at = s => { if (danceMap.fly) { danceMap.fly.t0 = performance.now() - s * 1000; } }; me.now = () => trip && { ride: trip.ride, s: trip.s, long: trip.long, ...trip.now }; return me;
 })();
