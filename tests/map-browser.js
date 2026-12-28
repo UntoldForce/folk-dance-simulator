@@ -13,6 +13,14 @@
       for (const k of ['name', 'short', 'town', 'about']) if (!p[k] || /!/.test(p[k])) say(p, `its ${k}`); if (!/^https:\/\//.test(p.web)) say(p, 'its website'); if (!['hall', 'fest', 'camp'].includes(p.kind)) say(p, 'its kind');
       if (p.hall && !HALLS[p.hall]) say(p, 'its hall isn’t in HALLS'); if (p.wish && !([1, 2, 3].includes(p.wish[0]) && p.wish[1])) say(p, 'its wish'); if (p.sea && !['east', 'west'].includes(p.sea)) say(p, 'its sea');
     }
+    // More about each: its dances, its story, and what the pet says there.
+    const heard = new Set();
+    for (const p of PLACES) {
+      const n = NOTES[p.id]; if (!n) { say(p, 'has nothing in NOTES'); continue; } if (!n.pet || !n.pet.length) say(p, 'the pet has nothing to say'); if (p.kind === 'hall' && !(n.dances && n.dances.length && n.facts && n.facts.length)) say(p, 'needs dances and facts'); if (p.hall && !(n.dances.length > 5 && n.facts.length > 5 && n.pet.length > 7)) say(p, 'is built, so it needs more to say');
+      for (const t of n.pet) { if (t.length > 110 || heard.has(t)) say(p, `“${t}” is too long, or said twice`); heard.add(t); }
+      for (const d of n.dances || []) if (d.length !== 3 || !d[0] || !d[1] || /!/.test(d.join())) say(p, `the dance ${d[1]}`); for (const t of n.facts || []) if (/!/.test(t) || !/[.”?]$/.test(t)) say(p, `“${t}”`);
+    }
+    for (const id in NOTES) if (!PLACES.some(p => p.id === id)) bad.push(`${id} has notes, but isn’t on the map`);
     for (const id in HALLS) if (!PLACES.some(p => p.hall === id)) bad.push(`${id} is built, but isn’t on the map`);
     for (const id of ['commodoreBarry', 'princeton', 'flurry', 'beantown', 'neffa', 'sugarHill', 'peterborough']) if (!PLACES.find(p => p.id === id && (p.wish || p.hall))) bad.push(`${id} should be on the list to build`);
     return bad;
@@ -62,6 +70,12 @@
   await q.click('#mapBack'); check(await q.isVisible('#mapFind') && /been to 2 of/.test(await q.textContent('#mapPet')) && await q.locator('.mapbeen').count() === 2, 'the list remembers where the pet has been');
   await q.click('[data-place="guidingStar"]'); await q.click('#mapDance'); await q.waitForTimeout(300); check(await q.evaluate(() => !$('mapDialog').open && $('hall').value === 'guidingStar' && $('view3d').checked), '“Dance here” closes the map and takes the dancers to that hall');
   check(await q.evaluate(() => !document.querySelector('.ride3')), 'and the map’s 3D is put away');
+  check(await q.evaluate(() => NOTES.guidingStar.pet.includes($('petSay').textContent)), 'the pet looks round the hall, and has something to say about it');
+  await q.evaluate(() => openMenu('floor')); await q.click('#hallAbout'); await q.waitForTimeout(150);
+  const about = await q.evaluate(() => ({ name: $('mapName').textContent, dances: document.querySelectorAll('.mapdances li').length, facts: document.querySelectorAll('.mapfacts li').length, want: [NOTES.guidingStar.dances.length, NOTES.guidingStar.facts.length], text: $('mapCard').textContent, wide: $('mapSide').scrollWidth - $('mapSide').clientWidth, at: danceMap.at, ride: !!(danceMap.fly && danceMap.fly.ride) }));
+  check(about.name === 'Guiding Star Grange' && about.dances === about.want[0] && about.facts === about.want[1] && /English country dance/.test(about.text) && /Did you know/.test(about.text) && about.wide <= 0 && !about.ride, `☰ Menu › About this hall opens its card, with ${about.dances} dances and ${about.facts} facts`);
+  await q.click('#mapBack'); await q.fill('#mapFind', 'tango'); const tango = await q.locator('.maprow').evaluateAll(r => r.map(b => b.dataset.place)); check(tango.includes('glenEcho') && tango.includes('boulder') && !tango.includes('nelson'), `the search finds a kind of dance too (${tango})`); await q.fill('#mapFind', ''); await q.click('#mapClose');
+  await q.evaluate(() => { $('hall').value = 'plain'; $('hall').dispatchEvent(new Event('change')); }); check(await q.isHidden('#hallAboutRow') && await q.evaluate(() => PET_PLAIN.includes($('petSay').textContent)), 'a plain floor has no story to read, and the pet says so'); await q.evaluate(() => { $('hall').value = 'guidingStar'; $('hall').dispatchEvent(new Event('change')); });
   await q.reload(); await q.waitForTimeout(600); check(await q.evaluate(() => $('hall').value) === 'guidingStar', 'the hall is kept for next time'); await q.click('#mapBtn'); await q.waitForTimeout(200); check(await q.evaluate(() => danceMap.at) === 'guidingStar', 'and so is where the pet is');
 
   // ---- An egg, no pet, less motion, and nonsense in what was saved ----
