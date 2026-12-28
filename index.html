@@ -2379,11 +2379,12 @@ const Contra = (() => {
     return { role, hand: call.hand || (role === 'R' ? 'R' : 'L') };
   }
   // Who walks beside whom in a star promenade: partners or neighbors as the card says ("N2 neighbor star promenade"
-  // in Gaye's Groove) or the move before ("pick up neighbor"), else partners.
+  // in Gaye's Groove) or the move before ("pick up neighbor"), else partners. (As a part of a bigger move its own words come
+  // first: its line is only the heading, "Revolving door".)
   function starPromenadeMates(ps, call, ctx) {
     const keys = ctx.keys || [], ix = k => keys.indexOf(k), mates = new Array(ps.length).fill(-1);
     const byPartner = [['L1', 'R1'], ['L2', 'R2']], byNeighbor = [['L1', 'R2'], ['L2', 'R1']];
-    const ok = m => m.every(([a, b]) => ix(a) >= 0 && ix(b) >= 0), words = call.line || call.text || '';
+    const ok = m => m.every(([a, b]) => ix(a) >= 0 && ix(b) >= 0), says = /\bpartners?\b|\bneighbou?rs?\b|\bN\d\b/i, words = says.test(call.text || '') ? call.text : call.line || '';
     const pick = call.mate ? (call.mate === 'neighbors' ? byNeighbor : byPartner) : call.who === 'neighbors' || /\bneighbou?rs?\b|\bN\d\b/i.test(words) ? byNeighbor : byPartner;
     if (ok(pick)) for (const [a, b] of pick) { mates[ix(a)] = ix(b); mates[ix(b)] = ix(a); }
     return mates;
@@ -2407,9 +2408,11 @@ const Contra = (() => {
   // (In a chain the one who walks forward in the turn (the robin in a robins chain, the lark in a larks chain)
   // doesn't stop at beat 4: after the pull-by she curves on toward her partner and comes in
   // beside him already turning the way the turn goes, and the turn carries her on round, slowing to a stop. The other
-  // is the pivot: he steps a little toward the couple's middle, takes her, turns nearly on the spot at first and backs
-  // round as the turn opens out. They meet close, beside each other, a little before facing straight out of the set,
-  // so the turn is a bit more than half a circle.)
+  // steps over into the place his own robin left as she comes (two steps, on beats 3 and 4), and is already backing round
+  // when they meet. The two
+  // turn about the point midway between them, always opposite each other, going equally far and equally fast (Nicole).
+  // They meet close, beside each other, a little before facing straight out of the set, so the turn is a bit more than
+  // half a circle, and open out to their places as they finish.)
   // The smoothest way from a, at rest, through `via` (at time tv, going at velocity vv) to b, arriving with velocity
   // vb and acceleration ab (times 0 to 1): a "minimum jerk" path, the kind that describes people's reaching and
   // walking movements well (Flash and Hogan): in each coordinate, two quintics joined smoothly at `via`.
@@ -2476,28 +2479,27 @@ const Contra = (() => {
     const h = P.neighborGap / 2, right = { x: Math.sin(F1), y: -Math.cos(F1) }, out = {}, split = 0.5;
     // At the end the robin is on the lark's right.
     const fin = { R: { x: M.x + right.x * h, y: M.y + right.y * h }, L: { x: M.x - right.x * h, y: M.y - right.y * h } };
-    // W walks (crosses, then forward round the turn); V is the pivot, who stays on his side.
+    // W walks (crosses, then forward round the turn); V stays on his side, and backs round.
     const F0 = F1 - sgn * Math.PI, W = sgn > 0 ? 'R' : 'L', V = W === 'R' ? 'L' : 'R';
-    // The turn: the couple turns by th (from th0, a little short of facing out, round to facing in) about a point
-    // that starts at the pivot and moves to the couple's middle; the walker is (2 - s) r from it, the pivot s r.
+    // The turn: the couple turns by th (from th0, a little short of facing out, round to facing in) about their middle, M,
+    // each r from it, on opposite sides.
     const beta = angleTo(fin[W], fin[V]), g0 = P.courtesyClose ?? 0.3, rOf = (s, th) => tuckR(lerp(g0, h, s), th, P);
-    const piv = { x: lerp(fin[V].x, M.x, P.courtesyPivot ?? 0.6), y: lerp(fin[V].y, M.y, P.courtesyPivot ?? 0.6) };
     const C4 = centroid(ps), dW = ps[couple[W]], dV = ps[couple[V]];
-    const meetAt = th => { const r = 2 * rOf(0, th); return { x: piv.x + r * Math.cos(beta + th), y: piv.y + r * Math.sin(beta + th) }; };
+    const meetAt = (th, sd) => { const r = sd * rOf(0, th); return { x: M.x + r * Math.cos(beta + th), y: M.y + r * Math.sin(beta + th) }; };
     const lead = P.courtesyLead ?? 0.3;
-    const th0 = -sgn * lead, span = Math.PI + lead, r0 = rOf(0, th0), meet = { [V]: piv, [W]: meetAt(th0) };
+    const th0 = -sgn * lead, span = Math.PI + lead, meet = { [V]: meetAt(th0, -1), [W]: meetAt(th0, 1) };
     // The turn's pace: the walker carries on at the speed she arrived (`arrive`, per unit of the move) and slows
     // smoothly to a stop; worked out as a table of how far they've turned, read back smoothly.
     // (No faster than she can come from the middle without swinging wide: half again her pace from there.)
     const head = angleTo(dW, meet[W]), Q = { x: C4.x - Math.sin(head) * sgn * P.passOffset, y: C4.y + Math.cos(head) * sgn * P.passOffset };
-    const turnLen = span * (g0 + h), arrive = Math.min((P.courtesyArrive ?? 1) * turnLen / (1 - split), 1.5 * dist(Q, meet[W]) / (split / 2)), Vw = arrive * (1 - split), NT = 96;
-    // (Her own pace, that is: the turn's middle moves and the couple opens out as they turn, so how fast they turn
-    // is worked out from where that takes her.)
+    const turnLen = span * (g0 + h) / 2, arrive = Math.min((P.courtesyArrive ?? 1) * turnLen / (1 - split), 1.5 * dist(Q, meet[W]) / (split / 2)), Vw = arrive * (1 - split), NT = 96;
+    // (Her own pace, that is: the couple opens out as they turn, so how fast they turn is worked out from where that
+    // takes her.)
     // (The same couple's turn comes up again and again, each time through the dance, so it's remembered: this search was more
     // than half the time it took to load a dance. Remembered only for exactly the same place and pace, and worked out
     // with the arithmetic in the same order as ever, because where a dancer could turn either way, the last digit
     // decides which. Same dancing, only sooner.)
-    const FADE = P.turnFade ?? 3, tabKey = [sgn, Vw, th0, span, h, g0, FADE, P.coupleTuck, beta, piv.x, piv.y, M.x, M.y].join();
+    const FADE = P.turnFade ?? 3, tabKey = [sgn, Vw, th0, span, h, g0, FADE, P.coupleTuck, beta, M.x, M.y].join();
     let known = turnMemo.get(tabKey);
     if (!known) {
       const e = 1e-4, tuck = P.coupleTuck, W2 = 2 * NT + 1;   // (the pace is asked for at every half step)
@@ -2507,7 +2509,7 @@ const Contra = (() => {
       // Where the walker is when the turn is `s` of the way in and turned to `t`, and so how fast the couple must turn
       // for her to be walking at pace `sp`.
       let X = 0, Y = 0;
-      const at = (s, t) => { const r00 = lerp(g0, h, s), r = (r00 > tuck ? tuck + (r00 - tuck) * Math.cos(t) ** 2 : r00) * (2 - s), a = beta + t; X = lerp(piv.x, M.x, s) + r * Math.cos(a); Y = lerp(piv.y, M.y, s) + r * Math.sin(a); };
+      const at = (s, t) => { const r00 = lerp(g0, h, s), r = (r00 > tuck ? tuck + (r00 - tuck) * Math.cos(t) ** 2 : r00), a = beta + t; X = M.x + r * Math.cos(a); Y = M.y + r * Math.sin(a); };
       const spin = (k, th, sp) => { const t = th0 + sgn * th;
         at(s0[k], t); const px = X, py = Y; at(s1[k], t); const ax = (X - px) / dw[k], ay = (Y - py) / dw[k];
         at(sm[k], t - e); const qx = X, qy = Y; at(sm[k], t + e); const bx = sgn * (X - qx) / (2 * e), by = sgn * (Y - qy) / (2 * e);
@@ -2526,22 +2528,32 @@ const Contra = (() => {
     const turned = w => { if (w <= 0) return rate[0] * scale * w; const x = Math.min(1, w) * NT, k = Math.min(NT - 1, Math.floor(x)), f = x - k, f2 = f * f, f3 = f2 * f;
       return scale * ((2 * f3 - 3 * f2 + 1) * tab[k] + (f3 - 2 * f2 + f) * rate[k] / NT + (-2 * f3 + 3 * f2) * tab[k + 1] + (f3 - f2) * rate[k + 1] / NT); };
     const turnAt = (role, w) => {
-      const walker = role === W, s = mj(w), th = th0 + sgn * turned(w), rt = rOf(s, th);
-      const Cx = lerp(piv.x, M.x, s), Cy = lerp(piv.y, M.y, s), r = walker ? rt * (2 - s) : rt * s, ang = beta + th + (walker ? 0 : Math.PI);
-      return { x: Cx + r * Math.cos(ang), y: Cy + r * Math.sin(ang), a: F0 + th };
+      const th = th0 + sgn * turned(w), r = rOf(mj(w), th), ang = beta + th + (role === W ? 0 : Math.PI);
+      return { x: M.x + r * Math.cos(ang), y: M.y + r * Math.sin(ang), a: F0 + th };
     };
-    // How the turn starts for the walker (velocity and acceleration, per unit of the crossing), so her way across
-    // can run into it seamlessly.
-    const e = 1e-3, k = split / (1 - split), p0 = turnAt(W, 0), p1 = turnAt(W, e), p2 = turnAt(W, 2 * e);
-    const vIn = { x: (-3 * p0.x + 4 * p1.x - p2.x) / (2 * e) * k, y: (-3 * p0.y + 4 * p1.y - p2.y) / (2 * e) * k };
-    const aIn = { x: (p0.x - 2 * p1.x + p2.x) / (e * e) * k * k, y: (p0.y - 2 * p1.y + p2.y) / (e * e) * k * k };
+    // How the turn starts for each of them (velocity and acceleration, per unit of the crossing), so the way there can
+    // run into it seamlessly.
+    const e = 1e-3, k = split / (1 - split), into = role => { const [p0, p1, p2] = [0, e, 2 * e].map(w => turnAt(role, w)), o = { v: {}, a: {} };
+      for (const c of ['x', 'y']) { o.v[c] = (-3 * p0[c] + 4 * p1[c] - p2[c]) / (2 * e) * k; o.a[c] = (p0[c] - 2 * p1[c] + p2[c]) / (e * e) * k * k; } return o; };
+    const inW = into(W);
     // The walker's way across: from standing, through the middle halfway through the crossing (past the other
     // traveller by the named shoulder), at her average pace there and heading between the way in and the way out,
-    // and on into the turn. The pivot steps a little toward the couple's middle, arriving at rest.
+    // and on into the turn. The other's way is worked out below.
     const pos = {};
     const hIn = angleTo(dW, Q), hOut = angleTo(Q, meet[W]), hQ = hIn + wrap(hOut - hIn) / 2, vQ = (dist(dW, Q) + dist(Q, meet[W])) * (P.chainPace ?? 1);
-    pos[W] = smoothestVia(dW, Q, 0.5, { x: Math.cos(hQ) * vQ, y: Math.sin(hQ) * vQ }, meet[W], vIn, aIn);
-    pos[V] = v => { const s = mj(v); return { x: lerp(dV.x, piv.x, s), y: lerp(dV.y, piv.y, s) }; };
+    pos[W] = smoothestVia(dW, Q, 0.5, { x: Math.cos(hQ) * vQ, y: Math.sin(hQ) * vQ }, meet[W], inW.v, inW.a);
+    // (Two quick steps, on beats 3 and 4 (Nicole): from `off` to `on`, as shares of the crossing. They stand and look for the
+    // dancer coming while the two pull by, step over, and are already backing round the circle of the turn, from `slow` (a
+    // share of its pace) up to its pace, by the time they meet.)
+    let [off, on, slow] = P.chainSteps ?? [0.22, 0.58, 0.3]; const long = (1 - on) * k;
+    const backing = q => turnAt(V, -long * ((1 + slow) / 2 - slow * q - (1 - slow) * (q ** 3 - q ** 4 / 2)));   // (q 0 to 1, from `on` to the meeting)
+    const b0 = backing(0), b1 = backing(e), vb = { x: (b1.x - b0.x) / e, y: (b1.y - b0.y) / e };
+    // (Two steps cover a place's width. Somebody with further to go, left out of place by the move before, sets off sooner instead of running.)
+    const far = dist(dV, b0), near = 0.9; if (far > near) off = Math.max(0, on - (on - off) * far / near);
+    const step = on - off, sh = step / (1 - on);
+    pos[V] = v => { if (v >= on) return backing((v - on) / (1 - on));
+      const q = Math.max(0, (v - off) / step), pull = sh * (-4 * q ** 3 + 7 * q ** 4 - 3 * q ** 5), s = mj(q);
+      return { x: lerp(dV.x, b0.x, s) + vb.x * pull, y: lerp(dV.y, b0.y, s) + vb.y * pull }; };
     // Facing: everyone comes round to face the way the turn starts and eases into its spin over a little while either
     // side of the meeting, so nobody's turning jumps.
     const win = 0.08, blendIn = u => mj((u - (split - win)) / (2 * win));
@@ -2627,6 +2639,11 @@ const Contra = (() => {
       phase[i] = got; free.splice(free.indexOf(got), 1);
     }
     const span = (call.turns || 0.5) * TAU, corners = [-1, 1].flatMap(a => [-1, 1].map(p => ({ x: c.x + e.x * a * ha + f.x * p * hp, y: c.y + e.y * a * ha + f.y * p * hp, at: slant && ps.find(d => Math.sign(along(d)) === a && Math.sign(perp0(d)) * fs === p) })));
+    // Those who don't start drift out and round into the place beside them while the others pass. The track curls the other way
+    // first, a hand's breadth, and following that they spun most of the way round (Nicole, after the chain in Butter: a lark
+    // facing in went three quarters round to his left, on top of the courtesy turn). So to begin with they look to where
+    // they'll be half a metre on: a quarter turn to the side.
+    const lookTo = (d, at) => { for (let k = 1; k <= 120; k++) if (dist(at(k / 200), d) > 0.5) return k / 200; return 0; };
     // The mirror image: the last two to pass carry on past each other, then curl round into each other's place.
     const mirrored = (d, t0, to, starts) => {
       // How far past the usual end each goes, and how long they take to join the track and to leave it (as parts of a
@@ -2639,20 +2656,24 @@ const Contra = (() => {
         if (u > 1 - z) { const k = mj((u - 1 + z) / z); p = { x: lerp(p.x, to.x, k), y: lerp(p.y, to.y, k) }; }
         return p;
       };
-      return u => ({ ...at(u), a: settle(d.a, heading(path, trap(u, 0.08)), u, 0.1) });
+      const first = starts ? 0 : lookTo(d, at);
+      // (Until they've joined the track, they face the way they're really going: it's somewhere else.)
+      return u => ({ ...at(u), a: settle(d.a, !starts && u < Math.max(on * w, first) ? heading(at, Math.max(u, first)) : heading(path, trap(u, 0.08)), u, 0.1) });
     };
     const fns = ps.map((d, i) => {
       const t0 = phase[i], endPt = track(t0 + span, 1), snap = corners.reduce((b, q) => (dist(q, endPt) < dist(b, endPt) ? q : b));
       if (other) return mirrored(d, t0, snap.at || snap, st.includes(i));
       const path = s => track(t0 + span * s);
-      return u => {
+      const at = u => {
         const s = trap(u, 0.08);
         let p = path(s);
         if (u < (slant ? 0.2 : 0.12)) { const k = mj(u / (slant ? 0.2 : 0.12)); p = { x: lerp(d.x, p.x, k), y: lerp(d.y, p.y, k) }; }
         const to = snap.at || snap, tail = snap.at ? 0.8 : 0.88;
         if (u > tail) { const k = mj((u - tail) / (1 - tail)); p = { x: lerp(p.x, to.x, k), y: lerp(p.y, to.y, k) }; }
-        return { x: p.x, y: p.y, a: settle(d.a, heading(path, s), u, 0.1) };
+        return p;
       };
+      const first = st.includes(i) ? 0 : lookTo(d, at);
+      return u => { const p = at(u); return { x: p.x, y: p.y, a: settle(d.a, heading(path, trap(Math.max(u, first), 0.08)), u, 0.1) }; };
     });
     return call.ricochet ? ricochetPaths(fns, keys, call.ricochet, ctx) : fns;
   }
@@ -5617,9 +5638,10 @@ const Contra = (() => {
     [/^(?:the\s+)?egg\s*beater$/i, () => 'larks allemande right 1 3/4 || robins allemande left 1 1/2'],
     // Revolving door (ContraDB: "robins take right hands and drop off neighbors on the other side"): as Gaye's Groove
     // writes it out, a star promenade halfway with the neighbor on the arm, then robins allemande right halfway.
+    // (The robins' right hands are in the middle: a star promenade that doesn't say has the larks' left.)
     // (Only as plainly written: Doorbits' "... as robins return - slide past partner" is a door of its own.)
     [/^revolving door(?:\s*[-:–]\s*robins take right hands (?:and|&) drop off ((?:\S+\s+)?neighbou?rs?) on (?:the )?other side)?$/i,
-      (m, b) => [[Math.round(b * 2 / 3), `${m[1] || 'neighbors'} star promenade 1/2`], [b - Math.round(b * 2 / 3), 'robins allemande right 1/2']]],
+      (m, b) => [[Math.round(b * 2 / 3), `${m[1] || 'neighbors'} star promenade 1/2, robins’ right hands in the middle`], [b - Math.round(b * 2 / 3), 'robins allemande right 1/2']]],
     // "Waltz 1 1/4 around Neighbors" (in waltz time): a two-hand turn, as far as it says.
     [/^waltz\s+(.*?)\s*around\s+(?:your\s+)?(partners?|neighbou?rs?|shadows?)$/i, m => `${m[2]} two hand turn ${m[1] || 'once'}`],
     // "Neighbors allemande right ½ and a little bit more" (Rick Mohr: just past halfway, into a diagonal wave).
@@ -9271,6 +9293,10 @@ const Contra = (() => {
       }
       for (T = Math.max(T, k.t0); T < k.t1 - 1e-6 && T < to;) {
         const next = Math.min(k.t1, Math.floor(T + 1e-6) + 1), len = next - T;
+        // In a chain the one who stays steps over to the side on beat 3, with the foot on that side, and the other one follows on 4 (Nicole).
+        if (k.fig === 'chain' && Math.abs(T - (k.t0 * 3 + k.t1) / 4) < 0.01 && far(k.t0 + 1, T) < 0.25 && far(T, T + 1) > 0.2) {
+          const s = k.who === 'larks' ? -1 : 1; put(s, T, 1, footHome(c, id, s, T + 0.6)); put(-s, T + 1, 1, footHome(c, id, -s, T + 1.5)); T += 2; continue;
+        }
         const pair = mate ? dist(poseAt(c, id, T + len / 2), poseAt(c, mate, T + len / 2)) : 9;
         if (mate && pair < 0.75 && T > k.t0 + 0.5 && T < k.t1 - 1 && len > 0.9) {
           put(1, T, 0.5, footSwing(c, id, mate, 1, T + 0.3)); put(-1, T + 0.5, 0.5, footSwing(c, id, mate, -1, T + 0.8));
@@ -9778,6 +9804,51 @@ const Contra = (() => {
   // acceleration), read through the inverse of the minimum-jerk easing the moves were planned with.
   const mjInv = y => { if (y <= 0) return 0; if (y >= 1) return 1; let lo = 0, hi = 1; for (let k = 0; k < 40; k++) { const m = (lo + hi) / 2; if (mj(m) < y) lo = m; else hi = m; } return (lo + hi) / 2; };
   const carryEase = (u, r0, r1) => mj(u) + r0 * (u - 6 * u ** 3 + 8 * u ** 4 - 3 * u ** 5) + r1 * (-4 * u ** 3 + 7 * u ** 4 - 3 * u ** 5);
+  // A move with a pace of its own can't be read through that inverse: a chain walks steadily and slows only in the courtesy turn,
+  // so its middle was danced at half speed and its last half beat at double, a slingshot out of the turn (Nicole). It goes by how
+  // far its walker has walked instead: a table of the ground covered, by the one who goes furthest, read back the other way.
+  // (For a move that eases the usual way, the two are the same.)
+  const FLOW_WALKED = new Set(['chain']);
+  function walkedOf(fs) {
+    const N = 128, far = f => { let m = 0, p = f(0); for (let i = 1; i <= 8; i++) { const q = f(i / 8); m += Math.hypot(q.x - p.x, q.y - p.y); p = q; } return m; };
+    let f = fs[0], most = -1; for (const g of fs) { const m = far(g); if (m > most + 1e-6) { most = m; f = g; } }
+    if (!(most > 0.1)) return null;
+    const e = 1e-4, pace = [], sum = [0];   // (the pace at each step, and the ground covered so far, the pace changing evenly in between)
+    for (let i = 0; i <= N; i++) { const a = Math.max(0, i / N - e), b = Math.min(1, i / N + e), p = f(a), q = f(b); pace.push(Math.hypot(q.x - p.x, q.y - p.y) / (b - a)); }
+    for (let i = 0; i < N; i++) sum.push(sum[i] + (pace[i] + pace[i + 1]) / 2 / N);
+    const all = sum[N];
+    return y => { if (y <= 0) return 0; if (y >= 1) return 1; const d = y * all; let lo = 0, hi = N; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (sum[m] <= d) lo = m; else hi = m; }
+      const a = pace[lo], b = pace[lo + 1] - a, r = (d - sum[lo]) * N; return (lo + 2 * r / (a + Math.sqrt(Math.max(0, a * a + 2 * b * r)) || 1)) / N; };
+  }
+  // How much of the usual pace to carry through this end of a move, so nobody there goes faster than the one who walks
+  // furthest goes on average (1: all of it; less where a move does more of its going at that end).
+  function endShare(fs, end) {
+    const d = 0.04, at = u => (end ? 1 - u : u); let most = 0, quick = 0;
+    for (const f of fs) { let m = 0, p = f(0); for (let i = 1; i <= 16; i++) { const q = f(i / 16); m += Math.hypot(q.x - p.x, q.y - p.y); p = q; }
+      const a = f(at(0)), b = f(at(d)); most = Math.max(most, m); quick = Math.max(quick, Math.hypot(b.x - a.x, b.y - a.y) / mj(d)); }
+    return quick > most ? most / quick : 1;
+  }
+  // Out of a chain and straight into a full hey, the hey's quick first pass was a lurch, and then a wait (Nicole). Its first four beats
+  // (`until`, as a share of the move) go by the ground covered instead, at an even pace, by whoever is quickest at each moment;
+  // from there on it keeps its own timing.
+  const FLOW_RUSHED = new Set(['hey']);
+  function openingOf(fs, until) {
+    const N = 64, tab = {};
+    return (u, own) => {   // (`own`: the timing it would have had)
+      if (u >= until) return own(u);
+      const V = own(until); let T = tab[V];
+      if (!T) {
+        const e = 1e-3, sum = [0], pace = [];
+        for (let i = 0; i <= N; i++) { const a = V * Math.max(0, i / N - e), b = V * (i / N + e); let m = 0; for (const f of fs) { const p = f(a), q = f(b); m += (Math.hypot(q.x - p.x, q.y - p.y) / (b - a) * V) ** 8; } pace.push(m ** 0.125); }
+        const low = 0.25 * pace.reduce((x, y) => x + y, 0) / N; for (let i = 0; i <= N; i++) pace[i] = Math.hypot(low, pace[i]);
+        for (let i = 0; i < N; i++) sum.push(sum[i] + (pace[i] + pace[i + 1]) / 2 / N);
+        T = tab[V] = { V, sum, all: sum[N], end: pace[N] / V * (own(until + e) - own(until - e)) / (2 * e) * until };   // (`end`: how fast they're going when it hands back)
+      }
+      const x = u / until, g = T.all * (0.9 * (x - 2 * x * x + x ** 3) + 3 * x * x - 2 * x ** 3) + T.end * (x ** 3 - x * x);
+      let lo = 0, hi = N; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T.sum[m] <= g) lo = m; else hi = m; }
+      return T.V * Math.max(0, lo + (g - T.sum[lo]) / (T.sum[hi] - T.sum[lo])) / N;
+    };
+  }
   function flowOf(c) {
     if (c.flow !== undefined) return c.flow;
     const P = c.P || DEFAULTS, scale = P.flow != null ? P.flow : 1, carry = scale * (P.flowCarry != null ? P.flowCarry : 0.8), n = c.calls.length;
@@ -9801,14 +9872,22 @@ const Contra = (() => {
       w[k] = scale * Math.min(crisp ? 0.25 : 1, (A.t1 - A.t0) / 4, (B.t1 - B.t0) / 4);
       if (w[k] < 0.05) w[k] = 0;
       if (!crisp && carry > 0 && ids.some(id => moving[id][k - 1] && moving[id][k])) {
-        if (!FLOW_TIMED.has(A.fig) && eased(k - 1, 1)) r1[k - 1] = carry;
+        // (A walk carries all its pace on into the next move, not the usual share of it: Nicole, there was a sag before the hey
+        // in Butter. A little over the average, as it set off slower.)
+        if (!FLOW_TIMED.has(A.fig) && eased(k - 1, 1)) r1[k - 1] = FLOW_WALKED.has(A.fig) ? 1.35 * carry : carry;
         if (!FLOW_TIMED.has(B.fig) && eased(k, 0)) r0[k] = carry;
+        // (Beside a move that keeps a steady walk, the other sets off or arrives no faster than its own usual pace: some moves
+        // do most of their going at one end, a star coming in to join hands, and that was a second lurch out of the turn.)
+        if (FLOW_WALKED.has(A.fig) && r0[k]) r0[k] *= endShare(ids.map(id => c.segs[id][k].f), 0);
+        if (FLOW_WALKED.has(B.fig) && r1[k - 1]) r1[k - 1] *= endShare(ids.map(id => c.segs[id][k - 1].f), 1);
       }
     }
     // Nobody may be brought closer to anyone than the plan has them, or than a body's width (`P.bodyGap`), and joined
     // hands may not be pulled further apart than the plan has them: each dancer rounds their own corner, and two
     // corners can meet or part. Where they would, that join slows (less carrying through) and then narrows.
-    const fl = { w, r0, r1, moving }, G = P.bodyGap, idx = Object.fromEntries(ids.map((id, i) => [id, i]));
+    const walked = c.calls.map((k, i) => (FLOW_WALKED.has(k.fig) && (r0[i] || r1[i]) ? walkedOf(ids.map(id => c.segs[id][i].f)) : null));
+    const opening = c.calls.map((k, i) => (i && r0[i] && FLOW_WALKED.has(c.calls[i - 1].fig) && FLOW_RUSHED.has(k.fig) && k.t1 - k.t0 > 10 ? openingOf(ids.map(id => c.segs[id][i].f), Math.min(0.5, 4 / (k.t1 - k.t0))) : null));
+    const fl = { w, r0, r1, moving, walked, opening }, G = P.bodyGap, idx = Object.fromEntries(ids.map((id, i) => [id, i]));
     const unsafe = k => {
       const T = c.calls[k].t0, t0 = T - w[k];
       // (The hands that matter are those held straight through the join, by the same two in both moves: new hands
@@ -9854,8 +9933,8 @@ const Contra = (() => {
   function clockOf(fl, seg, k, t) {
     const u = Math.max(0, Math.min(1, (t - seg.t0) / (seg.t1 - seg.t0)));
     if (!fl || !(fl.r0[k] || fl.r1[k])) return u;
-    const a = fl.r0[k], b = fl.r1[k], q = fl.last || (fl.last = {}); if (q.u === u && q.a === a && q.b === b) return q.v;
-    q.u = u; q.a = a; q.b = b; return (q.v = mjInv(carryEase(u, a, b)));
+    const a = fl.r0[k], b = fl.r1[k], g = fl.walked[k], q = fl.last || (fl.last = {}); if (q.u === u && q.a === a && q.b === b && q.g === g) return q.v;
+    q.u = u; q.a = a; q.b = b; q.g = g; const own = u => (g || mjInv)(carryEase(u, a, b)), o = fl.opening[k]; return (q.v = o ? o(u, own) : own(u));
   }
   // One move's pose at time t (k: the call), with its timing changed to carry through where it does.
   function segAt(c, fl, id, k, t) {
@@ -10966,7 +11045,7 @@ const Sheet = (() => {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 105, date: '2026-12-28', commit: '' };
+const BUILD = { number: 106, date: '2026-12-28', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -12677,7 +12756,7 @@ const rateText = (text, swing) => {
 };
 // (Which yardstick the stars were measured with: a card's stars are worked out again when it changes.)
 const hashText = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
-const SIM_V = hashText(JSON.stringify([3, Contra.STAR_AT, Contra.MOVE_SKILL]));
+const SIM_V = hashText(JSON.stringify([4, Contra.STAR_AT, Contra.MOVE_SKILL]));
 const levelWorker = (() => {
   let w = null, failed = false, next = 0, lastTouch = 0, busy = null;
   const waiting = new Map(), line = [];   // (one at a time, and the dance on the floor goes to the front)
@@ -17190,8 +17269,8 @@ const LESSONS = {
   'Dixie twirl': { s: [[1, 'In a line of four with hands joined, the middle pair raise an arch.'], [2, 'One end leads across and under the arch while the other end walks around the front.'], [4, 'Unwind into a line of four facing the other way.']], end: 'In a line of four, facing the other way.', tip: 'Never let go. If you’re in a knot, you let go.' },
   'Turn alone': { s: [[1, 'Turn around on the spot, toward the one beside you.'], [2, 'Face back the way you came.']], end: 'In the same place, facing the other way.', tip: 'Turning toward your partner is friendlier than turning away.' },
   'Orbit': { by: 'active', s: [[1, 'Let go, and walk around the outside of the pair in the middle, {T}.', 'Turn each other in the middle while the others walk around you.'], [4, 'Carry on around the outside, to the far side.', 'Keep turning: you have more turns than you think.'], [8, 'Arrive on the other side, and face in.', 'Let go, and come out to the side.']], end: 'Half way puts the ones outside on the far side of the set.', tip: 'Outside, take long steps; inside, short ones. The trick is to arrive together.' },
-  'Robins chain': { by: 'active', who: 'robins', s: [[1, 'Walk to the middle and take right hands with the other robin.', 'Take a step to your right as your robin leaves, into the space they left.'], [2, 'Pull past them, and give your left hand to the lark across.', 'Offer your left hand to the robin coming toward you.'], [5, 'Your left hand in theirs, walk forward as you’re turned around counter-clockwise.', 'Your right hand on the small of their back, back up and turn together, counter-clockwise.'], [8, 'Finish beside them, facing in.', 'Finish with them on your right, facing in.']], end: 'The robins have changed sides; the larks are where they began.', tip: 'Robins: look for the lark’s left hand as soon as you’ve passed. Larks: turn toward them early, so there’s a hand to find.' },
-  'Larks chain': { by: 'active', who: 'larks', s: [[1, 'Walk to the middle and take left hands with the other lark.', 'Step to your left as your lark leaves, into the space they left.'], [2, 'Pull past them, and give your right hand to the robin across.', 'Offer your right hand to the lark coming toward you.'], [5, 'Your right hand in theirs, walk forward as you’re turned around clockwise.', 'Your left hand on the small of their back, back up and turn together, clockwise.'], [8, 'Finish beside them, facing in.', 'Finish with them on your left, facing in.']], end: 'The larks have changed sides; the robins are where they began.', tip: 'It’s the robins chain in a mirror: left hands in the middle.' },
+  'Robins chain': { by: 'active', who: 'robins', s: [[1, 'Walk to the middle and take right hands with the other robin.', 'Let your robin go, and turn toward the one coming to you.'], [2, 'Pull past them, and give your left hand to the lark across.', 'Offer your left hand to the robin coming toward you.'], [3, 'Curve to your right, toward the lark.', 'Two quick steps to your right, into the space your robin left: right foot, left foot.'], [5, 'Your left hand in theirs, walk forward as you’re turned around counter-clockwise.', 'Your right hand on the small of their back, back up and turn together, counter-clockwise.'], [8, 'Finish beside them, facing in.', 'Finish with them on your right, facing in.']], end: 'The robins have changed sides; the larks are where they began.', tip: 'Robins: look for the lark’s left hand as soon as you’ve passed. Larks: turn toward them early, so there’s a hand to find.' },
+  'Larks chain': { by: 'active', who: 'larks', s: [[1, 'Walk to the middle and take left hands with the other lark.', 'Let your lark go, and turn toward the one coming to you.'], [2, 'Pull past them, and give your right hand to the robin across.', 'Offer your right hand to the lark coming toward you.'], [3, 'Curve to your left, toward the robin.', 'Two quick steps to your left, into the space your lark left: left foot, right foot.'], [5, 'Your right hand in theirs, walk forward as you’re turned around clockwise.', 'Your left hand on the small of their back, back up and turn together, clockwise.'], [8, 'Finish beside them, facing in.', 'Finish with them on your left, facing in.']], end: 'The larks have changed sides; the robins are where they began.', tip: 'It’s the robins chain in a mirror: left hands in the middle.' },
   'Right and left through': { s: [[1, 'Pass through: walk across, passing the one coming toward you by the right.'], [4, 'Take the robin beside you: left hands in front, your right hand on the small of their back.', 'Give your left hand to the lark beside you.'], [5, 'Back up, turning the two of you counter-clockwise.', 'Walk forward around, turning counter-clockwise.'], [8, 'Finish facing in, side by side.']], end: 'Across the set, facing in, still on the same side of each other.', tip: 'It’s a pass through and a courtesy turn, joined up.' },
   'Flutterwheel': { s: [[1, 'Wait while the robins turn each other in the middle, and get your right hand ready.', 'Take right hands with the other robin and walk half way around.'], [4, 'Give your right hand to the robin who comes by.', 'Pick up the lark there with your free hand.'], [5, 'Walk back across with them.', 'Bring them back across with you.'], [8, 'Finish side by side, facing in.']], end: 'Robins home, with a different lark beside them.', tip: 'Robins drive; larks hitch a ride.' },
   'Square through': { s: [[1, 'Take right hands with the one facing you, and pull by.'], [2, 'Turn a quarter to face the next one.'], [3, 'Take left hands with them, and pull by.'], [4, 'Turn a quarter, and carry on: right, left, for as many hands as called.']], end: 'Facing out after an even number of hands, unless there’s more.', tip: 'Right, turn, left, turn. After the last hand, don’t turn: just walk on.' },
