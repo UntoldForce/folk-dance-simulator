@@ -95,11 +95,12 @@ const couples = (g, x = 13, d = 17, size = PIC.four, hold = false) => { if (hold
 const chainPic = (g, mover, stander) => { const q = (a, n) => [50 + 0.707 * (a - n), 50 - 0.707 * (a + n)], P = smooth([q(-34, 9), q(-14, 14), q(10, 14), q(34, 8)].map(p => p.join()).join(' '));
   return both2(g, [mover, mover], P).at(stander, 17, 27, 0).at(stander, 83, 73, 180).at(mover, ...q(-49, 0), -45).at(mover, ...q(49, 0), 135); };
 const lineUp = (g, others = true) => { if (others) g.at('l', 12, 66, 0, 0.6, { faint: true }).at('r', 88, 66, 180, 0.6, { faint: true }); return g; };
+const plainly = m => ({ ...m, amount: m.amt });   // a move as it's set up, in the plain names a figure's file uses
 // (What a figure's file can draw with: `draw` is handed these.)
 const PICTURE_TOOLS = { pairOf, both2, ends2, roundEach, roundRing, fourAt, square4, cross4, LINE, joined4, wave4, line4, swingPic, swapPic, passPic, couplePic, couples, chainPic, lineUp, smooth, ring, halfTurn, PIC };
 const SIGNS = {
   // [a few words, how it's drawn (for the right hand, or clockwise), the side it's drawn for, which way it's mirrored for the other side]
-  ...Contra.byName(({ picture: p }) => p && [p.words, p.like ? (g, m) => SIGNS[p.like][1](g, m) : (g, m) => p.draw(g, PICTURE_TOOLS, m), p.side, p.mirror]),
+  ...Contra.byName(({ picture: p }) => p && [p.words, p.like ? (g, m) => SIGNS[p.like][1](g, m) : (g, m) => p.draw(g, PICTURE_TOOLS, plainly(m)), p.side, p.mirror]),
   'Balance and swing': ['step in and out, then spin', (g, m) => swingPic(g.go('n', '35,13 65,13', { both: true }), pairOf(m), 64, 31)],
   'Swing': ['spin together, close hold', (g, m) => swingPic(g, pairOf(m))],
   'Shoulder round': ['circle each other, eye to eye', (g, m) => { const [a, b] = pairOf(m); roundEach(g, [a, b], 40, -62).at(a, 50, 27, 90).at(b, 50, 73, -90); }, 'R', 'x'],

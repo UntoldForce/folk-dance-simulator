@@ -9,7 +9,7 @@
   //   name        what people call it, and what the page finds it by
   //   about       what it is, for someone who's never danced it
   //
-  // How it's danced
+  // How it's danced (`dancers`: where each one is; `move`: what the line of the dance says; `around`: the set, and everyone's sizes)
   //   group       'pair' or 'four': how many dance it together
   //   path        (dancers, move, around) => a path for each dancer, from u = 0 to 1 (docs/ADDING-A-MOVE.md, step 2)
   //   hands       (dancers, move, around) => who holds whose hand, from when to when (see engine/holding.js); or 'none'
@@ -26,10 +26,12 @@
   //   difficulty  0 needs no telling, 0.5 a usual evening's dancers manage, 1 is for experts (docs/RATINGS.md)
   //
   // In the editor
-  //   choices     { who, side, amount }: what can be chosen (who: 'anyPair', or a list), and `usual`, how it starts out
-  //   editor      { cat, say, re, beats, ecd … }: its family, how it's written in a dance, how to know it again (app/editor/pool.js)
+  //   choices     { who, side, amount }: what can be chosen (who: 'anyPair', or a list)
+  //   usual       { who, side, amount }: how it starts out
+  //   editor      { family, say, recognize, english, beats }: its family (1 to 9), how it's written in a dance, how to know that
+  //               wording again, true if it's English, and its beats only if the editor starts it with different ones from `beats`
   //   picture     { words, draw: (g, tools, m) => …, side, mirror }, or `like`, the name of the figure drawn the same (docs/ICONS.md)
-  //   lesson      { s, end, tip }: the steps for Learn (app/learn/lessons.js)
+  //   lesson      { steps, end, tip }: the steps for Learn (app/learn/lessons.js)
   //   pet         lines for the pet; or the code of a figure whose lines it borrows
   //
   // A version is nearly the same figure under another name: it says only what's different, and has the rest from the main one.

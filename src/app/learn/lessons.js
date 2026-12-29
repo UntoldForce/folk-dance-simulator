@@ -7,7 +7,7 @@
 // it's danced with. Beats are counted at the move's usual length and stretch with it. `tip` is what a teacher would add;
 // `end` is where you finish. In our own words, always.
 const LESSONS = {
-  ...Contra.byName(f => f.lesson),
+  ...Contra.byName(({ lesson: { steps, ...more } }) => ({ s: steps, ...more })),   // (a figure's file says `steps`)
   'Balance and swing': { s: [[1, 'Take both hands (or right hands) with {them} and balance: step in on the right foot.'], [3, 'And step back on the left, keeping hold of the hands.'], [5, 'Use the stretch to come together into swing hold: your right hand on their back, your left hand out to the side with their right.', 'Use the stretch to come together into swing hold: your left hand on their right shoulder, your right hand out to the side in their left.'], [6, 'Swing clockwise, right feet close together.'], [15, 'Open out with your partner on your right, facing in.', 'Open out on the lark’s right, facing in.']],
     end: 'Side by side, the lark on the left and the robin on the right.', tip: 'Make the balance four clear counts, and let its last step fall into the swing.' },
   'Swing': { s: [[1, 'Meet {them}: put your right hand on their back, just below the shoulder blade, and hold their right hand in your left, out to the side.', 'Meet {them}: rest your left hand on their right shoulder, and give your right hand to their left, out to the side.'], [2, 'Right feet close together, turn clockwise: walk, or buzz step, the right foot staying near the middle and the left pushing round like a scooter.'], [7, 'Slow the turn. Let go of the hand out to the side and open up, your right arm bringing the robin to your right.', 'Slow the turn. Roll off the lark’s right arm so that you finish on their right.']],

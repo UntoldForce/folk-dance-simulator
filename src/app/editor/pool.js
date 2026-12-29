@@ -40,7 +40,11 @@ const AMOUNTS = {
 };
 // The moves in the order the editor lists them. A name by itself is a figure with a file of its own (src/figures/), which says the
 // rest; one that isn't named here comes at the end of its family.
-const fromFile = Contra.byName(({ code, name, choices, usual, editor }) => ({ label: name, fig: code, ...choices, ...(choices && choices.who === 'anyPair' ? { who: PAIR } : {}), d: usual || {}, ...editor }));
+// (A figure's file uses plain names, and this is the one place they become the list's short ones.)
+const fromFile = Contra.byName(({ code, name, choices = {}, usual: { amount, ...usual } = {}, editor: { family, say, recognize, english, ...more } }) => ({
+  label: name, fig: code, cat: family, ...choices, ...(choices.who === 'anyPair' ? { who: PAIR } : {}), d: { ...usual, ...(amount == null ? {} : { amt: amount }) },
+  say: typeof say === 'function' ? m => say(plainly(m)) : say.replace('{amount}', '{amt}'), ...(recognize ? { re: recognize } : {}), ...(english ? { ecd: true } : {}),
+  beats: Contra.usualBeats({ fig: code, turns: amount }), ...more }));   // (`more` has the file's own `beats` for the editor, if it's different)
 const POOL = [
   'Allemande',
   { cat: 1, label: 'Balance and swing', fig: 'balance', who: PAIR, d: { who: 'neighbors' }, beats: 16, say: '{who} balance & swing', re: /balance (and|&) swing/ },

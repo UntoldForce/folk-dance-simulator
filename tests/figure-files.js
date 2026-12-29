@@ -15,7 +15,7 @@ const FACTS = {
   how: [is.words, true], beats: [v => is.number(v) || is.does(v) || is.facts(v) && Object.keys(v).join() === 'onceRound' && v.onceRound > 0, true], difficulty: [v => is.number(v) && v <= 1, true],
   choices: [is.facts], usual: [is.facts], editor: [is.facts, true], picture: [is.facts, true], lesson: [is.facts, true], pet: [v => is.words(v) || Array.isArray(v) && v.length > 0 && v.every(is.words)],
 };
-const INSIDE = { choices: ['who', 'side', 'amount'], picture: ['words', 'draw', 'like', 'side', 'mirror'], lesson: ['by', 'who', 's', 'end', 'tip'] };
+const INSIDE = { choices: ['who', 'side', 'amount'], picture: ['words', 'draw', 'like', 'side', 'mirror'], lesson: ['by', 'who', 'steps', 'end', 'tip'], usual: ['who', 'side', 'amount'], editor: ['family', 'say', 'recognize', 'english', 'beats'] };
 
 const danced = [cases.FIGS, cases.LEADINS, cases.TRIPLET, cases.SQUARE, cases.VISITING].flat().flatMap(c => (Array.isArray(c) ? c : [c])).filter(x => typeof x === 'string')
   .flatMap(x => x.split('\n')).map(x => Contra.parseFigure(x.replace(/^\s*\([\d.]+\)\s*/, '')).fig);
@@ -32,14 +32,15 @@ for (const f of Contra.figures) {
   say(!seen.has(f.name), 'another figure has the same name'); seen.add(f.name);
   const p = f.picture || {}, l = f.lesson || {}, e = f.editor || {};
   say(is.words(p.words) && (is.does(p.draw) || is.words(p.like)), 'its picture needs words, and `draw` or `like`');
-  say(Array.isArray(l.s) && l.s.length > 1 && is.words(l.end) && is.words(l.tip), 'its lesson needs steps, an end and a tip');
-  say(e.cat >= 1 && e.cat <= 9 && (is.words(e.say) || is.does(e.say)), 'in the editor it needs a family (1 to 9) and a way to say it');
+  say(Array.isArray(l.steps) && l.steps.length > 1 && is.words(l.end) && is.words(l.tip), 'its lesson needs steps, an end and a tip');
+  say(e.family >= 1 && e.family <= 9 && (is.words(e.say) || is.does(e.say)), 'in the editor it needs a family (1 to 9) and a way to say it');
   if (is.words(f.pet)) say(codes.has(f.pet) || Contra.HOW[f.pet], `the pet has no lines for “${f.pet}”`); else if (!f.pet) quiet.push(f.name);
-  for (const k of Object.keys(f.choices || {})) say(k === 'who' || !f.usual || (k === 'side' ? 'side' : 'amt') in f.usual, `“usual” doesn't say what “${k}” starts as`);
+  for (const k of Object.keys(f.choices || {})) say(k === 'who' || !f.usual || k in f.usual, `“usual” doesn't say what “${k}” starts as`);
+  if (e.beats != null) say(e.beats !== Contra.usualBeats({ fig: f.code, turns: (f.usual || {}).amount }), '`beats` in “editor” are the same as its own: take them out');
   // What the editor writes is read back as this figure, whichever side is chosen.
   if (typeof e.say === 'string') for (const side of f.choices && f.choices.side ? ['left', 'right'] : ['']) {
     const u = f.usual || {}, turn = f.choices && f.choices.side === 'rot' ? { left: 'counterclockwise', right: 'clockwise' }[side] : side;
-    const line = e.say.replace('{who}', WHO[u.who] || '').replace('{side}', turn).replace('{amt}', u.amt || '').trim(), read = Contra.parseFigure(line).fig;
+    const line = e.say.replace('{who}', WHO[u.who] || '').replace('{side}', turn).replace('{amount}', u.amount || '').trim(), read = Contra.parseFigure(line).fig;
     say(read === f.code, `“${line}” is read as ${read ? `“${read}”` : 'nothing'}, not “${f.code}”`);
   }
   // Nothing about it is left in the tables from before figures had files, where it would win over what the file says.

@@ -10,7 +10,8 @@ Everything is in `src/`; the checklist says which file. Line numbers change, so 
 > arm turn, two-hand turn, hand turn and Bentley allemande. The rest follow, a family at a time. **Give a new move a file too:** copy the closest
 > one in `src/figures/`, add it to the list in `src/index.html`, and fill it in. `src/figures/figure.js` says what each line is, and
 > `node tests/figure-files.js` says what's missing. The steps below still explain each part; where one names a table (`HOLDS`, `LESSONS`…), write it in
-> the file instead. Only three things stay outside it: reading it (step 3), a line in `tests/cases.js` (step 9), and the notes in `docs/`.
+> the file instead. (A file has plainer names: `move` for `call`, `around` for `ctx`, `dancers` for `ps`, `path` for `plan`; and in the editor's part, `family` for `cat`,
+> `usual` for `d`, `amount` for `amt`, `recognize` for `re`, `english` for `ecd`.) Only three things stay outside it: reading it (step 3), a line in `tests/cases.js` (step 9), and the notes in `docs/`.
 > For its place in the editor's list, add its name to `POOL`; without that it goes last in its family.
 
 > **How do I know I'm done?** The tests catch many things that are left out, but not all. The last column of
