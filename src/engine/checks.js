@@ -5,23 +5,22 @@
   // along a long line, …); the people a move names are the ones who dance it (partners with partners, the neighbor
   // the dance means, the shadow); nobody is left without anyone to dance a move with; and nobody has to run, spin or
   // jump faster than a person can. One note per move and kind of problem, naming a dancer and the beat.
-  const NO_HANDS = new Set(['dosido', 'seesaw', 'shoulderRound', 'passThrough', 'turnAlone', 'outside', 'madRobin', 'cross', 'turnSingle', 'siding', 'sharpSiding',
+  const NO_HANDS = new Set([...Object.keys(byFigure(f => f.hands === 'none')), 'dosido', 'seesaw', 'shoulderRound', 'passThrough', 'turnAlone', 'outside', 'madRobin', 'cross', 'turnSingle', 'siding', 'sharpSiding',
     'honour', 'figureEight', 'heyThree', 'heyThreeSide', 'crossTrails', 'orbit', 'petronella', 'grandSquare', 'peek', 'roundTwo', 'circularHey', 'splitRing', 'face']);
   const NUM_WORD = { '2nd': 2, second: 2, '3rd': 3, third: 3 };
   const ROLE_HANDS = new Set(['swing', 'californiaTwirl', 'courtesyTurn']);   // (moves whose hands differ by role)
   // The hands a move is danced with, for one dancer of it (by role), as { R, L }: { kind: 'hand', theirs } for a hand
   // holding the other's right or left hand, { kind: 'body' } for a hand on them, { kind: 'center' } for a hand in the
   // middle of a star, 'held' for a hand joined with someone; undefined where the move doesn't say.
+  const HANDS_NAMED = byFigure(f => f.handsNamed);
   function handsCalledFor(call, role) {
+    if (HANDS_NAMED[call.fig]) return HANDS_NAMED[call.fig](call, role === 'L');
     const h = call.hand === 'R' || call.hand === 'L' ? call.hand : null, sd = call.side === 'R' || call.side === 'L' ? call.side : null, lark = role === 'L';
     const one = x => (x ? { [x]: { kind: 'hand', theirs: x } } : {});
     switch (call.fig) {
-      case 'allemande': return one(h || sd);
-      case 'armTurn': case 'handTurn': case 'bentleyAllemande': return one(sd);
       case 'pullBy': case 'balance': return one(h);
       case 'boxTheGnat': return one('R');
       case 'swatTheFlea': return one('L');
-      case 'twoHandTurn': return { R: { kind: 'hand', theirs: 'L' }, L: { kind: 'hand', theirs: 'R' } };
       case 'swing': return lark ? { R: { kind: 'body' }, L: { kind: 'hand', theirs: 'R' } } : { R: { kind: 'hand', theirs: 'L' }, L: { kind: 'body' } };
       case 'californiaTwirl': return lark ? { R: { kind: 'hand', theirs: 'L' } } : { L: { kind: 'hand', theirs: 'R' } };
       case 'courtesyTurn': return lark ? { R: { kind: 'body' }, L: { kind: 'hand', theirs: 'L' } } : { L: { kind: 'hand', theirs: 'L' } };

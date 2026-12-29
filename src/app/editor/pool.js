@@ -38,15 +38,18 @@ const AMOUNTS = {
   half: [[0.5, 'Half'], [1, 'Full']],
   hands: [[2, '2 hands'], [3, '3 hands'], [4, '4 hands']],
 };
+// The moves in the order the editor lists them. A name by itself is a figure with a file of its own (src/figures/), which says the
+// rest; one that isn't named here comes at the end of its family.
+const fromFile = Contra.byName(({ code, name, choices, usual, editor }) => ({ label: name, fig: code, ...choices, ...(choices && choices.who === 'anyPair' ? { who: PAIR } : {}), d: usual || {}, ...editor }));
 const POOL = [
-  { cat: 1, label: 'Allemande', fig: 'allemande', who: PAIR, side: 'hand', amount: 'turns', d: { who: 'neighbors', side: 'R', amt: 1 }, say: '{who} allemande {side} {amt}' },
+  'Allemande',
   { cat: 1, label: 'Balance and swing', fig: 'balance', who: PAIR, d: { who: 'neighbors' }, beats: 16, say: '{who} balance & swing', re: /balance (and|&) swing/ },
   { cat: 1, label: 'Swing', fig: 'swing', who: PAIR, beats: 8, d: { who: 'partners' }, say: '{who} swing' },
   { cat: 1, label: 'Shoulder round', fig: 'shoulderRound', who: PAIR, side: 'shoulder', amount: 'turns', d: { who: 'partners', side: 'R', amt: 1 }, beats: 8, say: '{who} {side} shoulder round {amt}', re: /shoulder a?round|gyps/ },
-  { cat: 1, label: 'Arm turn', fig: 'armTurn', who: PAIR, side: 'hand', amount: 'turns', d: { who: 'neighbors', side: 'R', amt: 1 }, beats: 8, say: '{who} arm {side} {amt}', re: /\barm (right|left)|arm turn/ },
-  { cat: 1, label: 'Two-hand turn', fig: 'twoHandTurn', who: PAIR, side: 'rot', amount: 'turns', d: { who: 'partners', side: 'R', amt: 1 }, beats: 8, say: '{who} two-hand turn {side} {amt}', re: /two-hand turn/ },
-  { cat: 1, label: 'Hand turn', fig: 'handTurn', who: PAIR, side: 'hand', amount: 'turns', d: { who: 'partners', side: 'R', amt: 1 }, beats: 8, say: '{who} turn by the {side} hand {amt}', re: /hand turn|turn (by the )?(right|left)/, ecd: true },
-  { cat: 1, label: 'Bentley allemande', fig: 'bentleyAllemande', who: PAIR, side: 'hand', d: { who: 'partners', side: 'R' }, beats: 8, say: '{who} Bentley allemande {side}', re: /bentley/, ecd: true },
+  'Arm turn',
+  'Two-hand turn',
+  'Hand turn',
+  'Bentley allemande',
   { cat: 2, label: 'Pull by', fig: 'pullBy', who: PAIR, side: 'pass', d: { who: 'partners', side: 'R' }, say: '{who} pull by {side}' },
   { cat: 2, label: 'Box the gnat', fig: 'boxTheGnat', who: PAIR, d: { who: 'neighbors' }, say: '{who} box the gnat' },
   { cat: 2, label: 'Pass through', fig: 'passThrough', who: PAIR, side: 'pass', d: { who: 'partners', side: 'R' }, beats: 4, say: '{who} pass through by the {side}', re: /pass (through|thru)/ },
@@ -185,7 +188,8 @@ const POOL = [
   { cat: 8, label: 'Next square', fig: 'nextSquare', who: ['heads', 'sides'], d: { who: 'heads' }, beats: 8, say: '{who} pass through to the next square', re: /next square/, square: 'Grid Square' },
   { cat: 8, label: 'Promenade across', fig: 'promenadeAcross', who: ['partners', 'neighbors'], d: { who: 'partners' }, beats: 8, say: '{who} promenade across the set', re: /promenade across/, setup: 'pair' },
   { cat: 8, label: 'Contra corners', fig: 'contraCorners', who: ['ones', 'twos', 'larks', 'robins'], d: { who: 'ones' }, beats: 16, say: '{who} turn contra corners', re: /contra corners/, setup: 'triple' },
-];
+].map(d => (typeof d === 'string' ? fromFile[d] : d));
+POOL.push(...Object.values(fromFile).filter(d => !POOL.includes(d)));
 const FIG_NAMES = Object.fromEntries(POOL.filter(d => d.fig).map(d => [d.fig, d.label]));
 
 const amtText = (def, a) => {

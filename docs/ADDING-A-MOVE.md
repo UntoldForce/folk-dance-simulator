@@ -1,10 +1,17 @@
 # Adding a move
 
-Everywhere a new move touches, in the order to do it. Most moves need every step, and each is small. A move that's a new
+Everything a new move needs, in the order to do it. Most moves need every step, and each is small. A move that's a new
 name for something the simulator already dances may need only steps 1, 3, 6 and 7.
 
 Everything is in `src/`; the checklist says which file. Line numbers change, so search for the names in `code letters`. After each change run
 `node tools/build.js`, which puts the page, `index.html`, together again. Never change `index.html` itself.
+
+> **Figures are moving into files of their own.** Everything about the allemande is in one file, `src/figures/allemande.js`, and so are the
+> arm turn, two-hand turn, hand turn and Bentley allemande. The rest follow, a family at a time. **Give a new move a file too:** copy the closest
+> one in `src/figures/`, add it to the list in `src/index.html`, and fill it in. `src/figures/figure.js` says what each line is, and
+> `node tests/figure-files.js` says what's missing. The steps below still explain each part; where one names a table (`HOLDS`, `LESSONS`…), write it in
+> the file instead. Only three things stay outside it: reading it (step 3), a line in `tests/cases.js` (step 9), and the notes in `docs/`.
+> For its place in the editor's list, add its name to `POOL`; without that it goes last in its family.
 
 > **How do I know I'm done?** The tests catch many things that are left out, but not all. The last column of
 > [the checklist](#checklist) says which.
@@ -190,6 +197,7 @@ wrong.
 
 - **The quick way:** open it in **Moves**, drag it right, and choose *Copy it as text*. Put the last two lines into `TUNED` in `src/engine/made-moves.js` as
   `{ sig: '…', move: '…' }`, and everybody dances it that way. Good for a path or a hand; for how it fits other moves, change `FIGURES`.
+- **If it has a file in `src/figures/`,** everything below is in that file.
 - **How it's danced:** `FIGURES`, then `node tests/figures.js`, then watch it. Does its picture still tell the truth?
 - **How long it takes:** `TYPICAL_BEATS` or `PACE`, and the table in FIGURES.md.
 - **What it's called:** the `label` is used in `POOL`, `SIGNS`, `DESCRIPTIONS`, `COMMON`, `APPROX`, `CAT_MOVE` and the tests. Change all of them. Keep

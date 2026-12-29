@@ -2217,3 +2217,18 @@ The flat floor skips the body: `flatSceneAt` (`scene/flat-scene.js`) is the danc
 - **Dancers people make**: who has whose place in a dance is the body's (`folkSeat`, `folkAt`, `body/people/seats.js`); who they are and what's kept is the app's (`folks`, `app/my-dancers/kept.js`); how they're drawn is the renderer's (`render/3d/my-dancers.js`).
 - **`tools/compare-people.js`** draws some 60 sets of pictures of the dancers, before and now, and says which differ: holds, clothes, hats, made dancers, every fineness, both floors, dragged and gliding, Learn, the move
   editor and Waltz Break!. Hands held one centimeter higher show up in it. With `TIME=1` it compares how long a picture takes instead.
+
+## A file for each figure (December 2026)
+
+Nicole's words for it: a **figure** is the idea ("allemande"), a **move** is one use of it in a dance ("neighbor allemande left 1½, 8 beats"). Everything about a figure used
+to be spread over about 14 tables, half of them by its code and half by its name. Now it's in one file, `src/figures/allemande.js`: its path, hands, beats, difficulty,
+how to do it, its place in the editor, picture, lesson and the pet's lines. `figure.js` says what each line means.
+
+- **Figures are plain facts, not a family of classes.** A roll away or a hey wouldn't fit under one parent. A figure that's nearly another (an arm turn is an allemande by
+  the elbow) is one of its `versions`, and says only what's different. A hand turn has a path of its own, so it's a figure of its own.
+- **The tables are still there, made from the files** (`byFigure` by code, `byName` by name), so the rest of the simulator didn't have to change, and the figures can move a family at a
+  time: the allemande's first, then the other contra figures, then English and squares. The old line in a table goes when the file comes; `tests/figure-files.js` fails if it's left, because it would win.
+- **What isn't in the file.** Reading a dance's words, because the first of some 160 rules that matches wins, so their order across figures is part of how they work. How figures fit
+  together (a swing opening into a hey), which is about two figures. And lists that are choices about the page, such as the order of the editor's list and what Learn suggests first.
+- **The files are part of the engine's function,** so a path can use the engine's helpers and the tests can run them alone. The words and pictures travel with every copy of the engine
+  (the background ratings, the bowling game): about a sixth more when all have moved. A picture is drawn with the page's tools, so its `draw` is handed them and reaches for nothing itself.

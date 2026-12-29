@@ -83,7 +83,7 @@
     const t = String(text).toLowerCase().replace(/\bgentlespoons?\b/g, 'larks').replace(/\bladles?\b/g, 'robins');
     return DETAILS.filter(d => d.re.test(t) && !readings.some(k => k && k.fig && d.used(k))).map(d => d.name);
   }
-  const DIAG_FIGS = new Set(['chain', 'rightLeftThrough', 'pullBy', 'swing', 'allemande', 'hey', 'circle', 'balance', 'balanceWave', 'dosido', 'shoulderRound', 'passThrough', 'star', 'handTurn', 'boxTheGnat', 'seesaw', 'promenade', 'promenadeAcross']);
+  const DIAG_FIGS = new Set([...Object.keys(byFigure(f => f.onDiagonal)), 'chain', 'rightLeftThrough', 'pullBy', 'swing', 'hey', 'circle', 'balance', 'balanceWave', 'dosido', 'shoulderRound', 'passThrough', 'star', 'boxTheGnat', 'seesaw', 'promenade', 'promenadeAcross']);
   function parseFigure(text) {
     const own = madeIn(text); if (own) return own.read;
     // A long wave in the center (or middle) of the set: any line that says both (Ryan), or that has dancers walk in to
