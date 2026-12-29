@@ -46,7 +46,7 @@ pasted one after another, so names are shared; what may be used from where is up
 | · about a dance | Do the moves make sense? How to do each. Difficulty, Flow and Speed | `checks.js`, `steps.js`, `ratings.js` |
 | **`src/dances/`** | The dances that come with the page | `samples.js`, `examples.js` |
 | **`src/music/`** | Tunes, bands, tunes as plain facts and MIDI files, sheet music. Never touches the page | `tunes.js`, `bands.js`, `score.js`, `sheet.js` |
-| **`src/places/`** | The land, and every place on the dance map. Never touches the page | `famous-places.js`, `more-places.js`, `places.js` |
+| **`src/places/`** | The land, and every place on the dance map. Never touches the page | `famous-places.js`, `more-places.js`, `world-places.js`, `places.js` |
 | **`src/body/`** | A dancer in 3D: head and hair, shape, skeleton, clothes, how they move. `people/` has the dancers people make | `moving.js`, `skeleton.js`, `clothes.js`, `dressing.js`, `people/choices.js` |
 | **`src/scene/`** | What's in a picture, on the flat floor or in 3D: the cameras, the band, the lights; the dance halls, a file for each with its size, floor and light, then how it's built; the ship | `scene.js`, `camera.js`, `flat-scene.js`, `halls/halls.js`, `halls/kit.js`, `halls/nelson.js`, `ship/ship.js` |
 | **`src/render/`** | Drawing a scene: the floor from above (`2d/`), in 3D (`3d/`), and the words over both. Never touches the page | `2d/renderer.js`, `3d/renderer.js`, `lettering.js` |

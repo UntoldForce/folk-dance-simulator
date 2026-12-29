@@ -4,7 +4,7 @@ const journeys = (() => {
   // `kind` is how it travels (moment, below); `near` the distances it likes, in km; `egg`: a surprise, that turns up now and then. `seat`: where
   // the pet's feet go. `says`: what the pet makes of it, said on arrival.
   const RIDES = {
-    car: { name: 'a convertible', kind: 'road', near: [30, 1500], seat: [-14, 25, 0], says: ['Wind in the ears the whole way!', 'I had the roof down in every state.', 'I sang all the verses. All of them.'] },
+    car: { name: 'a convertible', kind: 'road', near: [30, 1500], seat: [-14, 25, 0], says: ['Wind in the ears the whole way!', 'I had the roof down in every town.', 'I sang all the verses. All of them.'] },
     bus: { name: 'a minibus', kind: 'road', near: [30, 1700], seat: [-38, 86, 0], says: ['The back of the bus is the best seat!', 'There was room for the whole band.', 'I waved at everybody. Everybody!'] },
     plane: { name: 'a propeller plane', kind: 'air', near: [700, 1e5], seat: [-8, 26, 0], says: ['Did you see me? I nearly landed on you!', 'You can see all the hands-fours from up there.', 'The propeller goes round clockwise. I checked.'] },
     balloon: { name: 'a balloon', kind: 'float', near: [150, 3500], egg: true, seat: [0, 12, 0], says: ['It’s an egg! I flew here in an egg!', 'Very quiet up there. You can hear the fiddles.'] },
@@ -113,8 +113,9 @@ const journeys = (() => {
 
   // ---- Which one ----
   const deck = {};
+  // Over an ocean or a channel nothing goes by road: it flies, however near it is.
   function pickRide(a, b, more) {
-    const far = danceMap.km(a.u, b.u), sea = a.sea && a.sea === b.sea, can = Object.keys(RIDES).filter(k => { const r = RIDES[k]; return far >= r.near[0] && far <= r.near[1] && (!/sea|dive/.test(r.kind) || sea) && (k !== 'unicycle' || danceMap.petHere()); }), usual = can.filter(k => !RIDES[k].egg), eggs = can.filter(k => RIDES[k].egg);
+    const far = danceMap.km(a.u, b.u), sea = a.sea && a.sea === b.sea, dry = landOf(a) === landOf(b), can = Object.keys(RIDES).filter(k => { const r = RIDES[k]; return (far >= r.near[0] || (k === 'plane' && !dry)) && far <= r.near[1] && (r.kind !== 'road' || dry) && (!/sea|dive/.test(r.kind) || sea) && (k !== 'unicycle' || danceMap.petHere()); }), usual = can.filter(k => !RIDES[k].egg), eggs = can.filter(k => RIDES[k].egg);
     // "Travel again" goes through all of them in turn; otherwise a surprise turns up about one time in four.
     const from = more ? can : eggs.length && (!usual.length || Math.random() < 0.26) ? eggs : usual, fresh = from.filter(k => k !== me.was); const list = fresh.length ? fresh : from.length ? from : ['plane'];
     return me.was = list.sort((x, y) => (deck[x] || 0) - (deck[y] || 0) || Math.random() - 0.5)[0];

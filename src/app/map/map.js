@@ -1,5 +1,5 @@
 // ---------- The dance map ----------
-// Ryan: a map or globe of the famous dances and halls of North America, opened by a button on the floor. Halls you can dance in here are
+// Ryan: a map or globe of the famous dances and halls of North America (and since then, of the world), opened by a button on the floor. Halls you can dance in here are
 // stars, halls we'd like to build are hollow stars, and choosing a place sends the pet there (see "The pet's journeys", below).
 // The places and the land are in the atlas block. The globe is drawn on a plain canvas: every point is kept as a place on a ball of
 // radius 1, and `R` is how many pixels that is. Nothing is fetched, so it works with no signal.
@@ -16,8 +16,8 @@ const danceMap = (() => {
   function unpack(s) {
     return s.split('.').map(w => {
       const n = []; let v = 0, sh = 0; for (const c of w) { const b = VAL[c]; v |= (b & 31) << sh; if (b & 32) sh += 5; else { n.push(v & 1 ? -(v + 1) / 2 : v / 2); v = sh = 0; } }
-      const p = new Float32Array(n.length / 2 * 3), m = [0, 0, 0]; let x = 0, y = 0; for (let i = 0; i < n.length; i += 2) { x += n[i]; y += n[i + 1]; const u = unit(y / EARTH.step, x / EARTH.step); p.set(u, i / 2 * 3); u.forEach((q, k) => { m[k] += q; }); }
-      const l = Math.hypot(...m) || 1; m.forEach((q, k) => { m[k] = q / l; }); let far = 1; for (let i = 0; i < p.length; i += 3) far = Math.min(far, p[i] * m[0] + p[i + 1] * m[1] + p[i + 2] * m[2]); return { p, mid: m, wide: Math.acos(clamp(far, -1, 1)) };
+      const p = new Float32Array(n.length / 2 * 3), m = [0, 0, 0]; let x = 0, y = 0, turn = 0; for (let i = 0; i < n.length; i += 2) { turn += x * n[i + 1] - y * n[i]; x += n[i]; y += n[i + 1]; const u = unit(y / EARTH.step, x / EARTH.step); p.set(u, i / 2 * 3); u.forEach((q, k) => { m[k] += q; }); }
+      const l = Math.hypot(...m) || 1; m.forEach((q, k) => { m[k] = q / l; }); let far = 1; for (let i = 0; i < p.length; i += 3) far = Math.min(far, p[i] * m[0] + p[i + 1] * m[1] + p[i + 2] * m[2]); return { p, mid: m, wide: Math.acos(clamp(far, -1, 1)), way: Math.sign(turn + x * n[1] - y * n[0]) };
     });
   }
   // Which way the ball is turned: from a place on it to right, up and toward us.
@@ -46,7 +46,8 @@ const danceMap = (() => {
     // Lines round the ball, every 15 degrees.
     g.strokeStyle = c.ink; g.globalAlpha = 0.07; g.lineWidth = 1; g.beginPath(); for (let k = -75; k <= 180; k += 15) for (const up of k <= 75 ? [0, 1] : [1]) { let pen = false; for (let q = up ? -90 : -180; q <= (up ? 90 : 180); q += 3) { const u = unit(up ? q : k, up ? k : q), z = T[6] * u[0] + T[7] * u[1] + T[8] * u[2]; if (z < 0) { pen = false; continue; } const p = spot(u, T); g[pen ? 'lineTo' : 'moveTo'](p.x, p.y); pen = true; } } g.stroke(); g.globalAlpha = 1;
     // A shape on the far side is pushed out to the edge of the ball, and follows the edge round: so land that goes over the horizon still fills.
-    const fills = list => { for (const { p, mid, wide } of list) { if (Math.acos(clamp(mid[0] * T[6] + mid[1] * T[7] + mid[2] * T[8], -1, 1)) > seen + wide) continue; let was = null, first = true; for (let i = 0; i < p.length; i += 3) { let x = T[0] * p[i] + T[2] * p[i + 2], y = T[3] * p[i] + T[4] * p[i + 1] + T[5] * p[i + 2]; const z = T[6] * p[i] + T[7] * p[i + 1] + T[8] * p[i + 2]; if (z < 0) { const a = Math.atan2(y, x); if (was != null) { let d = a - was; d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI; for (let k = 1, n = Math.ceil(Math.abs(d) / 0.09); k < n; k++) g.lineTo(cx + R * Math.cos(was + d * k / n), cy - R * Math.sin(was + d * k / n)); } was = a; x = Math.cos(a); y = Math.sin(a); } else was = null; g[first ? 'moveTo' : 'lineTo'](cx + R * x, cy - R * y); first = false; } g.closePath(); } };
+    // Land right behind the ball comes out inside out that way (its edge goes round the other way, `way`), and would paint every sea: the whole ball, added, turns it back.
+    const fills = list => { for (const { p, mid, wide, way } of list) { if (Math.acos(clamp(mid[0] * T[6] + mid[1] * T[7] + mid[2] * T[8], -1, 1)) > seen + wide) continue; let was = null, first = true, sum = 0, px = 0, py = 0, sx = 0, sy = 0; const to = (x, y) => { if (first) { sx = x; sy = y; } else sum += px * y - py * x; g[first ? 'moveTo' : 'lineTo'](cx + R * x, cy - R * y); px = x; py = y; first = false; }; for (let i = 0; i < p.length; i += 3) { let x = T[0] * p[i] + T[2] * p[i + 2], y = T[3] * p[i] + T[4] * p[i + 1] + T[5] * p[i + 2]; const z = T[6] * p[i] + T[7] * p[i + 1] + T[8] * p[i + 2]; if (z < 0) { const a = Math.atan2(y, x); if (was != null) { let d = a - was; d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI; for (let k = 1, n = Math.ceil(Math.abs(d) / 0.09); k < n; k++) to(Math.cos(was + d * k / n), Math.sin(was + d * k / n)); } was = a; x = Math.cos(a); y = Math.sin(a); } else was = null; to(x, y); } g.closePath(); sum += px * sy - py * sx; if (sum * way < -0.6) { if (all) g.rect(0, 0, W, H); else { g.moveTo(cx + R, cy); g.arc(cx, cy, R, 0, 7); g.closePath(); } } } };
     const ways = list => { for (const { p, mid, wide } of list) { if (Math.acos(clamp(mid[0] * T[6] + mid[1] * T[7] + mid[2] * T[8], -1, 1)) > seen + wide) continue; let pen = false; for (let i = 0; i < p.length; i += 3) { if (T[6] * p[i] + T[7] * p[i + 1] + T[8] * p[i + 2] < 0) { pen = false; continue; } g[pen ? 'lineTo' : 'moveTo'](cx + R * (T[0] * p[i] + T[2] * p[i + 2]), cy - R * (T[3] * p[i] + T[4] * p[i + 1] + T[5] * p[i + 2])); pen = true; } } };
     g.fillStyle = c.land; g.beginPath(); fills(land.land); g.fill('evenodd'); g.strokeStyle = c.coast; g.lineWidth = R > 2500 ? 1.4 : 1; g.beginPath(); ways(land.land); g.stroke();
     if (R > 420) { g.strokeStyle = c.line; g.lineWidth = 0.8; g.globalAlpha = clamp((R - 420) / 500, 0, 1); g.beginPath(); ways(land.states); g.stroke(); g.globalAlpha = 1; }
@@ -60,8 +61,8 @@ const danceMap = (() => {
   function trail(c, T) { const { path, upTo } = me.trail; g.strokeStyle = c.accent; g.lineWidth = 3; g.setLineDash([2, 9]); g.beginPath(); let pen = false; for (let i = 0, n = 90; i <= n * upTo; i++) { const p = spot(path(i / n), T); if (p.z < 0) { pen = false; continue; } g[pen ? 'lineTo' : 'moveTo'](p.x, p.y); pen = true; } g.stroke(); g.setLineDash([]); }
   let taken = [];
   const free = b => !taken.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]) && b[0] > 2 && b[2] < W - 2 && b[1] > 2 && b[3] < H - 2;
-  function names(c, T, R) {   // states and provinces: letters, then whole names
-    me.states = []; if (R < 900) return; for (const n of land.names) { const p = spot(n.u, T); if (p.z < 0 || p.x < 0 || p.x > W || p.y < 0 || p.y > H) continue; me.states.push({ ...p, text: R > 2600 ? n.name : n.k }); }
+  function names(c, T, R) {   // states and provinces: letters, then whole names. Countries (`*`): always the whole name
+    me.states = []; if (R < 900) return; for (const n of land.names) { const p = spot(n.u, T); if (p.z < 0 || p.x < 0 || p.x > W || p.y < 0 || p.y > H) continue; me.states.push({ ...p, text: R > 2600 || n.k === '*' ? n.name : n.k }); }
   }
   // Places in one building, or round the corner from each other, never come apart however close you go. From `FAN` in, they hang in a fan under
   // their spot instead, each on a thread, so that every place can be tapped. `knots`: who hangs together. `fanOf`: how wide the fan of n is, and where each hangs.
@@ -81,7 +82,7 @@ const danceMap = (() => {
       for (const k of ks) if (k.fan && !ks.some(o => o !== k && Math.hypot(o.x - k.x, o.y - k.y) < k.fan.r + (o.fan ? o.fan.r : 0) + 22)) { k.m.forEach((q, i) => { const [x, y] = k.fan.at(i); out.push({ ...q, x: k.x + x, y: k.y + y, from: q, side: Math.abs(x) < k.fan.r * 0.3 ? 0 : Math.sign(x), also: [] }); }); here = here.filter(q => !k.m.includes(q)); }
       out.sort((a, b) => first(a.p, b.p));
     }
-    // Places too close to tell apart share one pin, the biggest one's, with how many more there are. A small map has room for fewer.
+    // Places too close to tell apart share one pin, the biggest one's, with how many more there are. A small map has room for fewer names, unless there are only a few places on it.
     const small = R < 700, reach = small ? 32 : 25; for (const q of here) { const near = !going && out.find(o => !o.from && Math.hypot(o.x - q.x, o.y - q.y) < reach); if (near) near.also.push(q.p); else out.push({ ...q, also: [] }); }
     me.pins = out; taken = out.map(({ p, x, y }) => { const r = (p.hall || p.wish ? 10 : p.kind === 'hall' ? 7 : 8) * (small ? 0.85 : 1); return [x - r, y - r, x + r, y + r]; }); const font = getComputedStyle(document.body).fontFamily;
     const pet = !going && spotOfPet(T); if (pet) { const k = me.petSize(); taken.push([pet.x - 28 * k, pet.y - 60 * k, pet.x + 28 * k, pet.y + 4]); }
@@ -100,7 +101,7 @@ const danceMap = (() => {
     // named, if need be over a small pin. A gold number has a hall you can dance in here behind it.
     const turn = q => (q.p.id === me.picked ? 0 : q.p.size >= 5 ? 1 : q.from ? 2 : 3); me.named = []; for (const q of [...out].sort((a, b) => turn(a) - turn(b))) {
       const { p, x, y } = q, on = p.id === me.picked, n = q.also.length, big = p.size >= 5, box = (l, u, w, h) => [l, u, l + w, u + h], best = list => list.reduce((a, b) => (over(b) < over(a) - 1 ? b : a));
-      if (going ? on : on || !small || p.size >= 4) {
+      if (going ? on : on || !small || p.size >= 4 || out.length < 12) {
         g.font = `${on || big ? 700 : 600} ${on ? 14 : small ? 11.5 : big ? 13.5 : 12.5}px ${font}`; const w = g.measureText(p.short).width + 4, r = small ? 9 : 12, right = [x + r, y], left = [x - r - w, y], under = [x - w / 2, y + r + 7], above = [x - w / 2, y - r - 8];
         const ways = (q.side < 0 ? [left, under] : q.side > 0 ? [right, under] : q.from ? [under, right, left] : [right, left, under, above, [x + r - 3, y + 8], [x + r - 3, y - 8], [x - r - w + 3, y + 8], [x - r - w + 3, y - 8]]).map(([l, m]) => box(l, m - 8, w, 16)), b = ways.find(free) || (on || big || q.from ? best(ways) : null);
         if (b && (free(b) || on || over(b) < (p.size >= 6 || q.from ? 300 : 150))) { taken.push(b); g.textAlign = 'left'; say(p.short, b[0] + 2, b[1] + 8.5, c.ink, c.panel); me.named.push(p.id); }
@@ -152,9 +153,9 @@ const danceMap = (() => {
   const mark = p => `<svg class="mapmark" viewBox="0 0 20 20" aria-hidden="true">${p.hall || p.wish ? `<path d="M10 1.800l2.500 5.300 5.800.7-4.300 4 1.100 5.800L10 14.700l-5.100 2.900L6 11.800l-4.300-4 5.800-.7z" ${p.hall ? 'fill="#ffc93c" stroke="#4a3300"' : 'fill="none" stroke="currentColor"'} stroke-width="1.500" stroke-linejoin="round"/>` : p.kind === 'hall' ? '<circle cx="10" cy="10" r="4.500" fill="var(--accent)"/>' : '<path d="M10 4l6 6-6 6-6-6z" fill="var(--accent)"/>'}</svg>`;
   const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const MONTHS = 'January,February,March,April,May,June,July,August,September,October,November,December'.split(','), byName = (a, b) => a.short.localeCompare(b.short);
-  // The long groups have headings of their own: a state or province for the dances, the month they begin for the weekends.
-  const GROUPS = [['Dance here in the simulator', p => p.hall], ['Halls we’d like to build', p => p.wish && !p.hall], ['More places to dance', p => !p.wish && !p.hall && p.kind === 'hall', stateOf], ['Festivals, weekends and camps', p => !p.wish && !p.hall && p.kind !== 'hall', p => MONTHS[p.month - 1] || 'At other times']];
-  const WHEN = { weekly: p => p.often === 'weekly', monthly: p => !!p.often, away: p => p.kind !== 'hall' };
+  // The long groups have headings of their own: a state or province for the dances, the month they begin for the weekends, and the country for all of those abroad.
+  const GROUPS = [['Dance here in the simulator', p => p.hall], ['Halls we’d like to build', p => p.wish && !p.hall], ['More places to dance', p => !p.wish && !p.hall && p.kind === 'hall' && !abroad(p), stateOf], ['Festivals, weekends and camps', p => !p.wish && !p.hall && p.kind !== 'hall' && !abroad(p), p => MONTHS[p.month - 1] || 'At other times'], ['Around the world', p => !p.wish && !p.hall && abroad(p), stateOf]];
+  const WHEN = { weekly: p => p.often === 'weekly', monthly: p => !!p.often && p.often !== 'seldom', away: p => p.kind !== 'hall' };
   function rows(of) {
     const ul = make('ul'); for (const p of of) { const b = make('button', 'maprow'); b.type = 'button'; b.dataset.place = p.id; b.innerHTML = mark(p); const t = make('span'); t.append(make('b', '', p.name), make('small', '', p.town + (p.when ? ' · ' + p.when : ''))); b.append(t); if (me.been.includes(p.id)) b.append(make('i', 'mapbeen', 'visited')); b.onclick = () => choose(p.id); const li = make('li'); li.append(b); ul.append(li); } return ul;
   }
