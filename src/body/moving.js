@@ -16,7 +16,7 @@ function rowsAt(c, t, o, sizes, skirts) {
   const lift = (id, k) => { const key = [id, k.with].sort().join() + Math.round(k.to ? k.to.x * 50 : 0); if (raised[key] != null) return raised[key];
     const A = P[id], B = P[k.with], vx = B.x - A.x, vy = B.y - A.y, l2 = vx * vx + vy * vy || 1; let up = 0;
     for (const d of c.dancers) { if (d.id === id || d.id === k.with) continue; const p = P[d.id], u = ((p.x - A.x) * vx + (p.y - A.y) * vy) / l2; if (u < 0.12 || u > 0.88) continue; up = Math.max(up, 1 - ease3((Math.abs((p.x - A.x) * vy - (p.y - A.y) * vx) / Math.sqrt(l2) - 0.25) / 0.5)); }
-    if (HANDS_OVER.test(fig)) up = Math.max(up, 1 - ease3((Math.min(far(k, A), far(k, B)) - 0.26) / 0.4));
+    if (HANDS_OVER.has(fig)) up = Math.max(up, 1 - ease3((Math.min(far(k, A), far(k, B)) - 0.26) / 0.4));
     return (raised[key] = up); };
   // (No higher than both can reach.)
   const up1 = (id, k) => { const s = sizes[id], r = 0.62 * s, w = Math.hypot(k.x - k.sh.x, k.y - k.sh.y) + 0.03; return 1.27 * s + Math.sqrt(Math.max(0, r * r - w * w)); };

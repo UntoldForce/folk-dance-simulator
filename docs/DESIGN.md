@@ -2227,7 +2227,11 @@ how to do it, its place in the editor, picture, lesson and the pet's lines. `fig
 - **Figures are plain facts, not a family of classes.** A roll away or a hey wouldn't fit under one parent. A figure that's nearly another (an arm turn is an allemande by
   the elbow) is one of its `versions`, and says only what's different. A hand turn has a path of its own, so it's a figure of its own.
 - **The tables are still there, made from the files** (`byFigure` by code, `byName` by name), so the rest of the simulator didn't have to change, and the figures can move a family at a
-  time: the allemande's first, then the other contra figures, then English and squares. The old line in a table goes when the file comes; `tests/figure-files.js` fails if it's left, because it would win.
+  time: the allemande's first, then the other contra figures (these are done), then English and squares. The old line in a table goes when the file comes; `tests/figure-files.js` fails if it's left, because it would win.
+- **The contra figures were moved by a script,** word for word, not copied by hand, and every table, lesson and picture was then compared with the ones from before. What can be left out
+  of a file is what nobody had written: `tests/figure-files.js` lists the figures with no hold or footwork for Step by step, and the ones the pet has nothing to say about.
+- **When the same dance move has several names in the editor** (a robins chain and a larks chain; a circle and a broken circle), they share a file as versions. So do two figures that are one
+  idea done two ways (box the gnat and swat the flea, a do-si-do and a seesaw; pass through, trade and cross, which all walk past someone).
 - **What isn't in the file.** Reading a dance's words, because the first of some 160 rules that matches wins, so their order across figures is part of how they work. How figures fit
   together (a swing opening into a hey), which is about two figures. And lists that are choices about the page, such as the order of the editor's list and what Learn suggests first.
 - **The files are part of the engine's function,** so a path can use the engine's helpers and the tests can run them alone. The words and pictures travel with every copy of the engine

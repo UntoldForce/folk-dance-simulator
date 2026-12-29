@@ -1,0 +1,81 @@
+  figure('passThrough', {
+    name: 'Pass through',
+    about: 'Walk forward past the person you face by the named shoulder, without hands.',
+
+    group: 'pair',
+    path: (dancers, move, around) => FIGURES.pullBy.plan(dancers, { ...move, hand: move.side }, around),
+    hands: 'none',
+    onDiagonal: true,
+    how: 'Walk forward past the person facing you, passing right shoulders. No hands.',
+
+    beats: 4,
+    difficulty: 0.2,
+
+    choices: { who: 'anyPair', side: 'pass' },
+    usual: { who: 'partners', side: 'R' },
+    editor: { family: 2, say: '{who} pass through by the {side}', recognize: /pass (through|thru)/ },
+    picture: { words: 'walk past, shoulder to shoulder', side: 'R', mirror: 'y',
+      draw: (g, { pairOf, passPic }, m) => passPic(g, pairOf(m)) },
+    lesson: {
+      steps: [
+        [1, 'Look at {them} and walk straight forward.'],
+        [2, 'Pass {S} shoulders, no hands.'],
+        [3, 'Carry on into the place they left.'],
+      ],
+      end: 'On the other side, still facing the way you were going.',
+      tip: 'Don’t turn round unless you’re told to: the next move usually wants you facing out.',
+    },
+    pet: ['Off to meet somebody new! Best part of the whole dance.', 'Bye, old friends! Hi, new friends!', 'New neighbors! Did anybody bake something?', 'Right shoulders. Smile. Next!'],
+
+    versions: {
+      'Trade': {
+        code: 'trade',
+        about: 'Two people on a diagonal cross to each other\'s places, passing by the named shoulder.',
+        hands: null,
+        onDiagonal: false,
+        how: 'Change places with the one beside you, walking around each other.',
+        beats: null,
+        difficulty: 0.3,
+        choices: { who: ['robins', 'larks'], side: 'pass' },
+        usual: { who: 'robins', side: 'R' },
+        editor: { family: 2, say: '{who} trade by {side}', recognize: /\btrade\b/, beats: 4 },
+        picture: { words: 'swap places, turn back', side: 'R', mirror: 'y',
+          draw: (g, { pairOf, swapPic }, m) => swapPic(g, pairOf(m)) },
+        lesson: {
+          by: 'active',
+          steps: [
+            [1, 'Walk forward toward the one like you across the set.', 'Stand still, and leave the middle clear.'],
+            [2, 'Pass {S} shoulders in the middle.', 'Watch who is coming: they’ll be beside you next.'],
+            [3, 'Walk on into their place, and turn to face in.', 'Welcome the new person beside you.'],
+          ],
+          end: 'The two have traded places; the others haven’t moved.',
+          tip: 'If you’re standing still, you’re the signpost.',
+        },
+        pet: ['Swapsies!'],
+      },
+      'Cross': {
+        code: 'cross',
+        about: 'Cross the set on a straight path, passing by the named shoulder (usually partners crossing over). Two dancers of the same role on a diagonal is really a trade.',
+        onDiagonal: false,
+        how: 'Cross the set to the other side.',
+        beats: null,
+        difficulty: 0.3,
+        choices: { who: ['ones', 'twos', 'robins', 'larks'], side: 'pass' },
+        usual: { who: 'ones', side: 'R' },
+        editor: { family: 2, say: '{who} cross by {side}', recognize: /\bcross\b/, beats: 4 },
+        picture: { words: 'walk past to the other side', side: 'R', mirror: 'y',
+          draw: (g, { pairOf, passPic }, m) => passPic(g, pairOf(m)) },
+        lesson: {
+          by: 'active',
+          steps: [
+            [1, 'Walk toward the one you’re crossing with.', 'Stand still.'],
+            [2, 'Pass {S} shoulders in the middle.', 'Leave them room.'],
+            [3, 'Walk on to the other side, and turn to face in.', 'Notice who is beside you now.'],
+          ],
+          end: 'The two who crossed are on each other’s side of the set.',
+          tip: 'Straight across, unhurried. Turn at the far side, not in the middle.',
+        },
+        pet: ['Look both ways! And smile.'],
+      },
+    },
+  });
