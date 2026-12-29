@@ -46,6 +46,14 @@
   }); check(!green.length, `the seas are sea and the land is land, whichever way the globe is turned ${green.join(', ')}`);
   const where = () => q.evaluate(() => ({ ...danceMap.view })), v0 = await where(); await q.pull('#mapCanvas', 120, 40); const v1 = await where(); check(v1.lon < v0.lon - 1 && v1.lat > v0.lat, 'dragging turns the globe');
   await q.mouse.move(400, 400); await q.mouse.wheel(0, -400); await q.waitForTimeout(150); check((await where()).R > v1.R * 1.4, 'the wheel zooms'); await q.click('#mapHome'); await q.waitForTimeout(1000); check(Math.abs((await where()).R - v0.R) < 1, 'and the globe button shows all of it again');
+  // Only a hall you can dance in is a star. One we'd like to build is a dot or a diamond, in the map's own green, like any other place.
+  const stars = await q.evaluate(() => {
+    const bad = [], v = { ...danceMap.view }, was = danceMap.shown, c = $('mapCanvas'), k = c.width / c.clientWidth, shape = [...document.querySelectorAll('.maprow')].map(r => [r.dataset.place, r.querySelector('.mapmark path')?.getAttribute('stroke')]);
+    for (const [id, star] of shape) if (!!star !== !!danceMap.place[id].hall) bad.push(id + ' in the list');
+    const g = c.getContext('2d'); g.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(); const green = [1, 3, 5].map(i => parseInt(g.fillStyle.slice(i, i + 2), 16)).join();
+    for (const p of PLACES.filter(p => p.wish)) { danceMap.shown = new Set([p.id]); Object.assign(danceMap.view, { lat: p.at[0], lon: p.at[1], R: 4000 }); danceMap.draw(); const at = danceMap.pins.find(q => q.p.id === p.id); if ([...g.getImageData(at.x * k, at.y * k, 1, 1).data].slice(0, 3).join() !== green) bad.push(p.id + ' on the map'); }
+    Object.assign(danceMap.view, v); danceMap.shown = was; danceMap.draw(); return bad;
+  }); check(!stars.length, `only the halls you can dance in are stars ${stars.join(', ')}`);
   // To the other side of the ball and back: the places there are in view, and the biggest is named.
   const look = (q, k) => q.evaluate(k => { const [lat, lon, w, h] = { Europe: [51.6, 4, 0.37, 0.31], Oceania: [-36.5, 157, 0.72, 0.5] }[k]; Object.assign(danceMap.view, { lat, lon, R: Math.min(danceMap.W / w, danceMap.H / h) }); danceMap.draw(); }, k);
   const there = {}; for (const [k, ids] of [['Europe', ['london', 'edinburgh', 'graz']], ['Oceania', ['melbourne', 'brisbane', 'christchurch']]]) { await look(q, k); there[k] = await q.evaluate(ids => ids.every(i => { const p = danceMap.spot(danceMap.place[i].u); return p.z > 0 && p.x > 0 && p.x < danceMap.W && p.y > 0 && p.y < danceMap.H; }) && danceMap.named.includes(ids[0]), ids); } check(Object.values(there).every(Boolean), `turned to Europe or Oceania, the map shows the places there, and names the biggest ${JSON.stringify(there)}`); await q.click('#mapHome'); await q.waitForTimeout(1000);

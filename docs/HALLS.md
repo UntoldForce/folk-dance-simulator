@@ -340,7 +340,7 @@ fewer ripples and no reflections (`low`), as it gets less of everything.
 2. Make its file in `src/scene/halls/`, starting from a copy of one like it (`guiding-star.js` is the shortest), and add it to the list in `src/index.html`.
    Then find the place in `src/places/famous-places.js` (add it if it's new, or move it there from `more-places.js`),
    take out its `wish` and write `hall: 'itsName'`, the same name as in `HALLS`. That's all the page needs: the hall joins the menu of
-   dance halls, its star on the map turns gold, and its card gets a **Dance here** button.
+   dance halls, it becomes a gold star on the map, and its card gets a **Dance here** button.
 3. Look at it from **Door**, turning all the way round, and from **Hall**, with one line of dancers and with four; then next to the photos.
 4. Run `node tests/view3d-browser.js`: it tries every hall round contras, squares and circles, and fails if the room is too small,
    if anything stands where people dance, or if a wall is in the way.
@@ -392,8 +392,8 @@ Read in December 2026, for `NOTES`. (The dances added to the map without a hall 
 
 ## Halls we'd like to build
 
-Ryan would like at least ten more, on a branch of their own. The first four are Ryan's list; the rest are suggestions. They're the open
-stars on the dance map. How hard: **1** simple (plain walls, few details), **2** some work, **3** hard, or not enough known yet.
+Ryan would like at least ten more, on a branch of their own. The first four are Ryan's list; the rest are suggestions. The dance map's list
+has them under a heading of their own. How hard: **1** simple (plain walls, few details), **2** some work, **3** hard, or not enough known yet.
 
 | Place | How hard | What it's like | What's missing |
 |---|---|---|---|

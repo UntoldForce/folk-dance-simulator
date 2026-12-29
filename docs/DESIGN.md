@@ -2025,7 +2025,7 @@ opened the menu, and Ryan took it away because the map is more fun. The menu sti
   halfway to Australia), so `fills` compares which way round it came out with which way it's stored (`way`) and turns it back. The map's test turns the globe to six such oceans.
 - **A globe, not a flat map**: each place is a direction from the Earth's middle, turned and looked at from far away (`danceMap.spot`). Alaska isn't
   stretched, and it turns under a finger. The land is only drawn again when it moves.
-- **Gold star**: a hall you can dance in here. **Open star**: on the list to build (docs/HALLS.md), and its card says how hard it would be.
+- **Gold star**: a hall you can dance in here. Nothing else is a star: a hall on the list to build (docs/HALLS.md) had an open one, which confused people (Ryan). It has the same dot or diamond as any other place, and its card says how hard it would be.
   **Dot**: a place to dance. **Diamond**: a festival, weekend or camp. Shapes, not only colours. Pins that would overlap become one with a number;
   tapping it goes closer. Everything on the map is in the list beside it as well, for keyboards and screen readers.
 - **Facts from strangers' calendars go out of date**, so a card gives a day only when it's settled, links to the place's own site, and says to check.
