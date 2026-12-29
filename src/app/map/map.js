@@ -1,6 +1,6 @@
 // ---------- The dance map ----------
 // Ryan: a map or globe of the famous dances and halls of North America (and since then, of the world), opened by a button on the floor. Halls you can dance in here are
-// stars, halls we'd like to build are hollow stars, and choosing a place sends the pet there (see "The pet's journeys", below).
+// stars (only those: open stars for halls we'd like to build confused people, says Ryan), and choosing a place sends the pet there (see "The pet's journeys", below).
 // The places and the land are in the atlas block. The globe is drawn on a plain canvas: every point is kept as a place on a ball of
 // radius 1, and `R` is how many pixels that is. Nothing is fetched, so it works with no signal.
 const danceMap = (() => {
@@ -84,14 +84,14 @@ const danceMap = (() => {
     }
     // Places too close to tell apart share one pin, the biggest one's, with how many more there are. A small map has room for fewer names, unless there are only a few places on it.
     const small = R < 700, reach = small ? 32 : 25; for (const q of here) { const near = !going && out.find(o => !o.from && Math.hypot(o.x - q.x, o.y - q.y) < reach); if (near) near.also.push(q.p); else out.push({ ...q, also: [] }); }
-    me.pins = out; taken = out.map(({ p, x, y }) => { const r = (p.hall || p.wish ? 10 : p.kind === 'hall' ? 7 : 8) * (small ? 0.85 : 1); return [x - r, y - r, x + r, y + r]; }); const font = getComputedStyle(document.body).fontFamily;
+    me.pins = out; taken = out.map(({ p, x, y }) => { const r = (p.hall ? 10 : p.kind === 'hall' ? 7 : 8) * (small ? 0.85 : 1); return [x - r, y - r, x + r, y + r]; }); const font = getComputedStyle(document.body).fontFamily;
     const pet = !going && spotOfPet(T); if (pet) { const k = me.petSize(); taken.push([pet.x - 28 * k, pet.y - 60 * k, pet.x + 28 * k, pet.y + 4]); }
     g.strokeStyle = g.fillStyle = c.ink; g.lineWidth = 1.2; for (const q of out) if (q.from) { g.globalAlpha = 0.55; g.beginPath(); g.moveTo(q.from.x, q.from.y); g.lineTo(q.x, q.y); g.stroke(); g.globalAlpha = 1; g.beginPath(); g.arc(q.from.x, q.from.y, 2.4, 0, 7); g.fill(); }
     for (const q of [...out].reverse()) {
       const { p, x, y } = q, on = p.id === me.picked, r = (going && !on ? 5 : small ? 7.5 : 9) * (on ? 1.35 : 1);
       if (on) { g.fillStyle = c.accent; g.globalAlpha = 0.28; g.beginPath(); g.arc(x, y, r + 9, 0, 7); g.fill(); g.globalAlpha = 1; }
       g.lineWidth = 1.6;
-      if (p.hall || p.wish) { starAt(x, y, r * 1.28); g.fillStyle = p.hall ? c.star : c.panel; g.strokeStyle = p.hall ? c.starInk : c.ink; g.fill(); g.stroke(); }
+      if (p.hall) { starAt(x, y, r * 1.28); g.fillStyle = c.star; g.strokeStyle = c.starInk; g.fill(); g.stroke(); }
       else { g.beginPath(); if (p.kind === 'hall') g.arc(x, y, r * 0.66, 0, 7); else { const k = r * 0.9; g.moveTo(x, y - k); g.lineTo(x + k, y); g.lineTo(x, y + k); g.lineTo(x - k, y); g.closePath(); } g.fillStyle = c.accent; g.strokeStyle = c.panel; g.fill(); g.stroke(); }
     }
     g.textBaseline = 'middle'; g.lineJoin = 'round';
@@ -150,7 +150,7 @@ const danceMap = (() => {
   $('mapIn').onclick = () => glide({ ...me.view, R: me.view.R * 1.9 }, 300); $('mapOut').onclick = () => glide({ ...me.view, R: me.view.R / 1.9 }, 300); $('mapHome').onclick = () => glide(home());
 
   // ---- The list, and a place's card ----
-  const mark = p => `<svg class="mapmark" viewBox="0 0 20 20" aria-hidden="true">${p.hall || p.wish ? `<path d="M10 1.800l2.500 5.300 5.800.7-4.300 4 1.100 5.800L10 14.700l-5.100 2.900L6 11.800l-4.300-4 5.800-.7z" ${p.hall ? 'fill="#ffc93c" stroke="#4a3300"' : 'fill="none" stroke="currentColor"'} stroke-width="1.500" stroke-linejoin="round"/>` : p.kind === 'hall' ? '<circle cx="10" cy="10" r="4.500" fill="var(--accent)"/>' : '<path d="M10 4l6 6-6 6-6-6z" fill="var(--accent)"/>'}</svg>`;
+  const mark = p => `<svg class="mapmark" viewBox="0 0 20 20" aria-hidden="true">${p.hall ? `<path d="M10 1.800l2.500 5.300 5.800.7-4.300 4 1.100 5.800L10 14.700l-5.100 2.900L6 11.800l-4.300-4 5.800-.7z" fill="#ffc93c" stroke="#4a3300" stroke-width="1.500" stroke-linejoin="round"/>` : p.kind === 'hall' ? '<circle cx="10" cy="10" r="4.500" fill="var(--accent)"/>' : '<path d="M10 4l6 6-6 6-6-6z" fill="var(--accent)"/>'}</svg>`;
   const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const MONTHS = 'January,February,March,April,May,June,July,August,September,October,November,December'.split(','), byName = (a, b) => a.short.localeCompare(b.short);
   // The long groups have headings of their own: a state or province for the dances, the month they begin for the weekends, and the country for all of those abroad.
@@ -179,7 +179,7 @@ const danceMap = (() => {
     const back = make('button', 'linkish', me.bunch ? `‹ ${me.bunch.length} places close together` : '‹ All places'); back.type = 'button'; back.id = 'mapBack'; back.onclick = () => { me.finish(); me.picked = null; me.stale = true; card(); list(); $('mapFind').focus({ preventScroll: true }); };
     const h = make('h3', '', p.name); h.id = 'mapName'; h.tabIndex = -1; box.append(back, h, make('p', 'maptown', p.town + (p.when ? ' · ' + p.when : '')), ...(p.address ? [make('p', 'maptown', p.address)] : []), make('p', '', p.about));
     if (p.hall) { const s = make('p', 'mapstate'); s.innerHTML = mark(p); s.append(make('span', '', p.imagined ? 'You can dance here, but only in the simulator.' : 'You can dance here in the simulator.')); box.append(s); }
-    else if (p.wish) { const s = make('div', 'mapstate'); s.innerHTML = mark(p); const t = make('span'); t.append(make('b', '', 'On our list. ' + HARD[p.wish[0]] + '. '), p.wish[1]); s.append(t); box.append(s); }
+    else if (p.wish) { const s = make('div', 'mapstate'), t = make('span'); t.append(make('b', '', 'On our list. ' + HARD[p.wish[0]] + '. '), p.wish[1]); s.append(t); box.append(s); }
     const row = make('div', 'row'), go = (text, act, cls) => { const b = make('button', cls, text); b.type = 'button'; b.onclick = act; row.append(b); return b; };
     if (p.hall) go('Dance here', () => dance(p), 'primary').id = 'mapDance';
     const a = make('a', 'btnlink', 'Their website'); a.href = p.web; a.target = '_blank'; a.rel = 'noopener'; row.append(a);
