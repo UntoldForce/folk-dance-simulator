@@ -27,7 +27,7 @@ every test, and if you're not sure, ask whoever wrote the other one.
 
 **A conflict in `index.html` itself** is never settled by hand. Settle the ones in `src/`, then run `node tools/build.js`, which writes `index.html` again.
 
-The places most likely to clash (a move with a file of its own in `src/figures/` avoids most of them): `POOL`, `SIGNS`, `DESCRIPTIONS`, `TYPICAL_BEATS`, `MOVE_SKILL`, the end of `docs/DESIGN.md`, and the build number.
+A new move has a file of its own in `src/figures/`, so two people adding moves rarely clash. The places where you still might: `POOL`, the list of files in `src/index.html`, `tests/cases.js`, `tests/recording.json.br` (don't merge it: record it again), the end of `docs/DESIGN.md`, and the build number.
 
 **The build number:** `node tools/bump-build.js`, once for each pull request, just before opening it. If someone else's went in first,
 bring in `main`, then run it again. (The number is in `src/app/build-number.js`; this builds the page too.)

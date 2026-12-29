@@ -2,25 +2,7 @@
   // How each move is danced, beyond where the simulator walks people: the hold and the footwork, in a sentence or two
   // (The Caller's Box glossary, the English tutorial, the CDSS and Ravitz notes: see docs/REVIEW.md). `{w}` is who
   // it's danced with, `{h}` the hand named.
-  const HOW = {
-    ...byFigure(f => f.how),
-    ripSnort: 'Hands joined all round and held low; the couple opposite hold theirs up in an arch. Only the leading couple let go, and only of each other. A walking step.',
-    grandSquare: 'No hands, or a light near hand as you walk beside someone. Three walking steps and a quarter turn on the fourth, keeping the lines of the square straight.',
-    grandChain: 'Right hands together in the middle, a star of four; then the courtesy turn: left hand in left in front, the lark’s right hand on the robin’s back.',
-    splitRing: 'Near hands with your partner until you part; then on your own round the outside.', leadOut: 'Near hands joined, held at waist height; a walking step.',
-    peek: 'No hands. Lean round behind the other couple rather than walking all the way.', roundTwo: 'No hands: in single file, one close behind the other.',
-    roundCouple: 'Near hands as you go between; no hands round the outside.', oyster: 'A ring of four, hands joined all the time. The two making the arch lift their joined hands high; the two diving bend their knees and duck.',
-    birdie: 'Three in a ring with hands joined, circling left at a walk round the one inside.',
-    leadAway: 'Near hands with the one beside you, held at waist height; turn in toward each other to come back.', leadThrough: 'Near hands with your partner through the middle; let go to cast.',
-    toBottom: 'Turn out over your outside shoulder, and a quick walk down behind the line.', circularHey: 'No hands: pass by the shoulder, right and then left, a pass every two or three steps.', coupleRound: 'As a promenade: right hand in right and left in left, side by side. As a dance-round: a ballroom hold, turning clockwise.',
-    openChain: 'The chainers pull by with right hands, then take left hands with the one across and turn around them, without a hand at the back.',
-    forwardBack: 'Four steps forward and four steps back.',
-    promenade: 'Skaters’ hold: right hands joined, left hands joined, side by side; walk together in the direction called.',
-    grandRL: 'Face your partner; a right hand to them, pull by; a left hand to the next, pull by; and so on around the ring.',
-    siding: 'Walk forward to meet the other, passing left shoulders, and back again (siding, in English dance).',
-    honour: 'Honour (bow or curtsey) to the one you face.',
-    clap: 'Clap.',
-  };
+  const HOW = byFigure(f => f.how);
 
   const NAMES0 = { L: 'lark', R: 'robin' };
   // Names a dancer for the step-by-step text: the role and couple number ("robin 4"), and who they are to `me` now.

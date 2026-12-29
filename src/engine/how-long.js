@@ -1,17 +1,11 @@
   // Where a figure is usually danced from, when it can't start from long lines: a lead-in to dance first ('pair':
   // a swing with the same people, so they stand side by side; 'facing': a swing with the others, so the named pair
   // face each other across the set). Used by the move builder's preview and the tests.
-  const SETUP = {
-    ...byFigure(f => f.leadIn),
-  };
+  const SETUP = byFigure(f => f.leadIn);
 
   // Typical lengths in beats, for moves that always go the same distance: the ContraLab timing chart (contralab.org),
   // and Contrafusion for pull by (4 beats; 2 when done rapidly as a single change).
-  const TYPICAL_BEATS = { ...byFigure(f => typeof f.beats !== 'object' && f.beats),
-    castAcross: 8, heyThreeSide: 8, crossoverMirrorHey: 16, chevron: 8, openChain: 8, doubleFigureEight: k => (k.turns === 0.5 ? 8 : 16),
-    forwardBack: 8, nextSquare: 8, ripSnort: k => (k.four ? 8 : 16), grandSquare: k => (k.turns === 0.5 ? 16 : 32), grandChain: k => (k.turns > 0.5 ? 10 : 8), leadOut: 4, peek: 8, roundCouple: 8, roundTwo: 16, oyster: 8, birdie: 16, splitRing: 12, face: 2,
-    leadAway: k => (k.oneWay ? 4 : 8), leadThrough: 8, toBottom: 8,
-    siding: 8, sharpSiding: 8, upDouble: 8, honour: 2, holeInWall: 4 };
+  const TYPICAL_BEATS = byFigure(f => typeof f.beats !== 'object' && f.beats);
   const SOURCE = { ...byFigure(f => f.beatsFrom), made: 'whoever made the move' };
   const oneWay = k => /\bforward\b/i.test(k.text || '') !== /\bback\b|&\s*b\b/i.test(k.text || '') || /\bon the way back\b/i.test(k.text || '');   // long lines forward only, or back only
   // Moves that can go different distances (Ryan: "if the standard movement takes 8 beats to go one full revolution, then
@@ -20,7 +14,7 @@
   // allemande are for 1½ (170 of 173 in the library), for a circle or a star once. Going round one person without
   // joined hands is a little slower: about 6 beats a turn, so once fits its 8 easily and 1½ is brisk (Cary Ravitz).
   // Square through is by the hand. docs/FIGURES.md, "How long moves take", has the table.
-  const PACE = { ...byFigure(f => f.beats && f.beats.onceRound), dolphinHey: 16, grandRL: 16, circularHey: 2, coupleRound: 12 };
+  const PACE = byFigure(f => f.beats && f.beats.onceRound);
   // The beats a move needs for how far it goes (not rounded), or null if that isn't known.
   const beatsFor = k => {
     if (k.fig === 'made') return k.made ? k.made.beats : null;
