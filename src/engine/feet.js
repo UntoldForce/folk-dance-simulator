@@ -118,13 +118,14 @@
       }
       const mate = k.fig === 'swing' && (k.holds || []).map(h => (h.a === id ? h.b : h.b === id ? h.a : null)).find(Boolean);
       const moves = BALANCES.test(k.fig) || k.fig === 'set' ? Math.max(far(k.t0, k.t0 + 1), far(k.t0, k.t0 + 2), far(k.t0, k.t0 + 0.5)) : 0;
-      if (moves > 0.04 && moves < 0.5) {
+      if (moves > 0.04 && moves < (k.rock ? 0.8 : 0.5)) {
         for (let b = k.t0; b < k.t1 - 0.5; b += 4) {
           if (k.fig === 'set') for (const [dt, s] of [[0, 1], [0.5, -1], [1, 1], [2, -1], [2.5, 1], [3, -1]]) put(s, b + dt, 0.5, footHome(c, id, s, b + dt + 0.5));
           else { let off = false; for (const [dt, s] of [[0, 1], [1, -1], [2, -1], [3, 1]]) {
             if (b + dt >= k.t1) break;
             // (Somebody already on their way into the next move walks out of the balance, instead of stepping to where it would have ended.)
-            const to = footHome(c, id, s, dt < 2 ? b + 2 : Math.min(k.t1, b + 4)); if (dt > 1 && dist(to, poseAt(c, id, b + dt)) > FEET.reach) { T = b + dt; if (!off) { off = true; still = 0; last = -s; } if (far(T, T + 1) > FEET.reach) { walk(T, 0.5); walk(T + 0.5, 0.5); } else walk(T, 1); continue; }
+            // (In and out before a swing: where they press in close, and then where they've pushed out to: rockGap.)
+            const to = footHome(c, id, s, k.rock ? b + (dt < 2 ? ROCK.push : ROCK.out) : dt < 2 ? b + 2 : Math.min(k.t1, b + 4)); if (dt > 1 && dist(to, poseAt(c, id, b + dt)) > FEET.reach) { T = b + dt; if (!off) { off = true; still = 0; last = -s; } if (far(T, T + 1) > FEET.reach) { walk(T, 0.5); walk(T + 0.5, 0.5); } else walk(T, 1); continue; }
             put(s, b + dt, 1, to, dt % 2 === 1); } }
         }
         if (out.R.length && out.R[out.R.length - 1].touch) last = -1; else if (k.fig === 'set') last = -1; T = k.t1; still = 0; continue;   // (the right foot only touched: it goes next)

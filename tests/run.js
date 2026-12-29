@@ -82,7 +82,7 @@ check(near(at('0.1L', 64), 0.6, -0.5) && near(at('0.1R', 64), -0.6, -0.5), 'ones
 
 // Box the gnat (A2, beats 28-32): pull in close, push back out, then circle around each other while turning.
 const gap = t => { const a = at('0.1L', t), b = at('0.2R', t); return Math.hypot(a.x - b.x, a.y - b.y); };
-check(gap(28) > 0.95 && gap(29) < 0.55 && gap(30) > 0.85, `box the gnat: pull in close on beat 1, push out on beat 2 (${gap(28).toFixed(2)} -> ${gap(29).toFixed(2)} -> ${gap(30).toFixed(2)} m)`);
+check(gap(28) > 0.6 && gap(28) < 0.75 && gap(29) < 0.55 && gap(30) > 0.85, `box the gnat: pull in close on beat 1 (out of the balance's stretch, coming in already), push out on beat 2 (${gap(28).toFixed(2)} -> ${gap(29).toFixed(2)} -> ${gap(30).toFixed(2)} m)`);
 const L0 = at('0.1L', 28), R0 = at('0.2R', 28), L30 = at('0.1L', 30), L1 = at('0.1L', 32), R1 = at('0.2R', 32);
 const d2 = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
 check(d2(L30, L0) < d2(L30, R0), 'box the gnat: no trading of places before beat 3');
@@ -459,7 +459,7 @@ for (const k of c.calls) {
 {
   const c = Contra.compile(Contra.parseDance('A1\n(4) Form a wave of four (NR, WL)\n(8) Spin the top\n(4) Balance the wave'), { lines: 1, sets: 1, passes: 1 });
   const ps = c.dancers.map(d => Contra.poseAt(c, d.id, 12)).sort((a, b) => a.y - b.y), across = q => Math.abs(Math.sin(q.a)) < 0.05;
-  check(ps.every(q => Math.abs(q.x - ps[0].x) < 0.05) && ps.every(across) && ps.every((q, i) => i === 0 || Math.cos(q.a) * Math.cos(ps[i - 1].a) < 0) && c.calls[1].holds.length === 3,
+  check(ps.every(q => Math.abs(q.x - ps[0].x) < 0.05) && ps.every(across) && ps.every((q, i) => i === 0 || Math.cos(q.a) * Math.cos(ps[i - 1].a) < 0) && new Set(c.calls[1].holds.filter(h => h.t1 > 11.9).map(h => [h.a, h.b].sort().join())).size === 3,
     'spin the top ends in a wave along the set, everyone facing straight across it alternately, all four holding hands');
 }
 
@@ -1784,6 +1784,39 @@ for (const line of ['(16) Hey, robins pass right to start', '(8) Half hey, robin
   check(most < 0.8, `long lines, then a swing: they step off without a lurch (${most.toFixed(2)} m a beat at most)`);
 }
 
+// A balance before a swing is by both hands (Nicole), on one line or two, unless it names a hand; the lark's left and the robin's right stay
+// joined into the swing. Other balances are as they were.
+{
+  const go = text => { const c = Contra.compile(Contra.parseDance('Formation: improper\nA1\n' + text), { lines: 1, sets: 1, passes: 1, loop: false }); return { c, hands: [...new Set(c.calls[0].holds.filter(h => !h.frame || h.bh === 'R').map(h => h.ah + h.bh))].sort().join() }; };
+  const one = go('(16) Neighbors balance & swing'), two = go('(4) Neighbors balance\n(12) Neighbors swing'), named = go('(4) Neighbors balance (RH)\n(12) Neighbors swing'), other = go('(4) Neighbors balance\n(12) Partners swing'), none = go('(4) Neighbors balance - no hands\n(12) Neighbors swing');
+  check(one.hands === 'LR,RL' && two.hands === 'LR,RL' && named.hands === 'RR' && other.hands === '' && none.hands === '', `a balance before a swing is by both hands, unless it says (${[one, two, named, other, none].map(q => q.hands || 'none').join('; ')})`);
+  const back = one.c.calls[1].holds.find(h => h.bh === 'back'); let kept = true, bent = true;
+  for (let t = 1; t < 14; t += 0.25) { const H = Contra.handsAt(one.c, t), k = H[back.a].L; kept = kept && k.held && k.with === back.b; }
+  { const H = Contra.handsAt(one.c, 9), off = k => Math.abs((k.x - k.sh.x) * (k.elbow.y - k.sh.y) - (k.y - k.sh.y) * (k.elbow.x - k.sh.x)) / Math.hypot(k.x - k.sh.x, k.y - k.sh.y); bent = [H[back.a].L, H[back.a].R, H[back.b].L, H[back.b].R].every(k => off(k) > 0.05); }
+  check(kept && bent && !one.c.warnings.some(w => w.hands), 'and the hands out to the side stay joined into the swing, where the arms bend at the elbow');
+}
+
+// Before a swing or a box the gnat a balance goes in and out (Nicole): carrying on from the move before they close in until beat 2, as near as a swing or
+// a little nearer; from the "and" they push apart, a foot further, until beat 4; and from the next "and" they pull each other in.
+{
+  const bad = [], apart = (c, a, b, t) => { const p = livePoseAt(c, a, t), q = livePoseAt(c, b, t); return Math.hypot(p.x - q.x, p.y - q.y); };
+  for (const before of ['(8) Circle left 3/4', '(8) Robins allemande right 1½', '(8) Partners do-si-do', '(8) Robins chain', '(8) Long lines forward and back', '(8) Half hey, robins pass right to start', '(16) Robins start a full hey, rights in the center, lefts on the ends'])
+    for (const after of ['(4) Partners balance\n(12) Partners swing', '(16) Partners balance & swing', '(4) Partners balance (RH)\n(4) Partners box the gnat']) {
+      const c = Contra.compile(Contra.parseDance(`Formation: improper\nA1\n(16) Neighbors balance and swing\nA2\n${before}\n${after}`), { lines: 1, sets: 2, passes: 1, loop: false }), k = c.calls[3], T = k.t0, to = /gnat/.test(after) ? 0.5 : 0.44;
+      const g = t => apart(c, '0.1L', '0.1R', T + t), fail = [k.fig !== 'balance' && 'not the balance'];
+      for (let t = -0.75; t < 1.2; t += 0.05) if (g(t + 0.05) > g(t) + 0.002) { fail.push(`parts at ${t.toFixed(2)}`); break; }
+      if (Math.abs(g(1.4) - 0.42) > 0.01) fail.push(`in to ${g(1.4).toFixed(2)}`);
+      if (Math.abs(g(3) - 0.72) > 0.01 || Math.abs(g(3.5) - 0.72) > 0.01) fail.push(`out to ${g(3).toFixed(2)}`);
+      for (let t = 3.5; t < 4.95; t += 0.05) if (g(t + 0.05) > g(t) + 0.002) { fail.push(`not pulling in at ${t.toFixed(2)}`); break; }
+      if (Math.abs(g(5) - to) > 0.02) fail.push(`pulls in to ${g(5).toFixed(2)}`);
+      for (let t = -1; t < 5; t += 0.05) for (const d of c.dancers) { const p = livePoseAt(c, d.id, T + t), q = livePoseAt(c, d.id, T + t + 0.05); if (Math.hypot(p.x - q.x, p.y - q.y) > 0.05 * 0.9) { fail.push(`${d.id} lurches at ${t.toFixed(2)}`); t = 9; break; } }
+      if (fail.some(Boolean)) bad.push(`${before} > ${after.replace(/\n/g, ', ')}: ${fail.filter(Boolean).join(', ')}`);
+    }
+  check(!bad.length, `a balance before a swing or a box the gnat: in until beat 2, out until beat 4, and pulled in, from any move before (${bad.join('; ')})`);
+  const c = Contra.compile(Contra.parseDance('Formation: improper\nA1\n(4) Neighbors balance (RH)\n(4) Neighbors pull by right'), { lines: 1, sets: 1, passes: 1, loop: false });
+  check(Math.abs(apart(c, '0.1L', '0.2R', 2) - 0.7) < 0.01 && !c.calls[0].rock, 'other balances are as they were');
+}
+
 // A swing is danced in a ballroom hold (Nicole): the joined hands out to the side, clear of both; his other hand on her back, on the
 // side his arm comes round; her other hand on his shoulder.
 {
@@ -1813,7 +1846,7 @@ for (const line of ['(16) Hey, robins pass right to start', '(8) Half hey, robin
     for (const h of c.calls[k - 1].holds.filter(q => q.bh === 'back')) { const l = livePoseAt(c, h.a, T), r = livePoseAt(c, h.b, T), across = l.x > 0 ? Math.PI : 0;
       off = Math.max(off, Math.abs(turnTo(l.a, across)), Math.abs(turnTo(r.a, across)), Math.abs(turnTo(Math.atan2(r.y - l.y, r.x - l.x), across - Math.PI / 2))); far = Math.max(far, Math.abs(Math.abs(l.x) - 0.6), Math.abs(Math.abs(r.x) - 0.6)); }
     for (const d of c.dancers) for (let t = -2.5; t < 1.5; t += 0.1) { const p = livePoseAt(c, d.id, T + t); turn = Math.max(turn, Math.abs(turnTo(livePoseAt(c, d.id, T + t + 0.5).a, p.a))); for (const e of c.dancers) if (e.id > d.id) { const r = livePoseAt(c, e.id, T + t); close = Math.min(close, Math.hypot(p.x - r.x, p.y - r.y)); } }
-    if (off > 5 || far > 0.1 || turn > 110 || close < 0.47) out.push(`${form}, ${swing}, ${line}: ${off.toFixed(0)} degrees off across, ${far.toFixed(2)} m off their side, ${turn.toFixed(0)} degrees in half a beat, ${close.toFixed(2)} m apart`);
+    if (off > 5 || far > 0.1 || turn > 110 || close < 0.42) out.push(`${form}, ${swing}, ${line}: ${off.toFixed(0)} degrees off across, ${far.toFixed(2)} m off their side, ${turn.toFixed(0)} degrees in half a beat, ${close.toFixed(2)} m apart`);
   }
   check(!out.length, `a swing, then a hey: they open up to face across, and step off from there ${out.join('; ')}`);
 }
@@ -1861,10 +1894,12 @@ for (const line of ['(16) Hey, robins pass right to start', '(8) Half hey, robin
       // (Hands held straight through the join, by the same two in both moves.)
       const pairs = (hs, keep) => new Set((hs || []).filter(h => h.b != null && keep(h)).map(h => [h.a, h.b].sort().join('|')));
       const inB = pairs(c.calls[k].holds, h => h.t0 <= T + 1e-6), held = [...pairs(A.holds, h => h.t1 >= T - 1e-6)].filter(p => inB.has(p)).map(p => p.split('|'));
+      // (Two swinging are in each other's arms, and may come a little closer as they open up.)
+      const swung = new Set([A, c.calls[k]].filter(q => q.fig === 'swing').flatMap(q => [...pairs(q.holds, h => h.frame)]));
       for (let t = T - w; t <= T + w + 1e-9; t += w / 8) {
         const live = Object.fromEntries(ids.map(id => [id, livePoseAt(c, id, t)])), plan = Object.fromEntries(ids.map(id => [id, Contra.planAt(c, id, t)]));
         const d = (P, a, b) => Math.hypot(P[a].x - P[b].x, P[a].y - P[b].y);
-        for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (d(live, ids[i], ids[j]) < Math.min(c.P.bodyGap, d(plan, ids[i], ids[j])) - 0.02) closer++;
+        for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) if (d(live, ids[i], ids[j]) < Math.min(c.P.bodyGap, d(plan, ids[i], ids[j])) - (swung.has([ids[i], ids[j]].sort().join('|')) ? 0.03 : 0.02)) closer++;
         for (const [a, b] of held) if (live[a] && live[b] && d(live, a, b) > Math.max(1.25, d(plan, a, b) + 0.12)) stretched++;   // (partners across the set are 1.2 m apart: hands joined at that are easy)
       }
     }
@@ -1880,10 +1915,10 @@ for (const line of ['(16) Hey, robins pass right to start', '(8) Half hey, robin
   check(!closer, `flow: in ${wins} blended joins, nobody comes closer to anyone than a body's width, or than the plan has them (${closer})`);
   check(!stretched, `flow: joined hands are never pulled further apart than the plan has them (${stretched})`);
   check(!snaps, `flow: nobody's facing jumps anywhere in the test dances (${snaps})`);
-  // A balance keeps its snap: in the middle of it, everyone is exactly where the balance has them.
+  // A balance keeps its snap: in the middle of it, everyone is exactly where the balance has them (before a swing, once they've come in).
   const bc = Contra.compile(Contra.parseDance('Formation: improper\nA1\n(8) Neighbors swing\n(4) Partners balance\n(12) Partners swing'), { lines: 1, sets: 2, passes: 1, loop: false });
   const bk = bc.calls[1];
-  let bdiff = 0; for (let t = bk.t0 + 0.25; t <= bk.t1 - 0.25; t += 0.125) for (const d of bc.dancers) { const p = livePoseAt(bc, d.id, t), q = Contra.planAt(bc, d.id, t); bdiff = Math.max(bdiff, Math.hypot(p.x - q.x, p.y - q.y)); }
+  let bdiff = 0; for (let t = bk.t0 + 1.25; t <= bk.t1 - 0.25; t += 0.125) for (const d of bc.dancers) { const p = livePoseAt(bc, d.id, t), q = Contra.planAt(bc, d.id, t); bdiff = Math.max(bdiff, Math.hypot(p.x - q.x, p.y - q.y)); }
   check(bdiff < 1e-6, `flow: a balance keeps its snap, danced exactly on its beats (${bdiff.toFixed(3)} m off)`);
   // Box the gnat keeps its own beats (in on 1, out on 2, round by 4): flowing in and out only at its edges.
   const gc = Contra.compile(Contra.parseDance('Formation: improper\nA1\n(8) Neighbors swing\n(4) Neighbors box the gnat\n(4) Neighbors pull by right'), { lines: 1, sets: 2, passes: 1, loop: false });

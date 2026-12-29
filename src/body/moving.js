@@ -7,7 +7,9 @@ function hipsOver(x, y, a, s, feet) {
   return hz - 0.085 * s * (1 - Math.exp(-low / (0.085 * s)));
 }
 // What each dancer is doing at a moment, as one row of numbers (the names are in CH). The hands are where they are in the hall: held, or at the side.
-const CH = { x: 0, y: 1, a: 2, leanX: 3, leanY: 4, gaze: 5, hz: 6, hip: 7, swing: 8, sway: 9, L: 10, R: 15, palm: 20, turnL: 22, turnR: 23, n: 24 };   // (each hand: x, y, z, how far it has gone out, and whether it's a high five; `palm`, two numbers: which way flat hands press, and how far they're up; `turn`: 1 a palm facing up, -1 one facing down)
+const CH = { x: 0, y: 1, a: 2, leanX: 3, leanY: 4, gaze: 5, hz: 6, hip: 7, swing: 8, sway: 9, L: 10, R: 15, palm: 20, turnL: 22, turnR: 23, round: 24, elbows: 25, upL: 26, upR: 27, n: 28 };   // (each hand: x, y, z, how far it has gone out, and whether it's a high five; `palm`, two numbers: which way flat hands press, and how far they're up; `turn`: 1 a palm facing up, -1 one facing down; `round`: how far the right arm has gone round somebody; below 0, how far the left one has gone up to their shoulder; `elbows`: 1 with elbows out; `up`: 1 in an allemande, the forearm coming up from a low elbow)
+// How high the palms meet in an allemande: just below the shorter one's shoulder, or level with it beside somebody a good deal taller.
+const palmsAt = sizes => { const low = Math.min(...sizes); return 1.32 * (low + 0.35 * (Math.max(...sizes) - low)) - 0.02; };
 function rowsAt(c, t, o, sizes, skirts) {
   const T = Math.max(0, Math.min(c.total, t)), at = u => Math.max(0, Math.min(c.total, u)), H = Contra.handsAt(c, T, { fives: o.fives !== false }), call = c.calls.length ? c.calls[Contra.callIndexAt(c, Math.min(T, Math.max(0, c.total - 1e-6)))] : { fig: '' }, fig = call.fig || '', P = {};
   for (const d of c.dancers) P[d.id] = Contra.poseAt(c, d.id, T);
@@ -31,13 +33,24 @@ function rowsAt(c, t, o, sizes, skirts) {
       // (A free hand somebody has sent somewhere, in a made move.)
       if (k.free) rest = [lerp3(rest[0], k.free.x, k.free.w), lerp3(rest[1], k.free.y, k.free.w), lerp3(rest[2], k.free.z * s, k.free.w)];
       let to = rest;
-      if (w) { let z = k.five ? 1.58 : k.touch ? (fig === 'swing' && h === 'L' ? 1.33 : 1.13) : k.palm ? PALMS_UP : k.z || HOLD_UP[fig] || 1; if (k.with && !k.touch && !k.five && !k.palm) z = Math.max(Math.min(z, 1), Math.min(lerp3(z, 1.73, lift(d.id, k)), top(d.id, k)));
+      // Where a hand is once it's in its hold.
+      const swung = fig === 'swing' || fig === 'balance';   // (the hands go into the swing as the balance ends)
+      const placeOf = k => {
+        let z = k.five ? 1.58 : k.touch ? (k.reached && swung ? 1.33 : 1.13) : k.palm ? PALMS_UP : k.high ? palmsAt([s, ...(k.level || [k.with]).map(id => sizes[id] || s)]) : k.z || HOLD_UP[fig] || 1; if (k.with && !k.touch && !k.five && !k.palm) z = Math.max(Math.min(z, 1), Math.min(lerp3(z, 1.73, lift(d.id, k)), top(d.id, k)));
         // (Where the hold is, once the hand has got there: `reach` says how far on its way it is.)
-        const t2 = k.to || k, dx = t2.x - k.sh.x, dy = t2.y - k.sh.y, l = Math.hypot(dx, dy) || 1, r = Math.min(l, 0.62); to = [k.sh.x + dx / l * r, k.sh.y + dy / l * r, z];
+        const t2 = k.to || k, dx = t2.x - k.sh.x, dy = t2.y - k.sh.y, l = Math.hypot(dx, dy) || 1, r = Math.min(l, 0.62); const to = [k.sh.x + dx / l * r, k.sh.y + dy / l * r, z];
         // (A hand on somebody's back lies on it, not in it: out to the outside of their body.)
-        if (k.touch && k.with && P[k.with] && z < 1.2) { const q = P[k.with], sq = sizes[k.with], l2 = far(p, q) || 1, tilt = fig === 'swing' ? 0.13 * w * (z - 0.87 * sq) : 0, X = to[0] - q.x - (q.x - p.x) / l2 * tilt, Y = to[1] - q.y - (q.y - p.y) / l2 * tilt, qa = q.a || 0, u = X * Math.cos(qa) + Y * Math.sin(qa), near = (k.sh.y - q.y) * Math.cos(qa) - (k.sh.x - q.x) * Math.sin(qa), v = Y * Math.cos(qa) - X * Math.sin(qa) + 0.06 * Math.tanh(near / 0.1), g = outside(Math.hypot(u / 0.16, v / 0.205) / sq / sizes['round ' + k.with]), un = u * g - (X * Math.cos(qa) + Y * Math.sin(qa)), vn = v * g - (Y * Math.cos(qa) - X * Math.sin(qa)); to[0] += un * Math.cos(qa) - vn * Math.sin(qa); to[1] += un * Math.sin(qa) + vn * Math.cos(qa); }
+        if (k.touch && k.with && P[k.with] && z < 1.2) { const q = P[k.with], sq = sizes[k.with], l2 = far(p, q) || 1, tilt = swung ? 0.13 * w * (z - 0.87 * sq) : 0, X = to[0] - q.x - (q.x - p.x) / l2 * tilt, Y = to[1] - q.y - (q.y - p.y) / l2 * tilt, qa = q.a || 0, u = X * Math.cos(qa) + Y * Math.sin(qa), near = (k.sh.y - q.y) * Math.cos(qa) - (k.sh.x - q.x) * Math.sin(qa), v = Y * Math.cos(qa) - X * Math.sin(qa) + 0.06 * Math.tanh(near / 0.1), g = outside(Math.hypot(u / 0.16, v / 0.205) / sq / sizes['round ' + k.with]), un = u * g - (X * Math.cos(qa) + Y * Math.sin(qa)), vn = v * g - (Y * Math.cos(qa) - X * Math.sin(qa)); to[0] += un * Math.cos(qa) - vn * Math.sin(qa); to[1] += un * Math.sin(qa) + vn * Math.cos(qa); }
+        return to;
+      };
+      // (On its way from one hold straight to the next: `from`, `go`.)
+      if (w) { const go = k.from ? k.go : 1; to = placeOf(k); if (go < 1) to = placeOf(k.from).map((n, i) => lerp3(n, to[i], go));
+        if (k.round || k.reached || (fig === 'swing' && k.held)) R[CH.elbows] = 1;
+        if (k.round) R[CH.round] = ease3(w * go); else if (k.reached) R[CH.round] = -ease3(w * go);
         // (One hand resting on the other: palm on palm, the one facing down on top.)
         if (k.turn) { to[2] -= k.turn * 0.013; R[CH['turn' + h]] = k.turn * ease3(w); }
+        // (An allemande: open palms flat together, each hand on its own side of the line between the two shoulders. The forearm comes up to it: see poseBones.)
+        if (k.high) { const t2 = k.to || k, dx = t2.x - k.sh.x, dy = t2.y - k.sh.y, l = Math.hypot(dx, dy) || 1; to[0] += side * -dy / l * PALM_THICK; to[1] += side * dx / l * PALM_THICK; R[CH['up' + h]] = ease3(w); }
         // (Palm to palm: each hand on its own side of where they meet, pressing toward the other dancer.)
         if (k.palm && P[k.with]) { const q = P[k.with], l2 = far(p, q) || 1, nx = (q.x - p.x) / l2, ny = (q.y - p.y) / l2; to[0] -= nx * 0.016; to[1] -= ny * 0.016; const up = ease3(w * 1.6); if (up > Math.hypot(R[CH.palm], R[CH.palm + 1])) { R[CH.palm] = nx * up; R[CH.palm + 1] = ny * up; } }
         if (k.with && (k.palm || EYES_ON.has(fig))) { const q = P[k.with], g = turn3(Math.atan2(q.y - p.y, q.x - p.x) - a); if (Math.abs(g) < 2) gaze = Math.max(-0.75, Math.min(0.75, g)) * w; if (fig === 'swing') { const l2 = far(p, q) || 1; lean = [(p.x - q.x) / l2 * 0.13 * w, (p.y - q.y) / l2 * 0.13 * w]; } } }
@@ -61,7 +74,7 @@ const motions = new WeakMap();
 const SWISH = (() => { const lag = [], spin = [], w0 = 4.4, z = 0.3, w = w0 * Math.sqrt(1 - z * z); for (let k = 0; k <= 26; k++) { const t = k / GRID; lag.push(Math.exp(-z * w0 * t) * Math.sin(w * t)); spin.push(t * Math.exp(-t / 0.3)); } return Object.fromEntries(Object.entries({ lag, spin }).map(([n, v]) => { const s = v.reduce((a, b) => a + b, 0); return [n, v.map(q => q / s)]; })); })();
 function motionOf(c, o) {
   let m = motions.get(c); if (m && m.fives === (o.fives !== false) && m.v === WARDROBE.v) return m;
-  const sizes = Object.fromEntries(c.dancers.flatMap(d => { const w = wearing(d); return [[d.id, w.s], ['round ' + d.id, w.round || 1]]; })), skirts = Object.fromEntries(c.dancers.map(d => [d.id, !!DRAPE[wearing(d).kind]])), raw = new Map(), full = new Map();
+  const sizes = Object.fromEntries(c.dancers.flatMap(d => { const w = wearing(d); return [[d.id, w.s], ['round ' + d.id, w.round || 1], ['broad ' + d.id, w.broad || w.round || 1]]; })), skirts = Object.fromEntries(c.dancers.map(d => [d.id, !!DRAPE[wearing(d).kind]])), raw = new Map(), full = new Map();
   const keep = (map, j, make) => { let v = map.get(j); if (!v) { v = make(); map.set(j, v); if (map.size > KEPT) map.delete(map.keys().next().value); } return v; };
   const rawAt = j => keep(raw, j, () => rowsAt(c, j / GRID, o, sizes, skirts));
   // A hand on its way from one hold to another, less than a beat apart: straight across, moving along with the dancer.
@@ -87,9 +100,14 @@ function motionOf(c, o) {
 // Everybody at time t: a person for each dancer, as plain numbers. (`peopleAt`, then `poseBones` for their bones and `dressed` for their clothes.)
 function peopleAt(c, t, o = {}) {
   const T = Math.max(0, Math.min(c.total, t)), M = motionOf(c, o), now = M.at(T);
-  return c.dancers.map((d, i) => {
+  const people = c.dancers.map((d, i) => {
     const R = now[i], lark = d.role === 'lark', look = wearing(d), hand = h => ({ x: R[h], y: R[h + 1], z: R[h + 2], w: Math.min(1, R[h + 3]), five: R[h + 4] });
-    return { d, i, lark, look, feet: Contra.feetAt(c, d.id, T), hands: { L: hand(CH.L), R: hand(CH.R) }, x: R[CH.x], y: R[CH.y], a: R[CH.a], s: look.s, girth: look.girth, lean: [R[CH.leanX], R[CH.leanY]], gaze: R[CH.gaze], swing: R[CH.swing], hz: R[CH.hz], hipTurn: R[CH.hip], sway: R[CH.sway], palm: [R[CH.palm], R[CH.palm + 1]], turn: { L: R[CH.turnL], R: R[CH.turnR] }, hem: DRAPE[look.kind] ? M.hem(T, i, R[CH.x], R[CH.y], R[CH.a]) : null };
+    return { d, i, lark, look, feet: Contra.feetAt(c, d.id, T), hands: { L: hand(CH.L), R: hand(CH.R) }, x: R[CH.x], y: R[CH.y], a: R[CH.a], s: look.s, girth: look.girth, lean: [R[CH.leanX], R[CH.leanY]], gaze: R[CH.gaze], swing: R[CH.swing], hz: R[CH.hz], hipTurn: R[CH.hip], sway: R[CH.sway], palm: [R[CH.palm], R[CH.palm + 1]], turn: { L: R[CH.turnL], R: R[CH.turnR] }, elbows: R[CH.elbows], up: { L: R[CH.upL], R: R[CH.upR] }, hem: DRAPE[look.kind] ? M.hem(T, i, R[CH.x], R[CH.y], R[CH.a]) : null };
   });
+  // Whose back somebody's arm is going round, in a swing: poseBones takes the arm round them, from where the two are drawn.
+  people.forEach((p, i) => { const w = now[i][CH.round]; if (w < 0) p.reached = -w; if (w < 0.01) return;
+    let mate = null, off = 2; for (const k of c.calls) { if (k.t0 > T + 1.5 || k.t1 < T - 1.5) continue; for (const h of k.holds || []) if (h.frame && h.bh === 'back' && h.a === p.d.id) { const by = Math.max(0, h.t0 - T, T - h.t1); if (by < off) { off = by; mate = h.b; } } }
+    const q = mate && people.find(z => z.d.id === mate); if (q) p.round = { w, mate: q, wide: M.sizes['round ' + mate], broad: M.sizes['broad ' + mate] }; });
+  return people;
 }
 

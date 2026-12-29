@@ -2302,3 +2302,30 @@ four allemandes one after another: the ones nearly stopped three times and stood
 - **Hands** are held while the two are near enough, so the times come out of the path, not a list.
 - **At an end of the line** with nobody for a corner, the active walks round the place where they'd be, and is on time for their partner. (They used to stand.)
 - It keeps its own timing in the flow between moves (`FLOW_TIMED`): stretched to carry through at one end, the walk was no longer even.
+
+## Balance and swing: hands and arms (Nicole, December 2026)
+- **A balance before a swing is by both hands** (`both`, set in `compile`), whether the dance has them on one line or two. A hand the dance names wins,
+  and "no hands" means none. The lark's left and the robin's right stay joined into the swing; the other two let go on the last "and" of the balance
+  and go in one sweep to the back and the shoulder (`after`, `sweep` on a hold; `from`, `go` on a hand). They used to wait at the height of the hold.
+- **They swing closer:** 44 cm apart, not 50 (`swingRadius`), and turned a little more to face each other (`SWING_TURN` in `swing.js`: 29 degrees, not 45). At
+  50 cm the lark's arm couldn't reach round the robin: it went through their chest. At 40 the flow between moves found them too close, and stopped them.
+- **The lark's right arm goes round** (`armRound` in `skeleton.js`): past the robin's side, under their arm, the wrist at the edge of their back and the hand
+  bent round onto the left shoulder blade. It's worked out from where both bodies are drawn and how big they are front to back and side to side (`round`, `broad`),
+  so it fits any two, made dancers too: where an arm is too short to get that far, the hand lies on the back as far round as it reaches, never in it (`lay`). Elbows are out (`elbows`)
+  whenever two are this close, or they'd be in their own ribs.
+- **From above**, a swing's arms bend at the elbow; they were drawn as curves.
+- **Out of a swing** (`unsafe` in `flow.js`): where carrying on at full pace would bring somebody too close, the swing now finishes in its own time and they step off at
+  full pace, before stopping is tried. Some swings used to stop dead there.
+- **In and out** (`rockGap` in `shared.js`), for a balance before a swing, a box the gnat or a swat the flea (`rocks`; `rock` on the balance, `rocked` on the move after). As
+  dancers count it: they close in until beat 2, to 42 cm apart, a little nearer than a swing; press there till the "and"; push away until beat 4, a foot further apart
+  (six inches each); and on the "and" pull each other in. The next move starts from that stretch, already on its way in. Other balances are as they were: in
+  and back to where they stood. The next move still reckons from the dancers' places (`home`), so where everyone goes doesn't depend on the balance.
+- **Walked into:** the move before carries on into it, where other balances begin afresh, and from three quarters of a beat before it the gap between the
+  two only gets smaller (`closingAt` in `flow.js`). Many moves open out to the dancers' places as they end (a hey, a chain, a do-si-do), and the two drifted apart
+  just before coming in.
+- **An allemande is palm to palm** (`high` on a hold; `up` in `moving.js` and `skeleton.js`), not a handshake: open palms flat together, fingers up, the wrist straight, and the forearm
+  coming up from an elbow that hangs low. The palms face sideways, across the line between the two shoulders; that's what lets both lie flat with straight wrists.
+  (In a ricochet they press toward each other, and the wrists bend back.) They meet at the middle of the palm, just below the shorter one's shoulder, or level
+  with it beside somebody a good deal taller (`palmsAt`): any lower, and an arm this long can't come up steeply. It's the same in contra corners, scoot back, swing
+  through, spin the top and the middle of a star promenade. Contra corners had the hands at the waist, and scoot back, swing through and spin the top didn't join hands to
+  turn at all. Pull by, box the gnat, balances by one hand and the English hand turn keep the handshake, and an arm turn its own hold.

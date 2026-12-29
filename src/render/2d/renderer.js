@@ -125,7 +125,7 @@ class Renderer2D {
   hands({ c, t, q, colors, camera: v }) {
     const g = this.g, words = this.words, focus = q.focus;
     const H = Contra.handsAt(c, t, { fives: q.fives !== false }), armW = Math.max(1.5, 0.038 * v.s);
-    g.lineCap = 'round';
+    g.lineCap = g.lineJoin = 'round';
     for (const d of c.dancers) {
       const dim = focus && d.couple !== focus ? 0.35 : 1, col = d.role === 'lark' ? colors.lark : colors.robin;
       for (const h of ['L', 'R']) {
@@ -133,7 +133,7 @@ class Renderer2D {
         if (!k.reach || k.reach < 0.05) continue;
         g.globalAlpha = dim;
         // A thin light edge keeps an arm visible where it crosses a dancer of the same colour.
-        g.beginPath(); g.moveTo(v.X(k.sh.x), v.Y(k.sh.y)); if (k.elbow) { const m = q => (4 * k.elbow[q] - k.sh[q] - k[q]) / 2; g.quadraticCurveTo(v.X(m('x')), v.Y(m('y')), v.X(k.x), v.Y(k.y)); } else g.lineTo(v.X(k.x), v.Y(k.y));
+        g.beginPath(); g.moveTo(v.X(k.sh.x), v.Y(k.sh.y)); if (k.elbow) g.lineTo(v.X(k.elbow.x), v.Y(k.elbow.y)); g.lineTo(v.X(k.x), v.Y(k.y));
         g.strokeStyle = colors.floor; g.lineWidth = armW + 2.5; g.stroke();
         g.strokeStyle = col; g.lineWidth = armW; g.stroke();
         if (!k.held) continue;

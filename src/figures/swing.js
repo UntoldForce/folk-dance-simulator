@@ -44,16 +44,20 @@
       // slightly different start doesn't leave one pair swinging a whole turn slower than everyone else.)
       const sweep = base - Math.round((base - nominal) / TAU + 0.1) * TAU;
       const r0 = dist(lark, robin) / 2;
-      const radius = u => (u < 0.15 ? lerp(r0, P.swingRadius, mj(u / 0.15))
+      // (Out of a balance they're still coming in from its stretch: rockGap.)
+      const rocked = move.rocked, pulled = rocked ? rocked / 4 / Math.max(1, Math.round(rocked / 4)) / move.beats : 0;
+      const radius = u => (u < pulled ? rockGap(2 * r0, rocked, rocked + u * move.beats, 2 * P.swingRadius) / 2 : !rocked && u < 0.15 ? lerp(r0, P.swingRadius, mj(u / 0.15))
         : u > 0.85 ? lerp(P.swingRadius, rEnd, mj((u - 0.85) / 0.15)) : P.swingRadius);
+      // (How far round from facing each other: enough for right side to right side, and little enough for his arm to go round her: Nicole.)
+      const SWING_TURN = 0.5;
       return [[lark, 0], [robin, Math.PI]].map(([d, off]) => u => {
         const ang = a0 + off + sweep * trap(u, 0.15), r = radius(u), m = { x: lerp(m0.x, m1.x, mj(u)), y: lerp(m0.y, m1.y, mj(u)) };
         // Face each other as they come together, then the hold: partner at the right front, right hip to right hip.
-        const hold = u < 0.15 ? lerpAngle(ang + Math.PI, ang + Math.PI * 1.25, mj(u / 0.15)) : ang + Math.PI * 1.25;
+        const hold = u < 0.15 ? lerpAngle(ang + Math.PI, ang + Math.PI + SWING_TURN, mj(u / 0.15)) : ang + Math.PI + SWING_TURN;
         let a = settle(d.a, hold, u, 0.15);
         // Opening out of the hold: the turn still to make is reckoned from where the swing ends, not taken the short
         // way from wherever the spin has got to (which flips side as the couple turns, a sudden half turn).
-        if (u > 0.85) a += wrap(faceEnd[off ? 1 : 0] - (a0 + off + sweep + Math.PI * 1.25)) * mj((u - 0.85) / 0.15);
+        if (u > 0.85) a += wrap(faceEnd[off ? 1 : 0] - (a0 + off + sweep + Math.PI + SWING_TURN)) * mj((u - 0.85) / 0.15);
         return { x: m.x + r * Math.cos(ang), y: m.y + r * Math.sin(ang), a };
       });
     },

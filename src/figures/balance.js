@@ -4,6 +4,15 @@
 
     group: 'pair',
     path([p, q], move, around) {
+      // Before a swing or a box the gnat: in, and out again further than a swing apart (rockGap). `home` is where the next move reckons they
+      // stand, so that where everyone goes from here doesn't depend on it.
+      if (move.rock) {
+        const c = mid(p, q), far = dist(p, q);
+        return [[p, q], [q, p]].map(([d, o]) => {
+          const face = angleTo(d, o), out = angleTo(c, d);
+          return Object.assign(u => { const r = rockGap(far, move.beats, u * move.beats, move.rock) / 2; return { x: c.x + r * Math.cos(out), y: c.y + r * Math.sin(out), a: settle(d.a, face, u, 0.25) }; }, { home: d });
+        });
+      }
       return [[p, q], [q, p]].map(([d, o]) => {
         const face = angleTo(d, o);
         return u => {
@@ -12,8 +21,9 @@
         };
       });
     },
-    hands: (dancers, move) => (move.hand ? sameHand(move.hand, 0, 1)(dancers) : []),
-    handsNamed: move => bothGive(move.hand),
+    // (By the hand it names; before a swing, by both hands unless it names one: Nicole. `both` comes from `compile`. They let go of whoever they held before first.)
+    hands: (dancers, move) => (move.hand ? sameHand(move.hand, 0, 1)(dancers) : move.both && dist(...dancers) < 1.6 ? [hold(0, 'L', 1, 'R', 0.1), hold(0, 'R', 1, 'L', 0.1)] : []),
+    handsNamed: move => (move.both && !move.hand ? { L: { kind: 'hand', theirs: 'R' }, R: { kind: 'hand', theirs: 'L' } } : bothGive(move.hand)),
     eyesOn: true,
     onDiagonal: true,
     how: 'Step forward onto the right foot and bring the left beside it (or rock onto it, or kick), then step back onto the left and bring the right beside it.',
@@ -49,9 +59,9 @@
           draw: (g, { pairOf, swingPic }, m) => swingPic(g.go('n', '35,13 65,13', { both: true }), pairOf(m), 64, 31) },
         lesson: {
           steps: [
-            [1, 'Take both hands (or right hands) with {them} and balance: step in on the right foot.'],
-            [3, 'And step back on the left, keeping hold of the hands.'],
-            [5, 'Use the stretch to come together into swing hold: your right hand on their back, your left hand out to the side with their right.', 'Use the stretch to come together into swing hold: your left hand on their right shoulder, your right hand out to the side in their left.'],
+            [1, 'Take both hands with {them} (some take right hands) and balance: step in on the right foot.'],
+            [3, 'Push away from each other and step back on the left, keeping hold of the hands.'],
+            [5, 'Use the stretch to pull each other in, into swing hold: your right hand on their back, your left hand out to the side with their right.', 'Use the stretch to pull each other in, into swing hold: your left hand on their right shoulder, your right hand out to the side in their left.'],
             [6, 'Swing clockwise, right feet close together.'],
             [15, 'Open out with your partner on your right, facing in.', 'Open out on the lark’s right, facing in.'],
           ],

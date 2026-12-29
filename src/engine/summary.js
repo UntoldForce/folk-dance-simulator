@@ -49,7 +49,10 @@
       k.holds = k.holds.map(h => {
         if (h.center) return h;
         const key = `${h.a}.${h.ah}|${h.b}.${h.bh}`, alt = `${h.b}.${h.bh}|${h.a}.${h.ah}`, prev = open.get(key) || open.get(alt);
-        if (prev && h.t0 >= prev.t0 && h.t0 - prev.t1 < gap) { prev.t1 = Math.max(prev.t1, h.t1); if (CROSSED_ON_PURPOSE.has(h.fig)) prev.fig = h.fig; return prev; }
+        if (prev && h.t0 >= prev.t0 && h.t0 - prev.t1 < gap) { prev.t1 = Math.max(prev.t1, h.t1);
+          // (Kept on into a swing, it becomes part of the swing's hold as they come together: `frameAt`.)
+          if (h.frame && !prev.frame) Object.assign(prev, { a: h.a, ah: h.ah, b: h.b, bh: h.bh, frame: true, frameAt: h.frameAt == null ? h.t0 : h.frameAt });
+          if (CROSSED_ON_PURPOSE.has(h.fig)) prev.fig = h.fig; return prev; }
         open.set(key, h);
         return h;
       }).filter((h, i, all) => all.indexOf(h) === i);

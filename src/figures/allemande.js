@@ -24,7 +24,7 @@
       });
     },
     // (Held from when they've come together, a fifth of the way in, as the path has it, until they part.)
-    hands: (dancers, move) => sameHand(handOf(move, ...dancers), 0.2, 0.8)(dancers),
+    hands: (dancers, move) => palmHand(handOf(move, ...dancers), 0.2, 0.8)(dancers),
     handsNamed: move => bothGive(namedHand(move)),
     handsUp: 1.2,
     eyesOn: true,
@@ -48,7 +48,7 @@
       end: 'Once around brings you back to where you began; once and a half trades your places.',
       tip: 'Give a little weight and get a little back: that is what makes it turn. Keep your thumb out of it, and never squeeze.',
     },
-    pet: ['No thumbs! Thumbs are for hitchhiking.', 'Mind the wrists. Wrists are friends.', 'Round and round by the hand. I have no hands. I have dreams.', 'Hands at elbow height! Nobody’s pouring tea.', 'It’s a handshake that got carried away.'],
+    pet: ['No thumbs! Thumbs are for hitchhiking.', 'Mind the wrists. Wrists are friends.', 'Round and round by the hand. I have no hands. I have dreams.'],
 
     versions: {
       'Arm turn': {

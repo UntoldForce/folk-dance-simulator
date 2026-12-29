@@ -24,7 +24,7 @@
     const k = c.calls[callIndexAt(c, Math.max(0, Math.min(c.total - 1e-6, t)))];
     const put = (hand, v) => { if (out[hand]) out.clash.push({ hand, a: out[hand], b: v }); else out[hand] = v; };
     for (const h of k.holds || []) {
-      if (t < h.t0 || t > h.t1) continue;
+      if (t < h.t0 || t > h.t1 || (h.after && t === h.t0)) continue;   // (at that very moment the hand is still in the hold it comes from)
       if (h.center) { if (h.a === id) put(h.ah === 'L' ? 'L' : 'R', { kind: 'center', ids: h.center.filter(x => x !== id), fig: h.fig }); continue; }
       const ah = h.ah === 'near' && h.b != null ? nearHand(poseAt(c, h.a, t), poseAt(c, h.b, t)) : h.ah;
       if (h.a === id) put(ah, BODY_SPOTS.has(h.bh) ? { kind: 'body', with: h.b, spot: h.bh, fig: h.fig } : { kind: 'hand', with: h.b, theirs: h.bh === 'near' ? nearHand(poseAt(c, h.b, t), poseAt(c, h.a, t)) : h.bh, fig: h.fig, ...(h.palm ? { palm: true } : {}), ...(h.over ? { turn: 'down' } : {}) });

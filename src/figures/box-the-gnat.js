@@ -3,7 +3,7 @@
     about: 'Right hands joined: pull in close, push back out, then circle around each other to trade places. The lark turns right and the robin turns left under the arch; you end face to face.',
 
     group: 'pair',
-    path: (dancers, move, around) => gnatPlan(dancers, around, 1),
+    path: (dancers, move, around) => gnatPlan(dancers, around, 1, move.rocked),
     hands: sameHand('R', 0, 1),
     handsNamed: () => bothGive('R'),
     handsUp: 'overhead',
@@ -36,7 +36,7 @@
       'Swat the flea': {
         code: 'swatTheFlea',
         about: 'The mirror image of box the gnat: left hands, trading places counter-clockwise.',
-        path: (dancers, move, around) => gnatPlan(dancers, around, -1),
+        path: (dancers, move, around) => gnatPlan(dancers, around, -1, move.rocked),
         hands: sameHand('L', 0, 1),
         handsNamed: () => bothGive('L'),
         onDiagonal: false,

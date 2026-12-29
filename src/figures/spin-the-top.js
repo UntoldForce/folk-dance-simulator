@@ -31,7 +31,7 @@
       return dancers.map((d, i) => { const aEnd = stAt(d, i, 1).a || 0;
         return u => { const st = stAt(d, i, u); return u > 0.85 ? { ...st, a: blendInto(st.a || 0, aEnd, square[i], mj((u - 0.85) / 0.15)) } : st; }; });
     },
-    hands: waveHolds('spinTop', 0.9),
+    hands: waveTurnHolds('spinTop', 0.4, 0.88),
     handsUp: 1.24,
 
     beats: 8,

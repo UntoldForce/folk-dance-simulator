@@ -43,6 +43,16 @@
   check(palms.every(p => p.hand > 1000 && !p.fore), `Their hands bend at the wrist, rings and gloves and all (${JSON.stringify(palms)})`);
 
   // Copy, leave out, delete and undo; kept after the page is opened again.
+  // In a swing the lark's hand lies on the robin's back, not in it, whatever shapes the two are made (Nicole).
+  const sunk = await ev(() => {
+    const plain = Folk.random(), F = POINT + 2; for (const k of ['build', 'shoulders', 'chest', 'belly', 'hips', 'arms', 'legs']) plain[k] = 0; Object.assign(plain, { height: 50, aids: [], over: 'none', top: 'tee', topFit: 'easy', topLen: 'hip' });
+    return [[{}, {}], [{ height: 95 }, { height: 5 }], [{ height: 5 }, { height: 95 }], [{ build: 100, belly: 100 }, { build: 100, chest: 100, belly: 100 }], [{ build: -100 }, { build: -100 }]].map(([a, b]) => {
+      const c = Contra.compile(Contra.parseDance('Formation: improper\nA1\n(16) Neighbors balance and swing'), { lines: 1, sets: 1, passes: 1, loop: false }), looks = { lark: { ...plain, ...a }, robin: { ...plain, ...b } }, k = c.calls[1], h = k.holds.find(h => h.bh === 'back'), M = {};
+      folkSeat(c, Object.fromEntries(c.dancers.map(d => [d.id, { id: d.id, look: looks[d.role] }]))); for (const p of peopleAt(c, k.t0 + 6)) poseBones(M[p.d.id] = new Float32Array(BONES * 12), p);
+      const at = (m, b, z) => [0, 1, 2].map(r => m[b * 12 + r * 4 + 2] * z + m[b * 12 + r * 4 + 3]), into = (m, p) => { const o = BONE.chest * 12, d = [0, 1, 2].map(r => p[r] - m[o + r * 4 + 3]); return [0, 1, 2].map(n => { const v = [m[o + n], m[o + 4 + n], m[o + 8 + n]]; return (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / (v[0] ** 2 + v[1] ** 2 + v[2] ** 2); }); };
+      const B = folkMade(looks.robin), [from, n] = B.parts.top, skin = (l, u) => { let far = 0; for (let i = 0; i < n; i++) { const p = B.i[from + i] * F; if (B.v[p] < 0 && Math.hypot(B.v[p + 1] - l, B.v[p + 2] - u) < 0.03) far = Math.max(far, -B.v[p]); } return far; };
+      return +Math.max(...[-0.26, -0.29, -0.32, -0.35].map(z => { const [f, l, u] = into(M[h.b], at(M[h.a], BONE.R.hand, z)); return skin(l, u) + f; })).toFixed(3); }); });
+  check(sunk.every(v => v < 0.032), `In a swing the hand lies on the back, not in it, whatever shapes they are (${sunk.join(', ')})`);
   const list = await ev(() => { studio.show(); const more = (id, t) => [...document.querySelectorAll(`[data-id="${id}"] .fmore button`)].find(b => b.textContent === t).click(), id = folks.primary().id, out = []; more(id, 'Copy'); out.push(folks.all().map(d => d.name).join()); folks.include(folks.all()[1].id, false); out.push(!!folks.place(folks.all()[1].id)); more(id, 'Delete'); out.push(folks.all().length, folks.primary()); $('folkUndrop').click(); out.push(folks.all().length, folks.primary() && folks.primary().name); return out; });
   check(list[0].startsWith('Wren,Wren 2') && list[1] === false && list[2] === 2 && list[3] === null && list[4] === 3 && list[5] === 'Wren', `Copy, leave out of the dances, delete, and undo (${list.join(' | ')})`);
   const kept = await ev(() => JSON.stringify(folks.kept())); await q.reload(); await wait(700); check(await ev(() => JSON.stringify(folks.kept())) === kept, 'They’re all there when the page is opened again');

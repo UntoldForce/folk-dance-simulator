@@ -141,6 +141,17 @@
         if (prev && (prev.fig === 'formWave' || prev.form || prev.centerEnd || prev.fig === 'centerWave')) call = { ...call, fig: 'balanceWave', who: 'all' };
         else if ((prev && (['circle', 'balanceRing'].includes(prev.fig) || /\bring\b/i.test(prev.text))) || (next && next.fig === 'petronella')) call = { ...call, fig: 'balanceRing', who: 'all' };
       }
+      // A balance straight before a swing with the same person is by both hands, if it doesn't name one (Nicole).
+      if (call.fig === 'balance' && !call.hand) {
+        const i = allCalls.findIndex(q => q.src === call.src && q.text === call.text), next = allCalls[(i + 1) % allCalls.length];
+        if (next && next !== allCalls[i] && next.fig === 'swing' && (!next.who || next.who === call.who)) call = { ...call, both: true };
+      }
+      // In and out before a swing or a box the gnat (Nicole: rockGap), and that move starts from the stretch it ends in.
+      if (['balance', 'swing', 'boxTheGnat', 'swatTheFlea'].includes(call.fig)) {
+        const i = allCalls.findIndex(q => q.src === call.src && q.text === call.text && q.fig === call.fig), next = allCalls[i + 1], prev = allCalls[i - 1];
+        if (rocks(call, next)) call = { ...call, rock: next.fig === 'swing' ? 2 * P.swingRadius : P.gnatClose };
+        else if (rocks(prev, call) && prev.beats) call = { ...call, rocked: prev.beats };
+      }
       // "Robins dance in to a long wave … and remain", then "larks dance in …": the robins stay in the middle, so
       // everyone ends in the one long wave.
       if (call.fig === 'centerWave' && (call.who === 'larks' || call.who === 'robins')) {
@@ -814,7 +825,7 @@
       const addHolds = (name, ps, ctx, ids, as) => {
         if (!HOLDS[name] || /\bno hands\b|\bhands free\b|\bwithout hands\b|\bweave the ring\b/i.test(call.text || '')) return;   // ("circle left 4 places - no hands": none)
         for (const h of HOLDS[name](ps, as || call, ctx)) holds.push({ fig: as ? call.fig : name, a: ids[h.a], ah: h.ah, b: h.b == null ? null : ids[h.b], bh: h.bh,
-          center: h.center ? ids : null, t0: t0 + h.u0 * call.beats, t1: t0 + h.u1 * call.beats, ...(h.frame ? { frame: true } : {}), ...(h.palm ? { palm: true } : {}), ...(h.over ? { over: true } : {}), ...(h.z ? { z: h.z } : {}) });
+          center: h.center ? ids : null, t0: t0 + h.u0 * call.beats, t1: t0 + h.u1 * call.beats, ...(h.frame ? { frame: true } : {}), ...(h.palm ? { palm: true } : {}), ...(h.high ? { high: true } : {}), ...(h.over ? { over: true } : {}), ...(h.z ? { z: h.z } : {}) });
       };
       // On a diagonal: each couple's half on one side with the next group's half on the other side (see diagGroups).
       const useDiag = call.diag && fig && (F.kind === 'longways' || F.kind === 'becket') && (fig.group === 'four' || ['diagonal', 'larks', 'robins'].includes(who))
@@ -1282,7 +1293,7 @@
       // tidier place than they're in) has them ease into it over its first beat instead.
       for (const d of dancers) {
         const f = fns[d.id], p0 = f(0), q = from[d.id], ox = q.x - p0.x, oy = q.y - p0.y;
-        if (Math.hypot(ox, oy) < 0.005 || !(call.beats > 0)) continue;
+        if (Math.hypot(ox, oy) < 0.005 || !(call.beats > 0) || call.rocked) continue;   // (out of a balance's stretch they start from there: rockGap)
         const span = Math.min(1, 1 / call.beats);
         fns[d.id] = u => { const p = f(u), w = 1 - mj(clamp01(u / span)); return w > 0 ? { ...p, x: p.x + ox * w, y: p.y + oy * w } : p; };
       }
@@ -1520,7 +1531,7 @@
           for (const d of dancers) {
             const f = room.fs[d.id];
             segs[d.id].push({ t0, t1, f });
-            newPose[d.id] = f(1); if (lay[d.id]) newPose[d.id] = { ...newPose[d.id], x: newPose[d.id].x - lay[d.id].x, y: newPose[d.id].y - lay[d.id].y };
+            newPose[d.id] = f(1); if (fns[d.id].home) newPose[d.id] = { ...newPose[d.id], x: fns[d.id].home.x, y: fns[d.id].home.y }; if (lay[d.id]) newPose[d.id] = { ...newPose[d.id], x: newPose[d.id].x - lay[d.id].x, y: newPose[d.id].y - lay[d.id].y };
           }
           pose = newPose;
           // Puzzled dancers (drawn with a speech bubble): everyone, through a figure the simulator can't read (they
@@ -1546,6 +1557,15 @@
             const same = (x, y) => x === y || x === 'near' || y === 'near';   // (and by the same hands)
             const kept = prevCall.holds.find(q => q.b != null && q.t1 >= t0 - 1e-6 && ((q.a === h.a && q.b === h.b && same(q.ah, h.ah) && same(q.bh, h.bh)) || (q.a === h.b && q.b === h.a && same(q.ah, h.bh) && same(q.bh, h.ah))));
             if (kept) h.t0 = t0;
+          }
+          // Out of a balance by both hands into a swing: the hands out to the side are joined already, and stay so; the other two
+          // let go as they start to pull in, and go in one sweep (from `after`, `sweep` beats long) to the back and the shoulder.
+          if (prevCall && prevCall.t1 === t0 && call.fig === 'swing') for (const h of [...holds]) {
+            if (!h.frame) continue;
+            const was = prevCall.fig === 'balance' && prevCall.both && prevCall.holds.filter(q => [q.a, q.b].includes(h.a) && [q.a, q.b].includes(h.b)); if (!was || was.length < 2) continue;
+            const mine = was.find(q => (q.a === h.a ? q.ah : q.bh) === h.ah);
+            if (!BODY_SPOTS.has(h.bh)) { h.t0 = t0; h.frameAt = t0 - 0.5; }
+            else { h.t0 = t0 - 0.5; mine.t1 = h.t0; h.after = { a: mine.a, ah: mine.ah, b: mine.b, bh: mine.bh }; h.sweep = 1.5; }
           }
           calls.push({ ...flat[k].call, part: part.name, pass: p, t0, t1, ...(Object.keys(acts || {}).length ? { acts } : {}), flagged: notes.size > 0 || !fig, holds, together, fours: foursOf(together, holds, pass, [0, 0.5, 1].map(u => Object.fromEntries(dancers.map(d => [d.id, room.fs[d.id](u)])))) });
           t = t1; k++;
@@ -1626,7 +1646,7 @@
           // (A hand that goes straight from one person to another, the one hold ending as the next starts, lets go an
           // eighth of a beat first; one that carries on holding the same hand of the same person needs no gap.)
           const touch = e.t1 <= l.t0 + 1e-9, same = (e.a === l.a && e.b === l.b && e.ah === l.ah && e.bh === l.bh) || (e.a === l.b && e.b === l.a && e.ah === l.bh && e.bh === l.ah);
-          if (touch && (same || e.t1 < l.t0 - 0.06)) continue;
+          if (touch && (same || l.after || e.t1 < l.t0 - 0.06)) continue;
           if (e.t1 <= l.t1) e.t1 = Math.max(e.t0 + 0.25, l.t0 - (touch ? 0.125 : 0.25));   // (the earlier hold lets go)
           if (e.t1 > l.t0 - 0.06) l.t0 = Math.min(l.t1 - 0.25, e.t1 + 0.125);   // (or the later waits for it)
         }

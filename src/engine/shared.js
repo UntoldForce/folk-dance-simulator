@@ -224,13 +224,27 @@
     });
   }
   // Box the gnat (mirror = 1) and swat the flea (mirror = -1).
-  function gnatPlan([lark, robin], ctx, mirror) {
+  // A balance in and out (Nicole), before a swing or a box the gnat. As dancers count it: they come in until beat 2, as close as a swing
+  // or a little closer, press there till the "and", push away from beat 3 to 4, a foot further apart, and on the last "and" pull each other in for
+  // what comes next. (Times in beats from the start of the balance, distances in metres between the two.)
+  const ROCK = { in: 1.25, push: 1.5, out: 3, pull: 0.5, join: 1, close: 0.42, wider: 0.3, most: 1 };
+  // How far apart they are, `t` beats after a balance of `beats` that began `far` apart; `to` is how close the next move wants them.
+  // (Eight beats are two balances. From very far apart they come in only as far as they can in the time: `most`.)
+  function rockGap(far, beats, t, to) {
+    const n = Math.max(1, Math.round(beats / 4)), x = t / beats * 4 * n, i = Math.max(0, Math.min(n, Math.floor((x + ROCK.pull) / 4))), y = x - 4 * i;
+    const near = Math.max(ROCK.close, far - ROCK.most), wide = near + ROCK.wider;
+    if (i < n && y >= ROCK.push) return lerp(near, wide, mj((y - ROCK.push) / (ROCK.out - ROCK.push)));
+    return i ? lerp(wide, i === n ? to : near, mj((y + ROCK.pull) / (ROCK.pull + ROCK.join))) : lerp(far, near, mj(y / ROCK.in));
+  }
+  // Whether this balance is one of those: straight before a swing, a box the gnat or a swat the flea with the same person.
+  const rocks = (a, b) => !!(a && b && a !== b && a.fig === 'balance' && a.who && a.who !== 'all' && ['swing', 'boxTheGnat', 'swatTheFlea'].includes(b.fig) && (!b.who || b.who === a.who));
+  function gnatPlan([lark, robin], ctx, mirror, rocked) {
     const P = ctx.p, c = mid(lark, robin), r0 = dist(lark, robin) / 2, rClose = P.gnatClose / 2, rReach = P.gnatReach / 2;
     return [[lark, robin, -mirror], [robin, lark, mirror]].map(([d, o, turn]) => {
       const a0 = angleTo(c, d), face = angleTo(d, o), delta = turn * Math.PI;
       return u => {
         if (u < 0.5) {
-          const r = u < 0.25 ? lerp(r0, rClose, mj(u / 0.25)) : lerp(rClose, rReach, mj((u - 0.25) / 0.25));
+          const r = u < 0.25 ? (rocked ? rockGap(2 * r0, rocked, rocked + u / 0.25 * rocked / 4 / Math.max(1, Math.round(rocked / 4)), P.gnatClose) / 2 : lerp(r0, rClose, mj(u / 0.25))) : lerp(rClose, rReach, mj((u - 0.25) / 0.25));
           return { x: c.x + r * Math.cos(a0), y: c.y + r * Math.sin(a0), a: settle(d.a, face, u, 0.15) };
         }
         const s = mj((u - 0.5) / 0.5), ang = a0 - mirror * Math.PI * s, r = rReach - P.gnatArchTuck * Math.sin(Math.PI * s);

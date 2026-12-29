@@ -57,9 +57,9 @@
           meets[j].push({ from, to, g: (u, s) => { const p = g(u), look = h0 + Math.PI - P.allemandeLook, v = (u - from) / (to - from);
             // (Facing: from how they stood, partly toward the active as they turn, and on round to face across.)
             return { x: p.x, y: p.y, a: v < 0.5 ? s + p.a + wrap(look - s) * mj(v / 0.45) : lerp(s + TAU + wrap(across(home) - s), s + p.a + wrap(look - s), mj((1 - v) / 0.45)) }; } });
-          const [a, b] = held(f, g, 2 * q + 1, 0.68); out.holds.push(hold(i, 'L', j, 'L', a, b)); });
+          const [a, b] = held(f, g, 2 * q + 1, 0.68); out.holds.push({ ...hold(i, 'L', j, 'L', a, b), high: true }); });
       });
-      for (const k of [0, 2]) { const [a, b] = held(go[0], go[1], k, 0.75); out.holds.push(hold(two[0], 'R', two[1], 'R', Math.max(a, 0.03), b)); }
+      for (const k of [0, 2]) { const [a, b] = held(go[0], go[1], k, 0.75); out.holds.push({ ...hold(two[0], 'R', two[1], 'R', Math.max(a, 0.03), b), high: true }); }
     }
     meets.forEach((ms, j) => { if (!ms.length) return; ms.sort((a, b) => a.from - b.from);
       const home = ps[j], across = home.x > ctx.cx ? Math.PI : 0;
@@ -98,6 +98,7 @@
     anyNumber: true,
     path: (dancers, move, around) => cornersPlan(dancers, move, around).fns,
     hands: (dancers, move, around) => cornersPlan(dancers, move, around).holds,
+    handsUp: 1.2,
     how: 'The actives turn each other by the right, a first corner by the left, each other by the right and a second corner by the left; each corner turns with them and stands still otherwise.',
 
     beats: 16,
