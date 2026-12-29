@@ -2,7 +2,7 @@
 // ☰ Menu › Look. The colours are in the CSS ([data-look="…"]); `sky` names what moves behind the page (SKIES).
 const LOOKS = [['dark', 'Dark'], ['light', 'Light'], ['auto', 'Match my device'], ['snow', 'Snowy holiday', 'snow'], ['aurora', 'Northern lights', 'aurora'], ['eighties', '80s neon', 'neon'],
   ['stardust', 'Stardust', 'space'], ['goldenrod', 'Goldenrod', 'fireflies'], ['barn', 'Barn dance'], ['autumn', 'Autumn leaves', 'leaves'], ['sea', 'Under the sea', 'bubbles'], ['sunset', 'Sunset'], ['cotton', 'Cotton candy'], ['contrast', 'High contrast']];
-const lightDevice = window.matchMedia('(prefers-color-scheme: light)'), calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+const lightDevice = window.matchMedia('(prefers-color-scheme: light)');
 let look = recall('contra.look'); if (!LOOKS.some(l => l[0] === look)) look = 'dark';
 function setLook(id, keep) {
   look = id; if (keep) store('contra.look', id);

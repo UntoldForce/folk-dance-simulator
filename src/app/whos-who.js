@@ -78,7 +78,7 @@ const NOBODY_STEPS = 'Select a dancer on the floor to follow them and see more d
 function followMiddle() {
   const c = state.c, line0 = c.couples.filter(k => k.line === 0).sort((a, b) => a.num - b.num); if (!line0.length) return;
   const k = line0[Math.max(0, Math.floor((line0.length - 1) / 2))];
-  state.highlight = k.id; state.focusId = k.lark; state.panY = null;
+  state.highlight = k.id; state.focusId = k.lark; floor2.camera.pan = null;
 }
 function showJourney() {
   const c = state.c, id = state.highlight;

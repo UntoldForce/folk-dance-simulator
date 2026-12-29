@@ -7,7 +7,7 @@ HALLS.kalmarNyckel = {
 // Delaware's tall ship, built from photos and her published sizes (docs/HALLS.md says which), with her waist made longer so that a set fits
 // between the mainmast and the forecastle, and wider when there are more lines. Under sail on a golden evening, with a sea that moves.
 // She's a hall like the others (x across, y down the deck from the mainmast, z up from the deck), but she draws herself: `scene` in HALLS
-// makes a `kalmarScene`, with shaders of its own for the ship, the sea, the sky and what lives there. make3D only calls it.
+// makes a `kalmarScene`, with shaders of its own for the ship, the sea, the sky and what lives there. Renderer3D only calls it.
 //   u: metres along the real ship, forward from her sternpost, as measured from a photo of her side. aft(u), fore(u): where that is here.
 //   S: how much wider she is than the real one; T: her upper works' height, which grows less; R: her rig's.
 const KALMAR = { water: -1.6, u0: 12, u1: 22.3,

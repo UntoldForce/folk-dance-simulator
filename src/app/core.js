@@ -1,6 +1,7 @@
 const $ = id => document.getElementById(id);
 const canvas = $('floor'), ctx2d = canvas.getContext('2d');
 const state = { c: null, highlight: null };   // (what beat it's at is dancePlayer's, and the settings are in settings)
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');   // whether they've asked their device for less movement
 
 // The page's icons: one hand drew them all (20 × 20, round-ended lines, no fill), so they look like a set. Give a button
 // data-ic="name". (The moves have pictures of their own: SIGNS.)

@@ -195,13 +195,13 @@ addEventListener('resize', () => { clearTimeout(winSized); winSized = setTimeout
 
 
 function setZoom(z) {
-  state.zoom = Math.max(1, Math.min(4, z)); store('contra.zoom', String(state.zoom));
-  if (state.zoom === 1) state.panY = null;
-  const flat = !(floor3 && floor3.on); $('zoomOut').disabled = flat && state.zoom === 1; $('zoomIn').disabled = flat && state.zoom >= 4;   // (drawing greys ＋ out sooner if the screen has less room)
-  canvas.style.touchAction = state.zoom > 1 ? 'none' : '';
-  canvas.parentElement.classList.toggle('zoomed', state.zoom > 1);
+  const camera = floor2.camera; camera.zoom = Math.max(1, Math.min(4, z)); store('contra.zoom', String(camera.zoom));
+  if (camera.zoom === 1) camera.pan = null;
+  const flat = !(floor3 && floor3.on); $('zoomOut').disabled = flat && camera.zoom === 1; $('zoomIn').disabled = flat && camera.zoom >= 4;   // (drawing greys ＋ out sooner if the screen has less room)
+  canvas.style.touchAction = camera.zoom > 1 ? 'none' : '';
+  canvas.parentElement.classList.toggle('zoomed', camera.zoom > 1);
   if (state.c) draw();
 }
-$('zoomIn').onclick = () => floor3.on ? floor3.nearer(1.35) : setZoom(state.zoom === 1 ? 2 : state.zoom + 1);
-$('zoomOut').onclick = () => floor3.on ? floor3.nearer(1 / 1.35) : setZoom(state.zoom <= 2 ? 1 : state.zoom - 1);
-setZoom(state.zoom);
+$('zoomIn').onclick = () => floor3.on ? floor3.nearer(1.35) : setZoom(floor2.camera.zoom === 1 ? 2 : floor2.camera.zoom + 1);
+$('zoomOut').onclick = () => floor3.on ? floor3.nearer(1 / 1.35) : setZoom(floor2.camera.zoom <= 2 ? 1 : floor2.camera.zoom - 1);
+setZoom(floor2.camera.zoom);

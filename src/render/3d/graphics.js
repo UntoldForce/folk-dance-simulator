@@ -7,12 +7,11 @@
 // Automatic (GFX.auto) begins from what the device is, times a few whole pictures, and goes up or down. docs/DESIGN.md, "How fine the picture is".
 const GFX = {
   levels: [{ id: 'simple', name: 'Simple', dpr: 1 }, { id: 'standard', name: 'Standard', dpr: 2 }, { id: 'high', name: 'High', dpr: 2, fine: true, lights: 4, shadows: 2, mirror: 0.5, map: 1024, glow: 1 }, { id: 'best', name: 'Best', dpr: 2, least: 1.5, fine: true, lights: 8, shadows: 3, mirror: 0.75, map: 2048, glow: 2 }],
-  chosen: () => GFX.levels.findIndex(l => l.id === settings.gfx),   // (-1: automatic)
-  shine: () => ({ matte: 0, polished: 2 }[settings.shine] ?? 1),
-  KEY: 'contra.gfxAuto', FAST: 5, SLOW: 12,   // (thousandths of a second for one picture: quicker than FAST, try the next level; slower than SLOW, go back)
-  // What to begin with here: { at: the level, top: the highest to try, still: nothing to gain by trying }. Drawing without a graphics card stays at Standard, and may drop to Simple.
-  begin(gl) {
-    const x = gl.getExtension('WEBGL_debug_renderer_info'), name = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), soft = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name), touch = matchMedia('(pointer: coarse)').matches, was = +recall(GFX.KEY);
+  SHINE: { matte: 0, polished: 2 },   // (how polished the floor is; anything else, 1)
+  FAST: 5, SLOW: 12,   // (thousandths of a second for one picture: quicker than FAST, try the next level; slower than SLOW, go back)
+  // What to begin with here (`was`: what it settled on last time, if it has): { at: the level, top: the highest to try, still: nothing to gain by trying }. Drawing without a graphics card stays at Standard, and may drop to Simple.
+  begin(gl, was) {
+    const x = gl.getExtension('WEBGL_debug_renderer_info'), name = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), soft = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name), touch = matchMedia('(pointer: coarse)').matches;
     return soft ? { at: 1, top: 1, still: true, name } : { at: was >= 1 && was <= 3 ? Math.min(was, touch ? 2 : 3) : (navigator.hardwareConcurrency || 4) <= 2 ? 1 : 2, top: touch ? 2 : 3, name }; },
 };
 // (Where the light is, and how much of it falls on whom, is in src/scene/lights.js.)

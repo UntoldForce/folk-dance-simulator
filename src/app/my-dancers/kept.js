@@ -14,6 +14,8 @@ const folks = (() => {
   addEventListener('storage', e => { if (e.key === KEY || e.key === null) { load(); changed(true); } });
   Object.assign(me, {
     all: () => kept.dancers.slice(), get: find, primary: () => find(kept.primary), partner: () => find(kept.partner), set: () => ({ where: kept.where, on: kept.on, names: kept.names, mix: kept.mix }),
+    // For whoever draws them: whether names are on, and which two are You and your Partner (their ids).
+    mine: () => ({ names: kept.names, primary: kept.primary, partner: kept.partner }),
     of: folkAt,
     seat: folkSeat,
     cast: c => { const spot = id => Contra.poseAt(c, id, 0), order = kept.mix ? [...kept.dancers].sort((a, b) => folkNumber(a.id + kept.mix) - folkNumber(b.id + kept.mix)) : kept.dancers, couples = c.couples.map(k => { const a = spot(k.lark), b = spot(k.robin); return { id: k.id, lark: k.lark, robin: k.robin, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; });

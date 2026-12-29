@@ -310,7 +310,7 @@ recording. The smoke stays thin on your own side, so it never hides the dancers,
 **Good to hear about from anybody who has been aboard:** what's really in the waist, how it looks under the forecastle, and the colours inside her rails.
 
 **How she's drawn.** `kalmarNyckel` builds her from the same groups as a room (stern N, bow S, sides E and W), so the same checks measure her. But she has `scene: kalmarScene` in
-`HALLS`: that draws the ship, sky, sea, ropes and animals with shaders of its own, and `make3D` calls it in place of the floor and the room (`scene.draw`, then `scene.after` once the dancers are
+`HALLS`: that draws the ship, sky, sea, ropes and animals with shaders of its own, and `Renderer3D` calls it in place of the floor and the room (`scene.draw`, then `scene.after` once the dancers are
 drawn). The other new things a hall can say are `far`, `look`, `fall`, `glow`, `from` and `salute`; the comment above `HALLS` (`halls.js`) explains them. Without them, nothing changes in the other halls. A slow device gets
 fewer ripples and no reflections (`low`), as it gets less of everything.
 

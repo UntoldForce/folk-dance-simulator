@@ -62,7 +62,7 @@ function petTick(now) {
     const b = $('petBtn').getBoundingClientRect(); if (!b.width) return;
     if (!at && state.c.dancers.length) {
       if (now - pet.starAt > 7000 || !state.c.dancers.some(d => d.id === pet.star)) { pet.star = pick(state.c.dancers).id; pet.starAt = now; }
-      const id = state.focusId || pet.star, s = floor3.on && (floor3.spots || []).find(q => q.id === id), f = (s ? floor3.cv : canvas).getBoundingClientRect(); if (s) at = [f.left + s.x, f.top + s.y]; else { const p = Contra.poseAt(state.c, id, dancePlayer.beat), v = view(canvas, state.c.bounds); at = [f.left + v.X(p.x), f.top + v.Y(p.y)]; }
+      const id = state.focusId || pet.star, s = floor3.on && (floor3.spots || []).find(q => q.id === id), f = (s ? floor3.cv : canvas).getBoundingClientRect(); if (s) at = [f.left + s.x, f.top + s.y]; else { const p = Contra.poseAt(state.c, id, dancePlayer.beat), v = floorPlace(); at = [f.left + v.X(p.x), f.top + v.Y(p.y)]; }
     }
     const dx = at ? at[0] - (b.left + b.width / 2) : 0, dy = at ? at[1] - (b.top + b.height * 0.55) : 0, d = Math.hypot(dx, dy) || 1, r = Math.min(1, d / 60) * 3.9; pet.to = [dx / d * r, dy / d * r];
   }

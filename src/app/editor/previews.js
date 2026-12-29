@@ -174,7 +174,9 @@ function previewOf(def, m, beats) {
 // Where a looping preview is at: through the move, then a short pause holding the end.
 const loopAt = pv => pv.t0 + Math.min(pv.beats, pv.clock % (pv.beats + 1.5));
 
+const previewViews = new WeakMap();   // (each canvas's view, made the first time)
 function drawPreview(cv, pv, t) {
-  drawFloor(cv, pv.c, t, { trailFrom: $('exTrail') && cv.id === 'exCanvas' && !$('exTrail').checked ? t : pv.t0, bounds: pv.bounds, pad: { l: 0.55, r: 0.55, t: 0.55, b: 0.55 }, hands: settings.hands });
+  if (!previewViews.has(cv)) previewViews.set(cv, new FlatView(cv, { pad: { l: 0.55, r: 0.55, t: 0.55, b: 0.55 } }));
+  previewViews.get(cv).draw(pv.c, t, { trailFrom: $('exTrail') && cv.id === 'exCanvas' && !$('exTrail').checked ? t : pv.t0, bounds: pv.bounds, hands: settings.hands });
 }
 
