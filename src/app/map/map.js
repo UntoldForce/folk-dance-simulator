@@ -111,7 +111,7 @@ const danceMap = (() => {
   }
   // The pet is smaller on the whole map, so it doesn't stand in front of half of New England.
   me.petSize = () => (W < 480 ? 0.8 : 1) * (0.55 + 0.45 * clamp(Math.log(me.view.R / 600) / Math.log(4), 0, 1));
-  const petHere = () => $('pet').checked && pet.me, spotOfPet = T => { if (!petHere()) return null; const p = spot(place[me.at].u, T); return p.z > 0.05 && p.x > -40 && p.x < W + 40 && p.y > -20 && p.y < H + 90 ? p : null; };
+  const petHere = () => settings.pet && pet.me, spotOfPet = T => { if (!petHere()) return null; const p = spot(place[me.at].u, T); return p.z > 0.05 && p.x > -40 && p.x < W + 40 && p.y > -20 && p.y < H + 90 ? p : null; };
 
   // ---- Moving about ----
   const set = v => { me.view = { lat: clamp(v.lat, -80, 85), lon: ((v.lon + 540) % 360) - 180, R: clamp(v.R, smallest(), RMAX) }; me.stale = true; };
@@ -188,7 +188,7 @@ const danceMap = (() => {
     if (facts) { const ul = make('ul', 'mapfacts'); for (const t of facts) ul.append(make('li', '', t)); box.append(make('h4', '', 'Did you know?'), ul); }
     box.append(make('p', 'small', (dances ? `Gathered in ${NOTES_READ}. ` : '') + (p.imagined ? 'No contra dance is held here: we imagined it. Her real sailing days are on her own website.' : 'Dances move and change. Check with the organizers before you travel.'))); $('mapSide').scrollTop = 0;
   }
-  function dance(p) { me.finish(); el.close(); setMode('watch'); $('hall').value = p.hall; $('hall').dispatchEvent(new Event('change', { bubbles: true })); if (!$('view3d').checked && !$('view3d').disabled) { $('view3d').checked = true; $('view3d').dispatchEvent(new Event('change', { bubbles: true })); } }
+  function dance(p) { me.finish(); el.close(); setMode('watch'); settings.set('hall', p.hall); if (!settings.view3d && !$('view3d').disabled) settings.set('view3d', true); }
   const keep = () => store('contra.map', JSON.stringify({ at: me.at, been: me.been }));
   // Not so close that there's nothing round it; but a place that's on the map already, close up, stays as close as it is.
   const stay = p => { const q = spot(p.u), v = me.view.R; return v > 6000 && q.z > 0 && q.x > 0 && q.x < W && q.y > 0 && q.y < H ? v : 0; };
@@ -216,7 +216,7 @@ const danceMap = (() => {
   }
   me.open = () => {
     for (const d of DRAWERS) if ($(d).open) $(d).close(); me.bunch = null;
-    if (!me.at) { let k = null; try { k = JSON.parse(recall('contra.map')); } catch (e) { /* a fresh start */ } const here = all.find(p => p.hall && p.hall === $('hall').value) || place.glenEcho; me.at = k && Object.hasOwn(place, k.at) ? k.at : here.id; me.been = k && Array.isArray(k.been) ? [...new Set(k.been.filter(i => typeof i === 'string' && Object.hasOwn(place, i)))] : []; }
+    if (!me.at) { let k = null; try { k = JSON.parse(recall('contra.map')); } catch (e) { /* a fresh start */ } const here = all.find(p => p.hall && p.hall === settings.hall) || place.glenEcho; me.at = k && Object.hasOwn(place, k.at) ? k.at : here.id; me.been = k && Array.isArray(k.been) ? [...new Set(k.been.filter(i => typeof i === 'string' && Object.hasOwn(place, i)))] : []; }
     if (!el.open) { if (el.showModal) el.showModal(); else el.show(); } tones = null; me.stale = true; W = H = 0; size(); card(); list(); journeys.wake(); if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
     if (!PHONE.matches) $(me.picked ? 'mapName' : 'mapFind').focus({ preventScroll: true });
   };

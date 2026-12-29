@@ -52,7 +52,7 @@ function hallKit(W, L, H, hall) {
 }
 const hallCache = new Map();
 // A hall as it is now: with `night` in HALLS, and At night chosen (☰ Menu › Dance floor), what's in `night` goes over the rest.
-const hallDark = id => !!(HALLS[id] && HALLS[id].night && $('hallNight').checked), hallAt = id => { const h = HALLS[id]; return hallDark(id) ? h.dark || (h.dark = { ...h, ...h.night }) : h; };
+const hallDark = id => !!(HALLS[id] && HALLS[id].night && settings.hallNight), hallAt = id => { const h = HALLS[id]; return hallDark(id) ? h.dark || (h.dark = { ...h, ...h.night }) : h; };
 // The room for a dance whose dancers take up `b`; side: they dance across it (see hallPlace).
 function hallRoom(id, b, side = false) {
   const h = hallAt(id); if (!h) return null; const X = b.maxX - b.minX, Y = b.maxY - b.minY, W = Math.max(h.W, Math.ceil(h.beside ? 2 * X + 3.6 : (side ? Y : X) + 4)), L = Math.max(h.L, Math.ceil((side ? X : Y) + 7)), near = !!h.seats && (side ? Y : X) <= h.seats, key = [id, W, L, near, ...(h.air ? ['night'] : [])].join(); let r = hallCache.get(key);

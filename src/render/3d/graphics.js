@@ -7,8 +7,8 @@
 // Automatic (GFX.auto) begins from what the device is, times a few whole pictures, and goes up or down. docs/DESIGN.md, "How fine the picture is".
 const GFX = {
   levels: [{ id: 'simple', name: 'Simple', dpr: 1 }, { id: 'standard', name: 'Standard', dpr: 2 }, { id: 'high', name: 'High', dpr: 2, fine: true, lights: 4, shadows: 2, mirror: 0.5, map: 1024, glow: 1 }, { id: 'best', name: 'Best', dpr: 2, least: 1.5, fine: true, lights: 8, shadows: 3, mirror: 0.75, map: 2048, glow: 2 }],
-  chosen: () => GFX.levels.findIndex(l => l.id === $('gfx').value),   // (-1: automatic)
-  shine: () => ({ matte: 0, polished: 2 }[$('shine').value] ?? 1),
+  chosen: () => GFX.levels.findIndex(l => l.id === settings.gfx),   // (-1: automatic)
+  shine: () => ({ matte: 0, polished: 2 }[settings.shine] ?? 1),
   KEY: 'contra.gfxAuto', FAST: 5, SLOW: 12,   // (thousandths of a second for one picture: quicker than FAST, try the next level; slower than SLOW, go back)
   // What to begin with here: { at: the level, top: the highest to try, still: nothing to gain by trying }. Drawing without a graphics card stays at Standard, and may drop to Simple.
   begin(gl) {

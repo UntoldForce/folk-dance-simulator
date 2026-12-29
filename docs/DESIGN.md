@@ -1876,8 +1876,8 @@ From Nicole's pull request 83, whose menu and layout were left out (the menu sta
   (`#detailNotesBox`, `.inotes`, `callerView.notes`). They are never in a share link.
 - **Back up and restore** (☰ Menu › This page; `mySettings`, `useSettings`): dances, settings (with the theme and the
   clothes) or both in one file. Dances alone are the card box's text file; with settings it's JSON. A file can come from
-  anyone, so a setting is used only if its own control accepts the value, and clothes only if we have them. A new setting
-  belongs in `REMEMBERED`, and is then backed up too.
+  anyone, so a setting is used only if it's a value it can have (`settings.fits`), and clothes only if we have them. A new
+  setting goes in `SETTINGS`, and is then backed up too.
 - **Sizes in plain words** at the end of Stats for nerds (`PHYSICS`): every number of the engine's `DEFAULTS` has a name
   and a unit, metric and feet. A new one needs a line there; the browser test fails without it.
 - **Watch has an eye**, not an arrow that looked like Play. **Choose a dance** is the button beside the dance's name.
@@ -1927,7 +1927,7 @@ and starting something new. Opening a tune puts the editor in its place.
 - **Match the dance.** Two strips above the notes: the dance's moves, and the chords. Big chords are on both steps of a balance (`balances`), in the
   first time through. A setting does the same for the dancers' music (`bigHits`, off).
 - **Potatoes.** Four or eight steps, long-short-short on the first chord, before the dance (`countIn`, off). One potato is one dancer's step. The dancers
-  stand still for them: `state.lead`.
+  stand still for them: `dancePlayer.lead`.
 - **Play it in** (`keys` in `maker`). A piano or drum pads on the screen, the computer's keys by where they are rather than what's printed on them,
   or a piano keyboard (Web MIDI: Chrome, Edge and Firefox, not Safari). A recorded note goes to the nearest step, allowing for the time
   sound takes to come out. A whole recording is one Undo. If nothing else is playing there's a click.
@@ -2178,3 +2178,19 @@ scene… I would love for dynamics graphics quality, with higher-end computers s
 - If a device can't make any of it, `me.plainer` is set and it's Standard from then on.
 
 `tests/graphics-browser.js` draws every level in every kind of place, and tries Automatic with made-up speeds.
+
+## One home for the settings, one for playing (December 2026)
+Step 4 of splitting the app into parts. Before, the checkbox or list on the page *was* the setting, read in some 135 places, and any file could move
+the beat. Neither class knows about the page, so `tests/classes.js` tries both without a browser.
+- **`settings`** (the class is `src/app/settings/settings.js`): `settings.hall` reads one, `settings.set('hall', 'nelson')` changes it, `settings.on('hall', fn)`
+  tells you. Numbers are numbers. Writing `settings.hall = …` is an error, so there's one way in.
+  `forNow` uses a value without remembering it (a slider being dragged; 3D turned off because the device can't draw it), and only those who `follow` a
+  setting hear of it.
+- **What settings there are** is in `src/app/settings/list.js` (`SETTINGS`): where each starts, and what it can be. **`controls.js`** beside it ties each to the
+  control with the same id. A new setting needs a line in the list and a control on the page: remembering it and backing it up come by themselves. The browser
+  test checks that they agree.
+- **Never rename a setting**: people have it saved as `contra.set.` and its name (`contra.hands` and `contra.roles` are older, so they have a `key`).
+- **`dancePlayer`** (`src/app/player.js`, made in `playing.js`): `play`, `pause`, `seek`, `back`, `forward`, and `tick` every frame; `beat`, `playing` and `lead`
+  (the count-in left) can only be read. It asks for the tempo, the count-in, the stretch to repeat and the sound's clock, and tells the Play buttons and the band.
+  `seek(t)` and `setPlaying(on)` are short for it.
+- Learn, the move editor, a move's close-up, the music editor and Waltz Break! still have players of their own, and the last two their own settings.

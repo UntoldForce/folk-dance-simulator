@@ -25,7 +25,7 @@
   check(await q.evaluate(() => cardBox.all().length === 0 && !state.cardId && $('cvCard').querySelector('.inotes').hidden), 'Looking at a dance in Call doesn’t make a card of it');
   // Tapping a move goes to it, this time through.
   await q.evaluate(() => { seek(state.c.perPass * 2 + 1); }); await line(q, 3).click(); await q.waitForTimeout(100);
-  check(await q.evaluate(() => Math.abs(state.t - (state.c.perPass * 2 + 20)) < 0.01 && $('cvWhere').textContent === 'Time 3 of 8'), 'Tapping a move goes to it, in the same time through');
+  check(await q.evaluate(() => Math.abs(dancePlayer.beat - (state.c.perPass * 2 + 20)) < 0.01 && $('cvWhere').textContent === 'Time 3 of 8'), 'Tapping a move goes to it, in the same time through');
   // Writing: the notes, a move in the caller's own words, and a note under it.
   await q.click('#cvWrite'); await q.locator('#cvCard .inotes textarea').pressSequentially('Good opener\nBouncy tune', { delay: 5 });
   await line(q, 1).locator('.itext').click(); await q.locator('.ipen input').nth(0).fill('Robins, left hand, once and a half'); await q.locator('.ipen input').nth(1).fill('to your partner'); await q.keyboard.press('Enter');
@@ -42,7 +42,7 @@
   check(await q.evaluate(() => { seek(state.c.total - 1); callerView.update(); return $('cvNext').textContent === 'The dance ends' && /^Last time/.test($('cvWhere').textContent); }), 'The last call of the last time says the dance ends');
   // What's written follows its move when the dance changes round it, and is never put on another move.
   const after = async t => { await q.evaluate(t => { $('danceText').value = t; build(); }, t); await q.waitForTimeout(250); return q.evaluate(() => ({ marks: [...$('cvCard').querySelectorAll('.iline')].map(l => l.querySelector('.imark').textContent), left: $('cvCard').querySelector('.ileft').hidden ? '' : $('cvCard').querySelector('.ileft').textContent })); };
-  await q.evaluate(() => { $('autoSave').checked = false; });
+  await q.evaluate(() => { settings.forNow('autoSave', false); });
   let a = await after(DANCE.replace('A1\n(8) In long', 'A1\n(0) Take hands\n(8) In long')); check(a.marks[2] === 'to your partner' && !a.left, `A note stays with its move when one is put in before it (${JSON.stringify(a.marks)})`);
   a = await after(DANCE.replace('Women allemande left 1 & 1/2', 'Women chain')); check(a.marks[1] === '' && /once and a half/.test(a.left) && /to your partner/.test(a.left), 'When the move itself changes, what was written is kept under the dance, not put on the new move');
   await after(DANCE);
@@ -60,7 +60,7 @@
   const size = () => q.evaluate(() => parseFloat(getComputedStyle($('cvCard')).fontSize)), s0 = await size(); await q.click('#cvBigger'); const s1 = await size(); await q.reload(); await q.waitForTimeout(700); const s2 = await size(); await q.click('#cvSmaller'); const s3 = await size();
   check(s1 > s0 * 1.1 && Math.abs(s2 - s1) < 1.1 && s3 < s2, `A+ makes the writing bigger, it’s remembered, and A− makes it smaller (${[s0, s1, s2, s3]})`);
   await q.click('#cvAlone'); await q.waitForTimeout(250); v = await q.evaluate(() => ({ floor: $('floor').offsetWidth, bar: $('playbar').offsetHeight, end: $('callerView').getBoundingClientRect().bottom <= $('playbar').getBoundingClientRect().top + 1 })); await q.click('#pbPlay'); await q.waitForTimeout(400);
-  check(!v.floor && v.bar > 40 && v.end && await q.evaluate(() => state.playing), 'Only the card: the floor goes, and the play bar comes'); await q.click('#pbPlay'); await q.click('#cvAlone'); check(await q.isVisible('#floor') && await q.isHidden('#playbar'), 'and back again');
+  check(!v.floor && v.bar > 40 && v.end && await q.evaluate(() => dancePlayer.playing), 'Only the card: the floor goes, and the play bar comes'); await q.click('#pbPlay'); await q.click('#cvAlone'); check(await q.isVisible('#floor') && await q.isHidden('#playbar'), 'and back again');
   const w = await page(); await w.evaluate(() => { window.held = 0; Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => { held++; const l = new EventTarget(); l.release = async () => { held--; l.dispatchEvent(new Event('release')); }; return l; } } }); }); await put(w); const h1 = await w.evaluate(() => held); await w.evaluate(() => { setMode('call'); setMode('watch'); }); await w.waitForTimeout(100);
   check(h1 === 1 && await w.evaluate(() => held) === 0, 'The screen is kept on in Call, and only there');
   // Step by step, under its move (it stood beside it, squeezing the words).

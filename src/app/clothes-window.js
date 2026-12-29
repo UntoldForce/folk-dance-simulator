@@ -36,7 +36,7 @@ const clothes = (() => {
     for (const [id, part] of [['clTop', 'top'], ['clBottom', 'bottom']]) { const box = fill(id, WEAR_COLORS, (b, it) => { b.title = it[1]; b.setAttribute('aria-label', it[1]); if (it[0] !== 'role') b.style.setProperty('--sw', it[0]); else b.className = 'role'; }, v => choose(part, v)); press(box, same(part));
       const L = me.who === 'robin' || (find(me.who) || {}).role === 'robin' ? tokens.robin : tokens.lark; box.children[0].style.setProperty('--sw', L); box.children[0].style.setProperty('--sw2', me.who === 'all' ? tokens.robin : L); }
     const chips = (id, list, part) => press(fill(id, list, (b, it) => { b.textContent = it[1]; }, v => choose(part, v)), same(part));
-    $('clHats').classList.toggle('off', $('hats').value === 'none');
+    $('clHats').classList.toggle('off', settings.hats === 'none');
     chips('clTopPat', PATTERNS.slice(0, 5), 'topPat'); chips('clBottomPat', PATTERNS, 'bottomPat'); $('clBottomPat').lastChild.classList.toggle('off', !worn.some(o => DRAPE[o.kind])); for (const k of PLACES) chips('cl' + k[0].toUpperCase() + k.slice(1), EXTRAS[k], k);
     press(fill('clTrim', TINTS, (b, it) => { b.title = it[1]; b.setAttribute('aria-label', it[1]); b.style.setProperty('--sw', it[0]); }, v => choose('trim', v)), same('trim'));
     $('clTopL').textContent = dress ? 'Dress' : 'Top'; for (const id of ['clBottomL', 'clBottom', 'clBottomPat']) $(id).classList.toggle('off', !!dress);
@@ -46,7 +46,7 @@ const clothes = (() => {
   $('clPlain').onclick = () => { for (const k of ['topPat', 'bottomPat', ...PLACES]) { const v = k.endsWith('Pat') ? 'plain' : 'none'; for (const id in WARDROBE.one) if (inside(id)) delete WARDROBE.one[id][k]; for (const o of homes()) o[k] = v; } done(); };
   // Surprise me: something new for each of them, picked as the hall's own mixture is.
   $('clDice').onclick = () => { for (const d of people()) { const x = {}, w = CLOTHES_SETS[0][2](n => x[n] ?? (x[n] = Math.random())); WARDROBE.one[d.id] = { ...w, trim: TINTS[Math.floor(Math.random() * TINTS.length)][0], ...(w.kind === 'kilt' && { bottomPat: 'tartan', legs: 'knee' }), ...(me.who === d.id && Math.random() < 0.7 && { head: EXTRAS.head[1 + Math.floor(Math.random() * 7)][0] }) }; } done(); };
-  me.show = () => { if (!$('view3d').checked && !$('view3d').disabled) { $('view3d').checked = true; $('view3d').dispatchEvent(new Event('change')); } if ($('menu').open) $('menu').close(); if (!$('clothesDialog').open) $('clothesDialog').show(); render(); };
+  me.show = () => { if (!settings.view3d && !$('view3d').disabled) settings.set('view3d', true); if ($('menu').open) $('menu').close(); if (!$('clothesDialog').open) $('clothesDialog').show(); render(); };
   me.pick = id => { if (!$('clothesDialog').open) return false; if (id) { me.who = id; render(); } return true; };
   // (For backups: what everyone has on, and putting it back on. Only clothes we know are worn: `clean`.)
   me.kept = () => { const { set, lark, robin, one, roles } = WARDROBE; return { set, lark, robin, one, roles }; }; me.wear = w => { WARDROBE.one = {}; putOn(w); done(); };

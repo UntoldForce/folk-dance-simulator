@@ -30,6 +30,6 @@ function loadDance(text, fromList = false, cardId = null) {
   if (!fromList) bulk.at = -1;
   state.cardId = cardId;   // a dance from the card box is saved back onto its card
   freshDance(text);
-  $('danceText').value = text; state.sel = null; state.addTo = null; state.t = 0; build(); commit(true); $('dances').close(); if ($('cardBox').open) $('cardBox').close(); renderBulkStep();
+  $('danceText').value = text; state.sel = null; state.addTo = null; dancePlayer.rewind(); build(); commit(true); $('dances').close(); if ($('cardBox').open) $('cardBox').close(); renderBulkStep();
 }
 

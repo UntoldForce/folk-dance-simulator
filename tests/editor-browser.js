@@ -410,7 +410,7 @@ let PAGE;
   check(await p.locator('#journeyCanvas').isVisible() && !(await p.locator('#rows').isVisible()), 'Journey swaps the part rows for the couple journey chart');
   const spot = await p.evaluate(() => { const d = journeyData(), v = journeyView($('journeyCanvas')), k = d.couples[2], [t, y] = k.pts[3]; return { id: k.id, x: v.r.left + v.X(t + 0.5 * state.c.perPass) , y: v.r.top + v.Y((y + k.pts[4][1]) / 2), t }; });
   await p.mouse.click(spot.x, spot.y); await p.waitForTimeout(100);
-  check(await p.evaluate(s => state.highlight === s.id && passAt(state.t) === 3, spot), 'clicking a couple\'s line in the chart follows that couple and goes to that time through');
+  check(await p.evaluate(s => state.highlight === s.id && passAt(dancePlayer.beat) === 3, spot), 'clicking a couple\'s line in the chart follows that couple and goes to that time through');
   check(await p.evaluate(() => state.journeyChart.couples.some(k => k.pts.some(q => q[2]))), 'the chart knows when couples wait out at the ends');
   await p.click('#viewParts'); await p.waitForTimeout(100);
   check(await p.locator('#rows').isVisible(), 'Parts brings the rows back');
@@ -457,7 +457,7 @@ let PAGE;
     'hands-four outlines come from each figure\'s fours, and "out" labels are fixed for each time through');
 
   // Stats for nerds: opens beside the floor, follows a couple, shows their numbers and graphs, and closes again.
-  await p.evaluate(() => { $('nerdsBtn').click(); state.highlight = state.c.couples[1].id; state.t = state.c.perPass + 9.5; draw(); nerdsTick(true); });
+  await p.evaluate(() => { $('nerdsBtn').click(); state.highlight = state.c.couples[1].id; seek(state.c.perPass + 9.5); draw(); nerdsTick(true); });
   const nerd = await p.evaluate(() => ({ open: !$('nerds').hidden && $('nerdsBtn').getAttribute('aria-pressed') === 'true', who: $('nerdWho').textContent,
     speed: [...$('nerdKin').querySelectorAll('.ngrid > span')].find(e => /speed \(m\/s\)/.test(e.textContent)), now: $('nerdStatus').textContent,
     graph: $('nerdGraph').width > 0, snap: NERD.snap, fl: $('floor').getBoundingClientRect().left - $('nerds').getBoundingClientRect().right }));
@@ -465,12 +465,12 @@ let PAGE;
     'Stats for nerds shows the followed couple\'s speed, status and graphs beside the floor');
   // As the dance plays, the panel's sections keep their height, so what you're reading stays where it is (Ryan), and nothing is cut
   // off (but a very long move name, which ends in "…": it's in full above the floor).
-  const still = await p.evaluate(() => { const was = { text: $('danceText').value, t: state.t, id: state.highlight }, out = [];
+  const still = await p.evaluate(() => { const was = { text: $('danceText').value, t: dancePlayer.beat, id: state.highlight }, out = [];
     for (const ex of [5, 3]) for (const who of [0, null]) { loadDance(EXAMPLES[ex]); state.highlight = who === null ? null : state.c.couples[who].id; const tall = {};
-      for (let t = 0; t < state.c.perPass * 2; t += 3) { state.t = t; renderNerds(); for (const id of ['nerdNow', 'nerdStatus', 'nerdKin', 'nerdFun', 'nerdEngine']) (tall[id] = tall[id] || new Set()).add($(id).offsetHeight);
+      for (let t = 0; t < state.c.perPass * 2; t += 3) { seek(t); renderNerds(); for (const id of ['nerdNow', 'nerdStatus', 'nerdKin', 'nerdFun', 'nerdEngine']) (tall[id] = tall[id] || new Set()).add($(id).offsetHeight);
         for (const e of document.querySelectorAll('.nerds .fix > span')) if (!e.matches('#nerdNow .two') && (e.scrollHeight > e.clientHeight + 3 || e.scrollWidth > e.clientWidth + 1)) out.push(`cut off: ${e.textContent}`); }
       for (const [id, h] of Object.entries(tall)) if (h.size > 1) out.push(`${id}: ${[...h].join(', ')}`); }
-    $('danceText').value = was.text; build(); commit(true); state.t = was.t; state.highlight = was.id; draw(); nerdsTick(true); return out; });
+    $('danceText').value = was.text; build(); commit(true); seek(was.t); state.highlight = was.id; draw(); nerdsTick(true); return out; });
   check(!still.length, `Stats for nerds stays put as the dance plays${still.length ? ': ' + [...new Set(still)].slice(0, 4).join('; ') : ''}`);
   await p.evaluate(() => { state.highlight = null; draw(); nerdsTick(true); });
   check(await p.evaluate(() => /whole floor/.test($('nerdWho').textContent) && $('nerdStatus').querySelectorAll('.ntiles > div').length === 9 && NERD.strip.length === state.c.couples.length && /holding hands/i.test(NERD.snap && 'holding hands') && NERD.snap.floor.sofar.walked > 0),
@@ -490,8 +490,8 @@ let PAGE;
   // stopped; the step panel says to tap a dancer instead of choosing one itself. Then both off again.
   {
     const tog = on => p.evaluate(on => { for (const id of ['whoTags', 'detail']) { $(id).checked = on; $(id).dispatchEvent(new Event('change', { bubbles: true })); } }, on);
-    await tog(true); await p.evaluate(() => { setPlaying(false); state.t = 30; draw(); }); await p.waitForTimeout(200);
-    const at = id => p.evaluate(id => { const r = $('floor').getBoundingClientRect(), v = view($('floor'), state.c.bounds), q = Contra.poseAt(state.c, id, state.t); return { x: r.left + v.X(q.x), y: r.top + v.Y(q.y) }; }, id);
+    await tog(true); await p.evaluate(() => { setPlaying(false); seek(30); draw(); }); await p.waitForTimeout(200);
+    const at = id => p.evaluate(id => { const r = $('floor').getBoundingClientRect(), v = view($('floor'), state.c.bounds), q = Contra.poseAt(state.c, id, dancePlayer.beat); return { x: r.left + v.X(q.x), y: r.top + v.Y(q.y) }; }, id);
     const id = await p.evaluate(() => { const k = state.c.couples.find(q => q.id !== state.highlight); return k.robin; });
     let pt = await at(id); await p.mouse.click(pt.x, pt.y); await p.waitForTimeout(150);
     const on = await p.evaluate(id => state.focusId === id && $('dpCards').querySelectorAll('.dpcard').length > 0, id);
@@ -525,25 +525,25 @@ let PAGE;
   check(rt.rows.length === 3 && rt.rows.every(r => /^(Difficulty|Flow|Speed)[★☆]{5}\S/.test(r) && (r.match(/★/g) || []).length >= 1) && rt.why >= 3,
     `Checks shows the ratings: ${rt.rows.join(' · ')}`);
   // The dance at a glance: one tall button per moment, which goes there (two beats early) and plays.
-  const gl = await p.evaluate(() => { const b = [...document.querySelectorAll('#ratings .rcol')], q = b[3], at = +q.dataset.t; q.click(); const out = { n: b.length, moves: state.ratings.map.length, ok: Math.abs(state.t - Math.max(0, at - 2)) < 0.5 && state.playing, label: q.getAttribute('aria-label') }; setPlaying(false); return out; });
+  const gl = await p.evaluate(() => { const b = [...document.querySelectorAll('#ratings .rcol')], q = b[3], at = +q.dataset.t; q.click(); const out = { n: b.length, moves: state.ratings.map.length, ok: Math.abs(dancePlayer.beat - Math.max(0, at - 2)) < 0.5 && dancePlayer.playing, label: q.getAttribute('aria-label') }; setPlaying(false); return out; });
   check(gl.n === gl.moves && gl.n > 4 && gl.ok && /Getting lost: .*Interruptions: .*Footwork: /.test(gl.label), `the dance at a glance: ${gl.n} moments, and tapping one goes there (${gl.label})`);
   await p.click('#checksClose');
   const nPass = await p.locator('#passStrip .pbox').count();
   await p.locator('#passStrip .pbox').nth(3).click(); await p.waitForTimeout(100);
-  check(nPass === 8 && await p.evaluate(() => passAt(state.t) === 3), 'the times-through strip has a box per time through, and clicking one goes there');
+  check(nPass === 8 && await p.evaluate(() => passAt(dancePlayer.beat) === 3), 'the times-through strip has a box per time through, and clicking one goes there');
   check(await p.locator('#passStrip .pbox .m').count() > 0, 'times when a couple waits out at an end are marked');
   const rb = await p.locator('#ruler').boundingBox();
   await p.mouse.move(rb.x + rb.width * 0.5, rb.y + 8); await p.mouse.down(); await p.mouse.move(rb.x + rb.width * 0.75, rb.y + 8, { steps: 4 }); await p.mouse.up();
-  const local = await p.evaluate(() => state.t - passAt(state.t) * state.c.perPass);
+  const local = await p.evaluate(() => dancePlayer.beat - passAt(dancePlayer.beat) * state.c.perPass);
   check(Math.abs(local % 16 - 12) < 0.3, `dragging along the beat ruler moves through the part (now beat ${(local % 16 + 1).toFixed(1)})`);
   await p.evaluate(() => seek(0)); await p.click('#nextEnd');
-  check(await p.evaluate(() => { const p = passAt(state.t), k = q => state.c.passes[q].outs.map(o => o.couple).sort().join(); return p > 0 && state.t === p * state.c.perPass && k(p) !== k(p - 1); }), 'Next end effect jumps to a time through where who waits out changes');
+  check(await p.evaluate(() => { const p = passAt(dancePlayer.beat), k = q => state.c.passes[q].outs.map(o => o.couple).sort().join(); return p > 0 && dancePlayer.beat === p * state.c.perPass && k(p) !== k(p - 1); }), 'Next end effect jumps to a time through where who waits out changes');
   await p.evaluate(() => { seek(3 * state.c.perPass); });
-  await p.evaluate(() => { $('loop').value = 'figure'; seek(3 * state.c.perPass + 9); setPlaying(true); });
+  await p.evaluate(() => { settings.forNow('loop', 'figure'); seek(3 * state.c.perPass + 9); setPlaying(true); });
   await p.waitForTimeout(3500);
-  const inFig = await p.evaluate(() => { setPlaying(false); const k = state.c.calls[Contra.callIndexAt(state.c, state.t)]; return k.text; });
+  const inFig = await p.evaluate(() => { setPlaying(false); const k = state.c.calls[Contra.callIndexAt(state.c, dancePlayer.beat)]; return k.text; });
   check(/allemande/i.test(inFig), `Loop: this figure keeps playing the same figure (${inFig})`);
-  await p.evaluate(() => { $('loop').value = 'all'; });
+  await p.evaluate(() => { settings.forNow('loop', 'all'); });
 
   // Settings: music starts off; hands toggle; references open in a pop-up.
   check(await p.evaluate(() => !$('music').checked && $('melody').checked), 'music starts off, with the fiddle ready to join in');
@@ -642,7 +642,7 @@ let PAGE;
     await q.evaluate(() => setMode('call'));
     const seen = [];
     for (const t of [2, 20, 40, 52, 60]) {
-      await q.evaluate(t => { state.t = t; callerView.update(); }, t); await q.waitForTimeout(100);
+      await q.evaluate(t => { seek(t); callerView.update(); }, t); await q.waitForTimeout(100);
       seen.push(await q.evaluate(() => { const cur = document.querySelector('#cvCard .iline.cur'), r = cur.getBoundingClientRect(), c = $('cvCard').getBoundingClientRect(), bar = $('playbar').getBoundingClientRect();
         return r.top >= c.top - 1 && r.bottom <= Math.min(c.bottom, bar.top) + 1; }));
     }
@@ -852,7 +852,7 @@ let PAGE;
     await q.waitForTimeout(150);
     check((await lines.nth(1).getAttribute('class')).includes('cur') && /Partner balance/.test(await q.textContent('#cvNext')), 'Call: the highlight moves on to the next line');
     await q.click('#play'); await q.waitForTimeout(600);
-    check(await q.evaluate(() => state.playing) && (await lines.nth(1).getAttribute('class')).includes('cur'), 'Call: plays along with the floor beside it');
+    check(await q.evaluate(() => dancePlayer.playing) && (await lines.nth(1).getAttribute('class')).includes('cur'), 'Call: plays along with the floor beside it');
     await q.click('#play');
     await ctx.close();
   }
@@ -893,7 +893,7 @@ let PAGE;
     await q.mouse.move(x, y); await q.mouse.down(); for (let i = 1; i <= 8; i++) await q.mouse.move(x, y - i * 25); await q.mouse.up(); await q.waitForTimeout(150);
     const panned = await m();
     check(panned.panY != null && !(await q.evaluate(() => state.highlight)), 'phone: dragging the zoomed floor moves along the set (without following anyone)');
-    const spot = await q.evaluate(() => { const v = view($('floor'), state.c.bounds), r = $('floor').getBoundingClientRect(), k = state.c.couples.find(k => { const p = Contra.poseAt(state.c, k.lark, state.t), yy = v.Y(p.y); return yy > 60 && yy < r.height - 60; }), p = Contra.poseAt(state.c, k.lark, state.t); return { x: r.left + v.X(p.x), y: r.top + v.Y(p.y), id: k.id }; });
+    const spot = await q.evaluate(() => { const v = view($('floor'), state.c.bounds), r = $('floor').getBoundingClientRect(), k = state.c.couples.find(k => { const p = Contra.poseAt(state.c, k.lark, dancePlayer.beat), yy = v.Y(p.y); return yy > 60 && yy < r.height - 60; }), p = Contra.poseAt(state.c, k.lark, dancePlayer.beat); return { x: r.left + v.X(p.x), y: r.top + v.Y(p.y), id: k.id }; });
     await q.tap('#floor', { position: { x: spot.x - box.x, y: spot.y - box.y } }); await q.waitForTimeout(150);
     check(await q.evaluate(id => state.highlight === id && state.panY == null, spot.id), 'phone: tapping a dancer while zoomed follows their couple, and the view goes with them');
     for (let i = 0; i < 4 && !(await q.isDisabled('#zoomOut')); i++) { await q.tap('#zoomOut'); await q.waitForTimeout(150); }
@@ -1079,7 +1079,7 @@ let PAGE;
     await q.evaluate(() => { window.heardBy = (from, to) => { const was = floorBand.play, out = []; floorBand.play = (song, b, pass, per, when, rate, only) => { for (const t of song.tracks) if (!only || only.includes(t.inst)) for (const n of t.notes) if (n.t >= b * 480 && n.t < b * 480 + 480) out.push([t.inst, n.m]); }; if ($('music').checked) for (let b = from; b < to; b++) playBeat(b, 0, 2); floorBand.play = was; return out; }; });
     const heard = async v => { await q.selectOption('#musicMode', v); return q.evaluate(() => { const l = heardBy(0, 16).map(x => x[0]); return [l.includes('piano') && l.includes('bass'), l.includes('fiddle'), $('musicSet').value].join(); }); };
     check((await heard('beat')) === 'true,false,beat' && (await heard('off')) === 'false,false,off' && (await heard('full')) === 'true,true,full', 'beat only has no melody, no music has neither, and melody and beat has both');
-    const made = await q.evaluate(() => { const all = []; for (const o of $('tune').options) { $('tune').value = o.value; const l = heardBy(0, 192); if (l.length < 200) return o.value; all.push(...l); } return all.every(([i, m]) => Number.isFinite(m) && (i === 'drums' ? Score.DRUMS[m] : m >= Score.INSTRUMENTS[i].lo && m <= Score.INSTRUMENTS[i].hi)) ? 'ok' : 'a note out of range'; });
+    const made = await q.evaluate(() => { const all = []; for (const o of $('tune').options) { settings.forNow('tune', o.value); const l = heardBy(0, 192); if (l.length < 200) return o.value; all.push(...l); } return all.every(([i, m]) => Number.isFinite(m) && (i === 'drums' ? Score.DRUMS[m] : m >= Score.INSTRUMENTS[i].lo && m <= Score.INSTRUMENTS[i].hi)) ? 'ok' : 'a note out of range'; });
     // A dance of 96 beats gets a 48-bar tune whichever is chosen, a jig for a jig, and any other dance a 32-bar one.
     const fits = await q.evaluate(() => { const was = $('danceText').value, out = [], ask = v => { $('tune').value = v; $('tune').dispatchEvent(new Event('change')); const t = tuneFor(0); return t ? t.id : 'own'; };
       loadDance(EXAMPLES[5]); out.push(...['soldier', 'haste', 'own', 'brush', 'medley'].map(ask)); ask('soldier'); out.push(/48 bars long, so it plays Chorus Jig/.test($('tuneAbout').textContent));
@@ -1089,7 +1089,7 @@ let PAGE;
     // 1x is 108 beats a minute, and the other speeds follow it; measured on the clock too.
     const speeds = await q.evaluate(() => [...$('speed').options].map(o => o.textContent.match(/\((\d+) bpm/)[1]).join(' '));
     check(speeds === '27 54 108 162 216', `the Speed menu runs from a usual 108 beats a minute (${speeds})`);
-    const pace = await q.evaluate(async () => { seek(0); setPlaying(true); await new Promise(ok => setTimeout(ok, 500)); const t = state.t, w = performance.now(); await new Promise(ok => setTimeout(ok, 3000)); const r = (state.t - t) / (performance.now() - w) * 60000; setPlaying(false); return r; });
+    const pace = await q.evaluate(async () => { seek(0); setPlaying(true); await new Promise(ok => setTimeout(ok, 500)); const t = dancePlayer.beat, w = performance.now(); await new Promise(ok => setTimeout(ok, 3000)); const r = (dancePlayer.beat - t) / (performance.now() - w) * 60000; setPlaying(false); return r; });
     check(Math.abs(pace - 108) < 4, `and it dances at that pace (${pace.toFixed(0)} beats a minute)`);
     await q.click('#menuOpen'); await q.click('#menu [data-go="feedbackOpen"]');
     await q.click('#fbSend'); check(/few words/.test(await q.textContent('#fbNote')), 'feedback: an empty message isn\'t sent');
@@ -1127,6 +1127,11 @@ let PAGE;
       check(n > 0 && got.cards > had && got.trail === '5' && got.lines === '3' && got.on === 3 && got.look === 'barn' && got.kept && got.wear === '[{"kind":"kilt"},{"kind":"gown"}]', `Back up and restore: ${n} card(s) and the settings go in one file and come back on another device (${JSON.stringify(got)})`);
       const bad = await r.evaluate(() => { const was = JSON.stringify(mySettings()); const n = useSettings({ lines: '99', tempo: 'fast', tune: '<img>', flow: 'yes', theme: 'nope', hall: 'moon', constructor: 1, roleNames: '__proto__' }); return n === 0 && JSON.stringify(mySettings()) === was; });
       check(bad, 'a backup with settings that make no sense changes nothing');
+      // Every setting has its control, which offers what the list of settings says, shows what it's set to, and sets it.
+      const odd = await r.evaluate(() => { const was = settings.all(), out = settings.names.filter(k => { const e = $(k), f = SETTINGS[k]; if (e.type === 'checkbox') return e.checked !== settings[k]; if (e.tagName !== 'SELECT') return f.among || +e.min !== f.min || +e.max !== f.max || +e.step !== f.step || +e.value !== settings[k];
+        const list = (typeof f.among === 'function' ? f.among() : f.among).map(String), has = [...e.options].map(o => o.value); return has.slice().sort().join() !== list.slice().sort().join() || e.value !== String(settings[k]); });
+        for (const k of ['lines', 'shine', 'loop']) { const e = $(k); e.selectedIndex = e.options.length - 1; e.dispatchEvent(new Event('change')); if (String(settings[k]) !== e.value) out.push(k + ' not set'); } settings.setAll(was); return out.concat(JSON.stringify(settings.all()) === JSON.stringify(was) ? [] : 'not put back'); });
+      check(!odd.length, `every setting has a control on the page that agrees with it (${odd.join(', ') || 'all do'})`);
       await r.evaluate(() => { setLook('dark', true); clothes.wear({ lark: {}, robin: {} }); $('backupDialog').close(); });
     }
     // Shared text comes from strangers: nothing in it may run.

@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const canvas = $('floor'), ctx2d = canvas.getContext('2d');
-const state = { c: null, t: 0, playing: false, highlight: null, last: 0 };
+const state = { c: null, highlight: null };   // (what beat it's at is dancePlayer's, and the settings are in settings)
 
 // The page's icons: one hand drew them all (20 × 20, round-ended lines, no fill), so they look like a set. Give a button
 // data-ic="name". (The moves have pictures of their own: SIGNS.)
@@ -40,10 +40,10 @@ function build() {
   if ($('formPicks').children.length) markFormPick();
   $('progression').value = String(Math.min(5, dance.progression / (dance.twice ? 2 : 1)));   // (single, in each time through the tune)
   setupSummary();
-  const passes = Math.max(1, Math.min(30, Math.round(+$('passes').value) || 8));
+  const passes = Math.max(1, Math.min(30, Math.round(settings.passes) || 8));
   if (document.body.classList.contains('mode-call')) setTimeout(() => callerView.build(), 0);
   const compileStart = performance.now();
-  state.c = Contra.compile(dance, { lines: +$('lines').value, sets: +$('sets').value, passes, params: { swingBeatsPerTurn: +$('swingRate').value, experience: +$('experience').value / 100, flow: $('flow').checked ? 1 : 0 } });
+  state.c = Contra.compile(dance, { lines: settings.lines, sets: settings.sets, passes, params: { swingBeatsPerTurn: settings.swingRate, experience: settings.experience / 100, flow: settings.flow ? 1 : 0 } });
   state.compileMs = performance.now() - compileStart; folks.cast(state.c);   // (the dancers people have made take their places)
   if (state.c.stand) { $('progression').value = String(Math.min(5, dance.progression)); setupSummary(); }   // (counted from the dancing, where the card doesn't say)
   if (document.body.classList.contains('mode-music')) setTimeout(() => maker.redraw(), 0);   // (the moves above the notes)
@@ -54,7 +54,7 @@ function build() {
   // (Then the ratings, which use it: on their own standard floor, so a dance always gets the same stars.)
   state.ratings = undefined;
   // In the background, so the page never stops for them; the text as it was read, and the swing setting they use.
-  levelWorker.level($('danceText').value, +$('swingRate').value || 4).then(r => { if (state.buildId !== levelFor) return; state.level = r.level; state.ratings = r.ratings || null; showChecks(); });
+  levelWorker.level($('danceText').value, settings.swingRate || 4).then(r => { if (state.buildId !== levelFor) return; state.level = r.level; state.ratings = r.ratings || null; showChecks(); });
   // The floor settings mean different things per formation: squares across and rows of a grid, circles and
   // their size, sets side by side (a fixed set has its own size), or minor sets down a tempest.
   const kind = state.c.kind, mixer = dance.formation === 'circleMixer';
@@ -63,7 +63,7 @@ function build() {
   $('sets').disabled = dance.formation === 'square' || kind === 'set';
   // (A Sicilian circle is always one big circle: Lines doesn't apply.)
   $('lines').disabled = kind === 'sicilian'; $('lines').title = kind === 'sicilian' ? 'A Sicilian circle is one big circle of at least 12 couples.' : '';
-  state.t = Math.min(state.t, state.c.total);
+  dancePlayer.load(state.c.total);
   $('danceTitle').textContent = dance.title ? `${dance.title}${dance.author ? ' by ' + dance.author : ''}` : 'Untitled dance';
   showStar();
   renderRows();

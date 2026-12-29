@@ -13,7 +13,7 @@ const musicBox = (() => {
     async del(id) { songs.delete(id); try { await req('readwrite', st => st.delete(id)); } catch (e) { /* it was never kept */ } } };
 })();
 // The song chosen for the dancers (in Music, or ☰ Menu › Music), if it's one of yours.
-const mySong = () => { const v = $('tune').value; return v.startsWith('song:') ? musicBox.get(v.slice(5)) : null; };
+const mySong = () => { const v = settings.tune; return v.startsWith('song:') ? musicBox.get(v.slice(5)) : null; };
 
 // Plays a song's notes on time. `from` and `to` are where we are in the song, in ticks; `when` is the moment `from` sounds.
 const RHYTHM = ['drums', 'bass', 'ebass'];

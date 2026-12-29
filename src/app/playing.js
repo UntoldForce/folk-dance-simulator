@@ -1,7 +1,16 @@
+// The player of the dance on the floor, and who listens to it: the Play buttons, and the band.
+const dancePlayer = new Player({ beatsPerSecond: () => bpsNow() * settings.speed, countIn, span: loopSpan,
+  soundClock: () => (music.ctx && music.ctx.state === 'running' && music.ctx.currentTime > 0 ? music.ctx.currentTime : null) });
+const seek = t => dancePlayer.seek(t), setPlaying = on => (on ? dancePlayer.play() : dancePlayer.pause());
+for (const what of ['play', 'pause']) dancePlayer.on(what, () => { for (const id of ['play', 'pbPlay']) $(id).textContent = dancePlayer.playing ? 'Pause' : 'Play'; });
+dancePlayer.on('play', count => { music.next = count ? -count : null; startAudio(); bandReady(); });
+for (const what of ['pause', 'seek']) dancePlayer.on(what, () => { music.next = null; floorBand.hush(); });
+dancePlayer.on('again', beats => { if (music.next !== null) music.next -= beats; });
+
 function updateReadout() {
   const c = state.c;
   if (!c.calls.length) { $('where').textContent = 'No figures yet'; $('what').textContent = ''; return; }
-  const tt = Math.min(state.t, c.total - 1e-6), p = passAt(tt), local = tt - p * c.perPass, perPassCalls = c.calls.length / c.passes.length;
+  const tt = Math.min(dancePlayer.beat, c.total - 1e-6), p = passAt(tt), local = tt - p * c.perPass, perPassCalls = c.calls.length / c.passes.length;
   const i = Contra.callIndexAt(c, tt), k = c.calls[i];
   const part = c.parts.find(q => local >= q.t0 && local < q.t1) || c.parts[c.parts.length - 1];
   const beat = Math.floor(local - part.t0) + 1;
@@ -9,7 +18,7 @@ function updateReadout() {
   $('where').textContent = `${passText}${part.name} · beat ${beat} of ${part.t1 - part.t0} · bar ${Math.ceil(beat / 2)}`;
   $('what').textContent = roleWords(k.text);
   $('pbWhere').textContent = `${part.name} · beat ${beat}`; $('pbWhat').textContent = roleWords(k.text);
-  if (state.lead > 0) { const n = Math.min(countIn(), Math.ceil(state.lead - 1e-6)), t = `Get ready: ${n}`; $('where').textContent = $('pbWhere').textContent = t; }
+  if (dancePlayer.lead > 0) { const n = Math.min(countIn(), Math.ceil(dancePlayer.lead - 1e-6)), t = `Get ready: ${n}`; $('where').textContent = $('pbWhere').textContent = t; }
   if (document.body.classList.contains('mode-call')) callerView.update();
   $('passStrip').querySelectorAll('.pbox').forEach((el, j) => { el.classList.toggle('cur', j === p); if (j === p && state.passShown !== p) el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
   state.passShown = p;
@@ -52,23 +61,12 @@ function frame(now) {
   guarded('the dance', () => frameSteps(now));
 }
 function frameSteps(now) {
-  if (state.playing && state.c.total > 0) {  // an empty dance has nothing to play
-    const dt = Math.min(0.1, (now - state.last) / 1000), bps = tempoNow() / 60 * +$('speed').value;
-    const [from, to] = loopSpan();
-    // (While the band counts in, the dancers wait. A browser can take a moment to let the first sound out: it waits for that.)
-    if (state.lead > 0) {
-      // (By the sound's own clock, so the band doesn't stumble into the first beat.)
-      if (music.ctx && music.ctx.state === 'running' && music.ctx.currentTime > 0) { if (state.leadEnd == null) state.leadEnd = music.ctx.currentTime + state.lead / bps; state.lead = (state.leadEnd - music.ctx.currentTime) * bps; } else if (now - state.leadFrom > 1500) state.lead -= dt * bps;
-      if (state.lead <= 0) { state.t = -state.lead; state.lead = 0; } } else state.t += dt * bps;
-    // Playback loops over the chosen stretch: the whole dance, this time through, this part or this figure.
-    if (state.t >= to) { state.t -= to - from; if (music.next !== null) music.next -= to - from; }
-    if ($('music').checked) scheduleMusic(bps);
-  }
+  dancePlayer.tick(now);
+  if (dancePlayer.playing && dancePlayer.total && settings.music) scheduleMusic(bpsNow() * settings.speed);
   const pdt = Math.min(0.1, (now - (state.plast || now)) / 1000), pbps = tempoNow() / 60;
   state.plast = now;
   if (state.preview && !$('builder').hidden && $('bPrev')) { state.preview.clock += pdt * pbps * 0.75; guarded('the move preview', () => drawPreview($('bPrev'), state.preview, loopAt(state.preview))); }
   guarded('the move explorer', () => stepExplorer(pdt, pbps)); guarded('the lesson', () => learn.tick(pdt, pbps)); guarded('the move editor', () => moveLab.tick(pdt, pbps));
-  state.last = now;
   guarded('the background', () => skyTick(now));
   guarded('the pet', () => petTick(now));
   if (!/mode-(music|moves)/.test(document.body.className) && !danceMap.covers() && !waltz.on) { guarded('the floor', draw); guarded('the readout', updateReadout); }   // (nobody can see it from Music, or behind the map or the waltz)

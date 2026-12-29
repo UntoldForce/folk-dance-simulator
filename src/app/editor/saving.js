@@ -19,7 +19,7 @@ function renderEdCard() {
 }
 // Saving as you edit (☰ Menu › This page; on unless turned off): a moment after the last change to a dance that's
 // on a card, the change goes onto its card. (Undo works as before; what undo brings back is saved too.)
-const autoSaveOn = () => $('autoSave').checked;
+const autoSaveOn = () => settings.autoSave;
 function autoSave(now = false) {
   clearTimeout(autoSave.t); autoSave.t = null;
   const id = state.cardId, c = id && cardBox.cardOf(id);

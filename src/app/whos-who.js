@@ -24,9 +24,9 @@ function focusDancer() {
   return state.focusId === k.robin ? k.robin : k.lark;
 }
 function whoIsWho() {
-  if (!$('whoTags').checked || !state.highlight) return null;
+  if (!settings.whoTags || !state.highlight) return null;
   const id = focusDancer(); if (!id) return null;
-  return Contra.relations(state.c, id, state.t);
+  return Contra.relations(state.c, id, dancePlayer.beat);
 }
 // The followed couple's named neighbors this time through (or, with Who's who on, the followed dancer's partner,
 // neighbors and shadow): listed in the follow box, tagged on the floor.
@@ -40,7 +40,7 @@ function followTags() {
     add(rel.shadow, 'S');
     return { tags, lines: [], rel };
   }
-  const k = c.couples.find(q => q.id === id), p = passAt(state.t), tags = [], lines = [];
+  const k = c.couples.find(q => q.id === id), p = passAt(dancePlayer.beat), tags = [], lines = [];
   for (const [who, color] of [[k.lark, tokens.lark], [k.robin, tokens.robin]]) {
     const nb = namedNeighbors(c, who, p), ns = Object.keys(nb).map(Number).sort();
     if (!ns.length) continue;
@@ -98,7 +98,7 @@ const journeyText = m => (m.place ? `In place ${m.place} <span class="muted">of 
   : m.with ? `With couple ${m.with} <span class="muted">as ${m.as}</span>` : `<span class="muted">Out at the ${m.out}: cross over and wait</span>`);
 function updateFollowNow() {
   if (!state.highlight || !state.journey) return;
-  const p = passAt(state.t), m = state.journey[p], next = state.journey[p + 1];
+  const p = passAt(dancePlayer.beat), m = state.journey[p], next = state.journey[p + 1];
   const ft = followTags();
   $('followNbrs').textContent = ft && ft.lines.length ? ft.lines.join('\n') : ''; $('followNbrs').hidden = !(ft && ft.lines.length);
   showWho(ft);

@@ -124,7 +124,7 @@ makeWindow(document.querySelector('.side'), { name: 'side', title: 'the editor',
 makeWindow($('callerView'), { name: 'callerView', title: 'the caller’s card', head: $('callerView').querySelector('.cvhead'), min: [300, 240], onFree: sideFree, onClose: () => setMode('watch'), closeLabel: 'Close the caller’s card (Call opens it again)' });
 makeWindow($('nerds'), { name: 'nerds', title: 'Stats for nerds', head: $('nerds').querySelector('.nhead'), min: [320, 200], docked: 'e', close: $('nerdCopy'),
   onFree: on => $('nerds').parentElement.classList.toggle('nerd-free', on), onDocked: (how, dx, dy, b) => nerdWidth(b.w + dx) });
-makeWindow($('detailPanel'), { name: 'detailPanel', title: 'Step by step', head: $('detailPanel').querySelector('.dphead'), min: [300, 160], onClose: () => $('detail').click(), closeLabel: 'Close Step by step (☰ Menu › Study opens it again)' });
+makeWindow($('detailPanel'), { name: 'detailPanel', title: 'Step by step', head: $('detailPanel').querySelector('.dphead'), min: [300, 160], onClose: () => settings.set('detail', false), closeLabel: 'Close Step by step (☰ Menu › Study opens it again)' });
 makeWindow($('timeline'), { name: 'timeline', title: 'the moves', head: $('rowsBar'), bar: $('rowsBar'), min: [420, 200], onClose: () => rowsShut(true), closeLabel: 'Close the moves' });
 function nerdWidth(v) { v = Math.max(320, Math.min(v, $('nerds').parentElement.clientWidth - 260)); document.documentElement.style.setProperty('--nerdW', Math.round(v) + 'px'); store('contra.win.nerdW', String(Math.round(v))); }
 

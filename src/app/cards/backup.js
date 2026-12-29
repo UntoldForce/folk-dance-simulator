@@ -11,32 +11,20 @@ async function addTunes(list) {
   const bareSet = q => JSON.stringify({ ...q, id: 0, updated: 0 }), sets = new Map(musicBox.sets.all().map(q => [bareSet(q), q.id])); for (const x of list.slice(0, 2000)) { const q = tidyMedley(x); if (!q) continue; q.medley = q.medley.map(m => (m.tune.startsWith('song:') && moved.has(m.tune.slice(5)) ? { ...m, tune: 'song:' + moved.get(m.tune.slice(5)) } : m)); if (sets.has(bareSet(q))) { r.same++; r.set = sets.get(bareSet(q)); continue; } if (musicBox.sets.get(q.id)) q.id = 'm' + Score.newId(); sets.set(bareSet(q), r.set = q.id); await musicBox.sets.put(q); r.added++; }
   if (r.added) tuneList(); return r;
 }
-function mySettings() {
-  const out = {}; for (const id of [...REMEMBERED, 'hands', 'roleNames']) { const el = $(id); out[id] = el.type === 'checkbox' ? el.checked : el.value; }
-  return { ...out, theme: look, clothes: clothes.kept() };
-}
+const mySettings = () => ({ ...settings.all(), theme: look, clothes: clothes.kept() });
 function useSettings(set) {
   if (!set || typeof set !== 'object') return 0;
-  let n = 0; const floor = ['lines', 'sets', 'passes', 'swingRate', 'flow', 'experience'];
-  for (const id of [...REMEMBERED, 'hands', 'roleNames']) {
-    if (!Object.hasOwn(set, id)) continue;
-    const el = $(id), v = set[id], was = el.value;
-    if (el.type === 'checkbox') { if (typeof v !== 'boolean') continue; el.checked = v; } else { el.value = String(v); if (el.value !== String(v) || !el.checkValidity()) { el.value = was; continue; } }
-    n++;
-    if (floor.includes(id)) { store('contra.set.' + id, el.type === 'checkbox' ? (v ? 'on' : 'off') : el.value); if (id === 'experience') el.dispatchEvent(new Event('input')); }   // (the floor is worked out once, below)
-    else { el.dispatchEvent(new Event('input')); el.dispatchEvent(new Event('change')); }
-  }
+  let n = settings.setAll(Object.fromEntries(settings.names.filter(k => Object.hasOwn(set, k) && settings.fits(k, set[k])).map(k => [k, set[k]])));   // (the floor is worked out once, for all of them)
   if (LOOKS.some(l => l[0] === set.theme)) { setLook(set.theme, true); n++; }
   if (set.clothes && typeof set.clothes === 'object') { clothes.wear(set.clothes); n++; }
-  if (n) { musicShow(); build(); }
   return n;
 }
 {
   const file = async () => {
     await cardBox.ready();
-    await musicBox.ready(); const dances = $('bkDances').checked && cardBox.all().length ? cardBox.allText() : '', settings = $('bkSettings').checked, tunes = $('bkMusic').checked ? [...musicBox.all(), ...musicBox.sets.all()] : [], moves = (await moveBox.ready(), $('bkMoves').checked ? moveBox.raw() : []), people = $('bkFolk').checked && folks.all().length ? folks.kept() : null, day = new Date().toISOString().slice(0, 10);
-    if (!dances && !settings && !tunes.length && !moves.length && !people) { $('bkNote').textContent = $('bkFolk').checked || $('bkDances').checked || $('bkMusic').checked || $('bkMoves').checked ? 'There’s nothing to save there yet.' : 'Choose what to save first.'; return null; }
-    return settings || tunes.length || moves.length || people ? { name: `folk-dance-backup-${day}.txt`, text: JSON.stringify({ what: BACKUP, made: day, ...(settings ? { settings: mySettings() } : {}), dances, ...(tunes.length ? { music: tunes } : {}), ...(moves.length ? { moves } : {}), ...(people ? { dancers: people } : {}) }) } : { name: `card-box-${day}.txt`, text: dances };
+    await musicBox.ready(); const dances = $('bkDances').checked && cardBox.all().length ? cardBox.allText() : '', mine = $('bkSettings').checked, tunes = $('bkMusic').checked ? [...musicBox.all(), ...musicBox.sets.all()] : [], moves = (await moveBox.ready(), $('bkMoves').checked ? moveBox.raw() : []), people = $('bkFolk').checked && folks.all().length ? folks.kept() : null, day = new Date().toISOString().slice(0, 10);
+    if (!dances && !mine && !tunes.length && !moves.length && !people) { $('bkNote').textContent = $('bkFolk').checked || $('bkDances').checked || $('bkMusic').checked || $('bkMoves').checked ? 'There’s nothing to save there yet.' : 'Choose what to save first.'; return null; }
+    return mine || tunes.length || moves.length || people ? { name: `folk-dance-backup-${day}.txt`, text: JSON.stringify({ what: BACKUP, made: day, ...(mine ? { settings: mySettings() } : {}), dances, ...(tunes.length ? { music: tunes } : {}), ...(moves.length ? { moves } : {}), ...(people ? { dancers: people } : {}) }) } : { name: `card-box-${day}.txt`, text: dances };
   };
   $('backupOpen').onclick = async () => {
     $('bkNote').textContent = ''; $('backupDialog').showModal(); await cardBox.ready(); const n = cardBox.all().length;

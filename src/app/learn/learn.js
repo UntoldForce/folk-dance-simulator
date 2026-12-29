@@ -71,7 +71,7 @@ const learn = (() => {
     const k = me.pv.c.calls.findIndex(q => q.t0 >= me.pv.t0 - 1e-9), fl = $('learnFine'); fl.innerHTML = '';
     for (const st of Contra.moveSteps(me.pv.c, me.id, k, { key: 'learn' + roleSet()[0], name: id => { const q = me.pv.c.dancers.find(z => z.id === id); return roleWords(`${q.role} ${num(q)}`); } })) {
       const li = document.createElement('li'), a = document.createElement('small'); a.textContent = `Beat ${(Math.round((st.t0 - me.pv.t0) * 2) / 2 + 1).toString().replace('.5', '½')} `; li.append(a, st.text); fl.append(li); }
-    me.at = -1; me.key = [me.label, JSON.stringify(m), $('swingRate').value, roleSet()[0]].join('|');
+    me.at = -1; me.key = [me.label, JSON.stringify(m), settings.swingRate, roleSet()[0]].join('|');
     $('learnScrub').max = me.pv.beats;
     mark(); play(me.playing); tick(0, 0);
   }
@@ -87,7 +87,7 @@ const learn = (() => {
     if (me.playing) { me.t += dt * bps * +$('learnSpeed').value; if (me.t > n + 1.5) me.t = 0; }   // (a moment to see where it ends, then again)
     const u = Math.min(me.t, n), t = me.pv.t0 + u, cv = $('learnCanvas');
     const tags = [{ id: me.id, text: 'You', color: '#1f6f54', row: 0 }]; if (me.them && me.them !== me.id) tags.push({ id: me.them, text: me.m.who === 'partners' ? 'Partner' : 'Neighbor', color: '#5b6470', row: 0 });
-    if (in3D && (three || make()).on) three.draw(me.pv.c, t, { trailFrom: me.pv.t0, trailOf: me.id, focusId: me.id, bounds: me.pv.bounds, tags, hats: $('hats').value });
+    if (in3D && (three || make()).on) three.draw(me.pv.c, t, { trailFrom: me.pv.t0, trailOf: me.id, focusId: me.id, bounds: me.pv.bounds, tags, hats: settings.hats });
     else drawFloor(cv, me.pv.c, t, { trailFrom: me.pv.t0, trailOf: me.id, bounds: me.pv.bounds, pad: { l: 0.65, r: 0.65, t: 0.6, b: 0.6 }, hands: true, tags });
     if (document.activeElement !== $('learnScrub') || me.playing) $('learnScrub').value = u;
     $('learnBeat').textContent = `Beat ${Math.min(n, Math.floor(u + 1e-6) + 1)} of ${n}`;
@@ -99,7 +99,7 @@ const learn = (() => {
   function enter() {
     if (!$('learnList').children.length || me.words !== roleSet()[0]) { me.words = roleSet()[0]; list(); }
     if (!me.pv) { const l = recall('contra.learn.move'); open(LESSONS[l] ? l : 'Swing'); if (PHONE.matches) back(); }
-    else if (me.key !== [me.label, JSON.stringify(me.m), $('swingRate').value, roleSet()[0]].join('|')) render();
+    else if (me.key !== [me.label, JSON.stringify(me.m), settings.swingRate, roleSet()[0]].join('|')) render();
   }
   const back = () => document.body.classList.remove('at-lesson');
   $('learnSearch').addEventListener('input', list);

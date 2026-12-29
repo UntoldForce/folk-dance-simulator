@@ -3,7 +3,7 @@
   const { page, done, check, devices } = await require('./page')();
   const q = await page(), ev = (f, a) => q.evaluate(f, a), wait = ms => q.waitForTimeout(ms);
   // Until somebody makes one, nothing about the floor is different.
-  await ev(() => { $('view3d').checked = true; show3D(); $('hats').value = 'none'; setPlaying(false); seek(20); draw(); });
+  await ev(() => { settings.forNow('view3d', true); show3D(); settings.forNow('hats', 'none'); setPlaying(false); seek(20); draw(); });
   check(await ev(() => folks.all().length === 0 && folks.primary() === null && state.c.dancers.every(d => !folks.of(d) && !wearing(d).folk) && !WARDROBE.folk), 'With no dancers made, everyone is an ordinary dancer');
 
   // The window, from the menu.
@@ -35,7 +35,7 @@
   check(await ev(() => !$('folkHome').querySelector('b b') && $('folkHome').textContent.includes('<b>Ash</b>')), 'A name is only ever words');
   check(await ev(async () => { $('folkClose').click(); for (let i = 0; i < 80; i++) { floor3.key = ''; draw(); await new Promise(r => setTimeout(r, 15)); if (!folkQueue.size && i > 8) break; } const gl = floor3.cv.getContext('webgl'); return folkBodies.has(folks.primary().look) && gl.getError() === 0 && !floor3.plain; }), 'and are drawn in the dance');
   const forms = await ev(() => [...$('formation').options].map(o => o.value).map(f => { $('formation').value = f; $('formation').dispatchEvent(new Event('change')); build(); const a = folks.place(folks.primary().id), b = folks.place(folks.partner().id); draw(); return a && b && a.couple === b.couple ? '' : f; }).filter(Boolean)); check(!forms.length, `in every formation ${forms.join(', ')}`);
-  check(await ev(() => { for (const v of ['hall', 'caller', 'above', 'eyes']) { floor3.look(v); draw(); } $('hats').value = 'santa'; draw(); $('hats').value = 'none'; floor3.look('hall'); $('view3d').checked = false; show3D(); draw(); $('view3d').checked = true; show3D(); return true; }), 'from every place to watch from, in holiday hats, and on the flat floor');
+  check(await ev(() => { for (const v of ['hall', 'caller', 'above', 'eyes']) { floor3.look(v); draw(); } settings.forNow('hats', 'santa'); draw(); settings.forNow('hats', 'none'); floor3.look('hall'); settings.forNow('view3d', false); show3D(); draw(); settings.forNow('view3d', true); show3D(); return true; }), 'from every place to watch from, in holiday hats, and on the flat floor');
   check(await ev(() => { $('clothesBtn').click(); clothes.pick(folks.place(folks.primary().id).id); const on = $('clothesDialog').classList.contains('isfolk') && /Edit Wren/.test($('clFolk').textContent); $('clothesClose').click(); return on; }), 'In Clothes, one of yours says so, with a way to edit them');
 
   // Their hands are on the hand's own bone, as everybody's are, so they bend back when palms are pressed in a ricochet; with gloves, rings and nails too.

@@ -47,26 +47,22 @@ $('setupBox').addEventListener('toggle', () => { if ($('setupBox').open) drawFor
 $('setupBox').addEventListener('toggle', () => store('contra.setupBox', $('setupBox').open ? 'open' : 'closed'));
 $('formation').onchange = e => { setMeta('FormationBase', Contra.FORMATIONS[e.target.value].name); state.sel = null; commit(true); };
 $('progression').onchange = e => { setMeta('Progression', ['Single', 'Double', 'Triple', 'Quadruple', 'Quintuple'][+e.target.value - 1]); commit(true); };
-$('newDance').onclick = afterAsking(() => { state.cardId = null; state.doc = { title: 'New dance', author: '', meta: {}, metaLines: [['FormationBase', 'Duple Minor - Improper'], ['Progression', 'Single']], parts: [], warnings: [] }; ensureParts(state.doc); state.sel = null; state.t = 0;
+$('newDance').onclick = afterAsking(() => { state.cardId = null; state.doc = { title: 'New dance', author: '', meta: {}, metaLines: [['FormationBase', 'Duple Minor - Improper'], ['Progression', 'Single']], parts: [], warnings: [] }; ensureParts(state.doc); state.sel = null; dancePlayer.rewind();
   freshDance(Contra.serialize(state.doc)); commit(true); });
 $('undo').onclick = () => undoTo(history.at - 1);
 $('redo').onclick = () => undoTo(history.at + 1);
 
-for (const id of ['lines', 'sets', 'swingRate', 'passes', 'flow']) $(id).onchange = build;
-$('puzzled').addEventListener('change', () => draw());
-$('fours').addEventListener('change', () => draw());
+settings.on(['lines', 'sets', 'passes', 'swingRate', 'flow', 'experience'], build);
+settings.on(['puzzled', 'fours', 'hands'], () => draw());
 // How the pictures of moves look (docs/ICONS.md): the soft color behind them, and any color at all.
-function setMoveLook() { const e = document.documentElement; e.dataset.wash = $('washMoves').checked ? 'on' : 'off'; e.toggleAttribute('data-mono', !$('colorMoves').checked); }
-$('washMoves').addEventListener('change', setMoveLook); $('colorMoves').addEventListener('change', setMoveLook); setMoveLook();
-$('whoTags').addEventListener('change', () => { if ($('whoTags').checked && !state.highlight) followMiddle(); showJourney(); draw(); });
-$('detail').addEventListener('change', () => { if ($('detail').checked && !state.highlight) { followMiddle(); showJourney(); } detailView.reset(); if (document.body.classList.contains('mode-call')) callerView.build(); requestAnimationFrame(() => { fitFloor(); draw(); }); });
-$('hands').onchange = () => { store('contra.hands', $('hands').checked ? 'on' : 'off'); draw(); };
-if (recall('contra.hands') === 'off') $('hands').checked = false;
+function setMoveLook() { const e = document.documentElement; e.dataset.wash = settings.washMoves ? 'on' : 'off'; e.toggleAttribute('data-mono', !settings.colorMoves); }
+settings.on(['washMoves', 'colorMoves'], setMoveLook); setMoveLook();
+settings.on('whoTags', () => { if (settings.whoTags && !state.highlight) followMiddle(); showJourney(); draw(); });
+settings.on('detail', () => { if (settings.detail && !state.highlight) { followMiddle(); showJourney(); } detailView.reset(); if (document.body.classList.contains('mode-call')) callerView.build(); requestAnimationFrame(() => { fitFloor(); draw(); }); });
 const XP_NAMES = ['Clueless', 'Beginner', 'Intermediate', 'Experienced', 'Expert'];
-$('experience').oninput = () => { const v = +$('experience').value; $('expVal').textContent = `${XP_NAMES[Math.round(v / 25)]} ${v}%`; };
-$('experience').onchange = build;
-$('experience').dispatchEvent(new Event('input'));
-$('trailLen').oninput = e => { const b = +e.target.value; $('trailVal').textContent = b ? `${b} beat${b === 1 ? '' : 's'}` : 'Off'; };
+const sayExperience = () => { const v = settings.experience; $('expVal').textContent = `${XP_NAMES[Math.round(v / 25)]} ${v}%`; };
+const sayTrails = () => { const b = settings.trailLen; $('trailVal').textContent = b ? `${b} beat${b === 1 ? '' : 's'}` : 'Off'; };
+settings.follow('experience', sayExperience); settings.follow('trailLen', sayTrails); sayExperience(); sayTrails();
 document.addEventListener('keydown', e => {
   if (/^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName) || $('explorer').open || !$('tour').hidden || /mode-(learn|music)/.test(document.body.className)) return;
   const mod = e.ctrlKey || e.metaKey;
@@ -74,7 +70,7 @@ document.addEventListener('keydown', e => {
   if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); undoTo(history.at + 1); return; }
   if ((e.key === 'Delete' || e.key === 'Backspace') && state.sel) { e.preventDefault(); $('bRemove').click(); return; }
   if (e.key === 'Escape' && (state.sel || state.build)) { state.sel = null; state.build = null; state.held = null; renderRows(); return; }
-  if (e.key === ' ') { e.preventDefault(); setPlaying(!state.playing); }
+  if (e.key === ' ') { e.preventDefault(); setPlaying(!dancePlayer.playing); }
   else if (e.key === 'ArrowRight') { e.preventDefault(); $('fwd').click(); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); $('back').click(); }
 });
