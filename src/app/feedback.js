@@ -4,7 +4,7 @@
 const FEEDBACK_FORM = null;
 function feedbackParts() {
   const link = $('fbDance').checked && danceLink($('danceText').value);
-  return { kind: $('fbKind').value, text: $('fbText').value.trim(), about: [link && `Dance: ${danceName(state.doc)}\n${link}`, `${buildText()}, window ${innerWidth} × ${innerHeight}${PHONE.matches ? ' (phone layout)' : ''}`].filter(Boolean).join('\n') };
+  return { kind: $('fbKind').value, text: $('fbText').value.trim(), about: [link && `Dance: ${danceName(floorDance.written)}\n${link}`, `${buildText()}, window ${innerWidth} × ${innerHeight}${PHONE.matches ? ' (phone layout)' : ''}`].filter(Boolean).join('\n') };
 }
 const feedbackAll = () => { const f = feedbackParts(); return `${f.kind}\n\n${f.text || '(your message)'}\n\n${f.about}`; };
 function renderFeedback() {

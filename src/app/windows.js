@@ -9,7 +9,7 @@ const WINS = {}, EDGE = 8;   // how near an edge counts as on it
 var layoutReady = true;   // (setMode runs once before this)
 const winKeep = name => { try { return JSON.parse(recall('contra.win.' + name)) || {}; } catch (e) { return {}; } };
 const winSave = (name, v) => store('contra.win.' + name, JSON.stringify(v));
-const afterLayout = () => { fitFloor(); fitted = ''; fitRows(); if (state.c) draw(); };
+const afterLayout = () => { fitFloor(); fitted = ''; fitRows(); if (floorDance.danced) draw(); };
 let layoutAsked = 0;
 const layoutSoon = () => { if (!layoutAsked) layoutAsked = requestAnimationFrame(() => { layoutAsked = 0; afterLayout(); }); };
 
@@ -200,7 +200,7 @@ function setZoom(z) {
   const flat = !(floor3 && floor3.on); $('zoomOut').disabled = flat && camera.zoom === 1; $('zoomIn').disabled = flat && camera.zoom >= 4;   // (drawing greys ＋ out sooner if the screen has less room)
   canvas.style.touchAction = camera.zoom > 1 ? 'none' : '';
   canvas.parentElement.classList.toggle('zoomed', camera.zoom > 1);
-  if (state.c) draw();
+  if (floorDance.danced) draw();
 }
 $('zoomIn').onclick = () => floor3.on ? floor3.nearer(1.35) : setZoom(floor2.camera.zoom === 1 ? 2 : floor2.camera.zoom + 1);
 $('zoomOut').onclick = () => floor3.on ? floor3.nearer(1 / 1.35) : setZoom(floor2.camera.zoom <= 2 ? 1 : floor2.camera.zoom - 1);

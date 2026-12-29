@@ -37,7 +37,7 @@ const moveLab = (() => {
   // Kept by itself: your own moves, and your way of a basic one. A basic one you haven't said to keep is only here.
   let later = null;
   const soon = () => { if (ed.kind === 'basic' && !moveBox.fix(ed.sig)) return; clearTimeout(later); later = setTimeout(save, 350); };
-  async function save() { clearTimeout(later); later = null; if (!ed.move) return; const m = ed.move; if (ed.kind === 'basic') { if (!moveBox.fix(ed.sig)) return; const ok = await moveBox.putFix(ed.sig, ed.def.label, m); ed.saved = ok ? 'Your version, saved on this device' : 'Your version, until this page closes'; build(); } else { const ok = await moveBox.put(m); ed.saved = ok ? 'Saved on this device' : window.claude ? 'It isn’t being kept here: share it, or copy it as text' : 'This browser isn’t keeping it'; } if (ed.move === m) heads(); list(); }
+  async function save() { clearTimeout(later); later = null; if (!ed.move) return; const m = ed.move; if (ed.kind === 'basic') { if (!moveBox.fix(ed.sig)) return; const ok = await moveBox.putFix(ed.sig, ed.def.label, m); ed.saved = ok ? 'Your version, saved on this device' : 'Your version, until this page closes'; runText(); } else { const ok = await moveBox.put(m); ed.saved = ok ? 'Saved on this device' : window.claude ? 'It isn’t being kept here: share it, or copy it as text' : 'This browser isn’t keeping it'; } if (ed.move === m) heads(); list(); }
   const flush = () => (later ? save() : Promise.resolve());
 
   // --- Opening ---
@@ -65,7 +65,7 @@ const moveLab = (() => {
     const row = (def, key, small, onclick) => { const b = btn('', onclick, { className: `lmove cat${def.cat}` }); b.dataset.key = key; b.innerHTML = signOf(def, { ...def.d }).svg; b.append(el('span', {}, roleWords(def.label), small && el('small', { textContent: small }))); return b; };
     const says = m => `${m.beats} beats, for ${['', 'one', 'two', 'three', 'four', '', '', '', 'a square'][m.size]}`;
     group('My moves', moveBox.all().filter(m => hit(m.name)).map(m => row(madeDef(m), 'my:' + m.id, says(m), () => openMine(m.id))), q ? '' : 'None yet. Make a new one, or open a basic move and save it as your own.');
-    const theirs = state.doc ? (state.doc.made || []).filter(m => !moveBox.get(m.id) && hit(m.name)) : []; group('In the dance on the floor', theirs.map(m => row(madeDef(m), 'theirs:' + m.id, says(m), () => start(m, 'theirs'))));
+    const theirs = floorDance.written ? (floorDance.written.made || []).filter(m => !moveBox.get(m.id) && hit(m.name)) : []; group('In the dance on the floor', theirs.map(m => row(madeDef(m), 'theirs:' + m.id, says(m), () => start(m, 'theirs'))));
     const changed = new Set(moveBox.fixes().map(f => f.label));
     for (const c of CATEGORIES) if (c.id !== 10) group(c.name, POOL.filter(d => d.cat === c.id && d.fig && !d.made && (hit(roleWords(d.label)) || hit(d.label))).sort((a, b) => a.label.localeCompare(b.label)).map(d => row(d, 'basic:' + d.label, changed.has(d.label) ? 'your version' : '', () => openBasic(d.label))));
     if (!box.children.length) box.append(el('p', { className: 'hint', textContent: 'No move by that name yet.' })); box.scrollTop = top; mark();
@@ -74,14 +74,14 @@ const moveLab = (() => {
   const reveal = () => { const box = $('mvList'), b = box.querySelector('[aria-current="true"]'); if (!b) return; const r = b.getBoundingClientRect(), q = box.getBoundingClientRect(); if (r.top < q.top || r.bottom > q.bottom) box.scrollTop += r.top - q.top - q.height / 3; };
 
   // --- The top ---
-  const inDance = () => (state.doc && ed.kind !== 'basic' ? state.doc.parts.flatMap(p => p.calls.filter(k => k.made && k.made.id === ed.move.id)) : []);
+  const inDance = () => (floorDance.written && ed.kind !== 'basic' ? floorDance.written.parts.flatMap(p => p.calls.filter(k => k.made && k.made.id === ed.move.id)) : []);
   function heads() {
     const m = ed.move, basic = ed.kind === 'basic', fix = basic && moveBox.fix(ed.sig), touched = Contra.packMove(m) !== ed.first, old = inDance().some(k => Contra.packMove(k.made) !== Contra.packMove(m)), nm = $('mvName');
     if (document.activeElement !== nm) nm.value = basic ? roleWords(ed.def.label) : m.name; nm.readOnly = ed.kind !== 'mine'; nm.title = basic ? 'A basic move: save it as your own to give it a name' : '';
     $('mvSub').textContent = ed.note || (basic ? `${sayMove(ed.def, ed.m)}. ${ed.saved || (touched ? 'Changed, not kept yet' : 'A basic move')}` : ed.kind === 'theirs' ? (ed.move === ed.gift || !$('mvGift').hidden ? 'Shared with you' : 'Came with the dance on the floor') : ed.saved || 'Your move');
     $('mvSign').innerHTML = signOf(basic ? ed.def : madeDef(m), basic ? ed.m : madeDef(m).d).svg; $('mvUndo').disabled = !ed.undo.length; $('mvRedo').disabled = !ed.redo.length;
     const acts = [];
-    if (basic) { if (fix) acts.push(btn('Put the original back', async () => { await moveBox.delFix(ed.sig); openBasic(ed.def.label, ed.m); build(); list(); })); else if (touched) acts.push(btn('Dance it this way', async () => { await moveBox.putFix(ed.sig, ed.def.label, ed.move); ed.saved = 'Your version, saved on this device'; ed.note = ''; build(); heads(); list(); }, { className: 'primary', title: 'Use your version wherever this move comes up, in every dance on this device' })); acts.push(btn('Save as my own move', asMine)); }
+    if (basic) { if (fix) acts.push(btn('Put the original back', async () => { await moveBox.delFix(ed.sig); openBasic(ed.def.label, ed.m); runText(); list(); })); else if (touched) acts.push(btn('Dance it this way', async () => { await moveBox.putFix(ed.sig, ed.def.label, ed.move); ed.saved = 'Your version, saved on this device'; ed.note = ''; runText(); heads(); list(); }, { className: 'primary', title: 'Use your version wherever this move comes up, in every dance on this device' })); acts.push(btn('Save as my own move', asMine)); }
     else if (ed.kind === 'theirs') { if ($('mvGift').hidden) acts.push(btn('Keep it in my moves', async () => { await moveBox.put(m); start(m, 'mine'); list(); }, { className: 'primary' })); }
     else { if (old) acts.push(btn('Update it in the dance', refresh, { title: 'The dance on the floor has an earlier version of this move' })); acts.push(btn('Add to the dance', intoDance, { className: 'primary' }), btn('Share', share)); }
     $('mvMainActs').replaceChildren(...acts); for (const b of $('mvTabs').children) b.setAttribute('aria-pressed', String(b.dataset.tab === ed.tab));
@@ -95,9 +95,9 @@ const moveLab = (() => {
   const nameTrouble = (n, id) => { const w = badName(n, id); moveBox.tell(); return w; };
   async function asMine() { const base = ed.kind === 'basic' ? 'My ' + ed.def.label.toLowerCase() : ed.move.name + ' again', m = Contra.tidyMove({ ...ed.move, id: newMoveId(), name: freeName(base) }); await moveBox.put(m); start(m, 'mine'); ed.saved = 'Saved on this device'; heads(); list(); $('mvName').focus(); $('mvName').select(); }
   $('mvName').addEventListener('change', () => { const n = $('mvName').value, why = nameTrouble(n, ed.move.id); if (why) { ed.note = why; $('mvName').value = ed.move.name; heads(); return; } ed.note = ''; change(m => { m.name = n; }, { who: null }); }); $('mvName').addEventListener('keydown', e => { if (e.key === 'Enter') e.target.blur(); });
-  async function intoDance() { await flush(); const def = madeDef(ed.move); setMode('edit'); state.sel = null; state.held = null; state.build = { def, m: { ...def.d }, beats: def.beats }; renderBuilder(); }
+  async function intoDance() { await flush(); const def = madeDef(ed.move); setMode('edit'); editor.sel = null; editor.held = null; editor.adding = { def, m: { ...def.d }, beats: def.beats }; renderBuilder(); }
   // The dance on the floor takes the move as it is now, wherever it's danced.
-  async function refresh() { await flush(); const m = ed.move, all = inDance(), names = new Set(all.map(k => k.made.name)); state.doc.made = [...(state.doc.made || []).filter(q => q.id !== m.id), m]; for (const k of all) { for (const n of names) k.text = k.text.replace(new RegExp(n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), () => m.name); k.made = m; } commit(true); heads(); }
+  async function refresh() { await flush(); const m = ed.move, all = inDance(), names = new Set(all.map(k => k.made.name)); floorDance.written.made = [...(floorDance.written.made || []).filter(q => q.id !== m.id), m]; for (const k of all) { for (const n of names) k.text = k.text.replace(new RegExp(n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), () => m.name); k.made = m; } commit(true); heads(); }
   async function share() { await flush(); const m = ed.move, link = linkHome() + '#move=' + Contra.packMove(m); showLink({ title: 'Share this move', link, subject: m.name, name: `“${m.name}”`, thing: 'the move', what: `Anyone who opens this link can see “${m.name}” danced, keep it, and put it in a dance.`, about: 'The link is the move itself: its paths, hands, steps and name are packed into the address. Nothing is stored on a website. (A dance’s own link carries the moves you made for it, so there’s no need to send both.)' }); }
 
   // --- The floor ---

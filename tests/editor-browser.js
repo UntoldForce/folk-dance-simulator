@@ -35,7 +35,7 @@ let PAGE;
   p.on('pageerror', e => errs.push(e.message));
   await p.goto(PAGE);
   await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(300);
-  check(await p.evaluate(() => state.doc.title === '111' && /111 by Chris Page/.test($('danceTitle').textContent)), 'the dance on the floor at first is 111 by Chris Page');
+  check(await p.evaluate(() => floorDance.written.title === '111' && /111 by Chris Page/.test($('danceTitle').textContent)), 'the dance on the floor at first is 111 by Chris Page');
   await p.locator('#rows').scrollIntoViewIfNeeded();
   const lines = re => p.evaluate(r => $('danceText').value.split('\n').filter(l => new RegExp(r, 'i').test(l)), re);
 
@@ -88,7 +88,7 @@ let PAGE;
   check((await p.locator('#bBeats').inputValue()) === '7', 'beats can be typed');
   await p.fill('#poolSearch', ''); await p.waitForTimeout(150);
   // And on a move already in the dance: the do-si-do just added, now 10 beats.
-  const dsd = await p.evaluate(() => state.doc.parts[2].calls.length - 1);
+  const dsd = await p.evaluate(() => floorDance.written.parts[2].calls.length - 1);
   await p.click(`.fblk[data-part="2"][data-index="${dsd}"]`); await p.click('#bLess');
   check((await lines('do-si-do 1 & 1/2'))[0].startsWith('(9)'), 'a placed move\'s beats go down by one');
   await p.fill('#bBeats', '12'); await p.press('#bBeats', 'Enter');
@@ -100,7 +100,7 @@ let PAGE;
   await p.click('.seg button[data-who="larks"]'); await p.click('.seg button[data-go="L"]'); await p.selectOption('#bAmt', '1');
   await p.selectOption('#bPart', '2'); await p.click('#bAdd');
   check((await lines('adjust'))[0] === '(2) Larks adjust a step to the left', 'Adjust: larks a step to the left is added');
-  const adj = await p.evaluate(() => state.doc.parts[2].calls.findIndex(k => k.fig === 'adjust'));
+  const adj = await p.evaluate(() => floorDance.written.parts[2].calls.findIndex(k => k.fig === 'adjust'));
   await p.click(`.fblk[data-part="2"][data-index="${adj}"]`);
   check(await p.locator('.seg button[data-go="L"]').getAttribute('aria-pressed') === 'true' && (await p.locator('#bAmt').inputValue()) === '1', 'and reads back as left, a step');
   await p.click('.seg button[data-who="all"]'); await p.click('.seg button[data-go="F"]'); await p.selectOption('#bAmt', '0.5');
@@ -110,7 +110,7 @@ let PAGE;
   await p.fill('#poolSearch', 'shift'); await p.waitForTimeout(150); await p.click('.chip[data-label="Shift"]');
   await p.click('.seg button[data-who="larks"]'); await p.selectOption('#bPart', '2'); await p.click('#bAdd');
   check((await lines('shift'))[0] === '(4) Larks shift left', 'Shift: the larks alone shift left');
-  const sh = await p.evaluate(() => state.doc.parts[2].calls.findIndex(k => k.fig === 'shift'));
+  const sh = await p.evaluate(() => floorDance.written.parts[2].calls.findIndex(k => k.fig === 'shift'));
   await p.click(`.fblk[data-part="2"][data-index="${sh}"]`); await p.click('#bRemove'); await p.fill('#poolSearch', ''); await p.waitForTimeout(150);
 
   // Who › Other (Nicole): every choice has a name, and Custom… takes the caller's own words ("Same-role N2"), kept
@@ -122,7 +122,7 @@ let PAGE;
   await p.fill('#bWhoText', 'Larks with N2, robins with N3'); await p.press('#bWhoText', 'Tab'); await p.click('.seg button[data-side="R"]');
   check(/^\(\d+\) Larks with N2, robins with N3 pull by right$/.test(await p.locator('#bLine').innerText()), `Custom… writes the caller's own words for who (${await p.locator('#bLine').innerText()})`);
   await p.selectOption('#bPart', '2'); await p.click('#bAdd');
-  const pb = await p.evaluate(() => state.doc.parts[2].calls.findIndex(k => /larks with n2/i.test(k.text)));
+  const pb = await p.evaluate(() => floorDance.written.parts[2].calls.findIndex(k => /larks with n2/i.test(k.text)));
   await p.click(`.fblk[data-part="2"][data-index="${pb}"]`);
   check(await p.locator('#bWho').inputValue() === 'custom' && await p.locator('#bWhoText').inputValue() === 'Larks with N2, robins with N3', 'a placed move with a custom who opens with Custom… and its words');
   await p.click('#bRemove'); await p.fill('#poolSearch', ''); await p.waitForTimeout(150);
@@ -136,7 +136,7 @@ let PAGE;
   await p.selectOption('#bWho', 'srn2'); await p.waitForTimeout(100);
   check(/^\(\d+\) Same-role N2 pull by/.test(await p.locator('#bLine').innerText()), `Same-role N2 writes "Same-role N2" (${await p.locator('#bLine').innerText()})`);
   await p.selectOption('#bPart', '2'); await p.click('#bAdd');
-  const sr = await p.evaluate(() => state.doc.parts[2].calls.findIndex(k => /same-role n2/i.test(k.text)));
+  const sr = await p.evaluate(() => floorDance.written.parts[2].calls.findIndex(k => /same-role n2/i.test(k.text)));
   await p.click(`.fblk[data-part="2"][data-index="${sr}"]`);
   check(await p.locator('#bWho').inputValue() === 'srn2', 'a placed "Same-role N2" move opens with Same-role N2 chosen');
   await p.click('#bRemove'); await p.fill('#poolSearch', ''); await p.waitForTimeout(150);
@@ -145,26 +145,26 @@ let PAGE;
   // settings and all; removing the old one instead brings the set-up move back. And any move can be changed into another.
   await p.click('.chip[data-label="Allemande"]');
   await p.selectOption('#bWho', 'robins'); await p.click('.seg button[data-side="L"]'); await p.selectOption('#bAmt', '1.5');
-  const old0 = await p.evaluate(() => state.doc.parts[3].calls[0].text);
+  const old0 = await p.evaluate(() => floorDance.written.parts[3].calls[0].text);
   await p.click('.fblk[data-part="3"][data-index="0"]');
   check(await p.isVisible('#bReplace') && /Robins allemande left 1 & 1\/2/.test(await p.textContent('.bheld')), 'tapping a move in the dance with a move set up offers to replace it with that move');
   await p.click('#bReplace'); await p.waitForTimeout(100);
-  const rep0 = await p.evaluate(() => state.doc.parts[3].calls[0]);
+  const rep0 = await p.evaluate(() => floorDance.written.parts[3].calls[0]);
   check(rep0.text === 'Robins allemande left 1 & 1/2' && rep0.beats === 8, `Replace puts the set-up move, with its settings, in the old move's place (${rep0.text}, ${rep0.beats})`);
   await p.keyboard.press('Escape'); await p.keyboard.press('Control+z'); await p.waitForTimeout(100);
-  check(await p.evaluate(() => state.doc.parts[3].calls[0].text) === old0, 'and Undo puts the old move back');
+  check(await p.evaluate(() => floorDance.written.parts[3].calls[0].text) === old0, 'and Undo puts the old move back');
   await p.click('.chip[data-label="Allemande"]'); await p.selectOption('#bWho', 'robins');
   await p.click('.fblk[data-part="3"][data-index="0"]'); await p.click('#bRemove'); await p.waitForTimeout(100);
   check(await p.isVisible('#bAdd') && /^\(6\) Robins allemande right/.test(await p.locator('#bLine').innerText()), `removing a move instead brings back the move being set up (${await p.locator('#bLine').innerText()})`);
   await p.keyboard.press('Escape'); await p.keyboard.press('Control+z'); await p.waitForTimeout(100);
-  const beats0 = await p.evaluate(() => state.doc.parts[3].calls[0].beats);
+  const beats0 = await p.evaluate(() => floorDance.written.parts[3].calls[0].beats);
   await p.click('.fblk[data-part="3"][data-index="0"]');
   const starIx = await p.evaluate(() => String(POOL.findIndex(d => d.label === 'Star')));
   await p.selectOption('#bChange', starIx); await p.waitForTimeout(100);
-  const ch = await p.evaluate(() => state.doc.parts[3].calls[0]);
+  const ch = await p.evaluate(() => floorDance.written.parts[3].calls[0]);
   check(/^Star /.test(ch.text) && ch.beats === beats0, `Change to: a move in the dance becomes another, keeping its beats (${ch.text}, ${ch.beats})`);
   await p.keyboard.press('Escape'); await p.keyboard.press('Control+z'); await p.waitForTimeout(100);
-  check(await p.evaluate(() => state.doc.parts[3].calls[0].text) === old0, 'and Undo changes it back');
+  check(await p.evaluate(() => floorDance.written.parts[3].calls[0].text) === old0, 'and Undo changes it back');
   await p.fill('#poolSearch', ''); await p.waitForTimeout(150);
 
   // Facing star: who walks forward, which way it turns, how many places (Ryan).
@@ -172,7 +172,7 @@ let PAGE;
   check(/Walks forward/.test(await p.textContent('.bgrid')), 'Facing star: the card asks who walks forward');
   await p.click('.seg button[data-who="robins"]'); await p.click('.seg button[data-side="L"]'); await p.selectOption('#bPart', '2'); await p.click('#bAdd');
   check((await lines('facing star'))[0] === '(6) Facing star counterclockwise 3 places, robins walk forward', `Facing star: robins forward, counter-clockwise, is added (${(await lines('facing star'))[0]})`);
-  const fst = await p.evaluate(() => state.doc.parts[2].calls.findIndex(k => k.fig === 'facingStar'));
+  const fst = await p.evaluate(() => floorDance.written.parts[2].calls.findIndex(k => k.fig === 'facingStar'));
   await p.click(`.fblk[data-part="2"][data-index="${fst}"]`);
   check(await p.locator('.seg button[data-who="robins"]').getAttribute('aria-pressed') === 'true' && await p.locator('.seg button[data-side="L"]').getAttribute('aria-pressed') === 'true', 'and reads back as robins forward, counter-clockwise');
   await p.click('#bRemove'); await p.fill('#poolSearch', ''); await p.waitForTimeout(150);
@@ -292,10 +292,10 @@ let PAGE;
   check(said.join('; ') === 'Robins allemande left | 1½ times round; Circle left | ¾ round; Partner balance | Right hands; In long lines | Go forward and back; Neighbor swing | ' && await p.evaluate(() => [...document.querySelectorAll('#rows .fblk')].every(b => b.querySelector('.sign') && b.querySelector('.name').textContent && b.title)), `blocks show a picture, the move's name, and the details under it (${said.join('; ')})`);
   // The rows, on three sizes of screen: every row as tall as the rest, every beat as wide as the rest (and in line with the ruler), one size
   // of picture, one size of lettering, and every name whole.
-  { const size = p.viewportSize(), was = await p.evaluate(() => { const t = Contra.serialize(state.doc); loadDance('Improper\nA1\n(2) Partner pull by right\n(2) Larks pull by left\n(2) Neighbor pull by right\n(2) Robins pull by left\n(2) Pass through\n(2) Slide left\n(4) Neighbor box the gnat\nA2\n(4) Partner balance (RH)\n(8) Robins chain\n(4) Circle left 1/2\nB1\n(8) In long lines, go forward and back\n(8) Robins allemande left 1 & 1/2\nB2\n(8) Half hey, robins pass right\n(6) Neighbor do-si-do\n(1) Clap\n(1) Clap'); return t; });
+  { const size = p.viewportSize(), was = await p.evaluate(() => { const t = Contra.serialize(floorDance.written); loadDance('Improper\nA1\n(2) Partner pull by right\n(2) Larks pull by left\n(2) Neighbor pull by right\n(2) Robins pull by left\n(2) Pass through\n(2) Slide left\n(4) Neighbor box the gnat\nA2\n(4) Partner balance (RH)\n(8) Robins chain\n(4) Circle left 1/2\nB1\n(8) In long lines, go forward and back\n(8) Robins allemande left 1 & 1/2\nB2\n(8) Half hey, robins pass right\n(6) Neighbor do-si-do\n(1) Clap\n(1) Clap'); return t; });
     for (const [w, h] of [[1280, 800], [1600, 1000], [390, 844], [360, 740]]) { await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(150);
       const odd = await p.evaluate(() => { const out = [], box = e => e.getBoundingClientRect(), all = q => [...document.querySelectorAll('#rows ' + q)], one = (what, list) => { if (Math.max(...list) - Math.min(...list) > 0.6) out.push(`${what}: ${[...new Set(list.map(v => v.toFixed(1)))].join(', ')}`); };
-        one('row heights', all('.ptrack').map(e => box(e).height)); one('a beat', all('.fblk').map(b => (box(b).width + 2) / state.doc.parts[+b.dataset.part].calls[+b.dataset.index].beats));
+        one('row heights', all('.ptrack').map(e => box(e).height)); one('a beat', all('.fblk').map(b => (box(b).width + 2) / floorDance.written.parts[+b.dataset.part].calls[+b.dataset.index].beats));
         one('left edges', [box($('ruler')).left, ...all('.ptrack').map(e => box(e).left)]); one('right edges', [box($('ruler')).right, ...all('.ptrack').map(e => box(e).right)]);
         one('pictures', all('.fblk').filter(b => box(b.querySelector('.pic')).width > 0 && b.offsetWidth > 35).map(b => box(b.querySelector('.pic')).width)); one('lettering', all('.name').map(e => parseFloat(getComputedStyle(e).fontSize)));
         for (const e of all('.name')) { if (e.clientWidth && (e.scrollWidth > e.clientWidth || e.scrollHeight > e.clientHeight + 1)) out.push(`cut short: ${e.textContent}`); const b = box(e.closest('.fblk')), q = box(e.parentNode); if (q.bottom > b.bottom || q.right > b.right + 0.5) out.push(`spills out: ${e.textContent}`); }
@@ -309,7 +309,7 @@ let PAGE;
     const kept = await p.evaluate(() => [recall('contra.set.washMoves'), recall('contra.set.colorMoves')].join()); await flip('washMoves'); await flip('colorMoves'); const z = await look();
     check(a.on === 'true,true' && a.wash && a.colors >= 2 && !b.wash && b.colors >= 2 && b.edge === a.edge && m.colors === 1 && m.edge !== a.edge && kept === 'off,off' && JSON.stringify(z) === JSON.stringify(a), `the soft colour and the colours of moves can each be turned off (${JSON.stringify([a, b, m])})`); }
   // A part with beats left has a space to tap: the next move is added there.
-  const slot = await p.evaluate(() => { const was = Contra.serialize(state.doc), dance = 'Improper\nA1\n(8) Neighbors do-si-do\nB1\n(16) Partner balance and swing'; loadDance(dance); const el = document.querySelector('#rows .slot'); el && el.click(); const into = state.addTo, on = !!document.querySelector('#rows .slot.on'); loadDance(was); state.addTo = null; return { n: !!el, into, on }; }).catch(e => ({ err: e.message }));
+  const slot = await p.evaluate(() => { const was = Contra.serialize(floorDance.written), dance = 'Improper\nA1\n(8) Neighbors do-si-do\nB1\n(16) Partner balance and swing'; loadDance(dance); const el = document.querySelector('#rows .slot'); el && el.click(); const into = editor.addTo, on = !!document.querySelector('#rows .slot.on'); loadDance(was); editor.addTo = null; return { n: !!el, into, on }; }).catch(e => ({ err: e.message }));
   check(slot.n && slot.into === 0 && slot.on, `a part with room has a space to tap for the next move${slot.err ? ' ' + slot.err : ''}`);
   const found = async q => { await p.fill('#poolSearch', q); await p.waitForTimeout(50); return p.locator('#pool .chip').allTextContents(); };
   const chain = await found('chain');
@@ -326,9 +326,9 @@ let PAGE;
   check(await p.evaluate(f => f.every((x, i) => EXAMPLES[i] === x), ['111', '3-33-33', 'butter', 'gayes-groove', 'dance-well-and-prosper', 'penguin-pam', 'contra-quad', 'four-places-test'].map(n => fs.readFileSync(path.join(__dirname, '..', 'dances', `${n}.txt`), 'utf8').trimEnd())), 'the featured dances start with 111 (the default), 3, 33-33, Butter and Gaye\'s Groove, then the dances that go two, four and five places');
   // 40 Years of Penguin Pam: six rows, a quintuple progression, as pasted from ContraDB with no progression given.
   await p.evaluate(() => { loadDance('40 Years\nby: A Tester\n\nformation: Becket\n\n' + EXAMPLES[5].split('\n').slice(8).join('\n')); setMode('edit', false); }); await p.waitForTimeout(200);
-  check(await p.evaluate(() => state.c.progression.expected === 5 && $('progression').value === '5' && /quintuple progression/.test($('setupSum').textContent) && state.doc.parts.map(q => q.name).join() === 'A1,A2,B1,B2,C1,C2'), 'a quintuple progression is counted from the dancing, named in the editor, and its six parts keep their order');
+  check(await p.evaluate(() => floorDance.danced.progression.expected === 5 && $('progression').value === '5' && /quintuple progression/.test($('setupSum').textContent) && floorDance.written.parts.map(q => q.name).join() === 'A1,A2,B1,B2,C1,C2'), 'a quintuple progression is counted from the dancing, named in the editor, and its six parts keep their order');
   await p.click('#dancesBtn'); await p.click('#dtFeatured'); await p.click('#exampleList .icard:has-text("Simple Square")'); await p.waitForTimeout(150);
-  check(await p.evaluate(() => state.c.kind === 'square' && !$('cardBox').open), 'Choose a dance opens the dances; a featured dance (an index card) loads from there');
+  check(await p.evaluate(() => floorDance.danced.kind === 'square' && !$('cardBox').open), 'Choose a dance opens the dances; a featured dance (an index card) loads from there');
   check((await p.textContent('#starSave')) === '☆', 'a featured dance isn\'t in the card box: ☆');
   await p.click('#starSave'); await p.waitForTimeout(300);
   check(/Added “Simple Square.*” to your card box/.test(await p.textContent('#saveNote')) && (await p.textContent('#starSave')) === '★', '☆ by the name adds the dance to the card box, and turns to ★');
@@ -365,16 +365,16 @@ let PAGE;
   check(/On its card/.test(await p.textContent('#edCardText')) && await p.isDisabled('#edSave') && (await p.textContent('#starSave')) === '★', 'Save to my card box puts it on a card: saved, and ★ by its name');
   // Saving as you edit (on unless turned off in Settings): a moment after a change, it's on the card.
   await askFirst(true);
-  const cid = await p.evaluate(() => state.cardId), onCard = re => p.evaluate(([id, re]) => new RegExp(re).test(cardBox.cardOf(id).text), [cid, re]);
+  const cid = await p.evaluate(() => onCard.id), onCard = re => p.evaluate(([id, re]) => new RegExp(re).test(cardBox.cardOf(id).text), [cid, re]);
   const cardH = await p.evaluate(() => $('edCard').getBoundingClientRect().height);
-  await p.evaluate(() => { state.doc.parts[0].calls[0].beats = 7; commit(true); }); await p.waitForTimeout(150);
+  await p.evaluate(() => { floorDance.written.parts[0].calls[0].beats = 7; commit(true); }); await p.waitForTimeout(150);
   const cardH2 = await p.evaluate(() => $('edCard').getBoundingClientRect().height);
   check(/saved as you edit\.$/.test(await p.textContent('#edCardText')) && (await p.textContent('#edSave')) === 'Saving…' && cardH2 === cardH,
     `saving as you edit: just after a change the button says Saving…, and the card line keeps its words and height (${cardH} → ${cardH2} px)`);
   await p.waitForTimeout(1600);
   check(await onCard('\\(7\\)') && /saved as you edit\.$/.test(await p.textContent('#edCardText')) && await p.isDisabled('#edSave'), 'a moment later the change is on its card');
   // Turned off, changes wait for Save, and leaving the dance asks first: Save changes saves them on the card.
-  await p.evaluate(() => { $('autoSave').checked = false; $('autoSave').dispatchEvent(new Event('change')); state.doc.parts[0].calls[0].beats = 6; commit(true); }); await p.waitForTimeout(1600);
+  await p.evaluate(() => { $('autoSave').checked = false; $('autoSave').dispatchEvent(new Event('change')); floorDance.written.parts[0].calls[0].beats = 6; commit(true); }); await p.waitForTimeout(1600);
   check(/changes not saved/.test(await p.textContent('#edCardText')) && (await p.textContent('#edSave')) === 'Save changes to its card' && await onCard('\\(7\\)'),
     'with saving as you edit turned off: "changes not saved", and Save changes to its card');
   await p.click('#newDance'); await p.waitForTimeout(150);
@@ -383,7 +383,7 @@ let PAGE;
   check(await onCard('\\(6\\)') && (await p.locator('#danceTitle').innerText()) === 'New dance', 'Save changes saves them on its card, then goes on');
   await p.evaluate(id => { $('autoSave').checked = true; $('autoSave').dispatchEvent(new Event('change')); loadDance(cardBox.cardOf(id).text, false, id); }, cid); await p.waitForTimeout(200);
   // (A change made just before opening another dance is saved on its card first.)
-  await p.evaluate(() => { state.doc.parts[0].calls[0].beats = 5; commit(true); });
+  await p.evaluate(() => { floorDance.written.parts[0].calls[0].beats = 5; commit(true); });
   await p.click('#newDance'); await p.waitForTimeout(400);
   check(await onCard('\\(5\\)') && !(await p.isVisible('#leaveDialog')), 'saving as you edit, opening another dance straight after a change saves it on its card first, without asking');
   await p.evaluate(id => loadDance(cardBox.cardOf(id).text, false, id), cid); await p.waitForTimeout(200);
@@ -398,42 +398,42 @@ let PAGE;
   // Before reloading, wait until the card the dance is on, with the dance as it is now, is in the card box's database
   // and the page's settings name that card (both are written a moment after a change), and no save is waiting.
   await p.waitForFunction(() => new Promise(res => {
-    const id = state.cardId; if (!id || autoSave.t || localStorage.getItem('contra.card') !== id) return res(false);
+    const id = onCard.id; if (!id || autoSave.t || localStorage.getItem('contra.card') !== id) return res(false);
     const r = indexedDB.open('contra-cardbox', 1);
     r.onsuccess = () => { const q = r.result.transaction('cards').objectStore('cards').get(id); q.onsuccess = () => { r.result.close(); res(!!q.result && sameDance(q.result.text, $('danceText').value) && localStorage.getItem('contra.dance') === $('danceText').value); }; q.onerror = () => res(false); };
     r.onerror = () => res(false);
   }), null, { timeout: 5000, polling: 200 }).catch(() => {});
   await p.reload(); await p.waitForFunction(() => /On its card/.test(document.getElementById('edCardText').textContent), null, { timeout: 6000 }).catch(() => {});
   check(/On its card/.test(await p.textContent('#edCardText')), 'after a reload the editor still knows which card the dance is on' + (/On its card/.test(await p.textContent('#edCardText')) ? '' : ` (${await p.textContent('#edCardText')})`));
-  await p.evaluate(() => { $('danceText').value = EXAMPLES[0]; state.sel = null; build(); commit(true); }); await p.waitForTimeout(150);
+  await p.evaluate(() => { $('danceText').value = EXAMPLES[0]; editor.sel = null; runText(); commit(true); }); await p.waitForTimeout(150);
   await p.click('#viewJourney'); await p.waitForTimeout(150);
   check(await p.locator('#journeyCanvas').isVisible() && !(await p.locator('#rows').isVisible()), 'Journey swaps the part rows for the couple journey chart');
-  const spot = await p.evaluate(() => { const d = journeyData(), v = journeyView($('journeyCanvas')), k = d.couples[2], [t, y] = k.pts[3]; return { id: k.id, x: v.r.left + v.X(t + 0.5 * state.c.perPass) , y: v.r.top + v.Y((y + k.pts[4][1]) / 2), t }; });
+  const spot = await p.evaluate(() => { const d = journeyData(), v = journeyView($('journeyCanvas')), k = d.couples[2], [t, y] = k.pts[3]; return { id: k.id, x: v.r.left + v.X(t + 0.5 * floorDance.danced.perPass) , y: v.r.top + v.Y((y + k.pts[4][1]) / 2), t }; });
   await p.mouse.click(spot.x, spot.y); await p.waitForTimeout(100);
-  check(await p.evaluate(s => state.highlight === s.id && passAt(dancePlayer.beat) === 3, spot), 'clicking a couple\'s line in the chart follows that couple and goes to that time through');
-  check(await p.evaluate(() => state.journeyChart.couples.some(k => k.pts.some(q => q[2]))), 'the chart knows when couples wait out at the ends');
+  check(await p.evaluate(s => floorDance.couple === s.id && passAt(dancePlayer.beat) === 3, spot), 'clicking a couple\'s line in the chart follows that couple and goes to that time through');
+  check(await p.evaluate(() => chart.couples.some(k => k.pts.some(q => q[2]))), 'the chart knows when couples wait out at the ends');
   await p.click('#viewParts'); await p.waitForTimeout(100);
   check(await p.locator('#rows').isVisible(), 'Parts brings the rows back');
 
   // "Balance & swing" on one line: one block, shown as the Balance and swing move, lit while either step plays.
-  await p.evaluate(() => { $('danceText').value = 'A1\n(16) Neighbors balance & swing\nA2\n(16) Partners balance and swing'; build(); seek(10); });
+  await p.evaluate(() => { $('danceText').value = 'A1\n(16) Neighbors balance & swing\nA2\n(16) Partners balance and swing'; runText(); seek(10); });
   await p.waitForTimeout(100);
-  check(await p.evaluate(() => document.querySelectorAll('.fblk[data-part="0"]').length === 1 && moveOf(state.doc.parts[0].calls[0]).label === 'Balance and swing' && document.querySelector('.fblk[data-part="0"]').classList.contains('active')),
+  check(await p.evaluate(() => document.querySelectorAll('.fblk[data-part="0"]').length === 1 && moveOf(floorDance.written.parts[0].calls[0]).label === 'Balance and swing' && document.querySelector('.fblk[data-part="0"]').classList.contains('active')),
     'a balance & swing line is one block (the Balance and swing move), lit during its swing');
-  await p.evaluate(() => { $('danceText').value = EXAMPLES[0]; state.sel = null; build(); commit(true); }); await p.waitForTimeout(100);
+  await p.evaluate(() => { $('danceText').value = EXAMPLES[0]; editor.sel = null; runText(); commit(true); }); await p.waitForTimeout(100);
 
   // A move with parts (Ryan, Gaye's Groove): one block with dashed lines between its parts; its card lists the parts,
   // one to a line, and editing them changes the move's beats and the indented lines in the text.
-  await p.evaluate(() => { $('danceText').value = 'A1\n(16) Pull by and swing\n\t(2) Neighbor pull by right\n\t(2) Larks pull by left\n\t(12) Partner swing\nA2\n(16) Partners balance and swing'; state.sel = null; build(); });
+  await p.evaluate(() => { $('danceText').value = 'A1\n(16) Pull by and swing\n\t(2) Neighbor pull by right\n\t(2) Larks pull by left\n\t(12) Partner swing\nA2\n(16) Partners balance and swing'; editor.sel = null; runText(); });
   await p.waitForTimeout(100);
   check(await p.evaluate(() => document.querySelectorAll('.fblk[data-part="0"]').length === 1 && document.querySelectorAll('.fblk[data-part="0"] .subtick').length === 2),
     'a move with parts is one block, with a dashed line between each part');
-  await p.evaluate(() => { state.sel = { part: 0, index: 0 }; renderBuilder(); }); await p.waitForTimeout(100);
+  await p.evaluate(() => { editor.sel = { part: 0, index: 0 }; renderBuilder(); }); await p.waitForTimeout(100);
   check(await p.textContent('#builder .bhead strong') === 'A move with parts' && (await p.inputValue('#bSubs')).split('\n').length === 3, 'its card is "A move with parts", listing its three parts');
   await p.fill('#bSubs', '(2) Neighbor pull by right\n(2) Larks pull by left\n(8) Partner swing\n(4) Partner balance'); await p.locator('#bSubs').dispatchEvent('change'); await p.waitForTimeout(150);
-  check(await p.evaluate(() => state.doc.parts[0].calls[0].beats === 16 && state.doc.parts[0].calls[0].subs.length === 4 && /\t\(4\) Partner balance/.test($('danceText').value)),
+  check(await p.evaluate(() => floorDance.written.parts[0].calls[0].beats === 16 && floorDance.written.parts[0].calls[0].subs.length === 4 && /\t\(4\) Partner balance/.test($('danceText').value)),
     'editing the parts changes the move and its indented lines in the text');
-  await p.evaluate(() => { $('danceText').value = EXAMPLES[0]; state.sel = null; renderBuilder(); build(); commit(true); }); await p.waitForTimeout(100);
+  await p.evaluate(() => { $('danceText').value = EXAMPLES[0]; editor.sel = null; renderBuilder(); runText(); commit(true); }); await p.waitForTimeout(100);
 
   // Formation and progression, with pictures of the common formations: folded under one line saying what they are.
   check(!(await p.locator('.fpick').first().isVisible()) && !(await p.locator('#formation').isVisible()) && await p.textContent('#setupSum') === 'Improper · single progression',
@@ -452,12 +452,12 @@ let PAGE;
 
   // Floor outlines: each figure's temporary hands-fours, worked out once and drawn round the dancers where they are;
   // "out" labels stay put for each time through (they don't follow the couple about).
-  check(await p.evaluate(() => { const c = state.c, k = c.calls.findIndex(q => q.pass === 1), a = fourShapes(c, k), o = settingShapes(c, 1);
+  check(await p.evaluate(() => { const c = floorDance.danced, k = c.calls.findIndex(q => q.pass === 1), a = fourShapes(c, k), o = settingShapes(c, 1);
     return a.length > 0 && a.every(s => s.ids.length >= 2) && fourShapes(c, k) === a && o.some(s => s.label === 'out') && settingShapes(c, 1) === o; }),
     'hands-four outlines come from each figure\'s fours, and "out" labels are fixed for each time through');
 
   // Stats for nerds: opens beside the floor, follows a couple, shows their numbers and graphs, and closes again.
-  await p.evaluate(() => { $('nerdsBtn').click(); state.highlight = state.c.couples[1].id; seek(state.c.perPass + 9.5); draw(); nerdsTick(true); });
+  await p.evaluate(() => { $('nerdsBtn').click(); floorDance.follow(floorDance.danced.couples[1].id); seek(floorDance.danced.perPass + 9.5); draw(); nerdsTick(true); });
   const nerd = await p.evaluate(() => ({ open: !$('nerds').hidden && $('nerdsBtn').getAttribute('aria-pressed') === 'true', who: $('nerdWho').textContent,
     speed: [...$('nerdKin').querySelectorAll('.ngrid > span')].find(e => /speed \(m\/s\)/.test(e.textContent)), now: $('nerdStatus').textContent,
     graph: $('nerdGraph').width > 0, snap: NERD.snap, fl: $('floor').getBoundingClientRect().left - $('nerds').getBoundingClientRect().right }));
@@ -465,19 +465,19 @@ let PAGE;
     'Stats for nerds shows the followed couple\'s speed, status and graphs beside the floor');
   // As the dance plays, the panel's sections keep their height, so what you're reading stays where it is (Ryan), and nothing is cut
   // off (but a very long move name, which ends in "…": it's in full above the floor).
-  const still = await p.evaluate(() => { const was = { text: $('danceText').value, t: dancePlayer.beat, id: state.highlight }, out = [];
-    for (const ex of [5, 3]) for (const who of [0, null]) { loadDance(EXAMPLES[ex]); state.highlight = who === null ? null : state.c.couples[who].id; const tall = {};
-      for (let t = 0; t < state.c.perPass * 2; t += 3) { seek(t); renderNerds(); for (const id of ['nerdNow', 'nerdStatus', 'nerdKin', 'nerdFun', 'nerdEngine']) (tall[id] = tall[id] || new Set()).add($(id).offsetHeight);
+  const still = await p.evaluate(() => { const was = { text: $('danceText').value, t: dancePlayer.beat, id: floorDance.couple }, out = [];
+    for (const ex of [5, 3]) for (const who of [0, null]) { loadDance(EXAMPLES[ex]); floorDance.follow(who === null ? null : floorDance.danced.couples[who].id); const tall = {};
+      for (let t = 0; t < floorDance.danced.perPass * 2; t += 3) { seek(t); renderNerds(); for (const id of ['nerdNow', 'nerdStatus', 'nerdKin', 'nerdFun', 'nerdEngine']) (tall[id] = tall[id] || new Set()).add($(id).offsetHeight);
         for (const e of document.querySelectorAll('.nerds .fix > span')) if (!e.matches('#nerdNow .two') && (e.scrollHeight > e.clientHeight + 3 || e.scrollWidth > e.clientWidth + 1)) out.push(`cut off: ${e.textContent}`); }
       for (const [id, h] of Object.entries(tall)) if (h.size > 1) out.push(`${id}: ${[...h].join(', ')}`); }
-    $('danceText').value = was.text; build(); commit(true); seek(was.t); state.highlight = was.id; draw(); nerdsTick(true); return out; });
+    $('danceText').value = was.text; runText(); commit(true); seek(was.t); floorDance.follow(was.id); draw(); nerdsTick(true); return out; });
   check(!still.length, `Stats for nerds stays put as the dance plays${still.length ? ': ' + [...new Set(still)].slice(0, 4).join('; ') : ''}`);
-  await p.evaluate(() => { state.highlight = null; draw(); nerdsTick(true); });
-  check(await p.evaluate(() => /whole floor/.test($('nerdWho').textContent) && $('nerdStatus').querySelectorAll('.ntiles > div').length === 9 && NERD.strip.length === state.c.couples.length && /holding hands/i.test(NERD.snap && 'holding hands') && NERD.snap.floor.sofar.walked > 0),
+  await p.evaluate(() => { floorDance.follow(null); draw(); nerdsTick(true); });
+  check(await p.evaluate(() => /whole floor/.test($('nerdWho').textContent) && $('nerdStatus').querySelectorAll('.ntiles > div').length === 9 && NERD.strip.length === floorDance.danced.couples.length && /holding hands/i.test(NERD.snap && 'holding hands') && NERD.snap.floor.sofar.walked > 0),
     'with nobody followed, Stats for nerds shows the whole floor: tiles, a speed bar for every couple, running totals');
   await p.evaluate(() => { const h = NERD.strip[1], r = $('nerdStrip').getBoundingClientRect(); $('nerdStrip').dispatchEvent(new MouseEvent('click', { clientX: r.left + (h.x0 + h.x1) / 2, clientY: r.top + 20, bubbles: true })); });
-  check(await p.evaluate(() => state.highlight === NERD.strip[1].couple && /couple/.test($('nerdWho').textContent)), 'clicking a couple in the speed strip follows them');
-  await p.evaluate(() => { state.highlight = null; draw(); nerdsTick(true); });
+  check(await p.evaluate(() => floorDance.couple === NERD.strip[1].couple && /couple/.test($('nerdWho').textContent)), 'clicking a couple in the speed strip follows them');
+  await p.evaluate(() => { floorDance.follow(null); draw(); nerdsTick(true); });
   // Nicole: the formation a dance progresses in, in the Engine section (Becket in the Kitchen lines up Becket but
   // meets its new neighbors improper).
   const bk = await p.evaluate(txt => { const c = Contra.compile(Contra.parseDance(txt), { lines: 1, sets: 4, passes: 3 }); return progressesInText(c); }, fs.readFileSync(path.join(__dirname, '../dances/becket-in-the-kitchen.txt'), 'utf8'));
@@ -491,21 +491,21 @@ let PAGE;
   {
     const tog = on => p.evaluate(on => { for (const id of ['whoTags', 'detail']) { $(id).checked = on; $(id).dispatchEvent(new Event('change', { bubbles: true })); } }, on);
     await tog(true); await p.evaluate(() => { setPlaying(false); seek(30); draw(); }); await p.waitForTimeout(200);
-    const at = id => p.evaluate(id => { const r = $('floor').getBoundingClientRect(), v = floorPlace(), q = Contra.poseAt(state.c, id, dancePlayer.beat); return { x: r.left + v.X(q.x), y: r.top + v.Y(q.y) }; }, id);
-    const id = await p.evaluate(() => { const k = state.c.couples.find(q => q.id !== state.highlight); return k.robin; });
+    const at = id => p.evaluate(id => { const r = $('floor').getBoundingClientRect(), v = floorPlace(), q = Contra.poseAt(floorDance.danced, id, dancePlayer.beat); return { x: r.left + v.X(q.x), y: r.top + v.Y(q.y) }; }, id);
+    const id = await p.evaluate(() => { const k = floorDance.danced.couples.find(q => q.id !== floorDance.couple); return k.robin; });
     let pt = await at(id); await p.mouse.click(pt.x, pt.y); await p.waitForTimeout(150);
-    const on = await p.evaluate(id => state.focusId === id && $('dpCards').querySelectorAll('.dpcard').length > 0, id);
+    const on = await p.evaluate(id => floorDance.dancer === id && $('dpCards').querySelectorAll('.dpcard').length > 0, id);
     pt = await at(id); await p.mouse.click(pt.x, pt.y); await p.waitForTimeout(400);
-    const off = await p.evaluate(() => ({ h: state.highlight, note: /Select a dancer/.test($('dpWhere').textContent), box: $('followBox').hidden }));
+    const off = await p.evaluate(() => ({ h: floorDance.couple, note: /Select a dancer/.test($('dpWhere').textContent), box: $('followBox').hidden }));
     check(on && off.h === null && off.note && off.box, `with Who's who and Step by step on, tapping the followed dancer again stops following, and it stays stopped (${JSON.stringify(off)})`);
     await p.evaluate(() => $('modeCall').click()); await p.waitForTimeout(300);
-    check(await p.evaluate(() => state.highlight === null && [...document.querySelectorAll('.isteps')].some(d => /Select a dancer/.test(d.textContent))), 'and in Call mode the card\'s steps say to tap a dancer, without following anyone');
+    check(await p.evaluate(() => floorDance.couple === null && [...document.querySelectorAll('.isteps')].some(d => /Select a dancer/.test(d.textContent))), 'and in Call mode the card\'s steps say to tap a dancer, without following anyone');
     await p.evaluate(() => $('modeEdit').click()); await tog(false); await p.waitForTimeout(200);
   }
   check(await p.evaluate(() => [...document.querySelectorAll('[data-build]')].length >= 2 && [...document.querySelectorAll('[data-build]')].every(e => /^Build \d+ · \d+ [A-Z][a-z]+ \d{4}/.test(e.textContent))), 'the Menu and Help show the build number and date');
 
   // Workspace: nothing scrolls on a computer screen; the timeline sits right under the floor.
-  await p.evaluate(() => { $('danceText').value = EXAMPLES[0]; state.sel = null; build(); commit(true); }); await p.waitForTimeout(200);
+  await p.evaluate(() => { $('danceText').value = EXAMPLES[0]; editor.sel = null; runText(); commit(true); }); await p.waitForTimeout(200);
   for (const [w, h] of [[1440, 900], [1366, 768], [1920, 1080]]) {
     await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(150);
     const lay = await p.evaluate(() => ({ sh: document.documentElement.scrollHeight, sw: document.documentElement.scrollWidth, fl: $('floor').getBoundingClientRect(), tl: document.querySelector('.timeline').getBoundingClientRect() }));
@@ -520,12 +520,12 @@ let PAGE;
   await p.click('#checksOpen'); await p.waitForTimeout(100);
   check(await p.locator('#checks li').count() > 0, 'Checks opens the list of checks');
   // The simulator's ratings at the top of Checks (Ryan): Difficulty, Flow and Speed in stars, each opening to say why.
-  await p.waitForFunction(() => state.ratings !== undefined, null, { timeout: 15000 });
+  await p.waitForFunction(() => floorDance.ratings !== undefined, null, { timeout: 15000 });
   const rt = await p.evaluate(() => ({ rows: [...document.querySelectorAll('#ratings summary')].map(e => e.textContent), why: document.querySelectorAll('#ratings li').length }));
   check(rt.rows.length === 3 && rt.rows.every(r => /^(Difficulty|Flow|Speed)[★☆]{5}\S/.test(r) && (r.match(/★/g) || []).length >= 1) && rt.why >= 3,
     `Checks shows the ratings: ${rt.rows.join(' · ')}`);
   // The dance at a glance: one tall button per moment, which goes there (two beats early) and plays.
-  const gl = await p.evaluate(() => { const b = [...document.querySelectorAll('#ratings .rcol')], q = b[3], at = +q.dataset.t; q.click(); const out = { n: b.length, moves: state.ratings.map.length, ok: Math.abs(dancePlayer.beat - Math.max(0, at - 2)) < 0.5 && dancePlayer.playing, label: q.getAttribute('aria-label') }; setPlaying(false); return out; });
+  const gl = await p.evaluate(() => { const b = [...document.querySelectorAll('#ratings .rcol')], q = b[3], at = +q.dataset.t; q.click(); const out = { n: b.length, moves: floorDance.ratings.map.length, ok: Math.abs(dancePlayer.beat - Math.max(0, at - 2)) < 0.5 && dancePlayer.playing, label: q.getAttribute('aria-label') }; setPlaying(false); return out; });
   check(gl.n === gl.moves && gl.n > 4 && gl.ok && /Getting lost: .*Interruptions: .*Footwork: /.test(gl.label), `the dance at a glance: ${gl.n} moments, and tapping one goes there (${gl.label})`);
   await p.click('#checksClose');
   const nPass = await p.locator('#passStrip .pbox').count();
@@ -534,14 +534,14 @@ let PAGE;
   check(await p.locator('#passStrip .pbox .m').count() > 0, 'times when a couple waits out at an end are marked');
   const rb = await p.locator('#ruler').boundingBox();
   await p.mouse.move(rb.x + rb.width * 0.5, rb.y + 8); await p.mouse.down(); await p.mouse.move(rb.x + rb.width * 0.75, rb.y + 8, { steps: 4 }); await p.mouse.up();
-  const local = await p.evaluate(() => dancePlayer.beat - passAt(dancePlayer.beat) * state.c.perPass);
+  const local = await p.evaluate(() => dancePlayer.beat - passAt(dancePlayer.beat) * floorDance.danced.perPass);
   check(Math.abs(local % 16 - 12) < 0.3, `dragging along the beat ruler moves through the part (now beat ${(local % 16 + 1).toFixed(1)})`);
   await p.evaluate(() => seek(0)); await p.click('#nextEnd');
-  check(await p.evaluate(() => { const p = passAt(dancePlayer.beat), k = q => state.c.passes[q].outs.map(o => o.couple).sort().join(); return p > 0 && dancePlayer.beat === p * state.c.perPass && k(p) !== k(p - 1); }), 'Next end effect jumps to a time through where who waits out changes');
-  await p.evaluate(() => { seek(3 * state.c.perPass); });
-  await p.evaluate(() => { settings.forNow('loop', 'figure'); seek(3 * state.c.perPass + 9); setPlaying(true); });
+  check(await p.evaluate(() => { const p = passAt(dancePlayer.beat), k = q => floorDance.danced.passes[q].outs.map(o => o.couple).sort().join(); return p > 0 && dancePlayer.beat === p * floorDance.danced.perPass && k(p) !== k(p - 1); }), 'Next end effect jumps to a time through where who waits out changes');
+  await p.evaluate(() => { seek(3 * floorDance.danced.perPass); });
+  await p.evaluate(() => { settings.forNow('loop', 'figure'); seek(3 * floorDance.danced.perPass + 9); setPlaying(true); });
   await p.waitForTimeout(3500);
-  const inFig = await p.evaluate(() => { setPlaying(false); const k = state.c.calls[Contra.callIndexAt(state.c, dancePlayer.beat)]; return k.text; });
+  const inFig = await p.evaluate(() => { setPlaying(false); const k = floorDance.danced.calls[Contra.callIndexAt(floorDance.danced, dancePlayer.beat)]; return k.text; });
   check(/allemande/i.test(inFig), `Loop: this figure keeps playing the same figure (${inFig})`);
   await p.evaluate(() => { settings.forNow('loop', 'all'); });
 
@@ -550,7 +550,7 @@ let PAGE;
   await p.click('#hands'); await p.waitForTimeout(100); await p.click('#hands'); await p.waitForTimeout(100);
   check(await p.evaluate(() => $('hands').checked), 'the hands switch turns off and back on');
   // Stats for nerds: every size the engine uses is named and has its unit.
-  { const ph = await p.evaluate(() => ({ missing: Object.keys(state.c.P).filter(k => !PHYSICS.some(([, l]) => l.some(q => q[0] === k))), extra: PHYSICS.flatMap(([, l]) => l.map(q => q[0])).filter(k => !(k in state.c.P)), html: physicsHtml(state.c.P).replace(/<[^>]+>/g, '|') }));
+  { const ph = await p.evaluate(() => ({ missing: Object.keys(floorDance.danced.P).filter(k => !PHYSICS.some(([, l]) => l.some(q => q[0] === k))), extra: PHYSICS.flatMap(([, l]) => l.map(q => q[0])).filter(k => !(k in floorDance.danced.P)), html: physicsHtml(floorDance.danced.P).replace(/<[^>]+>/g, '|') }));
     check(!ph.missing.length && !ph.extra.length && /Across the set, partner to partner\|+1\.2 m \|+\(3 ft 11 in\)/.test(ph.html), `Stats for nerds names every size and gives its unit (left out: ${ph.missing.concat(ph.extra).join(', ') || 'none'})`); }
   check(await p.evaluate(() => $('puzzled').checked && typeof Lettering.prototype.puzzled === 'function'), 'confused dancers say so, unless turned off in Settings');
   check(!(await p.locator('#refsDialog').isVisible()), 'references are hidden until asked for');
@@ -560,14 +560,14 @@ let PAGE;
   check(!(await p.locator('#refsDialog').isVisible()), 'and it closes again');
 
   // The move card on a computer: pinned at the top of the editor, nothing dimmed; Add keeps it open (to add more).
-  await p.evaluate(() => { $('danceText').value = EXAMPLES[0]; state.sel = null; build(); commit(true); }); await p.waitForTimeout(100);
+  await p.evaluate(() => { $('danceText').value = EXAMPLES[0]; editor.sel = null; runText(); commit(true); }); await p.waitForTimeout(100);
   await p.click('.chip:has-text("Swing") >> nth=0'); await p.waitForTimeout(200);
   check(await p.evaluate(() => getComputedStyle($('builder')).position === 'sticky' && $('cardScrim').hidden), 'on a computer the move card is pinned above the move list, with nothing dimmed');
   await p.click('.seg button[data-who="neighbors"]'); await p.waitForTimeout(100);
   check(/Neighbor/.test(await p.textContent('#bLine')) && await p.getAttribute('.seg button[data-who="neighbors"]', 'aria-pressed') === 'true', 'Partners and Neighbors are big buttons on the card');
-  const n0 = await p.evaluate(() => state.doc.parts[0].calls.length);
+  const n0 = await p.evaluate(() => floorDance.written.parts[0].calls.length);
   await p.selectOption('#bPart', '0'); await p.click('#bAdd'); await p.waitForTimeout(150);
-  check(await p.evaluate(n => state.doc.parts[0].calls.length === n + 1, n0) && await p.isVisible('#builder') && /Added to A1/.test(await p.textContent('.bnote')), 'Add puts it in the part and keeps the card open, saying so');
+  check(await p.evaluate(n => floorDance.written.parts[0].calls.length === n + 1, n0) && await p.isVisible('#builder') && /Added to A1/.test(await p.textContent('.bnote')), 'Add puts it in the part and keeps the card open, saying so');
   const name0 = await p.textContent('.bhead strong'); await p.click('#bNextMove'); await p.waitForTimeout(100);
   check((await p.textContent('.bhead strong')) !== name0 && await p.locator('#pool .chip.cur').count() >= 1, '› shows the next move in the list, marked in the list');
   await p.keyboard.press('Escape'); await p.waitForTimeout(100);
@@ -596,9 +596,9 @@ let PAGE;
     const y1 = await settled();
     const box = await q.locator('#builder').boundingBox(), vh = await q.evaluate(() => innerHeight);
     check(await q.isVisible('#cardScrim') && Math.abs(box.y + box.height - vh) < 2 && y1 === y0, `on a phone, tapping a move slides the card up from the bottom, dims the rest, and keeps your place in the list (card ends at ${Math.round(box.y + box.height)} of ${vh}, scrolled ${y0} → ${y1})`);
-    const n = await q.evaluate(() => state.doc.parts.reduce((s, x) => s + x.calls.length, 0));
+    const n = await q.evaluate(() => floorDance.written.parts.reduce((s, x) => s + x.calls.length, 0));
     await q.tap('#bAdd'); await q.waitForTimeout(200);
-    check(await q.isHidden('#builder') && await q.isHidden('#cardScrim') && await q.evaluate(n => state.doc.parts.reduce((s, x) => s + x.calls.length, 0) === n + 1, n), 'Add puts the move in and closes the card');
+    check(await q.isHidden('#builder') && await q.isHidden('#cardScrim') && await q.evaluate(n => floorDance.written.parts.reduce((s, x) => s + x.calls.length, 0) === n + 1, n), 'Add puts the move in and closes the card');
     await chip.tap(); await q.waitForTimeout(300); await q.mouse.click(200, 40); await q.waitForTimeout(200);
     check(await q.isHidden('#builder'), 'tapping the dimmed page closes the card');
     await q.locator('.fblk').first().scrollIntoViewIfNeeded(); await q.locator('.fblk').first().tap(); await q.waitForTimeout(300);
@@ -615,7 +615,7 @@ let PAGE;
     await p.click('#cardLoad'); await p.waitForTimeout(150);
     // (If the dance on the floor has unsaved edits from the checks above, the page asks first: leave them.)
     if (await p.evaluate(() => $('leaveDialog').open)) { await p.click('#leaveDrop'); await p.waitForTimeout(200); }
-    const st = await p.textContent('#cardStatus'), title = await p.evaluate(() => state.doc.title), n = await p.evaluate(() => state.doc.parts.reduce((s, x) => s + x.calls.length, 0));
+    const st = await p.textContent('#cardStatus'), title = await p.evaluate(() => floorDance.written.title), n = await p.evaluate(() => floorDance.written.parts.reduce((s, x) => s + x.calls.length, 0));
     check((/^Loaded/.test(st) || !(await p.isVisible('#cardBox'))) && title === 'Sidmouth Swirl' && n === 7, `a typed dance card loads as the dance (${title}, ${n} moves): ${st}`);
     if (await p.isVisible('#cardBox')) await p.click('#boxClose');
   }
@@ -627,7 +627,7 @@ let PAGE;
     await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); if (localStorage.getItem('contra.mode') == null) localStorage.setItem('contra.mode', 'edit'); } catch (e) {} window.__nums = new Set();
       const f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { if (/^\d+$/.test(String(t))) window.__nums.add(String(t)); return f.call(this, t, ...a); }; });
     await q.goto(PAGE + '?notour'); await q.waitForTimeout(800);
-    const n = await q.evaluate(() => ({ seen: window.__nums.size, couples: Math.max(...state.c.dancers.map(d => d.num)), rad: 0.19 * floorPlace().s }));
+    const n = await q.evaluate(() => ({ seen: window.__nums.size, couples: Math.max(...floorDance.danced.dancers.map(d => d.num)), rad: 0.19 * floorPlace().s }));
     check(n.seen >= n.couples, `on a small laptop screen (dancers ${n.rad.toFixed(1)} px) the dancers still show their numbers (${n.seen} of ${n.couples})`);
     await ctx.close();
   }
@@ -666,7 +666,7 @@ let PAGE;
     if (await p.evaluate(() => $('leaveDialog').open)) { await p.click('#leaveDrop'); await p.waitForTimeout(200); }
     if (await p.isVisible('#cardBox')) await p.click('#boxClose');
     await p.evaluate(() => setMode('edit')); await p.waitForTimeout(200);
-    const blocks = await p.locator('#rows .fblk').count(), soon = await p.locator('#rows .fblk.soon').count(), card = await p.evaluate(() => Contra.serialize(state.doc));
+    const blocks = await p.locator('#rows .fblk').count(), soon = await p.locator('#rows .fblk.soon').count(), card = await p.evaluate(() => Contra.serialize(floorDance.written));
     check(blocks === 10 && soon === 0 && /\(6\) neighbors rang tang right\n\(2\)/.test(card) && /\(8\) revolving door\n/.test(card), `named moves and cues load and show as read (${blocks} blocks, ${soon} unread), and the card keeps their names`);
     await p.evaluate(() => setMode('watch'));
   }
@@ -752,9 +752,9 @@ let PAGE;
     check((await r.inputValue('#detailTags')) === 'classic, easy' && (await r.inputValue('#detailNotes')) === 'Good first dance\nTeach the allemande' && (await r.locator('#detailDiff button[aria-pressed="true"]').count()) === 3,
       'an imported card keeps its ratings, tags and notes');
     await r.click('#detailDance'); await r.waitForTimeout(400);
-    check(!(await r.isVisible('#cardBox')) && (await r.evaluate(() => state.doc.title)) === '111' && (await r.textContent('#starSave')) === '★', '"Dance it" puts the card\'s dance on the floor, with ★ by its name');
+    check(!(await r.isVisible('#cardBox')) && (await r.evaluate(() => floorDance.written.title)) === '111' && (await r.textContent('#starSave')) === '★', '"Dance it" puts the card\'s dance on the floor, with ★ by its name');
     { const called = await r.evaluate(() => { setMode('call'); const n = $('cvCard').querySelector('.inotes'), seen = { text: n.querySelector('span').textContent, above: n.getBoundingClientRect().bottom <= $('cvCard').querySelector('.ilines').getBoundingClientRect().top + 1, shown: n.offsetHeight > 0 };
-        const id = state.cardId; state.cardId = null; showStar(); seen.none = n.hidden; state.cardId = id; showStar(); seen.back = !n.hidden; setMode('edit'); return seen; });
+        const id = onCard.id; onCard.id = null; showStar(); seen.none = n.hidden; onCard.id = id; showStar(); seen.back = !n.hidden; setMode('edit'); return seen; });
       check(called.text === 'Good first dance\nTeach the allemande' && called.above && called.shown && called.none && called.back, `Call shows the caller's notes above the moves, for a dance on a card (${JSON.stringify(called)})`); }
     // From Add a dance, a typed card goes straight into the box.
     await r.click('#nowBtn'); await r.click('#dtAdd'); await r.fill('#cardText', 'Sidmouth Swirl    4x4  Bob Isaacs\nA1 Lines F&B; all circle R ½\nA2 corner alle L; grand R&L (starting w/ P)\nB1 all 8 "spin the top": P alle R½, robins star, L orbit to meet P\n" " " " P alle R½, larks star, R " " "\nB2 P B&S');
@@ -840,7 +840,7 @@ let PAGE;
     await q.fill('#poolSearch', 'chain'); await q.waitForTimeout(100);
     check((await q.locator('#pool details.pgroup[open]').count()) > 0, 'searching opens the groups with matches');
     await q.fill('#poolSearch', '');
-    await q.evaluate(t => { $('danceText').value = t; build(); }, require('fs').readFileSync(path.join(__dirname, '..', 'dances', '111.txt'), 'utf8')); await q.waitForTimeout(200);
+    await q.evaluate(t => { $('danceText').value = t; runText(); }, require('fs').readFileSync(path.join(__dirname, '..', 'dances', '111.txt'), 'utf8')); await q.waitForTimeout(200);
     await q.click('#modeCall'); await q.waitForTimeout(300);
     const lines = q.locator('#cvCard .iline');
     check(await q.isVisible('#callerView') && await q.isVisible('#floor') && await q.isHidden('.side') && (await lines.count()) === 12 && /111/.test(await q.textContent('#cvCard header')), 'Call: the dance on a card, every line');
@@ -863,12 +863,12 @@ let PAGE;
     q.on('pageerror', e => errs.push(e.message));
     await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); if (localStorage.getItem('contra.mode') == null) localStorage.setItem('contra.mode', 'edit'); localStorage.setItem('contra.set.lines', '1'); localStorage.setItem('contra.set.sets', '4'); } catch (e) {} });
     await q.goto(PAGE); await q.waitForTimeout(800);
-    await q.evaluate(() => { $('danceText').value = EXAMPLES[1]; state.sel = null; build(); commit(true); }); await q.waitForTimeout(200);
-    await q.evaluate(() => { state.highlight = state.c.couples.find(k => k.num === 3).id; showJourney(); seek(2); }); await q.waitForTimeout(200);
+    await q.evaluate(() => { $('danceText').value = EXAMPLES[1]; editor.sel = null; runText(); commit(true); }); await q.waitForTimeout(200);
+    await q.evaluate(() => { floorDance.follow(floorDance.danced.couples.find(k => k.num === 3).id); seek(2); }); await q.waitForTimeout(200);
     const txt = await q.textContent('#followNbrs');
     check(/Lark 3's neighbors: 1st robin 4 · 2nd robin 6 · 3rd robin 8/.test(txt) && /Robin 3's neighbors: 1st lark 4/.test(txt), `following couple 3 names their 1st, 2nd and 3rd neighbors (${txt.replace(/\n/g, ' / ')})`);
     // At an end the chain wraps round the set: couple 2's 2nd neighbor is their own partner, and the box says so.
-    await q.evaluate(() => { state.highlight = state.c.couples.find(k => k.num === 2).id; showJourney(); seek(2); }); await q.waitForTimeout(200);
+    await q.evaluate(() => { floorDance.follow(floorDance.danced.couples.find(k => k.num === 2).id); seek(2); }); await q.waitForTimeout(200);
     const end = await q.textContent('#followNbrs');
     check(/Lark 2's neighbors: 1st robin 1 · 2nd robin 2 \(partner\)/.test(end), `at the top of the set, couple 2's 2nd neighbor is their partner, across the end of the set (${end.replace(/\n/g, ' / ')})`);
     await ctx.close();
@@ -892,10 +892,10 @@ let PAGE;
     const box = await q.locator('#floor').boundingBox(), x = box.x + box.width / 2, y = box.y + box.height * 0.7;
     await q.mouse.move(x, y); await q.mouse.down(); for (let i = 1; i <= 8; i++) await q.mouse.move(x, y - i * 25); await q.mouse.up(); await q.waitForTimeout(150);
     const panned = await m();
-    check(panned.pan != null && !(await q.evaluate(() => state.highlight)), 'phone: dragging the zoomed floor moves along the set (without following anyone)');
-    const spot = await q.evaluate(() => { const v = floorPlace(), r = $('floor').getBoundingClientRect(), k = state.c.couples.find(k => { const p = Contra.poseAt(state.c, k.lark, dancePlayer.beat), yy = v.Y(p.y); return yy > 60 && yy < r.height - 60; }), p = Contra.poseAt(state.c, k.lark, dancePlayer.beat); return { x: r.left + v.X(p.x), y: r.top + v.Y(p.y), id: k.id }; });
+    check(panned.pan != null && !(await q.evaluate(() => floorDance.couple)), 'phone: dragging the zoomed floor moves along the set (without following anyone)');
+    const spot = await q.evaluate(() => { const v = floorPlace(), r = $('floor').getBoundingClientRect(), k = floorDance.danced.couples.find(k => { const p = Contra.poseAt(floorDance.danced, k.lark, dancePlayer.beat), yy = v.Y(p.y); return yy > 60 && yy < r.height - 60; }), p = Contra.poseAt(floorDance.danced, k.lark, dancePlayer.beat); return { x: r.left + v.X(p.x), y: r.top + v.Y(p.y), id: k.id }; });
     await q.tap('#floor', { position: { x: spot.x - box.x, y: spot.y - box.y } }); await q.waitForTimeout(150);
-    check(await q.evaluate(id => state.highlight === id && floor2.camera.pan == null, spot.id), 'phone: tapping a dancer while zoomed follows their couple, and the view goes with them');
+    check(await q.evaluate(id => floorDance.couple === id && floor2.camera.pan == null, spot.id), 'phone: tapping a dancer while zoomed follows their couple, and the view goes with them');
     for (let i = 0; i < 4 && !(await q.isDisabled('#zoomOut')); i++) { await q.tap('#zoomOut'); await q.waitForTimeout(150); }
     const back = await m();
     check(Math.abs(back.px - fit.px) < 0.5 && await q.isVisible('.floorwrap .legend'), 'phone: − goes back to the whole set');
@@ -1055,9 +1055,9 @@ let PAGE;
     const app = await q.evaluate(async () => { const m = await (await fetch(document.querySelector('link[rel=manifest]').href)).json(); return m.name === 'Folk Dance Simulator' && (await Promise.all(m.icons.map(i => fetch(i.src).then(r => r.ok)))).every(Boolean); });
     check(app, 'the page can be put on a home screen: its name and icons are there');
     signal = false; server.closeAllConnections(); await q.reload();
-    check(await q.evaluate(() => state.c.dancers.length > 0 && !!document.querySelector('#floor')), 'with no signal, the page still opens and dances');
+    check(await q.evaluate(() => floorDance.danced.dancers.length > 0 && !!document.querySelector('#floor')), 'with no signal, the page still opens and dances');
     signal = true; await q.evaluate(async () => { const c = await caches.open("folk-dance-1"); for (const k of await c.keys()) if (/\/$/.test(k.url)) await c.put(k, new Response("old")); }); await q.reload();
-    check(await q.evaluate(() => typeof state === "object" && !!state.c), 'with a signal, it\'s the website\'s own copy, not the kept one');
+    check(await q.evaluate(() => !!floorDance.danced), 'with a signal, it\'s the website\'s own copy, not the kept one');
     await ctx.close();
   }
 
@@ -1083,7 +1083,7 @@ let PAGE;
     // A dance of 96 beats gets a 48-bar tune whichever is chosen, a jig for a jig, and any other dance a 32-bar one.
     const fits = await q.evaluate(() => { const was = $('danceText').value, out = [], ask = v => { $('tune').value = v; $('tune').dispatchEvent(new Event('change')); const t = tuneFor(0); return t ? t.id : 'own'; };
       loadDance(EXAMPLES[5]); out.push(...['soldier', 'haste', 'own', 'brush', 'medley'].map(ask)); ask('soldier'); out.push(/48 bars long, so it plays Chorus Jig/.test($('tuneAbout').textContent));
-      loadDance(EXAMPLES[0]); out.push(/^A reel, played/.test($('tuneAbout').textContent), ...['soldier', 'brush', 'own', 'chorus'].map(ask)); ask('soldier'); $('danceText').value = was; build(); commit(true); return out.join(); });
+      loadDance(EXAMPLES[0]); out.push(/^A reel, played/.test($('tuneAbout').textContent), ...['soldier', 'brush', 'own', 'chorus'].map(ask)); ask('soldier'); $('danceText').value = was; runText(); commit(true); return out.join(); });
     check(fits === 'chorus,brush,chorus,brush,chorus,true,true,soldier,haste,own,soldier', `the tune is always as long as the dance (${fits})`);
     check(made === 'ok', `every tune in the menu plays, bar by bar (${made})`);
     // 1x is 108 beats a minute, and the other speeds follow it; measured on the clock too.
@@ -1103,18 +1103,18 @@ let PAGE;
     const mk = (pg, t) => pg.evaluate(t => location.origin + location.pathname + '#dance=' + Contra.packDance(t), t);
     const L1 = await mk(q, 'Made-up Reel\nby A Tester\n\nA1\n(16) Neighbors balance & swing\nA2\n(8) Circle left 3 places\n(8) Partners swing');
     await r.goto(L1); await r.waitForTimeout(1200);
-    check(await r.evaluate(() => state.doc.title === 'Made-up Reel' && document.body.classList.contains('mode-watch') && $('tour').hidden && !$('sharedBar').hidden && !location.hash && $('sharedBack').hidden), 'opening a shared link shows that dance to watch, says who it\'s by, and doesn\'t start the tour over it');
+    check(await r.evaluate(() => floorDance.written.title === 'Made-up Reel' && document.body.classList.contains('mode-watch') && $('tour').hidden && !$('sharedBar').hidden && !location.hash && $('sharedBack').hidden), 'opening a shared link shows that dance to watch, says who it\'s by, and doesn\'t start the tour over it');
     await r.click('#sharedSave'); await r.waitForTimeout(300);
-    check(await r.evaluate(() => state.cardId && cardBox.has(state.cardId)), 'a shared dance can be saved to the card box');
+    check(await r.evaluate(() => onCard.id && cardBox.has(onCard.id)), 'a shared dance can be saved to the card box');
     // Someone with a dance of their own that isn't saved: asked first, and can come back to it.
-    await r.evaluate(() => { state.cardId = null; $('danceText').value = 'Mine\nA1\n(16) Partners balance & swing'; state.base = ''; store('contra.base', ''); store('contra.card', ''); state.sel = null; build(); commit(true); });
+    await r.evaluate(() => { onCard.id = null; $('danceText').value = 'Mine\nA1\n(16) Partners balance & swing'; onCard.base = ''; store('contra.base', ''); store('contra.card', ''); editor.sel = null; runText(); commit(true); });
     await r.goto(L1); await r.waitForTimeout(500);
-    check(await r.isVisible('#leaveDialog') && await r.evaluate(() => state.doc.title === 'Mine'), 'a shared link asks before replacing changes that aren\'t saved');
+    check(await r.isVisible('#leaveDialog') && await r.evaluate(() => floorDance.written.title === 'Mine'), 'a shared link asks before replacing changes that aren\'t saved');
     if (await r.isVisible('#leaveDialog')) await r.click('#leaveDrop');
     await r.waitForTimeout(300); await r.click('#sharedBack'); await r.waitForTimeout(300);
-    check(await r.evaluate(() => state.doc.title === 'Mine' && $('sharedBar').hidden), '"Back to my dance" brings it back');
+    check(await r.evaluate(() => floorDance.written.title === 'Mine' && $('sharedBar').hidden), '"Back to my dance" brings it back');
     await r.goto(L1.slice(0, -4)); await r.waitForTimeout(300);
-    check(/incomplete/.test(await r.textContent('#sharedText')) && await r.evaluate(() => state.doc.title === 'Mine'), 'a link cut short says so and changes nothing');
+    check(/incomplete/.test(await r.textContent('#sharedText')) && await r.evaluate(() => floorDance.written.title === 'Mine'), 'a link cut short says so and changes nothing');
     // Back up and restore (Nicole): the settings and the dances in one file, brought back on another device; a file from
     // a stranger can only set what the page's own controls accept.
     {
@@ -1123,7 +1123,7 @@ let PAGE;
       await r.evaluate(() => { for (const d of document.querySelectorAll('dialog[open]')) d.close(); $('backupOpen').click(); });
       const had = await r.evaluate(async () => { await cardBox.ready(); return cardBox.all().length; });
       await r.setInputFiles('#bkFile', { name: 'back.txt', mimeType: 'text/plain', buffer: Buffer.from(text) }); await r.waitForFunction(() => $('bkNote').textContent);
-      const got = await r.evaluate(() => ({ cards: cardBox.all().length, trail: $('trailLen').value, lines: $('lines').value, look: document.documentElement.dataset.look, kept: recall('contra.set.trailLen') === '5' && recall('contra.look') === 'barn', on: new Set(state.c.dancers.map(d => d.line)).size, says: $('bkNote').textContent, wear: JSON.stringify([WARDROBE.lark, WARDROBE.robin]) }));
+      const got = await r.evaluate(() => ({ cards: cardBox.all().length, trail: $('trailLen').value, lines: $('lines').value, look: document.documentElement.dataset.look, kept: recall('contra.set.trailLen') === '5' && recall('contra.look') === 'barn', on: new Set(floorDance.danced.dancers.map(d => d.line)).size, says: $('bkNote').textContent, wear: JSON.stringify([WARDROBE.lark, WARDROBE.robin]) }));
       check(n > 0 && got.cards > had && got.trail === '5' && got.lines === '3' && got.on === 3 && got.look === 'barn' && got.kept && got.wear === '[{"kind":"kilt"},{"kind":"gown"}]', `Back up and restore: ${n} card(s) and the settings go in one file and come back on another device (${JSON.stringify(got)})`);
       const bad = await r.evaluate(() => { const was = JSON.stringify(mySettings()); const n = useSettings({ lines: '99', tempo: 'fast', tune: '<img>', flow: 'yes', theme: 'nope', hall: 'moon', constructor: 1, roleNames: '__proto__' }); return n === 0 && JSON.stringify(mySettings()) === was; });
       check(bad, 'a backup with settings that make no sense changes nothing');
@@ -1136,11 +1136,11 @@ let PAGE;
     }
     // Shared text comes from strangers: nothing in it may run.
     const X = '<img src=x onerror=window.pwned=1>';
-    await r.evaluate(() => { state.base = $('danceText').value; store('contra.base', state.base); });
+    await r.evaluate(() => { onCard.base = $('danceText').value; store('contra.base', onCard.base); });
     await r.goto(await mk(q, `${X}\nby ${X}\n\nPermission: ${X}\nFormationDetail: ${X}\nA1\n(8) neighbors swing ${X}\n(8) ${X}\nA2\n(8) partners swing || ${X}\n(8) hey ${X}`)); await r.waitForTimeout(500);
     if (await r.isVisible('#leaveDialog')) await r.click('#leaveDrop');
-    await r.evaluate(async () => { const w = ms => new Promise(ok => setTimeout(ok, ms)); state.highlight = state.c.couples[0].id; showJourney(); $('nerdsBtn').click(); for (const m of ['call', 'edit', 'watch']) { setMode(m); await w(100); } $('checksOpen').click(); await w(400); for (const d of document.querySelectorAll('details')) d.open = true; await saveDance(); cardBox.open('box'); await w(400); });
-    check(await r.evaluate(() => state.doc.title.includes('<img') && !window.pwned && !document.querySelector('img[src="x"]')), 'web code hidden in a shared dance is shown as plain words, never run');
+    await r.evaluate(async () => { const w = ms => new Promise(ok => setTimeout(ok, ms)); floorDance.follow(floorDance.danced.couples[0].id); showJourney(); $('nerdsBtn').click(); for (const m of ['call', 'edit', 'watch']) { setMode(m); await w(100); } $('checksOpen').click(); await w(400); for (const d of document.querySelectorAll('details')) d.open = true; await saveDance(); cardBox.open('box'); await w(400); });
+    check(await r.evaluate(() => floorDance.written.title.includes('<img') && !window.pwned && !document.querySelector('img[src="x"]')), 'web code hidden in a shared dance is shown as plain words, never run');
     await ctx.close(); await ctx2.close();
   }
   }

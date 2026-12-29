@@ -10,7 +10,7 @@ const folks = (() => {
   load();
   const find = id => kept.dancers.find(d => d.id === id) || null;
   // Something changed: kept, everyone given their places again, and whoever's listening told. False if this device has no room for more.
-  const changed = (quiet) => { let ok = true; if (!quiet) try { localStorage.setItem(KEY, JSON.stringify({ v: Folk.V, ...kept })); } catch (e) { ok = false; } me.full = !ok; me.v++; WARDROBE.v++; if (state.c) { me.cast(state.c); if (typeof floor3 !== 'undefined' && floor3) { draw(); floor3.redraw(); } } for (const f of hears) f(); return ok; };
+  const changed = (quiet) => { let ok = true; if (!quiet) try { localStorage.setItem(KEY, JSON.stringify({ v: Folk.V, ...kept })); } catch (e) { ok = false; } me.full = !ok; me.v++; WARDROBE.v++; if (floorDance.danced) { me.cast(floorDance.danced); if (typeof floor3 !== 'undefined' && floor3) { draw(); floor3.redraw(); } } for (const f of hears) f(); return ok; };
   addEventListener('storage', e => { if (e.key === KEY || e.key === null) { load(); changed(true); } });
   Object.assign(me, {
     all: () => kept.dancers.slice(), get: find, primary: () => find(kept.primary), partner: () => find(kept.partner), set: () => ({ where: kept.where, on: kept.on, names: kept.names, mix: kept.mix }),
@@ -21,7 +21,7 @@ const folks = (() => {
     cast: c => { const spot = id => Contra.poseAt(c, id, 0), order = kept.mix ? [...kept.dancers].sort((a, b) => folkNumber(a.id + kept.mix) - folkNumber(b.id + kept.mix)) : kept.dancers, couples = c.couples.map(k => { const a = spot(k.lark), b = spot(k.robin); return { id: k.id, lark: k.lark, robin: k.robin, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; });
       const r = kept.on ? Folk.cast(couples, order, kept.primary, kept.partner, kept.where) : { seats: {}, out: [], home: null }; me.seat(c, Object.fromEntries(c.dancers.map(d => [d.id, r.seats[d.id] || null]))); me.now = r; return r; },
     // Where somebody is on the floor now: { id, role, num, line }, or null.
-    place: id => { const d = state.c && state.c.dancers.find(d => { const k = me.of(d); return k && k.id === id; }); return d || null; },
+    place: id => { const d = floorDance.danced && floorDance.danced.dancers.find(d => { const k = me.of(d); return k && k.id === id; }); return d || null; },
     put: (d, at) => { const i = kept.dancers.findIndex(z => z.id === d.id), k = Folk.tidy(d); if (i < 0) { if (kept.dancers.length >= Folk.MOST) return false; kept.dancers.splice(at == null ? kept.dancers.length : at, 0, k); } else kept.dancers[i] = k; const ok = changed(); if (!ok && i < 0) { kept.dancers = kept.dancers.filter(z => z !== k); changed(true); } return ok; },
     drop: id => { const i = kept.dancers.findIndex(z => z.id === id); if (i < 0) return null; const was = { d: kept.dancers[i], at: i, primary: kept.primary === id, partner: kept.partner === id }; kept.dancers.splice(i, 1); if (was.primary) kept.primary = null; if (was.partner) kept.partner = null; changed(); return was; },
     back: was => { if (!was || find(was.d.id)) return; kept.dancers.splice(Math.min(was.at, kept.dancers.length), 0, was.d); if (was.primary && !kept.primary) kept.primary = was.d.id; if (was.partner && !kept.partner) kept.partner = was.d.id; changed(); },
@@ -35,3 +35,4 @@ const folks = (() => {
   });
   return me;
 })();
+floorDance.on('dance', () => folks.cast(floorDance.danced));   // (they take their places)

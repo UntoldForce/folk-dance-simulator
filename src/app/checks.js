@@ -5,7 +5,7 @@ const MAP_ROWS = [['lost', 'Getting lost', q => q.lost / 0.6], ['rough', 'Interr
 const mapHeight = v => Math.round(100 * Math.max(0, Math.min(1, v)));
 const inWords = v => (v < 12 ? 'very little' : v < 35 ? 'a little' : v < 65 ? 'some' : 'a lot');
 function showRatings() {
-  const r = state.ratings, el = $('ratings');
+  const r = floorDance.ratings, el = $('ratings');
   if (r === undefined) { if (!el.childElementCount) el.innerHTML = '<p class="rnote">Ratings: working them out…</p>'; el.classList.add('waiting'); return; }
   el.classList.remove('waiting');
   if (!r) { el.innerHTML = '<p class="rnote">Ratings: this dance doesn’t run, so it can’t be rated.</p>'; return; }
@@ -27,16 +27,20 @@ function showRatings() {
   for (const b of el.querySelectorAll('.rcol')) { b.onpointerenter = b.onfocus = () => { say.textContent = b.dataset.say; }; b.onpointerleave = b.onblur = () => { say.textContent = usual; }; }
   // (Two beats early, to see it coming; on a phone, where Checks covers the floor, it closes.)
   for (const b of el.querySelectorAll('[data-t]')) b.onclick = () => {
-    const c = state.c; seek(passAt(dancePlayer.beat) * c.perPass + Math.max(0, +b.dataset.t - 2)); if (matchMedia('(max-width: 760px)').matches) $('checksDialog').close(); setPlaying(true);
+    const c = floorDance.danced; seek(passAt(dancePlayer.beat) * c.perPass + Math.max(0, +b.dataset.t - 2)); if (matchMedia('(max-width: 760px)').matches) $('checksDialog').close(); setPlaying(true);
   };
 }
 // Checks: a red / yellow / green count on the summary line; open it to see what failed.
+for (const what of ['dance', 'rated']) floorDance.on(what, showChecks);
+// How experienced dancers must be for the progression to work, and the ratings, which use it: on their own standard floor, so a dance always gets
+// the same stars. In the background, so the page never stops for them; the text as it was read, and the swing setting they use.
+floorDance.on('dance', () => { const run = floorDance.run; levelWorker.level(floorDance.text, settings.swingRate || 4).then(r => floorDance.rate(run, r)); });
 function showChecks() {
   showRatings();
-  const c = state.c, ul = $('checks'), items = [];
+  const c = floorDance.danced, ul = $('checks'), items = [];
   const pr = c.progression, MULTI = { 2: 'double', 3: 'triple', 4: 'quadruple', 5: 'quintuple' };
   // (A double progression is named, and when the card says otherwise, that too: Nicole, Beneficial Tradition.)
-  const said = state.doc && state.doc.meta && state.doc.meta.progression ? Number(state.doc.progression) || 0 : 0;
+  const said = floorDance.written && floorDance.written.meta && floorDance.written.meta.progression ? Number(floorDance.written.progression) || 0 : 0;
   const word = c.twice && pr.expected === 2 ? 'two places, one in each time through the tune' : pr.expected === 1 ? 'one place' : `${pr.expected} places (a ${MULTI[pr.expected] || pr.expected + '-place'} progression${said && said !== pr.expected ? `, though the card says ${said === 1 ? 'single' : MULTI[said] || said}` : ''})`;
   const times = pr.passes === 1 ? 'after one time through' : `every time through (${pr.passes} times)`;
   if (c.kind === 'square' || c.kind === 'set') {
@@ -52,7 +56,7 @@ function showChecks() {
   else items.push(['bad', `Progression breaks in time ${pr.firstBad + 1}: ${pr.total - pr.good} of ${pr.total} dancers don't end ${word.replace(/^(one place|two places|\d+ places)/, '$1 along')}, on their own side, facing across. Watch the end of that time through to see where they go.`]);
   // How experienced the dancers must be for the progression to work (longways and Becket sets).
   if (c.kind === 'longways' || c.kind === 'becket') {
-    const L = state.level, xpNow = settings.experience;
+    const L = floorDance.level, xpNow = settings.experience;
     if (L === undefined) items.push(['ok', 'Progression difficulty: working it out…']);
     else if (L === null) items.push(['warn', 'Progression difficulty: the progression doesn’t work even with expert dancers.']);
     else {
@@ -89,7 +93,7 @@ function showChecks() {
 
 // The stretch playback loops over (see the Loop menu), in beats from the start of the run.
 function loopSpan() {
-  const c = state.c, mode = settings.loop, t = Math.min(dancePlayer.beat, c.total - 1e-6), p = passAt(t), base = p * c.perPass;
+  const c = floorDance.danced, mode = settings.loop, t = Math.min(dancePlayer.beat, c.total - 1e-6), p = passAt(t), base = p * c.perPass;
   if (mode === 'pass') return [base, base + c.perPass];
   if (mode === 'part') { const local = t - base, part = c.parts.find(q => local >= q.t0 && local < q.t1) || c.parts[0]; return part ? [base + part.t0, base + part.t1] : [0, c.total]; }
   if (mode === 'figure' && c.calls.length) { const k = c.calls[Contra.callIndexAt(c, t)], same = c.calls.filter(q => q.pass === k.pass && q.src === k.src); return [same[0].t0, same[same.length - 1].t1]; }
@@ -98,8 +102,9 @@ function loopSpan() {
 
 // The times-through strip: one box per time through. Click one to go there. A mark above a box means a couple
 // waits out at the top that time, below means at the bottom; a red edge means the progression went wrong.
+floorDance.on('dance', renderPasses);
 function renderPasses() {
-  const c = state.c, strip = $('passStrip');
+  const c = floorDance.danced, strip = $('passStrip');
   strip.innerHTML = '<span class="plead">Times through</span>';
   c.passes.forEach((ps, p) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'pbox';
@@ -112,6 +117,6 @@ function renderPasses() {
     b.onclick = () => { const cur = passAt(dancePlayer.beat); seek(p * c.perPass + (dancePlayer.beat - cur * c.perPass)); };
     strip.appendChild(b);
   });
-  state.passShown = null;
+  renderPasses.shown = null;
 }
 

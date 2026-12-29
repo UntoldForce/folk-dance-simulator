@@ -60,7 +60,7 @@ function nerdsToggle(on = !NERD.open) {
   NERD.last = 0; draw();
 }
 function nerdsTick(force) {
-  if (!NERD.open || !state.c) return;
+  if (!NERD.open || !floorDance.danced) return;
   const now = performance.now();
   if (!force && dancePlayer.playing && now - NERD.last < 120) return;
   NERD.last = now;
@@ -98,9 +98,9 @@ function physicsHtml(P) {
     + [...PHYSICS, ...(rest.length ? [['Others', rest]] : [])].map(([title, list]) => `<div class="nlab">${title}</div><div class="nkv">${list.filter(([k]) => k in P).map(([k, says, unit]) => `<span title="${k}">${roleWords(says)}</span><span>${inUnits(P[k], unit)}</span>`).join('')}</div>`).join('');
 }
 function renderNerds() {
-  const c = state.c, t = dancePlayer.beat, b = bpsNow(), [Lw, Rw, l1, r1] = roleSet();
+  const c = floorDance.danced, t = dancePlayer.beat, b = bpsNow(), [Lw, Rw, l1, r1] = roleSet();
   const p = passAt(t), k = c.calls.length ? c.calls[Contra.callIndexAt ? Contra.callIndexAt(c, Math.min(t, c.total - 1e-6)) : 0] : null;
-  const st = stageAt(c, t), couple = state.highlight ? c.couples.find(q => q.id === state.highlight) : null;
+  const st = stageAt(c, t), couple = floorDance.couple ? c.couples.find(q => q.id === floorDance.couple) : null;
   const beatIn = k ? t - k.t0 : 0, frac = k && k.t1 > k.t0 ? beatIn / (k.t1 - k.t0) : 0;
   const passBeat = t - c.passes[p].t0, bar = Math.floor(passBeat / 2) + 1;
   const hands = Contra.handsAt(c, t), snap = { t, beat: passBeat, pass: p + 1, tempo: b * 60 };
@@ -238,7 +238,7 @@ const now = ids.map((id, i) => statusOf(id, K[i])), line = (label, key, cls = ''
         <div class="ntip">Click a couple here, or a dancer on the floor, to follow them: you’ll get their speed, acceleration, spin, hands, status and graphs.</div>`;
       $('nerdStrip').onclick = e => {
         const r = e.target.getBoundingClientRect(), x = e.clientX - r.left, hit = (NERD.strip || []).find(h => x >= h.x0 && x <= h.x1);
-        if (hit) { state.highlight = hit.couple; floor2.camera.pan = null; showJourney(); draw(); }
+        if (hit) { floor2.camera.pan = null; floorDance.follow(hit.couple); }
       };
     }
     drawNerdStrip(c, t, all, st);
@@ -259,19 +259,19 @@ const now = ids.map((id, i) => statusOf(id, K[i])), line = (label, key, cls = ''
   for (const w of c.warnings) warnBy[w.level] = (warnBy[w.level] || 0) + 1;
   for (const q of c.puzzled) puzBy[q.why] = (puzBy[q.why] || 0) + 1;
   const flat = c.flatCalls || [], changeAt = (c.changeAfter || []).map(i => flat[i] ? `after “${roleWords(flat[i].text)}”` : i).concat(c.changeAtEnd ? ['at the end of the time through'] : []);
-  const L = state.level, xp = Math.round((c.P.experience ?? 1) * 100);
+  const L = floorDance.level, xp = Math.round((c.P.experience ?? 1) * 100);
   const segs = couple ? c.segs[couple.lark].length : c.segs[c.dancers[0].id].length;
   const eng = [
-    ['formation', `${nerdEsc(state.doc.formation)} (${nerdEsc(c.kind)})`],
+    ['formation', `${nerdEsc(floorDance.written.formation)} (${nerdEsc(c.kind)})`],
     ['progresses in', nerdEsc(progressesInText(c))],
     ['set', `${new Set(c.dancers.map(d => d.line)).size} line(s) · ${c.couples.length} couples · ${c.dancers.length} dancers`],
     ['times through', `${c.passes.length} × ${c.perPass} beats = ${c.total} beats (${nf(c.total / b / 60, 1)} min at ${nf(b * 60, 0)} bpm)`],
-    ['progression', `${state.doc.progression || 1}× · neighbors change ${nerdEsc(changeAt.join(', ') || '–')}`],
+    ['progression', `${floorDance.written.progression || 1}× · neighbors change ${nerdEsc(changeAt.join(', ') || '–')}`],
     ['moment found by engine', c.rescuedAt != null ? `yes: ${c.rescuedAt < 0 ? 'end of the time through' : nerdEsc(`after “${roleWords(flat[c.rescuedAt].text)}”`)}` : 'no (as written)'],
     ['progression check', chk ? `time ${p + 1}: ${chk.good}/${chk.total} in place${chk.off && chk.off.length ? ` · off: ${nerdEsc(chk.off.slice(0, 6).join(' '))}${chk.off.length > 6 ? '…' : ''}` : ''}` : '–'],
     ['whole dance', pr ? `${pr.firstBad < 0 ? 'progresses every time' : `breaks in time ${pr.firstBad + 1}`} (${pr.good}/${pr.total})` : '–'],
-    ['ratings', state.ratings ? (state.ratings.sure ? '' : 'rough guess: ') + RATINGS.map(([kk, name]) => `${name} ${state.ratings[kk].stars}★ (${nf(state.ratings[kk].score, 2)})`).join(' · ') : state.ratings === null ? 'can’t rate' : 'working them out…'],
-    ['rating measures', state.ratings ? nerdEsc(Object.entries(state.ratings.measures).map(([kk, v]) => `${kk} ${+v.toFixed(3)}`).join(' · ')) : '–'],
+    ['ratings', floorDance.ratings ? (floorDance.ratings.sure ? '' : 'rough guess: ') + RATINGS.map(([kk, name]) => `${name} ${floorDance.ratings[kk].stars}★ (${nf(floorDance.ratings[kk].score, 2)})`).join(' · ') : floorDance.ratings === null ? 'can’t rate' : 'working them out…'],
+    ['rating measures', floorDance.ratings ? nerdEsc(Object.entries(floorDance.ratings.measures).map(([kk, v]) => `${kk} ${+v.toFixed(3)}`).join(' · ')) : '–'],
     ['difficulty', L === undefined ? 'working it out…' : L === null ? 'doesn’t progress even for experts' : `${nerdEsc(L.name)} (${Math.round(L.level * 100)}%)`],
     ['dancer brain', `${xp}% experience`],
     ['stage', `${st.i + 1} of ${settingMarks(c).length} (${st.s ? `change ${st.s} partway through` : 'start of a time through'})`],
@@ -280,7 +280,7 @@ const now = ids.map((id, i) => statusOf(id, K[i])), line = (label, key, cls = ''
     ['path pieces', `${segs} per dancer`],
     ['warnings', Object.entries(warnBy).map(([kk, v]) => `${v} ${kk}`).join(' · ') || 'none'],
     ['puzzled moments', Object.entries(puzBy).map(([kk, v]) => `${v} ${kk}`).join(' · ') || 'none'],
-    ['compile', `${nf(state.compileMs, 1)} ms · drawing ${nf(state.fps, 0)} frames/s`],
+    ['compile', `${nf(floorDance.took, 1)} ms · drawing ${nf(draw.fps, 0)} frames/s`],
     ['build', nerdEsc(buildText())],
   ];
   // (These change as the dance plays, so they always have room for two lines.)
@@ -317,7 +317,7 @@ function drawNerdStrip(c, t, all, st) {
         g.fillRect(cx + (side < 0 ? -bw - 1 : 1), base - bh, bw, bh);
       });
       g.globalAlpha = 1;
-      if (state.highlight === q.id) { g.strokeStyle = '#ffffffc0'; g.lineWidth = 1; g.strokeRect(x + 1.5, top + 0.5, slot - 3, h + 13); }
+      if (floorDance.couple === q.id) { g.strokeStyle = '#ffffffc0'; g.lineWidth = 1; g.strokeRect(x + 1.5, top + 0.5, slot - 3, h + 13); }
       g.fillStyle = faded ? '#ffd27a' : '#93a59f';
       if (slot >= 14 || q.num % 2) g.fillText(String(q.num), cx, base + 3);
       NERD.strip.push({ x0: x, x1: x + slot, couple: q.id });

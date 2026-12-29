@@ -1,7 +1,7 @@
 // Formation and progression live in the dance's header lines.
 function setMeta(key, value) {
-  const at = state.doc.metaLines.findIndex(([k]) => k.toLowerCase() === key.toLowerCase());
-  if (at >= 0) state.doc.metaLines[at][1] = value; else state.doc.metaLines.push([key, value]);
+  const at = floorDance.written.metaLines.findIndex(([k]) => k.toLowerCase() === key.toLowerCase());
+  if (at >= 0) floorDance.written.metaLines[at][1] = value; else floorDance.written.metaLines.push([key, value]);
 }
 // Common formations as picture buttons, grouped by kind of dance. Each picture is drawn from where the simulator
 // actually starts everyone: larks as squares, robins as circles, a tick for the way each faces, the band at the top.
@@ -41,24 +41,33 @@ function setupSummary() {
   $('setupSum').textContent = `${f.options[f.selectedIndex] ? f.options[f.selectedIndex].text : 'Unknown'} · ${prog.options[prog.selectedIndex].text.toLowerCase()} progression`;
   if (f.value && Contra.FORMATIONS[f.value] && setupSummary.shown !== f.value) { setupSummary.shown = f.value; $('setupPic').innerHTML = formationIcon(f.value); }
 }
+floorDance.on('dance', () => {
+  const { said, written, danced } = floorDance, times = written.twice ? 2 : 1;   // (single, in each time through the tune)
+  $('formation').value = said.formation; markFormPick();
+  $('progression').value = String(Math.min(5, danced.stand ? written.progression : said.progression / times));   // (counted from the dancing, where the card doesn't say)
+  setupSummary();
+  $('formation').value = written.formation;   // (a Becket that doesn't say which way can be found to go counter-clockwise)
+});
 $('setupBox').open = recall('contra.setupBox') === 'open';
 if ($('setupBox').open) drawFormPics(); else (window.requestIdleCallback || (f => setTimeout(f, 3000)))(drawFormPics);
 $('setupBox').addEventListener('toggle', () => { if ($('setupBox').open) drawFormPics(); });
 $('setupBox').addEventListener('toggle', () => store('contra.setupBox', $('setupBox').open ? 'open' : 'closed'));
-$('formation').onchange = e => { setMeta('FormationBase', Contra.FORMATIONS[e.target.value].name); state.sel = null; commit(true); };
+$('formation').onchange = e => { setMeta('FormationBase', Contra.FORMATIONS[e.target.value].name); editor.sel = null; commit(true); };
 $('progression').onchange = e => { setMeta('Progression', ['Single', 'Double', 'Triple', 'Quadruple', 'Quintuple'][+e.target.value - 1]); commit(true); };
-$('newDance').onclick = afterAsking(() => { state.cardId = null; state.doc = { title: 'New dance', author: '', meta: {}, metaLines: [['FormationBase', 'Duple Minor - Improper'], ['Progression', 'Single']], parts: [], warnings: [] }; ensureParts(state.doc); state.sel = null; dancePlayer.rewind();
-  freshDance(Contra.serialize(state.doc)); commit(true); });
+$('newDance').onclick = afterAsking(() => {
+  const blank = { title: 'New dance', author: '', meta: {}, metaLines: [['FormationBase', 'Duple Minor - Improper'], ['Progression', 'Single']], parts: [], warnings: [] };
+  ensureParts(blank); dancePlayer.rewind(); openDance(Contra.serialize(blank));
+});
 $('undo').onclick = () => undoTo(history.at - 1);
 $('redo').onclick = () => undoTo(history.at + 1);
 
-settings.on(['lines', 'sets', 'passes', 'swingRate', 'flow', 'experience'], build);
+settings.on(['lines', 'sets', 'passes', 'swingRate', 'flow', 'experience'], runText);
 settings.on(['puzzled', 'fours', 'hands'], () => draw());
 // How the pictures of moves look (docs/ICONS.md): the soft color behind them, and any color at all.
 function setMoveLook() { const e = document.documentElement; e.dataset.wash = settings.washMoves ? 'on' : 'off'; e.toggleAttribute('data-mono', !settings.colorMoves); }
 settings.on(['washMoves', 'colorMoves'], setMoveLook); setMoveLook();
-settings.on('whoTags', () => { if (settings.whoTags && !state.highlight) followMiddle(); showJourney(); draw(); });
-settings.on('detail', () => { if (settings.detail && !state.highlight) { followMiddle(); showJourney(); } detailView.reset(); if (document.body.classList.contains('mode-call')) callerView.build(); requestAnimationFrame(() => { fitFloor(); draw(); }); });
+settings.on('whoTags', () => { if (settings.whoTags && !floorDance.couple) followMiddle(); else { showJourney(); draw(); } });
+settings.on('detail', () => { if (settings.detail && !floorDance.couple) followMiddle(); detailView.reset(); if (document.body.classList.contains('mode-call')) callerView.build(); requestAnimationFrame(() => { fitFloor(); draw(); }); });
 const XP_NAMES = ['Clueless', 'Beginner', 'Intermediate', 'Experienced', 'Expert'];
 const sayExperience = () => { const v = settings.experience; $('expVal').textContent = `${XP_NAMES[Math.round(v / 25)]} ${v}%`; };
 const sayTrails = () => { const b = settings.trailLen; $('trailVal').textContent = b ? `${b} beat${b === 1 ? '' : 's'}` : 'Off'; };
@@ -68,8 +77,8 @@ document.addEventListener('keydown', e => {
   const mod = e.ctrlKey || e.metaKey;
   if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); undoTo(history.at + (e.shiftKey ? 1 : -1)); return; }
   if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); undoTo(history.at + 1); return; }
-  if ((e.key === 'Delete' || e.key === 'Backspace') && state.sel) { e.preventDefault(); $('bRemove').click(); return; }
-  if (e.key === 'Escape' && (state.sel || state.build)) { state.sel = null; state.build = null; state.held = null; renderRows(); return; }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && editor.sel) { e.preventDefault(); $('bRemove').click(); return; }
+  if (e.key === 'Escape' && (editor.sel || editor.adding)) { editor.sel = null; editor.adding = null; editor.held = null; renderRows(); return; }
   if (e.key === ' ') { e.preventDefault(); setPlaying(!dancePlayer.playing); }
   else if (e.key === 'ArrowRight') { e.preventDefault(); $('fwd').click(); }
   else if (e.key === 'ArrowLeft') { e.preventDefault(); $('back').click(); }

@@ -2,7 +2,7 @@
 // The flat floor. (Its camera keeps how close it is, and where it's been dragged to: scene/flat-camera.js.)
 const floor2 = new FlatView(canvas, { side: c => bandAtSide(c) }); floor2.camera.zoom = Math.max(1, Math.min(4, +(recall('contra.zoom') || 1)));
 // Where everything on it is now.
-const floorPlace = () => floor2.place(state.c, dancePlayer.beat, { focus: state.highlight });
+const floorPlace = () => floor2.place(floorDance.danced, dancePlayer.beat, { focus: floorDance.couple });
 // How tall the floor may be on a phone: the screen, less what's above the floor and the play bar. Some apps show the page in a
 // frame as tall as the page itself, where "the window's height" grows with the floor; then the phone's own screen height
 // is used instead (and in CSS the floor is held to a shape that suits the set: no taller than 1.28 × the width).

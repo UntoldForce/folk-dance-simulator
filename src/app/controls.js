@@ -32,19 +32,20 @@ function tuneAbout() {
   const v = settings.tune, t = TUNES.find(x => x.id === v), plays = tuneFor(0), mine = mySong(), set = mySet();
   if (set) { $('tuneAbout').textContent = `Your medley: ${set.medley.map(q => `${maker.nameOf(q.tune)} (${q.times})`).join(', then ')}. The last one goes on until the dance ends.`; return; }
   if (mine) {
-    const L = Score.beatsOf(mine), per = (state.c && state.c.perPass) || 64, n = Math.max(1, Math.round(L / per));
+    const L = Score.beatsOf(mine), per = (floorDance.danced && floorDance.danced.perPass) || 64, n = Math.max(1, Math.round(L / per));
     $('tuneAbout').textContent = `Yours, with its own instruments, at the dance’s tempo. ${L === per ? 'It’s as long as the dance.' : L < per ? `It’s ${L} beats and the dance is ${per}, so it goes round again${per % L ? ', and starts afresh each time through the dance' : ''}.` : L === n * per ? `It lasts ${n} times through the dance.` : `It’s ${L} beats and the dance is ${per}, so ${L < n * per ? 'there’s a rest at the end' : 'its end is left off'}.`}`;
     return;
   }
   $('tuneAbout').textContent = v === 'medley' ? '' : plays === t ? t.about
     : `This dance is ${tuneSize() / 2} bars long, so it plays ${plays.name} instead, a tune of the same length. ${plays.about}`;
 }
-$('run').onclick = () => { state.sel = null; build(); commit(true); };
+floorDance.on('dance', () => { tuneAbout(); musicTwins(); });   // (the tune has to be as long as the dance)
+$('run').onclick = () => { editor.sel = null; runText(); commit(true); };
 // The editor and the card box: save the dance (onto its card, or as a new one), open your box, see the card's details.
 $('edSave').onclick = $('textSave').onclick = () => saveDance();
-$('edCopy').onclick = async () => { state.cardId = null; await saveDance(); };
+$('edCopy').onclick = async () => { onCard.id = null; await saveDance(); };
 $('edOpen').onclick = () => cardBox.open('box');
-$('edInfo').onclick = () => cardBox.show(state.cardId);
+$('edInfo').onclick = () => cardBox.show(onCard.id);
 settings.on('roleNames', showRoles);
 function showRoles() {
   const v = settings.roleNames, [L, R] = roleSet();

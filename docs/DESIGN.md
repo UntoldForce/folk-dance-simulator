@@ -2190,7 +2190,7 @@ the beat. Neither class knows about the page, so `tests/classes.js` tries both w
   control with the same id. A new setting needs a line in the list and a control on the page: remembering it and backing it up come by themselves. The browser
   test checks that they agree.
 - **Never rename a setting**: people have it saved as `contra.set.` and its name (`contra.hands` and `contra.roles` are older, so they have a `key`).
-- **`dancePlayer`** (`src/app/player.js`, made in `playing.js`): `play`, `pause`, `seek`, `back`, `forward`, and `tick` every frame; `beat`, `playing` and `lead`
+- **`dancePlayer`** (the class is `src/app/player.js`; made in `core.js`, and `playing.js` has who listens): `play`, `pause`, `seek`, `back`, `forward`, and `tick` every frame; `beat`, `playing` and `lead`
   (the count-in left) can only be read. It asks for the tempo, the count-in, the stretch to repeat and the sound's clock, and tells the Play buttons and the band.
   `seek(t)` and `setPlaying(on)` are short for it.
 - Learn, the move editor, a move's close-up, the music editor and Waltz Break! still have players of their own, and the last two their own settings.
@@ -2237,3 +2237,21 @@ how to do it, its place in the editor, picture, lesson and the pet's lines. `fig
   together (a swing opening into a hey), which is about two figures. And lists that are choices about the page, such as the order of the editor's list and what Learn suggests first.
 - **The files are part of the engine's function,** so a path can use the engine's helpers and the tests can run them alone. The words and pictures travel with every copy of the engine
   (the background ratings, the bowling game): about a fifth more. A picture is drawn with the page's tools, so its `draw` is handed them and reaches for nothing itself.
+
+## One home for the open dance (December 2026)
+Step 7 of splitting the app into parts, the first of three. Before, a shared object called `state` had the dance, who's followed, the editor's own bits and pieces and
+a few notes to self, and anybody could change any of it. One long function, `build`, put a dance on the floor: it knew some fifteen other parts of the page, and told
+each what to do.
+- **`floorDance`** (the class is `src/app/floor-dance.js`; made in `core.js`) has the dance on the floor: `written`, as the words say it; `danced`, who is where at every beat;
+  `couple` and `dancer`, who's being followed; `level` and `ratings`, which come a moment later. The class knows nothing about the page, so `tests/classes.js` tries it without a browser.
+- **Two ways in.** `floorDance.read(text)` puts words on the floor (`runText()` does it with what's in the Text tab). `floorDance.follow(couple, dancer)` follows somebody, and `follow(null)`
+  stops. Writing `floorDance.couple = …` is an error.
+- **Whoever shows something about the dance asks to be told,** in its own file: `floorDance.on('dance', renderRows)`. So a new panel needs no change anywhere else. It also tells `'follow'`
+  and `'rated'`. They're told in the order the files are in; only one thing counts on that, the player, which has to know the dance's length before anybody asks what beat it is, so it's in
+  `core.js`, first.
+- **`said` and `written`**: a card can leave something out ("Becket", but not which way), and the dancing shows what it must be. `said` is what the card says, `written` what's right.
+- **Changing the dance** is still the editor's: it changes the moves in `written`, then `commit()` writes the dance out as words, remembers it for undo, and reads it again. **`openDance(text, { card, base })`**
+  is how another dance takes the floor, from wherever it comes: a featured one, a card, a photo, a link, a blank one.
+- **What's only one part's business is there now:** `editor` (`editor/parts.js`) has the move that's open and the one being set up; `onCard` (`editor/saving.js`) says which card the dance is on.
+- **How it was checked:** `tests/classes.js`; and the page from before and this one were opened together, every test dance put on both, somebody followed, a move taken out and put back, the settings
+  changed, a card pasted, a link opened, and everything both showed compared after each: the same, at 198 moments.

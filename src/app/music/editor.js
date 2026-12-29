@@ -8,7 +8,7 @@ const maker = (() => {
   const COLOURS = ['--c9', '--c3', '--c4', '--c5', '--c2', '--c6', '--c1', '--c7', '--c8'], colourOf = i => COLOURS[i % COLOURS.length];
   const showing = () => document.body.classList.contains('mode-music');
   // Above the notes: the bars, then a lane for the dance's moves (`showDance`) and one for the chords.
-  const RULER = 26, LANE = () => (coarse() ? 32 : 24), lanesOn = () => (showDance() ? ['dance', 'chords'] : ['chords']), showDance = () => $('muMoves').checked && !!(state.c && state.c.perPass), TOP = () => RULER + lanesOn().length * LANE(), laneAt = y => lanesOn()[Math.floor((y - RULER) / LANE())]; let rows = [], rowAt = {}, view = { w: 0, h: 0 };
+  const RULER = 26, LANE = () => (coarse() ? 32 : 24), lanesOn = () => (showDance() ? ['dance', 'chords'] : ['chords']), showDance = () => $('muMoves').checked && !!(floorDance.danced && floorDance.danced.perPass), TOP = () => RULER + lanesOn().length * LANE(), laneAt = y => lanesOn()[Math.floor((y - RULER) / LANE())]; let rows = [], rowAt = {}, view = { w: 0, h: 0 };
   const rowH = () => (coarse() ? 26 : drums() ? 22 : 18), keysW = () => (drums() ? (view.w < 500 ? 96 : 122) : 54);
 
   // ----- Changing the song -----
@@ -250,23 +250,23 @@ const maker = (() => {
   // The dance's moves, over the beats they're danced to, as many times through as the tune lasts. A tap goes to the start of one.
   let steps = { c: null, list: [] };
   function dance1() {
-    if (steps.c !== state.c) { const list = state.c.calls.filter(k => k.pass === 0 && k.t1 > k.t0).map(k => { const m = moveOf(k); return { t0: k.t0, t1: k.t1, cat: m ? m.cat : 0, name: wordsOf(k, m).name, fig: k.fig }; }); steps = { c: state.c, list }; }
+    if (steps.c !== floorDance.danced) { const list = floorDance.danced.calls.filter(k => k.pass === 0 && k.t1 > k.t0).map(k => { const m = moveOf(k); return { t0: k.t0, t1: k.t1, cat: m ? m.cat : 0, name: wordsOf(k, m).name, fig: k.fig }; }); steps = { c: floorDance.danced, list }; }
     return steps.list;
   }
   function moves(g, col, y, H, K, w, ink, t0, t1) {
-    const per = state.c.perPass, plain = document.documentElement.hasAttribute('data-mono'); g.font = '13px system-ui, sans-serif';
+    const per = floorDance.danced.perPass, plain = document.documentElement.hasAttribute('data-mono'); g.font = '13px system-ui, sans-serif';
     for (let k = Math.floor(t0 / B / per); k * per * B <= t1; k++) for (const m of dance1()) {
       const from = (k * per + m.t0) * B, a = X(from), z = X(Math.min(Score.endOf(ed.song), (k * per + m.t1) * B)); if (from >= Score.endOf(ed.song) || z < K || a > w) continue;
       const c = plain || !m.cat ? col('--muted') : col('--c' + m.cat); g.fillStyle = c; g.globalAlpha = 0.22; g.fillRect(a + 1, y + 2, z - a - 2, H - 5); g.globalAlpha = 1; g.fillRect(a + 1, y + 2, 3, H - 5);
       const x = Math.max(a, K) + 7, room = z - x - 3; if (room > 12) { g.save(); g.beginPath(); g.rect(x, y, room, H); g.clip(); g.fillStyle = ink; g.fillText(m.name, x, y + H / 2); g.restore(); }
     }
   }
-  function toMove(t) { const per = state.c.perPass, b = t / B, k = Math.floor(b / per), m = dance1().find(q => b - k * per >= q.t0 && b - k * per < q.t1); if (!m) return; const at = (k * per + m.t0) * B; if (at >= Score.endOf(ed.song)) return; if (player.on) player.seek(at); else ed.head = at; paint(); says(`${m.name}: ${plural(m.t1 - m.t0, 'beat')}.`); }
+  function toMove(t) { const per = floorDance.danced.perPass, b = t / B, k = Math.floor(b / per), m = dance1().find(q => b - k * per >= q.t0 && b - k * per < q.t1); if (!m) return; const at = (k * per + m.t0) * B; if (at >= Score.endOf(ed.song)) return; if (player.on) player.seek(at); else ed.head = at; paint(); says(`${m.name}: ${plural(m.t1 - m.t0, 'beat')}.`); }
   // The band's big chords, on both steps of every balance in the dance.
   function hitBalances(on) {
-    const s = ed.song, list = []; if (on) for (let k = 0; k < Score.beatsOf(s); k += state.c.perPass) for (const b of balances()) if (k + b < Score.beatsOf(s)) list.push(k + b);
+    const s = ed.song, list = []; if (on) for (let k = 0; k < Score.beatsOf(s); k += floorDance.danced.perPass) for (const b of balances()) if (k + b < Score.beatsOf(s)) list.push(k + b);
     if (on && !list.length) { says('This dance has no balances. You can still put a big chord anywhere: choose the chord, then “Big chord here”.'); refresh(); return; }
-    change({ ...s, hits: list }); says(!on ? '' : `The band stops and plays one big chord on each step of the balances in ${state.doc.title ? `“${state.doc.title}”` : 'this dance'}.${s.band && s.chords.length ? '' : ' Choose a band to hear it.'}`);
+    change({ ...s, hits: list }); says(!on ? '' : `The band stops and plays one big chord on each step of the balances in ${floorDance.written.title ? `“${floorDance.written.title}”` : 'this dance'}.${s.band && s.chords.length ? '' : ' Choose a band to hear it.'}`);
   }
   // Choosing one: it goes from the beat you tapped to wherever the next one starts. On a chord's name, it's that chord you change.
   let pick1 = null;
@@ -495,7 +495,7 @@ const maker = (() => {
         el('span', { className: 'mv' }, el('button', { type: 'button', textContent: '↑', 'data-d': -1, 'aria-label': `Move ${nameOf(q.tune)} up`, disabled: !i, onclick: () => move(i, -1) }), el('button', { type: 'button', textContent: '↓', 'data-d': 1, 'aria-label': `Move ${nameOf(q.tune)} down`, disabled: i === list.length - 1, onclick: () => move(i, 1) }), el('button', { type: 'button', textContent: 'Remove', 'aria-label': `Remove ${nameOf(q.tune)}`, disabled: list.length < 2, onclick: () => changeSet({ medley: list.filter((_, k) => k !== i) }) })));
     }));
     if (had) { const f = $('msList').querySelector(`[data-f="${had}"]`); if (f) f.focus(); }
-    const songs = setSongs(set), beats = songs.reduce((a, s) => a + Score.beatsOf(s), 0), sec = Math.round(beats / tempoNow() * 60), per = (state.c && state.c.perPass) || 64, times = list.reduce((a, q) => a + q.times * passesOf(q.tune), 0), runs = state.c && state.c.passes.length;
+    const songs = setSongs(set), beats = songs.reduce((a, s) => a + Score.beatsOf(s), 0), sec = Math.round(beats / tempoNow() * 60), per = (floorDance.danced && floorDance.danced.perPass) || 64, times = list.reduce((a, q) => a + q.times * passesOf(q.tune), 0), runs = floorDance.danced && floorDance.danced.passes.length;
     $('msFits').textContent = `${plural(list.reduce((a, q) => a + q.times, 0), 'time')} through in all: ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')} at ${Math.round(tempoNow())} beats a minute. ${!runs ? '' : times < runs ? `The dance runs ${runs} times, so the last tune plays ${plural(runs - times, 'time')} more.` : times > runs ? `The dance runs ${runs} times, so it ends before the medley does.` : `Just right for the dance, which runs ${runs} times.`}${list.some(q => { const t = TUNES.find(x => x.id === q.tune); return t && tuneLength(t) !== (per === 96 ? 96 : 64); }) ? ` A tune that isn’t as long as the dance is swapped for one that is while they dance.` : ''}`;
     $('msAdd').disabled = list.length >= MEDLEY_MAX;
   }
@@ -636,4 +636,4 @@ const maker = (() => {
   $('muBar').onchange = e => { const bar = +e.target.value; resize({ bar, bars: Math.min(Score.MAX.bars, Math.ceil(Score.beatsOf(ed.song) / bar)) }); };
   return { ed, player, enter, leave, again, listen, home, edit, begin, openFile, fromTune, taste, act: ACTS, top: TOP, setBand, pickChord, keys, nameOf, setSongs, editSet, saver, sheet, gift: gift1, get set() { return set; }, redraw: refresh };
 })();
-
+floorDance.on('dance', () => { if (document.body.classList.contains('mode-music')) setTimeout(() => maker.redraw(), 0); });   // (the moves above the notes)

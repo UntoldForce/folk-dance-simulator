@@ -1,6 +1,5 @@
 const $ = id => document.getElementById(id);
 const canvas = $('floor'), ctx2d = canvas.getContext('2d');
-const state = { c: null, highlight: null };   // (what beat it's at is dancePlayer's, and the settings are in settings)
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');   // whether they've asked their device for less movement
 
 // The page's icons: one hand drew them all (20 × 20, round-ended lines, no fill), so they look like a set. Give a button
@@ -26,51 +25,26 @@ for (const e of document.querySelectorAll('[data-ic]')) { const w = [...e.childN
 function store(key, val) { try { localStorage.setItem(key, val); } catch (e) { /* storage unavailable */ } }
 function recall(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 
-function build() {
-  state.buildId = (state.buildId || 0) + 1;   // the journey chart is worked out again for each new run
-  let dance = Contra.parseDance($('danceText').value);
-  // A card pasted into the Text tab as written (counts after the figures, parts after a colon, as on a choreographer's
-  // own page: Nicole pasted Bill Olson's Eggbeater): nothing reads in the usual layout, so read it as a card.
-  if (!dance.parts.some(p => p.calls.length)) {
-    const card = Contra.fromCard($('danceText').value);
-    if (card !== $('danceText').value) { const d2 = Contra.parseDance(card); if (d2.parts.some(p => p.calls.length)) { $('danceText').value = card; dance = d2; } }
-  }
-  ensureParts(dance);
-  state.doc = dance;
-  $('formation').value = dance.formation;
-  if ($('formPicks').children.length) markFormPick();
-  $('progression').value = String(Math.min(5, dance.progression / (dance.twice ? 2 : 1)));   // (single, in each time through the tune)
-  setupSummary();
-  const passes = Math.max(1, Math.min(30, Math.round(settings.passes) || 8));
-  if (document.body.classList.contains('mode-call')) setTimeout(() => callerView.build(), 0);
-  const compileStart = performance.now();
-  state.c = Contra.compile(dance, { lines: settings.lines, sets: settings.sets, passes, params: { swingBeatsPerTurn: settings.swingRate, experience: settings.experience / 100, flow: settings.flow ? 1 : 0 } });
-  state.compileMs = performance.now() - compileStart; folks.cast(state.c);   // (the dancers people have made take their places)
-  if (state.c.stand) { $('progression').value = String(Math.min(5, dance.progression)); setupSummary(); }   // (counted from the dancing, where the card doesn't say)
-  if (document.body.classList.contains('mode-music')) setTimeout(() => maker.redraw(), 0);   // (the moves above the notes)
-  tuneAbout(); musicTwins();   // (the tune has to be as long as the dance)
-  $('formation').value = dance.formation;   // (a Becket that doesn't say which way can be found to go counter-clockwise)
-  // How experienced dancers must be for the progression to work (shown in Checks): worked out after the floor is drawn.
-  state.level = undefined; const levelFor = state.buildId;
-  // (Then the ratings, which use it: on their own standard floor, so a dance always gets the same stars.)
-  state.ratings = undefined;
-  // In the background, so the page never stops for them; the text as it was read, and the swing setting they use.
-  levelWorker.level($('danceText').value, settings.swingRate || 4).then(r => { if (state.buildId !== levelFor) return; state.level = r.level; state.ratings = r.ratings || null; showChecks(); });
-  // The floor settings mean different things per formation: squares across and rows of a grid, circles and
-  // their size, sets side by side (a fixed set has its own size), or minor sets down a tempest.
-  const kind = state.c.kind, mixer = dance.formation === 'circleMixer';
-  document.querySelector('label[for="lines"] b').textContent = mixer ? 'Circles' : kind === 'square' ? 'Squares across' : kind === 'set' ? 'Sets' : 'Lines';
-  document.querySelector('label[for="sets"] b').textContent = mixer ? 'Circle size' : kind === 'square' ? 'Rows of squares' : kind === 'tempest' ? 'Minor sets' : kind === 'sicilian' ? 'Hands-fours (at least 6)' : 'Hands-fours in each line';
-  $('sets').disabled = dance.formation === 'square' || kind === 'set';
-  // (A Sicilian circle is always one big circle: Lines doesn't apply.)
-  $('lines').disabled = kind === 'sicilian'; $('lines').title = kind === 'sicilian' ? 'A Sicilian circle is one big circle of at least 12 couples.' : '';
-  dancePlayer.load(state.c.total);
-  $('danceTitle').textContent = dance.title ? `${dance.title}${dance.author ? ' by ' + dance.author : ''}` : 'Untitled dance';
-  showStar();
-  renderRows();
-  renderPasses();
-  showChecks(dance);
-  if (state.highlight && !state.c.dancers.some(d => d.couple === state.highlight)) state.highlight = null;
-  showJourney();
-}
-
+// ----- The dance on the floor, and playing it -----
+const floorDance = new FloorDance({
+  read(text) {
+    let dance = Contra.parseDance(text);
+    // A card pasted into the Text tab as written (counts after the figures, parts after a colon, as on a choreographer's
+    // own page: Nicole pasted Bill Olson's Eggbeater): nothing reads in the usual layout, so read it as a card.
+    if (!dance.parts.some(p => p.calls.length)) {
+      const card = Contra.fromCard(text), d2 = card !== text && Contra.parseDance(card);
+      if (d2 && d2.parts.some(p => p.calls.length)) { text = card; dance = d2; }
+    }
+    ensureParts(dance);
+    return { text, dance };
+  },
+  dance: dance => Contra.compile(dance, { lines: settings.lines, sets: settings.sets, passes: Math.max(1, Math.min(30, Math.round(settings.passes) || 8)),
+    params: { swingBeatsPerTurn: settings.swingRate, experience: settings.experience / 100, flow: settings.flow ? 1 : 0 } }),
+});
+const dancePlayer = new Player({ beatsPerSecond: () => bpsNow() * settings.speed, countIn: () => countIn(), span: loopSpan,
+  soundClock: () => (music.ctx && music.ctx.state === 'running' && music.ctx.currentTime > 0 ? music.ctx.currentTime : null) });
+const seek = t => dancePlayer.seek(t), setPlaying = on => (on ? dancePlayer.play() : dancePlayer.pause());
+// Everyone else who shows something about the dance asks to be told, in their own files. These two are first, because the others count on them.
+floorDance.on('dance', () => { if ($('danceText').value !== floorDance.text) $('danceText').value = floorDance.text; dancePlayer.load(floorDance.danced.total); });
+// Puts what's in the Text tab on the floor.
+const runText = () => floorDance.read($('danceText').value);
