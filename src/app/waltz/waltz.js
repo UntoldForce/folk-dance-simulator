@@ -1,6 +1,6 @@
 // ---------- Waltz Break! (December 2026, Ryan): a rhythm game, waltzing round the hall ----------
 // The game itself (what to press, how good it was, and how everybody moves) is `Waltz`, in the script called waltzing. This is what you see, hear and press:
-// the hall and its dancers in 3D (`make3D`, with figures and a camera of its own), the steps coming toward you, and the band, which plays up as you dance well.
+// the hall and its dancers in 3D (`make3D`, with people and a camera of its own), the steps coming toward you, and the band, which plays up as you dance well.
 const waltz = (() => {
   const el = $('waltz'), ink = $('wzInk'), KEY = 'contra.waltz', B = Score.BEAT, me = { on: false, mode: '', beat: 0, bps: 2, g: null, party: null };
   const kept = (() => { const o = { tune: 'southwind', hall: '', level: 'easy', role: 'lark', band: '', speed: 1, view: 'auto', taps: true, delay: 0, crowd: 7, look: 1, best: {}, walked: false }; try { const k = JSON.parse(recall(KEY) || '{}'); for (const n in o) if (typeof k[n] === typeof o[n] && k[n] !== null) o[n] = k[n]; } catch (e) { /* nothing kept */ } { const now = { gentle: 'easy', flowing: 'medium', flying: 'hard' }; o.level = now[o.level] || o.level; for (const k of Object.keys(o.best)) { const [, id, l] = k.match(/^(.*) (\w+)$/) || []; if (now[l]) { o.best[`${id} ${now[l]}`] = o.best[k]; delete o.best[k]; } } }   // (what the levels were called at first)
@@ -54,10 +54,10 @@ const waltz = (() => {
     const solid = (x, y) => y > front || !!taken[clamp(Math.floor((y + L) / S), 0, ny - 1) * nx + clamp(Math.floor((x + X) / S), 0, nx - 1)], open1 = Waltz.clearing(-X, -L, X, 0, solid, S), ring = Waltz.around(-X, -L, X, 0, solid);
     const c = { box: ring && (!open1 || ring.size > open1.size * S * 1.12) ? ring : open1, solid, air: (x, y, z) => { const a = Math.floor((x + X) / A), b = Math.floor((y + L) / A), c = Math.floor((z - 0.8) / A); return a < 0 || b < 0 || a >= ax || b >= ay || (c >= 0 && c < 11 && (air[b * ax + a] >> c & 1) === 1); } }; looked.set(key, c); return c;
   }
-  // The dance, as the 3D view wants one: nobody's moves are in it, because everyone's figures are worked out here.
+  // The dance, as the 3D view wants one: nobody's moves are in it, because where everyone is gets worked out here.
   const floorOf = id => { const h = HALLS[id], x = h ? (h.beside ? 2 : Math.max(2, h.W / 2 - 2.2)) : 7, y = h ? 3 : 9; return { bounds: { minX: -x, maxX: x, minY: -y, maxY: y }, dancers: [], couples: [], calls: [], total: 1e9, kind: 'square waltz' }; };
   function enter(id) {
-    const c = floorOf(id), hall = hallPlace(id, c.bounds, c); let box = { x0: -6.8, x1: 6.8, y0: -8.8, y1: 8.8 }, walls = { x0: -11, x1: 11, y0: -13, y1: 11, z: 8 }, solid = null, air = null;
+    const c = floorOf(id), hall = hallPlace(id, c.bounds, c, settings.hallNight); let box = { x0: -6.8, x1: 6.8, y0: -8.8, y1: 8.8 }, walls = { x0: -11, x1: 11, y0: -13, y1: 11, z: 8 }, solid = null, air = null;
     if (hall) { const f = clearOf(hall), k = f.box || { x0: -3, x1: 3, y0: -hall.L / 2 - 3, y1: -hall.L / 2 + 3 }, O = hall.at(0, 0), I = hall.at(1, 0), J = hall.at(0, 1), back = (x, y) => [(x - O[0]) * (I[0] - O[0]) + (y - O[1]) * (I[1] - O[1]), (x - O[0]) * (J[0] - O[0]) + (y - O[1]) * (J[1] - O[1])], p = hall.at(k.x0, k.y0), q = hall.at(k.x1, k.y1), a = hall.at(-hall.W / 2, -hall.L), b = hall.at(hall.W / 2, 0); box = { x0: Math.min(p[0], q[0]), x1: Math.max(p[0], q[0]), y0: Math.min(p[1], q[1]), y1: Math.max(p[1], q[1]) }; walls = { x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), y0: Math.min(a[1], b[1]), y1: Math.max(a[1], b[1]), z: hall.H }; solid = (x, y) => f.solid(...back(x, y)); air = (x, y, z) => f.air(...back(x, y), z); }
     room = { id, c, hall, box, walls, solid, air }; me.room = room;
   }
@@ -68,8 +68,8 @@ const waltz = (() => {
     c.dancers.forEach(d => { d.look = null; }); cam.set = false; prints.length = 0;
   }
   const lookOf = d => (d.look && d.v === WARDROBE.v ? d.look : (d.v = WARDROBE.v, d.look = wearing(d)));
-  // Everybody's figure at a beat, for `make3D`.
-  function figures(t) {
+  // Everybody at a beat, for `make3D`.
+  function people(t) {
     const p = me.party, out = [], g = me.g, trip = g && me.mode === 'play' ? t - g.trip : 99, wob = trip < 2.4 ? 0.075 * Math.sin(trip * 7) * Math.exp(-trip * 1.6) : 0;
     p.couples.forEach((k, i) => {
       const two = (lookOf(room.c.dancers[i * 2]).s + lookOf(room.c.dancers[i * 2 + 1]).s) / 2, now = p.pose(k, t), was = p.pose(k, t - 0.35), up = p.rise(k, t);
@@ -79,12 +79,12 @@ const waltz = (() => {
         const hz = hipsOver(q.x, q.y, a, s, feet) - q.low + 0.012 * up, stride = clamp(((feet.R.x - feet.L.x) * ca + (feet.R.y - feet.L.y) * sa) * 0.4, -0.16, 0.16), hands = {};
         for (const [h, side] of [['L', 1], ['R', -1]]) { const m = q.hands[h], o = (skirt ? 0.3 : 0.25) * s, on = (0.05 + side * stride) * s, rest = [q.x - sa * side * o + ca * on, q.y + ca * side * o + sa * on, hz - 0.09 * s], u = m ? m.w : 0; hands[h] = { x: mix(rest[0], m ? m.x : 0, u), y: mix(rest[1], m ? m.y : 0, u), z: mix(rest[2], m ? m.z * (0.5 + 0.5 * two) : 0, u), w: 1 }; }
         const fast = Math.hypot(...v), trail = fast > 1e-6 ? 0.24 * Math.tanh(fast * 0.22 / 0.24) / fast : 0;
-        out.push({ d, i: i * 2 + w, lark: !w, look: L, feet, hands, x: q.x, y: q.y, a, s, girth: L.girth, lean: q.lean, look0: q.gaze, swing: stride * 0.5, hz, hipTurn: 0, sway: 0, hem: skirt ? { x: -v[0] * trail, y: -v[1] * trail, twist: clamp(-spin * 0.3, -0.9, 0.9), fly: Math.atan(0.2 * spin * spin) } : null });
+        out.push({ d, i: i * 2 + w, lark: !w, look: L, feet, hands, x: q.x, y: q.y, a, s, girth: L.girth, lean: q.lean, gaze: q.gaze, swing: stride * 0.5, hz, hipTurn: 0, sway: 0, hem: skirt ? { x: -v[0] * trail, y: -v[1] * trail, twist: clamp(-spin * 0.3, -0.9, 0.9), fly: Math.atan(0.2 * spin * spin) } : null });
       }
     });
     return out;
   }
-  me.figures = figures;
+  me.people = people;
 
   // Where your feet have been, on the floor in the light of how well they were placed: gold in time, paler otherwise. They fade behind you, and at the end
   // they're the map of your waltz.
@@ -244,7 +244,7 @@ const waltz = (() => {
   function picture(dt) {
     const t = me.beat; plan(t); const r = el.getBoundingClientRect(), w = Math.max(2, r.width), h = Math.max(2, r.height), dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(w * dpr), H = Math.round(h * dpr); if (ink.width !== W || ink.height !== H) { ink.width = W; ink.height = H; }
     const game = /count|play|pause/.test(me.mode), g = ink.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-    if (three && three.on) three.draw(room.c, t, { figures: figures(t), camera: camera(t, dt, w / h, game ? (w < 640 ? 0.27 : 0.17) : w < 640 ? 0.42 : me.mode === 'setup' ? -0.3 : 0, me.mode === 'setup' && w > 640 ? 440 / w : 0), hall: room.id, bounds: room.c.bounds, paint: paint(t), names: false }); else flat(g, w, h, t);
+    if (three && three.on) three.draw(room.c, t, { people: people(t), place: camera(t, dt, w / h, game ? (w < 640 ? 0.27 : 0.17) : w < 640 ? 0.42 : me.mode === 'setup' ? -0.3 : 0, me.mode === 'setup' && w > 640 ? 440 / w : 0), hall: room.id, night: settings.hallNight, bounds: room.c.bounds, paint: paint(t), names: false }); else flat(g, w, h, t);
     glow(g, w, h, t); if (game) hud(g, w, h, t); if (game) $('wzBar').style.transform = `scaleX(${clamp((t - me.read.start) / (me.read.end - me.read.start), 0, 1).toFixed(4)})`;
   }
   me.picture = picture; me.step = step; me.track = track; me.plan = plan; me.camera = camera;

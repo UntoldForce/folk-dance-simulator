@@ -66,5 +66,5 @@ function folkDressed(f, M, o) {
   const colors = folkColors(q, o.role, o.plain), n = folkNumber(k.id), blink = ((o.t || 0) * 0.55 + n * 7) % (6 + 3 * n);
   return { h, M, colors, skirts: folkSkirts(q, colors, M, f, h.made.S), shut: blink > 0.02 && blink < 0.16, hatted, far: o.px < 270 };
 }
-const folkNumber = id => { let h = 7; for (const c of id) h = (h * 31 + c.charCodeAt(0)) % 9973; return h / 9973; }, folkBares = new WeakMap(), folkBare = q => { let b = folkBares.get(q); if (!b) folkBares.set(q, b = { ...q, head: 'holiday' }); return b; };
+const folkBares = new WeakMap(), folkBare = q => { let b = folkBares.get(q); if (!b) folkBares.set(q, b = { ...q, head: 'holiday' }); return b; };
 

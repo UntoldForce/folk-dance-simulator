@@ -17,4 +17,3 @@
 // by the order of their places on the map (src/places/famous-places.js), so src/index.html lists them in the same order. To add one: docs/HALLS.md.
 const HALLS = {};
 const danceAcross = (h, c) => !!(h && h.sideways) && !/square|sicilian/.test(c.kind);
-bandAtSide = c => !!c && danceAcross(HALLS[settings.hall], c);

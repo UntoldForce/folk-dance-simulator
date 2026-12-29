@@ -109,7 +109,7 @@ const moveLab = (() => {
   function geo() {
     const r = $('mvFloor').getBoundingClientRect(), w = r.width, h = r.height;
     if (!in3D || !three || !three.VP) { const v = view($('mvCanvas'), shown(), PAD), x0 = v.X(0), y0 = v.Y(0); return { w, h, s: v.s, at: p => [v.X(p.x), v.Y(p.y), 1], un: (x, y) => ({ x: (x - x0) / v.s, y: (y0 - y) / v.s }) }; }
-    const M = three.VP, A = three.cam, sub = (a, b) => a.map((v, i) => v - b[i]), norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); }, f = norm(sub(A.eye, A.at)), rt = norm([-f[1], f[0], 0]), up = cross3(f, rt);
+    const M = three.VP, A = three.camera.now, sub = (a, b) => a.map((v, i) => v - b[i]), norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); }, f = norm(sub(A.eye, A.at)), rt = norm([-f[1], f[0], 0]), up = cross3(f, rt);
     return { w, h, s: h / 2 / A.tan / Math.max(0.5, Math.hypot(...sub(A.eye, A.at))), at: (p, z = 0) => { const q = [0, 1, 2, 3].map(i => M[i] * p.x + M[4 + i] * p.y + M[8 + i] * z + M[12 + i]); return q[3] < 0.1 ? null : [(q[0] / q[3] + 1) / 2 * w, (1 - q[1] / q[3]) / 2 * h, q[3]]; },
       un: (x, y, z = 0) => { const X = 2 * x / w - 1, Y = 1 - 2 * y / h, a = M[0] - X * M[3], b = M[4] - X * M[7], c = X * (M[11] * z + M[15]) - (M[8] * z + M[12]), d = M[1] - Y * M[3], e = M[5] - Y * M[7], g = Y * (M[11] * z + M[15]) - (M[9] * z + M[13]), D = a * e - b * d; return Math.abs(D) < 1e-6 ? null : { x: (c * e - b * g) / D, y: (a * g - c * d) / D }; },
       // (A hand is moved in the plane that faces you: up and down the screen is up and down, or along the floor from right above.)

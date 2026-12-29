@@ -2,7 +2,7 @@ function make3D(host, o = {}) {
   const el = document.createElement('div'); el.className = 'v3'; el.hidden = true;
   const cv = document.createElement('canvas'), ink = document.createElement('canvas'), bar = document.createElement('div'); cv.className = 'v3gl'; ink.className = 'v3ink'; ink.setAttribute('aria-hidden', 'true'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'The dance in 3D. Drag, or use the arrow keys, to look round it.');
   bar.className = 'fbar v3views'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Where to watch from');
-  const me = { el, cv, on: false, view: 'hall', cam: null, zoom: 1, yaw: 0, tip: 0, low: false, slow: 0, last: 0, auto: null };
+  const me = { el, cv, on: false, camera: new Camera(), low: false, slow: 0, last: 0, auto: null };
   // How fine to draw now: what's chosen, or (automatic) what this device has shown it can do.
   me.level = () => { const n = GFX.chosen(); return me.plainer ? Math.min(1, n < 0 ? 1 : n) : n >= 0 ? n : me.low ? 0 : me.auto ? me.auto.at : 1; };
   for (const [id, name, title, icon] of V3_VIEWS.filter(v => o.stage !== false || !/caller|door|sea/.test(v[0]))) { const b = document.createElement('button'); b.type = 'button'; b.dataset.view = id; b.innerHTML = uiIcon(icon); b.append(name); b.title = title; b.onclick = () => me.look(id); bar.append(b); }
@@ -19,63 +19,30 @@ function make3D(host, o = {}) {
     return true;
   }
   cv.addEventListener('webglcontextlost', e => { e.preventDefault(); G = null; }); cv.addEventListener('webglcontextrestored', () => { try { start(); } catch (e) { me.show(false); } });
-  me.show = on => { if (on && !G) { try { if (!start()) return false; } catch (e) { console.error('The 3D view could not start:', e); return false; } } me.on = !!on; el.hidden = !on; me.cam = null; me.key = ''; return true; };
-  me.look = id => { me.view = id; me.yaw = me.tip = 0; me.zoom = 1; if (o.keep) store(o.keep, id); for (const b of bar.children) if (b.dataset.view) b.setAttribute('aria-pressed', String(b.dataset.view === id)); if (o.onView) o.onView(id); me.redraw(); };
-  me.nearer = k => { me.zoom = Math.max(0.5, Math.min(5, me.zoom * k)); me.redraw(); };
+  me.show = on => { if (on && !G) { try { if (!start()) return false; } catch (e) { console.error('The 3D view could not start:', e); return false; } } me.on = !!on; el.hidden = !on; me.camera.cut(); me.key = ''; return true; };
+  me.look = id => { me.camera.look(id); if (o.keep) store(o.keep, id); for (const b of bar.children) if (b.dataset.view) b.setAttribute('aria-pressed', String(b.dataset.view === id)); if (o.onView) o.onView(id); me.redraw(); };
+  me.nearer = k => { me.camera.nearer(k); me.redraw(); };
   me.redraw = () => { if (me.on && me.args) me.draw(...me.args); };
-
-  // Where the camera goes: far enough back that everyone fits, however the page is shaped.
-  function aim(c, t, q, F, w, h, hall) {
-    const b = q.bounds || c.bounds, asp = w / h, tan = Math.tan(me.view === 'eyes' ? 0.56 : 0.36), who = F.find(f => f.d.id === q.focusId) || (q.focus && F.find(f => f.d.couple === q.focus)) || F[Math.floor(F.length / 2)];
-    if (me.view === 'eyes' && who) {
-      let sx = 0, sy = 0, X = 0, Y = 0; const N = 5; for (let i = -N; i <= N; i++) { const p = Contra.poseAt(c, who.d.id, Math.max(0, Math.min(c.total, t + i * 0.12))); sx += Math.cos(p.a); sy += Math.sin(p.a); X += p.x; Y += p.y; }
-      const a = Math.atan2(sy, sx) + me.yaw, n = 2 * N + 1, z = 1.6 * who.s, e = [X / n * 0.4 + who.x * 0.6, Y / n * 0.4 + who.y * 0.6, z]; return { eye: e, at: [e[0] + Math.cos(a), e[1] + Math.sin(a), z - 0.14 + me.tip], tan: tan / Math.sqrt(me.zoom), who, asp };
-    }
-    if (me.view === 'door' && hall) {   // (a few steps in, past the end of the dancers, looking up the room to the band)
-      const rx = hall.W * 0.3, ry = Math.max(0.6 - hall.L, -hall.deep - 6.5), [x, y] = hall.at(rx, ry), a = Math.atan2(1 - ry, -hall.W * 0.42) + hall.turn + me.yaw, e = [x, y, 2.3]; return { eye: e, at: [x + Math.cos(a), y + Math.sin(a), 2.3 + 0.03 + me.tip], tan: Math.min(1.05, Math.max(0.46, 0.62 / asp)) / Math.sqrt(me.zoom), asp }; }
-    if (me.view === 'sea' && hall && hall.h.scene) return hall.h.scene.from(hall, me, tan, asp);
-    let cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2, wide = asp > 1.15, long = b.maxY - b.minY > b.maxX - b.minX, base = { hall: wide && long ? [-0.22, 0.44] : [-Math.PI / 2 + 0.35, 0.55], caller: [Math.PI / 2, 0.4], above: [-Math.PI / 2, 1.42] }[me.view] || [-1.2, 0.5];
-    if (hall && hall.side) base = { hall: wide ? [Math.PI + 0.24, 0.29] : [-Math.PI / 2 - 0.4, 0.55], caller: [0, 0.4], above: [wide ? Math.PI : -Math.PI / 2, 1.42] }[me.view] || base;   // (sideways: facing the band, so that the head of the set is on the left)
-    if (hall && hall.h.look) base = hall.h.look[me.view === 'hall' && !wide ? 'tall' : me.view] || base;
-    const yaw = base[0] + me.yaw, tip = Math.max(0.06, Math.min(1.5, base[1] + me.tip)), f = [Math.cos(yaw) * Math.cos(tip), Math.sin(yaw) * Math.cos(tip), Math.sin(tip)], r = [-Math.sin(yaw), Math.cos(yaw), 0], up = V3.cross(f, r);
-    const mid = [cx, cy + (hall && hall.h.look && me.view === 'hall' && wide ? hall.h.look.aft : 0), hall && hall.h.look && me.view !== 'above' ? hall.h.look.up : 0.8]; let d = 1;
-    for (const x of [b.minX, b.maxX]) for (const y of [b.minY, b.maxY]) for (const z of [0, 1.9]) { const v = V3.sub([x, y, z], mid), n = V3.dot(v, f); d = Math.max(d, n + Math.abs(V3.dot(v, r)) / (tan * asp * 0.93), n + Math.abs(V3.dot(v, up)) / (tan * 0.82)); }
-    d /= me.zoom;
-    // (Closer in, with a couple followed: the camera goes along with them.)
-    const pair = q.focus && F.filter(z => z.d.couple === q.focus); if (pair && pair.length && me.zoom > 1.05) { const k = ease3((me.zoom - 1) / 0.6); mid[0] = lerp3(cx, (pair[0].x + pair[pair.length - 1].x) / 2, k); mid[1] = lerp3(cy, (pair[0].y + pair[pair.length - 1].y) / 2, k); }
-    return { eye: V3.add(mid, f, d), at: mid, tan, asp };
-  }
-  const matrix = (A, z = 90) => { const f = V3.norm(V3.sub(A.eye, A.at)), r = V3.norm(V3.cross([0, 0, 1], f)), u = V3.cross(f, r), n = 0.06, a = 1 / (A.tan * A.asp), b = 1 / A.tan, k = (z + n) / (n - z), m = 2 * z * n / (n - z), t = [r, u, f].map(v => -V3.dot(v, A.eye));
-    const row = (v, w) => [v[0], v[1], v[2], w], R = row(r, t[0]).map(v => v * a), U = row(u, t[1]).map(v => v * b), D = row(f, t[2]), out = new Float32Array(16); for (let i = 0; i < 4; i++) { out[i * 4] = R[i]; out[i * 4 + 1] = U[i]; out[i * 4 + 2] = D[i] * k + (i === 3 ? m : 0); out[i * 4 + 3] = -D[i]; } return out; };
 
   me.draw = (c, t, q = {}) => {
     me.args = [c, t, q]; if (!me.on || !G || gl.isContextLost()) return;
     // On a slow machine, the reflections and the finest detail go first.
-    const now = performance.now(), gap = now - me.last; me.last = now; const chosen = GFX.chosen(), au = me.auto; if (gap < 400) me.slow = me.slow * 0.96 + (gap > (me.level() > 1 ? 30 : 42) ? 0.04 : 0); if (me.slow > 0.75 && chosen < 0) { if (au.at > 1) { au.top = --au.at; me.slow = 0; au.n = 0; } else me.low = true; }
+    const camera = me.camera, view1 = camera.view, now = performance.now(), gap = now - me.last; me.last = now; const chosen = GFX.chosen(), au = me.auto; if (gap < 400) me.slow = me.slow * 0.96 + (gap > (me.level() > 1 ? 30 : 42) ? 0.04 : 0); if (me.slow > 0.75 && chosen < 0) { if (au.at > 1) { au.top = --au.at; me.slow = 0; au.n = 0; } else me.low = true; }
     const lv = GFX.levels[me.level()], low = lv.id === 'simple', shine = GFX.shine(); if (me.drawnAt !== lv.id) { me.drawnAt = lv.id; if (o.onLevel) setTimeout(o.onLevel, 0); }
     const box = el.getBoundingClientRect(), w = Math.max(2, box.width), h = Math.max(2, box.height), dpr = Math.max(lv.least || 0, Math.min(lv.dpr, window.devicePixelRatio || 1)), W = Math.round(w * dpr), Hh = Math.round(h * dpr); if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; }
-    const key = [t, W, Hh, lv.id, shine, WARDROBE.v, me.more, hallDark(q.hall), me.view, q.figures ? performance.now() : '', me.yaw, me.tip, me.zoom, q.figures ? '' : JSON.stringify(q), JSON.stringify(tokens)].join('|'); if (key === me.key && me.c === c && me.settled) return; me.key = key; me.c = c;
-    const b = q.bounds || c.bounds, stage = o.stage !== false && b.maxX - b.minX < 40, hall = stage && hallPlace(q.hall, b, c);
-    const F = q.figures || figuresAt(c, t, q), goal = q.camera ? { ...q.camera, asp: w / h } : aim(c, t, q, F, w, h, hall); let A = goal;   // (Waltz Break! brings its own figures and camera)
-    if (!q.camera && me.cam && me.cam.view === me.view + (goal.who ? goal.who.d.id : '') && me.view !== 'eyes' && gap < 400) { const k = Math.min(1, gap / 130); A = { ...goal, eye: me.cam.eye.map((v, i) => lerp3(v, goal.eye[i], k)), at: me.cam.at.map((v, i) => lerp3(v, goal.at[i], k)) }; }
-    me.settled = [0, 1, 2].every(i => Math.abs(A.eye[i] - goal.eye[i]) + Math.abs(A.at[i] - goal.at[i]) < 0.004);
-    me.cam = { ...A, view: me.view + (goal.who ? goal.who.d.id : '') };
+    const key = [t, W, Hh, lv.id, shine, WARDROBE.v, me.more, view1, q.people ? performance.now() : '', camera.yaw, camera.tip, camera.zoom, q.people ? '' : JSON.stringify(q), JSON.stringify(tokens)].join('|'); if (key === me.key && me.c === c && camera.settled) return; me.key = key; me.c = c;
+    const S = me.scene = sceneAt(c, t, q, camera, { asp: w / h, gap, colors: tokens, roles: o.roles || WARDROBE.roles, stage: o.stage !== false }), { hall, bounds: b, stage, people, camera: A } = S;
     const timed = chosen < 0 && !au.still && stage && gap < 400 && au.at < 4 && (au.n = (au.n || 0) + 1) > 3 && au.n < 24 && au.n % 3 === 1, sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); if (timed) sync(); const begun = performance.now();
-    const scene = hall && hall.h.scene && sceneOf(hall.h.scene), fine = lv.fine && stage && !scene && ready(lv) ? lv : null, VP = me.VP = matrix(A, hall && hall.h.far || 90), hex = s => rgb(s).map(v => v / 255), floor = hex(tokens.floor), dark = !hall && floor[0] + floor[1] + floor[2] < 1.2, ground = hall ? hall.h.floor : floor;
+    const ship = hall && hall.h.scene && sceneOf(hall.h.scene), fine = lv.fine && stage && !ship && ready(lv) ? lv : null, VP = me.VP = Camera.matrix(A, hall && hall.h.far || 90), hex = s => rgb(s).map(v => v / 255), floor = hex(tokens.floor), dark = !hall && floor[0] + floor[1] + floor[2] < 1.2, ground = hall ? hall.h.floor : floor;
     const pr = (p, z) => { const x = [0, 1, 2, 3].map(i => VP[i] * p.x + VP[4 + i] * p.y + VP[8 + i] * z + VP[12 + i]); return x[3] < 0.1 ? null : [(x[0] / x[3] + 1) / 2 * w, (1 - x[1] / x[3]) / 2 * h, x[3]]; };
     gl.viewport(0, 0, W, Hh); gl.colorMask(true, true, true, true); gl.clearColor(...(hall && hall.h.sky || floor), 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); gl.colorMask(true, true, true, false); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthFunc(gl.LESS);
-    if (scene) { if (!calm.matches && gap < 400) me.sea = (me.sea || 0) + gap / 1000; me.scene = { VP, A, hall, now: me.sea || 0, still: calm.matches, view: me.view, low, b, H: Hh, W, t, c }; scene.rock(me.scene); }
-    // Everybody's bones, once.
-    const people = F.map(f => { const M = f.M || new Float32Array(BONES * 12), hd = figure(M, { ...f, look: f.look0 }); return { ...f, M, hd }; }), hat = q.hats && q.hats !== 'none';
-    let gpu = null; if (F.some(f => f.look.folk) && !me.plain) try { const n = fine ? fine.lights : 0; if (G.folk && G.folk.lights !== n) { G.folk.empty(); G.folk = null; } gpu = G.folk || (G.folk = Object.assign(folkGL(gl, () => { me.more = (me.more || 0) + 1; clearTimeout(me.soon); me.soon = setTimeout(me.redraw, 30); }, n ? `#define LIGHTS ${n}\n` : ''), { lights: n })); gpu.begin(); } catch (e) { me.plain = true; console.error('Saved dancers could not be drawn:', e); }   // (then ordinary dancers stand in for them)
-    const cast = people.map(f => { const L = f.look, kind = !hat || L.chosen ? '' : q.hats === 'mixed' ? (((f.d.num >> 1) + (f.lark ? 0 : 1)) % 2 ? 'santa' : 'elf') : q.hats, hc = { santa: ['#d8232f', '#ffffff'], elf: ['#1f9a4c', '#d8232f'], party: [['#8a5cf0', '#f0569b', '#2fb0d8', '#f2a52b'][f.d.num % 4], '#ffd24a'] }[kind]; if (hc) hc[2] = true;
-      const role = f.lark ? tokens.lark : tokens.robin; const mine = gpu && L.folk && folkDressed(f, f.M, { gpu, role, plain: o.roles || WARDROBE.roles, hat: !!hc, t, px: Hh * f.s * 0.85 / (A.tan * Math.max(0.5, Math.hypot(...V3.sub(A.eye, [f.x, f.y, 1])))) });
-      if (mine) return { ...garments(L, role, f.M, f, hc), folk: mine, parts: [], arms: [], hair: null, skirt: null, more: mine.hatted ? ['hat'] : [], dim: q.focus && f.d.couple !== q.focus && me.view !== 'eyes' ? 0.45 : 0, hide: goal.who && f.d.id === goal.who.d.id };
-      return { ...garments(o.roles || WARDROBE.roles ? inRole(L, role) : L, role, f.M, f, hc), more: kind ? ['hat'] : [], dim: q.focus && f.d.couple !== q.focus && me.view !== 'eyes' ? 0.45 : 0, hide: goal.who && f.d.id === goal.who.d.id }; });
-    if (stage) cast.push(...band(b, t, hall && { at: hall.at, turn: hall.turn, x: (hall.h.beside || 0) * hall.W + (hall.h.bandAt || 0), y: hall.h.band == null ? 0.55 : hall.h.band, z: hall.h.deck }));
-    for (const k of [...cast]) if (k.sporran) cast.push({ ...k, folk: null, M: k.sporran, parts: ['sporran'], arms: [], more: [], hair: null, skirt: null });
-    const light = fine && hall && roomLight(hall.room), nightly = !!(hall && hall.h.air), lampLook = nightly ? { warm: [1.5, 0.98, 0.52], cool: [0.17, 0.2, 0.34], much: 1 } : { warm: (hall ? hall.h.warm : [1, 1, 1]).map(v => v * 0.8), cool: [0.36, 0.37, 0.42], much: light && light.few.length && !hall.h.sky ? 0.55 : 0 };
-    if (fine) dancersLit();
+    const afloat = ship && { VP, A, hall, still: calm.matches, view: view1, low, b, H: Hh, W, t, c, playing: q.playing, beatFor: q.beatFor }; me.afloat = afloat; if (ship) { if (!calm.matches && gap < 400) me.sea = (me.sea || 0) + gap / 1000; afloat.now = me.sea || 0; ship.rock(afloat); }
+    // The dancers people make: drawn from pictures of their own. (Until they're ready, or if they can't be, ordinary dancers stand in for them.)
+    let gpu = null; if (people.some(f => f.look.folk) && !me.plain) try { const n = fine ? fine.lights : 0; if (G.folk && G.folk.lights !== n) { G.folk.empty(); G.folk = null; } gpu = G.folk || (G.folk = Object.assign(folkGL(gl, () => { me.more = (me.more || 0) + 1; clearTimeout(me.soon); me.soon = setTimeout(me.redraw, 30); }, n ? `#define LIGHTS ${n}\n` : ''), { lights: n })); gpu.begin(); } catch (e) { me.plain = true; console.error('Saved dancers could not be drawn:', e); }
+    const cast = [...S.dancers.map(k => { const f = k.person, mine = gpu && f.look.folk && folkDressed(f, f.M, { gpu, role: k.role, plain: o.roles || WARDROBE.roles, hat: k.hat, t, px: Hh * f.s * 0.85 / (A.tan * Math.max(0.5, Math.hypot(...V3.sub(A.eye, [f.x, f.y, 1])))) });
+      return mine ? { ...k, ...k.own, folk: mine, parts: [], arms: [], hair: null, skirt: null, more: mine.hatted ? ['hat'] : [] } : k; }), ...S.band]; cast.push(...sporransOf(cast));
+    const light = fine && hall && roomLight(hall.room), nightly = !!(hall && hall.h.air), lampLook = lampsOn(hall, light);
+    if (fine) lightUp(cast, fine.lights, hall, light, lampLook);
     const P = fine ? G.lit[fine.id].body : G.body, Q2 = fine ? G.lit[fine.id].cloth : G.cloth, use = (p, v, ix, size, list) => { gl.useProgram(p.p); gl.bindBuffer(gl.ARRAY_BUFFER, v); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ix); for (const n in p.a) { gl.enableVertexAttribArray(p.a[n]); } for (const [n, k, at] of list) gl.vertexAttribPointer(p.a[n], k, gl.FLOAT, false, size, at); gl.uniformMatrix4fv(p.u.VP, false, view); gl.uniform3fv(p.u.eye, A.eye); gl.uniform1f(p.u.px, 2 * A.tan / Hh); }; let view = VP;
     const lamps = fine && (p => { gl.uniform3fv(p.u.warm, lampLook.warm); gl.uniform3fv(p.u.cool, lampLook.cool); });
     // (soft: the shadows for High and Best, from light number `soft.n`, into a picture of the floor)
@@ -85,7 +52,7 @@ function make3D(host, o = {}) {
       for (const n in P.a) gl.disableVertexAttribArray(P.a[n]); use(Q2, G.cv, G.ci, 16, [['g', 4, 0]]); set(Q2); gl.uniform1f(Q2.u.t, t % 100);
       for (const k of cast) { const s = k.skirt; if (!s || skip(k) || only(k)) continue; if (each) each(Q2, k); gl.uniform4fv(Q2.u.B, k.M.subarray(0, 12)); gl.uniform3fv(Q2.u.C, s.color); gl.uniform3fv(Q2.u.T, k.threads); gl.uniform1f(Q2.u.pat, k.pat[1]); gl.uniform2fv(Q2.u.weave, s.weave); gl.uniform3fv(Q2.u.cut, s.cut); gl.uniform4fv(Q2.u.hem, s.hem); gl.uniform3fv(Q2.u.leg, s.legs); gl.uniform4f(Q2.u.fade, ...ground, k.dim); gl.drawElements(gl.TRIANGLES, G.cn, gl.UNSIGNED_SHORT, 0); }
       for (const n in Q2.a) gl.disableVertexAttribArray(Q2.a[n]); if (gpu) gpu.draw(cast, { VP: view, soft: !!soft, lamps, each, eye: A.eye, px: 2 * A.tan / Hh, shadow, mirror, dark: dark ? 0.42 : 0.24, ground, t, hall: hall && hall.h }); };
-    const shiny = !low && me.view !== 'above' && !scene && shine > 0;
+    const shiny = !low && view1 !== 'above' && !ship && shine > 0;
     // The hall: every wall you're on the inside of, and the ceiling if you're under it.
     const [ex, ey] = hall ? hall.back(A.eye[0], A.eye[1]) : [0, 0], side = hall && hall.W / 2 - (hall.h.aisle && A.eye[2] > hall.h.aisle[0] - 0.1 ? hall.h.aisle[2] : 0), shown = hall ? ['N', 'S', 'E', 'W', 'C', 'deck'].filter(n => ({ N: ey < 0, S: ey > -hall.L, E: ex < side, W: ex > -side, C: A.eye[2] < (hall.h.under ? hall.h.under(ex, hall, ey) : hall.H) - 0.05 })[n] !== false) : []; me.walls = shown.join(' ');
     const room = (up, all) => { const Q = fine && (up < 0 || light && light.air) ? G.fine.P('room') : G.room; gl.useProgram(Q.p); gl.bindBuffer(gl.ARRAY_BUFFER, G.hall || (G.hall = gl.createBuffer())); if (G.hallKey !== hall.key) { gl.bufferData(gl.ARRAY_BUFFER, hall.v, gl.STATIC_DRAW); G.hallKey = hall.key; } gl.enableVertexAttribArray(Q.a.p); gl.enableVertexAttribArray(Q.a.c); gl.vertexAttribPointer(Q.a.p, 3, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(Q.a.c, 3, gl.FLOAT, false, 24, 12);
@@ -99,14 +66,7 @@ function make3D(host, o = {}) {
     if (fine) finer();
     else if (shiny && hall) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.colorMask(false, false, false, false); gl.depthMask(false); boards(); gl.clear(gl.DEPTH_BUFFER_BIT); gl.colorMask(true, true, true, false); gl.depthMask(true); gl.stencilFunc(gl.EQUAL, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP); room(-1); }
     if (shiny && !fine) all(false, true); if (shiny && hall && !fine) { if (hall.sparks) sparks(-1); gl.disable(gl.STENCIL_TEST); gl.clear(gl.STENCIL_BUFFER_BIT); }
-    // High and Best. Which lights matter to each dancer: the brightest where they stand, each less its share as the next one overtakes it (so none is ever switched on or off), and the rest as light from all round.
-    function dancersLit() {
-      const n = fine.lights, away = hall && hall.h.fall || [0.42, 0.3], world = lampLook.much ? light.few.map(l => [...hall.at(l[0], l[1]), l[2], l[3], l[4] / light.mean]) : [];
-      for (const k of cast) { const x = k.M[3], y = k.M[7], L = new Float32Array(4 * n), falls = [[0, 0], [0, 0], [0, 0], [0, 0]], dark = [1, 0, 0, 0], near = world.map(l => [lightAt(l, x, y, 1.1), l]).sort((p, q) => q[0] - p[0]), sum = near.reduce((z, l) => z + l[0], 0), next = near[n] ? near[n][0] : 0, edge = near[3] ? near[3][0] : 0; let used = 0;
-        for (let i = 0; i < n && near[i]; i++) { const [e, l] = near[i], w = e - next, d = Math.hypot(l[0] - x, l[1] - y, l[2] - 1.1); used += w; L.set([l[0], l[1], l[2], w * (1 + 0.16 * d * d)], 4 * i); }
-        let j = 1; if (!nightly) { falls[j] = away; dark[j++] = 0.62; } for (let i = 0; i < 3 && j < 4 && near[i]; i++) { const [e, l] = near[i], d = [(l[0] - x) / Math.max(1.5, l[2]), (l[1] - y) / Math.max(1.5, l[2])], m = Math.max(1, Math.hypot(...d) / 0.9); falls[j] = d.map(v => v / m); dark[j++] = Math.min(1, (nightly ? 1.7 : 1.2) * (e - edge) / (near[0][0] || 1)); }
-        k.lit = { L, around: [Math.min(2.2, sum - used) * (nightly ? 0.42 : 0.5), nightly ? 0.72 : 0.9, 0, lampLook.much], falls, dark }; } }
-    // Then what the floor shows: everything upside down, softened; and everyone's shadows as seen from above.
+    // High and Best: first what the floor shows, everything upside down, softened; and everyone's shadows as seen from above.
     function finer() {
       const K = G.fine, back = hall ? hall.h.sky || [0.2, 0.19, 0.18] : floor; for (let i = 0; i < 5; i++) K.put(i, null); gl.disable(gl.STENCIL_TEST); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST);
       if (shiny) { const m = me.mir = K.to('mir', W * fine.mirror, Hh * fine.mirror, true); gl.clearColor(...back, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); if (hall) room(-1, true); all(false, true); if (hall && hall.sparks) sparks(-1, m.h); const k = Hh / 900; me.soft = K.blur(m, 's1', 's2', m.w / 2, m.h / 2, 0.5 * k, 1.7 * k); }
@@ -120,59 +80,39 @@ function make3D(host, o = {}) {
     // The floor, over the reflections: a little see-through where it's polished.
     function boards(more) { const Q = more ? G.fine.P('floor') : G.floor, m = 5, wood = hall ? hall.h.floor : [0.56, 0.38, 0.23].map((v, i) => lerp3(v * (dark ? 0.55 : 1.35), floor[i], dark ? 0.35 : 0.25)); gl.useProgram(Q.p); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); gl.depthFunc(gl.ALWAYS); gl.bindBuffer(gl.ARRAY_BUFFER, G.quad);
       gl.enableVertexAttribArray(Q.a.p); gl.vertexAttribPointer(Q.a.p, 2, gl.FLOAT, false, 0, 0); gl.uniformMatrix4fv(Q.u.VP, false, VP); gl.uniform1f(Q.u.across, hall && hall.h.rings ? (hall.h.rings === true ? 99 : 2 + hall.h.rings) : hall && hall.side ? 1 : 0); if (hall) { const p = hall.at(-hall.W / 2, -hall.L), z = hall.at(hall.W / 2, 0), [x0, x1] = [p[0], z[0]].sort((m, n) => m - n), [y0, y1] = [p[1], z[1]].sort((m, n) => m - n); gl.uniform4f(Q.u.box, x0, y0, x1, y1); gl.uniform4f(Q.u.set, x0 + 3, y0 + 3, x1 - 3, y1 - 3); } else { gl.uniform4f(Q.u.box, b.minX - m, b.minY - m, b.maxX + m, b.maxY + m + 2); gl.uniform4f(Q.u.set, b.minX - 1, b.minY - 1, b.maxX + 1, b.maxY + 1); } gl.uniform2f(Q.u.plank, hall ? 0.1 : 0.14, hall ? 1 : 0); gl.uniform3fv(Q.u.wood, wood); gl.uniform3fv(Q.u.back, hall ? [0.74, 0.72, 0.7] : floor); gl.uniform1f(Q.u.gloss, shiny ? Math.min(1, (hall ? hall.h.gloss || 0.8 : 0.86) - (shine > 1 ? 0.18 : 0)) : 1); if (more) more(Q.u); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.depthFunc(gl.LESS); }
-    if (scene) { scene.draw(me.scene); gl.enable(gl.BLEND); } else { boards(fine && glossy); if (hall) { gl.disable(gl.BLEND); room(1); gl.enable(gl.BLEND); } }
-    trails(c, t, q, VP, hex, F);
+    if (ship) { ship.draw(afloat); gl.enable(gl.BLEND); } else { boards(fine && glossy); if (hall) { gl.disable(gl.BLEND); room(1); gl.enable(gl.BLEND); } }
+    if (S.trails.length) ribbons(S.trails, VP);
     // (Each spot of floor is darkened once, however many arms and legs shade it.)
-    if (!fine) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); all(true, false); gl.disable(gl.STENCIL_TEST); } gl.disable(gl.BLEND); all(false, false); if (scene) scene.after(me.scene); else if (hall && hall.sparks) sparks(1);
-    if (lv.fine && stage && !me.plainer && (hall || dark)) G.fine.glow(W, Hh, nightly ? 0.7 : scene ? 0.86 : 0.93, nightly ? 0.55 : scene ? 0.35 : 0.22, lv.glow > 1);
+    if (!fine) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); all(true, false); gl.disable(gl.STENCIL_TEST); } gl.disable(gl.BLEND); all(false, false); if (ship) ship.after(afloat); else if (hall && hall.sparks) sparks(1);
+    if (lv.fine && stage && !me.plainer && (hall || dark)) G.fine.glow(W, Hh, nightly ? 0.7 : ship ? 0.86 : 0.93, nightly ? 0.55 : ship ? 0.35 : 0.22, lv.glow > 1);
     if (timed) { sync(); (au.ms = au.ms || []).push(performance.now() - begun); if (au.ms.length === 4) { const ms = au.ms.sort((x, y) => x - y)[1]; au.took = ms; au.ms = null; const was = au.at; if (ms > GFX.SLOW && au.at > 1) au.top = --au.at; else if (ms < GFX.FAST && au.at < au.top) au.at++; if (au.at !== was) au.n = 0; store(GFX.KEY, String(au.at)); } }
     // Over the picture: numbers, tags, and what the confused ones say.
     if (ink.width !== W || ink.height !== Hh) { ink.width = W; ink.height = Hh; } const g = ink.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-    g.textAlign = 'center'; g.textBaseline = 'middle'; me.spots = [];
-    for (const f of (q.names === false ? [] : people).map(z => ({ f: z, p: pr(z.hd, z.hd.z + 0.3 + (hat ? 0.2 : /cowboy|straw|cap/.test(z.look.head) ? 0.05 : 0)), body: pr(z, 1) })).filter(z => z.p && z.body).sort((x, y) => y.p[2] - x.p[2])) { me.spots.push({ id: f.f.d.id, x: f.body[0], y: f.body[1], far: f.p[2] }); if (goal.who && (f.f.d.id === goal.who.d.id || f.p[2] < 0.7)) continue;
-      const size = Math.max(9, Math.min(15, h / A.tan / f.p[2] * 0.055)), mine = q.trailOf === f.f.d.id || q.focus === f.f.d.couple; g.globalAlpha = q.focus && !mine && me.view !== 'eyes' ? 0.45 : 0.92; g.font = `600 ${size}px "JetBrains Mono", monospace`; const r = size * 0.82; g.fillStyle = f.f.lark ? tokens.lark : tokens.robin; g.beginPath(); if (f.f.lark) g.roundRect ? g.roundRect(f.p[0] - r, f.p[1] - r, 2 * r, 2 * r, r * 0.35) : g.rect(f.p[0] - r, f.p[1] - r, 2 * r, 2 * r); else g.arc(f.p[0], f.p[1], r, 0, 7); g.fill(); g.strokeStyle = 'rgba(0, 0, 0, 0.7)'; g.lineWidth = Math.max(1, size * 0.1); g.stroke();   // (an edge, or a lark's square is lost against a blue dress)
+    g.textAlign = 'center'; g.textBaseline = 'middle'; me.spots = []; const hat = q.hats && q.hats !== 'none';
+    for (const f of (q.names === false ? [] : people).map(z => ({ f: z, p: pr(z.hd, z.hd.z + 0.3 + (hat ? 0.2 : /cowboy|straw|cap/.test(z.look.head) ? 0.05 : 0)), body: pr(z, 1) })).filter(z => z.p && z.body).sort((x, y) => y.p[2] - x.p[2])) { me.spots.push({ id: f.f.d.id, x: f.body[0], y: f.body[1], far: f.p[2] }); if (A.who && (f.f.d.id === A.who.d.id || f.p[2] < 0.7)) continue;
+      const size = Math.max(9, Math.min(15, h / A.tan / f.p[2] * 0.055)), mine = q.trailOf === f.f.d.id || q.focus === f.f.d.couple; g.globalAlpha = q.focus && !mine && view1 !== 'eyes' ? 0.45 : 0.92; g.font = `600 ${size}px "JetBrains Mono", monospace`; const r = size * 0.82; g.fillStyle = f.f.lark ? tokens.lark : tokens.robin; g.beginPath(); if (f.f.lark) g.roundRect ? g.roundRect(f.p[0] - r, f.p[1] - r, 2 * r, 2 * r, r * 0.35) : g.rect(f.p[0] - r, f.p[1] - r, 2 * r, 2 * r); else g.arc(f.p[0], f.p[1], r, 0, 7); g.fill(); g.strokeStyle = 'rgba(0, 0, 0, 0.7)'; g.lineWidth = Math.max(1, size * 0.1); g.stroke();   // (an edge, or a lark's square is lost against a blue dress)
      
       if (mine) { g.strokeStyle = tokens.ink; g.lineWidth = 2; g.stroke(); } g.fillStyle = tokens.panel; g.fillText(String(f.f.d.num), f.p[0], f.p[1] + 0.5); if (f.f.look.folk) folkTag(g, f.p[0], f.p[1] - r * 1.25, Math.max(10, size), f.f.look.folk, folks.set().names); }
     g.globalAlpha = 1; const v = { s: 60, w, h, at: (p, up = hat ? 2.15 : 1.95) => { const z = pr(p, up); return z && z[2] > 0.7 ? [z[0], z[1] > -60 ? Math.max(34, z[1]) : z[1]] : [-999, -999]; } };
     if (q.tags) drawTags(g, v, c, t, q.tags); if (q.puzzled) drawPuzzled(g, v, c, t, 13, q.focus);
-    if (q.fives !== false && F.some(f => f.hands.L.five || f.hands.R.five)) { const H = Contra.handsAt(c, t); for (const f of F) if (f.lark) { const k = H[f.d.id]; for (const z of ['L', 'R']) if (k[z].five && k[z].held) { const m = v.at(k[z], 1.62); slap(g, m[0], m[1], k[z].five, 90); } } }
+    if (q.fives !== false && people.some(f => f.hands.L.five || f.hands.R.five)) { const H = Contra.handsAt(c, t); for (const f of people) if (f.lark) { const k = H[f.d.id]; for (const z of ['L', 'R']) if (k[z].five && k[z].held) { const m = v.at(k[z], 1.62); slap(g, m[0], m[1], k[z].five, 90); } } }
     g.globalAlpha = 1;
   };
   // What High and Best need, made the first time. If this device can't, it's Standard from then on.
   function ready(l) { if (!G.lit[l.id]) try { const n = `#define LIGHTS ${l.lights}\n`; for (const p of ['floor', 'room', 'blur', 'bright', 'add']) G.fine.P(p); G.lit[l.id] = { body: compile(SHADERS.body, n), cloth: compile(SHADERS.cloth, n) }; } catch (e) { console.error('The finer picture could not be drawn:', e); me.plainer = true; return false; } return true; }
-  // Where they've just been, as a ribbon on the floor.
-  function trails(c, t, q, VP, hex, F) {
-    const span = q.trailFrom != null ? t - q.trailFrom : q.trail || 0, out = q.paint || [];
-    const ring = (f, col) => { for (let i = 0; i <= 28; i++) { const a = i / 28 * 2 * Math.PI, n = Math.cos(a), m = Math.sin(a); for (const r of [0.3, 0.345]) { const v = [f.x + r * n, f.y + r * m, 0.012, ...col, 0.9]; if (!i && r < 0.31 && out.length) out.push(...out.slice(-7), ...v); out.push(...v); } } };
-    if (span > 0.05) for (const f of F) { if (q.focus && f.d.couple !== q.focus || q.trailOf && f.d.id !== q.trailOf) continue; const n = Math.min(80, Math.ceil(span / 0.1)), col = hex(f.lark ? tokens.lark : tokens.robin); let was = null;
-      for (let k = 0; k <= n; k++) { const tt = Math.max(0, t - span * (1 - k / n)), p = Contra.poseAt(c, f.d.id, tt), z = Contra.poseAt(c, f.d.id, Math.min(c.total, tt + 0.05)), l = Math.hypot(z.x - p.x, z.y - p.y); let m = l > 1e-4 ? [-(z.y - p.y) / l, (z.x - p.x) / l] : was || [1, 0]; was = m; const wd = 0.045 * k / n + 0.004, al = 0.7 * k / n;
-        for (const s of [-1, 1]) { const v = [p.x + m[0] * wd * s, p.y + m[1] * wd * s, 0.01, ...col, al]; if (!k && s < 0 && out.length) out.push(...out.slice(-7), ...v); out.push(...v); } } }
-    for (const f of F) if (q.trailOf === f.d.id || q.focus && f.d.couple === q.focus) ring(f, hex(tokens.ink));
-    if (!out.length) return; const Q = G.flat; gl.useProgram(Q.p); gl.bindBuffer(gl.ARRAY_BUFFER, G.strip); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(Q.a.p); gl.enableVertexAttribArray(Q.a.c); gl.vertexAttribPointer(Q.a.p, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(Q.a.c, 4, gl.FLOAT, false, 28, 12);
+  // Trails and rings on the floor (trailsAt).
+  function ribbons(out, VP) {
+    const Q = G.flat; gl.useProgram(Q.p); gl.bindBuffer(gl.ARRAY_BUFFER, G.strip); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(Q.a.p); gl.enableVertexAttribArray(Q.a.c); gl.vertexAttribPointer(Q.a.p, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(Q.a.c, 4, gl.FLOAT, false, 28, 12);
     gl.uniformMatrix4fv(Q.u.VP, false, VP); gl.depthMask(false); gl.drawArrays(gl.TRIANGLE_STRIP, 0, out.length / 7); gl.depthMask(true);
   }
-  // The band and the caller, on their stage at the top of the hall, keeping time.
-  function band(b, t, on) {
-    const cx = (b.minX + b.maxX) / 2, spot = dx => on ? on.at(dx + on.x, on.y) : [cx + dx, b.maxY + 2.6], z = on ? on.z : 0.32, hex = s => rgb(s).map(v => v / 255), out = [], still = M => { const m = new Float32Array(BONES * 12); m.set(M); return m; }, plain = { C: garments(outfit(3, true), '#7a5230').C, threads: [1, 1, 1, 1, 1, 1], pat: [0, 0], more: [], dim: 0, still: true };
-    if (!on) out.push({ M: still([0, 2.1, 0, cx, 1, 0, 0, b.maxY + 2.7, 0, 0, 1, z]), ...plain, parts: ['stage'] });
-    const beat = Math.sin(Math.PI * t), bob = k => ({ L: { x: 0, y: 0, a: 0, up: 0 }, R: { x: 0, y: 0, a: 0, up: Math.max(0, Math.sin(2 * Math.PI * (t + k))) * 0.45 } });
-    [[-1.15, 5, '#c9a15a', ['fiddle', 'bow'], a => ({ L: { f: 0.47, s: 0.2, z: 1.36 }, R: { f: 0.3 + 0.05 * beat, s: -0.16 - 0.16 * beat, z: 1.36 - 0.05 * beat } })], [0, 11, '#5fa88a', ['mic'], () => ({ L: { f: 0.24, s: 0.12, z: 1.28 }, R: { f: 0.2, s: -0.3, z: 1.05 + 0.05 * beat } })], [1.15, 8, '#a06cc0', ['guitar'], () => ({ L: { f: 0.2, s: 0.5, z: 1.13 }, R: { f: 0.24, s: -0.08, z: 0.98 + 0.07 * beat } })]].forEach(([dx, n, shirt, more, hold], i) => {
-      if (i === 1 && me.view === 'caller') return;   // (from the caller's place, you're the caller)
-      const L = outfit(n * 13, i % 2 === 0), [x, y] = spot(dx), a = -Math.PI / 2 - dx * 0.12 + (on ? on.turn : 0), X = [Math.cos(a), Math.sin(a)], Y = [-Math.sin(a), Math.cos(a)], at = (f, s) => ({ x: x + X[0] * f + Y[0] * s, y: y + X[1] * f + Y[1] * s }), feet = bob(i * 0.5), M = new Float32Array(BONES * 12), hands = {}, H = hold();
-      for (const h of ['L', 'R']) { Object.assign(feet[h], at(0.04, h === 'L' ? 0.11 : -0.11), { a: a + (h === 'L' ? 0.2 : -0.2) }); hands[h] = { ...at(H[h].f, H[h].s), z: H[h].z * L.s, w: 1 }; }
-      figure(M, { x, y, a, z, s: L.s, girth: L.girth, feet, hands, look: i ? 0 : 0.35, swing: 0, hz: hipsOver(x, y, a, L.s, feet), hipTurn: 0, sway: 0 }); if (more[0] === 'mic') { const m = still([X[0], Y[0], 0, x, X[1], Y[1], 0, y, 0, 0, L.s, z]); out.push({ M: m, ...plain, parts: ['mic'] }); }
-      out.push({ ...garments(L, shirt, M, { a, hipTurn: 0, s: L.s, girth: L.girth }), more: more.filter(p => p !== 'mic'), dim: 0, still: true }); });
-    return out;
-  }
-
   // Drag to go round it; the wheel, or two fingers, to come closer; tap a dancer to follow them.
   const down = new Map(); let moved = 0, pinch = 0;
   cv.addEventListener('pointerdown', e => { if (!down.size) moved = 0; down.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; });
   addEventListener('pointermove', e => { const p = down.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; down.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy);
-    if (down.size > 1) { const [a, b] = [...down.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) me.nearer(d / pinch); pinch = d; return; } if (moved < 6) return; const inside = /eyes|door/.test(me.view), k = inside ? 0.004 : 0.007; me.yaw += (inside ? 1 : -1) * dx * k; me.tip = Math.max(-1.4, Math.min(1.4, me.tip + dy * k)); me.redraw(); });
+    if (down.size > 1) { const [a, b] = [...down.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) me.nearer(d / pinch); pinch = d; return; } if (moved < 6) return; me.camera.drag(dx, dy); me.redraw(); });
   for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => down.delete(e.pointerId));
   // (And from the keyboard, with the picture selected: the arrows go round it, ＋ and − come closer.)
-  cv.tabIndex = 0; cv.addEventListener('keydown', e => { const k = { ArrowLeft: [0.15, 0], ArrowRight: [-0.15, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[e.key]; if (k) { me.yaw += k[0]; me.tip = Math.max(-1.4, Math.min(1.4, me.tip + k[1])); me.redraw(); } else if (/^[+=\-]$/.test(e.key)) me.nearer(e.key === '-' ? 1 / 1.35 : 1.35); else return; e.preventDefault(); e.stopPropagation(); });
+  cv.tabIndex = 0; cv.addEventListener('keydown', e => { const k = { ArrowLeft: [0.15, 0], ArrowRight: [-0.15, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[e.key]; if (k) { me.camera.turn(...k); me.redraw(); } else if (/^[+=\-]$/.test(e.key)) me.nearer(e.key === '-' ? 1 / 1.35 : 1.35); else return; e.preventDefault(); e.stopPropagation(); });
   cv.addEventListener('wheel', e => { e.preventDefault(); me.nearer(Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
   cv.addEventListener('click', e => { if (moved >= 6 || !o.onPick) return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, hit = (me.spots || []).map(s => ({ s, d: Math.hypot((s.x - x) * 1.6, s.y - y) - Math.min(60, 160 / s.far) })).filter(z => z.d < 22).sort((p, q) => p.d - q.d || p.s.far - q.s.far)[0]; o.onPick(hit ? hit.s.id : null); });
   const kept = o.keep && recall(o.keep); me.look(V3_VIEWS.some(v => v[0] === kept) && (!/caller|door|sea/.test(kept) || o.stage !== false) ? kept : 'hall');

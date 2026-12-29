@@ -1743,7 +1743,7 @@ Ryan asked for "a 3D visualizer option with actual dancer bodies", using the eng
 feet from `feetAt`, their hands from `handsAt`; the flat floor uses the same three. 3D adds only height. So a dance can't look
 right in one and wrong in the other, and nothing in the engine changed for it.
 
-**The body** (`figure`) is 15 bones: hips, chest, head, and for each side an upper arm, forearm, hand, thigh, shin and foot. (A hand goes with its forearm; only palm to palm, in a ricochet, does the wrist bend. My dancers' hands, with their rings, nails and gloves, are on it too: `folkHands`.) The feet
+**The body** (`poseBones`) is 15 bones: hips, chest, head, and for each side an upper arm, forearm, hand, thigh, shin and foot. (A hand goes with its forearm; only palm to palm, in a ricochet, does the wrist bend. My dancers' hands, with their rings, nails and gloves, are on it too: `folkHands`.) The feet
 are put where the engine has them; the hips ride as high as the leg with the weight on it allows, so they rise over each foot and dip between steps;
 knees and elbows bend to fit. Heels land first and toes leave last (`ankleOf`), pivoting on the heel or the ball so the foot
 doesn't slide. The body leans into a bend and against a stop, and the hips turn a little with each stride. Arms swing a little against the step, or reach for the hand they hold. Swinging couples lean back and look at each
@@ -1777,7 +1777,7 @@ could cut. The rules, for anything added to them:
   look made.
 - **Faces are small and calm**: eyes with a glint, brows, a nose, a slight smile. Heads are a little larger than life (`BODY.head`).
 - **Nothing says which role somebody is** but the colour of their top and their number: every cut, beard and build goes to both.
-- **Hands lie on people and skirts, not in them** (`rowsAt`, `figuresAt`).
+- **Hands lie on people and skirts, not in them** (`rowsAt`, `peopleAt`).
 - **One light**: a warm lamp from up to one side, cool light from the rest of the room, and a brighter edge (`SHADERS.body`).
 
 **Clothes** (`WARDROBE`, `wearing`, the Clothes window; Ryan: "either individually or as a set", with skirts and dresses "for both
@@ -2087,7 +2087,7 @@ and level. Good timing (within about 0.025 seconds) gets five stars up to Hard a
 dancing. No person has tuned it yet, so the numbers in `LEVELS` and `GOT` are the place to look if it feels too hard or too easy.
 
 **The dancers** are the simulator's own bodies, but not its engine's: a waltz has no hands-fours, so `moment` says where each figure has the two of them, `pose`
-evens that out, and `feet` puts each foot down where its dancer is about to be and leaves it there until the other has taken over. `make3D` draws figures from anywhere now
+evens that out, and `feet` puts each foot down where its dancer is about to be and leaves it there until the other has taken over. `make3D` draws people from anywhere now
 (`draw(c, t, { figures, camera, paint, names })`).
 
 **The logo** (Ryan: "a fun, retro 80s style look", "kind of like an arcade game") is chrome and neon, a striped sunset and a grid. There's nobody in it, on purpose: Ryan doesn't want the logo to say who dances which role. It's one drawing in the page, every letter a
@@ -2194,3 +2194,18 @@ the beat. Neither class knows about the page, so `tests/classes.js` tries both w
   (the count-in left) can only be read. It asks for the tempo, the count-in, the stretch to repeat and the sound's clock, and tells the Play buttons and the band.
   `seek(t)` and `setPlaying(on)` are short for it.
 - Learn, the move editor, a move's close-up, the music editor and Waltz Break! still have players of their own, and the last two their own settings.
+
+## From a beat to a picture (December 2026)
+Step 5 of splitting the app into parts. `make3D` used to do everything a 3D picture needs. Now it only draws, and each layer hands the next plain data:
+1. **The engine** says where everyone is, with their feet and hands (`poseAt`, `feetAt`, `handsAt`).
+2. **The body** (`src/body/`) makes a *person* of each dancer: `peopleAt` (where every part of them is, evened out), `posed` (their bones), `dressed` (their clothes, hat and colours).
+3. **The scene** (`sceneAt`, `src/scene/scene.js`) puts them in a hall, with the band (`bandAt`), the trails on the floor (`trailsAt`) and a place to watch from. `lights.js` says which lamps light whom.
+4. **The renderer** (`make3D`) draws that. It asks nobody where anything is.
+
+- **`Camera`** (`src/scene/camera.js`) is where the dance is watched from: its `view`, how far it's been turned, tipped and brought closer by hand, and the glide from one place to the next.
+  Dragging and the buttons only tell it (`look`, `drag`, `turn`, `nearer`). `aim` is where it wants to be; `glide` is where it is now (`camera.now`). Each 3D view has one of its own: `floor3.camera`.
+- **The body and the scene ask nothing of the app.** What they need is handed to them: `night` for a hall after dark (`hallPlace(id, bounds, dance, night)`), `playing` and `beatFor` (seconds a beat lasts) for the ship's guns.
+- **Person, not figure.** In the 3D code, "figure" used to mean somebody's body. Now a figure is only ever something you dance.
+- **Dancers people make**: who has whose place in a dance is the body's (`folkSeat`, `folkAt`, `body/people/seats.js`); who they are and what's kept is the app's (`folks`, `app/my-dancers/kept.js`); how they're drawn is the renderer's (`render/3d/my-dancers.js`).
+- **`tools/compare-people.js`** draws some 60 sets of pictures of the dancers, before and now, and says which differ: holds, clothes, hats, made dancers, every fineness, both floors, dragged and gliding, Learn, the move
+  editor and Waltz Break!. Hands held one centimeter higher show up in it. With `TIME=1` it compares how long a picture takes instead.
