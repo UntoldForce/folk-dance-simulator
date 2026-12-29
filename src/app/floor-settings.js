@@ -10,13 +10,13 @@ settings.on('hall', () => { hallShow(); draw(); if (state.c) detailView.reset();
 show3D();
 {
   let drag = null;
-  canvas.addEventListener('pointerdown', e => { if (state.zoom > 1) drag = { y: e.clientY, from: floorCentre(state.c.bounds), moved: false }; });
+  canvas.addEventListener('pointerdown', e => { if (floor2.camera.zoom > 1) drag = { y: e.clientY, from: floor2.camera.middle({ c: state.c, t: dancePlayer.beat, focus: state.highlight, bounds: state.c.bounds }), moved: false }; });
   canvas.addEventListener('pointermove', e => {
     if (!drag) return;
     const dy = e.clientY - drag.y;
     if (!drag.moved && Math.abs(dy) < 6) return;
     drag.moved = true;
-    state.panY = drag.from + dy / view(canvas, state.c.bounds).s;
+    floor2.camera.pan = drag.from + dy / floorPlace().s;
     draw();
   });
   const end = () => { if (drag && drag.moved) state.dragged = true; drag = null; };
@@ -24,7 +24,7 @@ show3D();
 }
 canvas.addEventListener('click', e => {
   if (state.dragged) { state.dragged = false; return; }   // (the end of dragging the floor along, not a tap on a dancer)
-  const r = canvas.getBoundingClientRect(), v = view(canvas, state.c.bounds), mx = e.clientX - r.left, my = e.clientY - r.top;
+  const r = canvas.getBoundingClientRect(), v = floorPlace(), mx = e.clientX - r.left, my = e.clientY - r.top;
   let best = null, bestD = 0.45 * v.s;
   for (const d of state.c.dancers) {
     const p = Contra.poseAt(state.c, d.id, dancePlayer.beat), dd = Math.hypot(v.X(p.x) - mx, v.Y(p.y) - my);
@@ -36,6 +36,6 @@ canvas.addEventListener('click', e => {
 function followDancer(best) {
   if (best && best.couple === state.highlight && best.id !== state.focusId) state.focusId = best.id;
   else { state.highlight = best && best.couple !== state.highlight ? best.couple : null; state.focusId = state.highlight ? best.id : null; }
-  if (state.highlight) state.panY = null;   // (zoomed in, the floor follows the couple)
+  if (state.highlight) floor2.camera.pan = null;   // (zoomed in, the floor follows the couple)
   showJourney(); draw();
 }

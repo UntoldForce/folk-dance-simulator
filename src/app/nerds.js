@@ -238,7 +238,7 @@ const now = ids.map((id, i) => statusOf(id, K[i])), line = (label, key, cls = ''
         <div class="ntip">Click a couple here, or a dancer on the floor, to follow them: you’ll get their speed, acceleration, spin, hands, status and graphs.</div>`;
       $('nerdStrip').onclick = e => {
         const r = e.target.getBoundingClientRect(), x = e.clientX - r.left, hit = (NERD.strip || []).find(h => x >= h.x0 && x <= h.x1);
-        if (hit) { state.highlight = hit.couple; state.panY = null; showJourney(); draw(); }
+        if (hit) { state.highlight = hit.couple; floor2.camera.pan = null; showJourney(); draw(); }
       };
     }
     drawNerdStrip(c, t, all, st);

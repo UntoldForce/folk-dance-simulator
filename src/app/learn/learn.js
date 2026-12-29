@@ -85,10 +85,9 @@ const learn = (() => {
     if (!document.body.classList.contains('mode-learn') || !me.pv) return;
     const n = me.pv.beats;
     if (me.playing) { me.t += dt * bps * +$('learnSpeed').value; if (me.t > n + 1.5) me.t = 0; }   // (a moment to see where it ends, then again)
-    const u = Math.min(me.t, n), t = me.pv.t0 + u, cv = $('learnCanvas');
+    const u = Math.min(me.t, n), t = me.pv.t0 + u;
     const tags = [{ id: me.id, text: 'You', color: '#1f6f54', row: 0 }]; if (me.them && me.them !== me.id) tags.push({ id: me.them, text: me.m.who === 'partners' ? 'Partner' : 'Neighbor', color: '#5b6470', row: 0 });
-    if (in3D && (three || make()).on) three.draw(me.pv.c, t, { trailFrom: me.pv.t0, trailOf: me.id, focusId: me.id, bounds: me.pv.bounds, tags, hats: settings.hats });
-    else drawFloor(cv, me.pv.c, t, { trailFrom: me.pv.t0, trailOf: me.id, bounds: me.pv.bounds, pad: { l: 0.65, r: 0.65, t: 0.6, b: 0.6 }, hands: true, tags });
+    const solid = in3D && (three || make()).on; (solid ? three : flat).draw(me.pv.c, t, { trailFrom: me.pv.t0, trailOf: me.id, focusId: me.id, bounds: me.pv.bounds, tags, hands: true, hats: solid ? settings.hats : 'none' });   // (hats are only for the 3D lesson)
     if (document.activeElement !== $('learnScrub') || me.playing) $('learnScrub').value = u;
     $('learnBeat').textContent = `Beat ${Math.min(n, Math.floor(u + 1e-6) + 1)} of ${n}`;
     let at = me.steps.findIndex(q => u >= q.from - 1e-6 && u < q.to - 1e-6); if (at < 0) at = me.steps.length - 1;
@@ -108,14 +107,14 @@ const learn = (() => {
   $('learnPrev').onclick = () => next(-1); $('learnNext').onclick = () => next(1);
   $('learnBack').onclick = () => { back(); const b = $('learnList').querySelector('[aria-current="true"]'); if (b) { b.scrollIntoView({ block: 'center' }); b.focus(); } };
   // Tap a dancer on the floor to be them.
-  $('learnCanvas').onclick = e => { const cv = $('learnCanvas'), b = cv.getBoundingClientRect(), v = view(cv, me.pv.bounds, { l: 0.65, r: 0.65, t: 0.6, b: 0.6 }), t = me.pv.t0 + Math.min(me.t, me.pv.beats);
+  $('learnCanvas').onclick = e => { const b = flat.cv.getBoundingClientRect(), t = me.pv.t0 + Math.min(me.t, me.pv.beats), v = flat.place(me.pv.c, t, { bounds: me.pv.bounds });
     const hit = me.pv.c.dancers.map(d => { const q = Contra.poseAt(me.pv.c, d.id, t); return { d, r: Math.hypot(v.X(q.x) - (e.clientX - b.left), v.Y(q.y) - (e.clientY - b.top)) }; }).sort((x, y) => x.r - y.r)[0];
     if (hit && hit.r < 44) be(hit.d); };
   function be(d) { me.role = roleOf(d); store('contra.learn.role', me.role); const w = whoIs(); if (w && !byRole(w)) me.part = active(w, d); render(); }
   // In 3D: made the first time a lesson is looked at that way.
-  let three = null, in3D = false;
+  const flat = new FlatView($('learnCanvas'), { pad: { l: 0.65, r: 0.65, t: 0.6, b: 0.6 } }); let three = null, in3D = false;
   const show3D = on => { in3D = on; if (three) three.show(on); };
-  const make = () => { three = make3D($('learnFloor'), { stage: false, roles: true, keep: 'contra.view3d.learn', onPick: id => { if (clothes.pick(id)) return; const d = id && me.pv.c.dancers.find(z => z.id === id); if (d) be(d); } }); three.show(true); return three; };
+  const make = () => { three = new View3D($('learnFloor'), { stage: false, roles: true, keep: 'contra.view3d.learn', onPick: id => { if (clothes.pick(id)) return; const d = id && me.pv.c.dancers.find(z => z.id === id); if (d) be(d); } }); three.show(true); return three; };
   addEventListener('keydown', e => {
     if (!document.body.classList.contains('mode-learn') || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || document.querySelector('dialog[open]') || !$('tour').hidden) return;
     if (e.key === ' ') { if (e.target.tagName !== 'BUTTON') { e.preventDefault(); $('learnPlay').click(); } }

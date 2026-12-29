@@ -12919,7 +12919,7 @@ class Player {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 117, date: '2026-12-29', commit: '' };
+const BUILD = { number: 118, date: '2026-12-29', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -13045,6 +13045,7 @@ B2
 const $ = id => document.getElementById(id);
 const canvas = $('floor'), ctx2d = canvas.getContext('2d');
 const state = { c: null, highlight: null };   // (what beat it's at is dancePlayer's, and the settings are in settings)
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');   // whether they've asked their device for less movement
 
 // The page's icons: one hand drew them all (20 × 20, round-ended lines, no fill), so they look like a set. Give a button
 // data-ic="name". (The moves have pictures of their own: SIGNS.)
@@ -13197,7 +13198,7 @@ const NOBODY_STEPS = 'Select a dancer on the floor to follow them and see more d
 function followMiddle() {
   const c = state.c, line0 = c.couples.filter(k => k.line === 0).sort((a, b) => a.num - b.num); if (!line0.length) return;
   const k = line0[Math.max(0, Math.floor((line0.length - 1) / 2))];
-  state.highlight = k.id; state.focusId = k.lark; state.panY = null;
+  state.highlight = k.id; state.focusId = k.lark; floor2.camera.pan = null;
 }
 function showJourney() {
   const c = state.c, id = state.highlight;
@@ -13464,7 +13465,7 @@ const now = ids.map((id, i) => statusOf(id, K[i])), line = (label, key, cls = ''
         <div class="ntip">Click a couple here, or a dancer on the floor, to follow them: you’ll get their speed, acceleration, spin, hands, status and graphs.</div>`;
       $('nerdStrip').onclick = e => {
         const r = e.target.getBoundingClientRect(), x = e.clientX - r.left, hit = (NERD.strip || []).find(h => x >= h.x0 && x <= h.x1);
-        if (hit) { state.highlight = hit.couple; state.panY = null; showJourney(); draw(); }
+        if (hit) { state.highlight = hit.couple; floor2.camera.pan = null; showJourney(); draw(); }
       };
     }
     drawNerdStrip(c, t, all, st);
@@ -15588,8 +15589,10 @@ function previewOf(def, m, beats) {
 // Where a looping preview is at: through the move, then a short pause holding the end.
 const loopAt = pv => pv.t0 + Math.min(pv.beats, pv.clock % (pv.beats + 1.5));
 
+const previewViews = new WeakMap();   // (each canvas's view, made the first time)
 function drawPreview(cv, pv, t) {
-  drawFloor(cv, pv.c, t, { trailFrom: $('exTrail') && cv.id === 'exCanvas' && !$('exTrail').checked ? t : pv.t0, bounds: pv.bounds, pad: { l: 0.55, r: 0.55, t: 0.55, b: 0.55 }, hands: settings.hands });
+  if (!previewViews.has(cv)) previewViews.set(cv, new FlatView(cv, { pad: { l: 0.55, r: 0.55, t: 0.55, b: 0.55 } }));
+  previewViews.get(cv).draw(pv.c, t, { trailFrom: $('exTrail') && cv.id === 'exCanvas' && !$('exTrail').checked ? t : pv.t0, bounds: pv.bounds, hands: settings.hands });
 }
 
 // ----- The move explorer: a larger look at one move, with its description -----
@@ -17096,384 +17099,27 @@ const maker = (() => {
 // "up the hall" name its head and not the band. (Said once the halls are there: src/app/floor-settings.js.)
 let bandAtSide = () => false;
 const hallWords = v => !bandAtSide(state.c) ? v : typeof v === 'string' ? v.replace(/toward the band/g, 'toward its head').replace(/away from the band/g, 'away from its head') : Array.isArray(v) ? v.map(hallWords) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, q]) => [k, hallWords(q)])) : v;
-// ---------- Drawing ----------
+// ---------- The page's colours ----------
+// Read from the theme's (page/styles/themes.css), so whatever draws can be handed them: `tokens.lark`, `tokens.ink`…
 let tokens = {};
 function readTokens() {
   const cs = getComputedStyle(document.documentElement);
   for (const k of ['floor', 'ink', 'muted', 'rule', 'accent', 'lark', 'robin', 'panel', 'warn', 'bad']) tokens[k] = cs.getPropertyValue('--' + k).trim();
   for (const k of ['lark', 'robin']) { const a = rgb(tokens[k]), b = rgb(tokens.ink); tokens[k + 'Shoe'] = `rgb(${a.map((v, i) => Math.round(v * 0.5 + b[i] * 0.5)).join(',')})`; }   // (their shoes: the role's colour, nearer the ink's)
 }
-
-// How metres on the floor map to pixels on a canvas: fit `b` (bounds in metres) with some room around it.
-function view(cv = canvas, b = state.c.bounds, pad) {
-  const r = cv.getBoundingClientRect(), titled = !pad && r.width >= 640;
-  pad = pad || { l: 0.8, r: 0.8, t: r.width < 640 ? 1.3 : 1.6, b: 0.7 };   // on a phone the play bar says where you are, so the floor keeps only the key at the top
-  const W = b.maxX - b.minX + pad.l + pad.r; let H = b.maxY - b.minY + pad.t + pad.b;
-  let s = Math.min(r.width / W, r.height / H);
-  // (In a short window, keep the strip with the move's name and the band's label clear of a couple waiting at the top.)
-  const strip = Math.min(80, r.height / 4);
-  if (titled && pad.t * s < strip) { s = Math.min(s, (r.height - strip) / (H - pad.t)); H += strip / s - pad.t; pad.t = strip / s; }
-  let ox = (r.width - W * s) / 2 + pad.l * s, oy = (r.height - H * s) / 2 + pad.t * s;
-  // Zoomed in (＋ on the floor): bigger dancers, up to the set filling the width, centred on the couple being followed or
-  // wherever the floor was dragged to; the floor is dragged up and down to move along the set.
-  const room = Math.min(4, Math.max(1.25, r.width / W / s));   // how far ＋ can go on this screen
-  if (cv === canvas && state.zoom > 1) {
-    s = Math.min(s * state.zoom, s * room);
-    ox = (r.width - W * s) / 2 + pad.l * s;
-    const half = r.height / 2 / s, lo = b.minY - pad.b + half, hi = b.maxY + pad.t - half;
-    const cy = lo > hi ? (b.minY + b.maxY) / 2 : Math.max(lo, Math.min(hi, floorCentre(b)));
-    oy = r.height / 2 - (b.maxY - cy) * s;
-  }
-  return { s, room, X: x => ox + (x - b.minX) * s, Y: y => oy + (b.maxY - y) * s, w: r.width, h: r.height };
-}
-
+// ---------- Drawing the floor ----------
+// The dance at this beat, on whichever floor is showing, and what goes along with it.
 function draw() {
   const nowMs = performance.now(); if (state.lastDraw) state.fps = 0.9 * (state.fps || 60) + 0.1 * (1000 / Math.max(1, nowMs - state.lastDraw)); state.lastDraw = nowMs;
   const ft = state.highlight ? followTags() : null;
   if (ft && ft.rel) { const key = ft.tags.map(q => q.id + q.text).join() + (ft.rel.out || ''); if (key !== state.whoKey) { state.whoKey = key; showWho(ft); } }
-  const how = { trail: settings.trailLen, focus: state.highlight, full: true, hands: settings.hands, puzzled: settings.puzzled, fours: settings.fours, fives: settings.fives, hats: settings.hats, tags: ft && ft.tags };
-  if (floor3 && floor3.on) floor3.draw(state.c, dancePlayer.beat, { ...how, focusId: state.focusId, hall: settings.hall, night: settings.hallNight, playing: dancePlayer.playing, beatFor: 60 / (tempoNow() * settings.speed) }); else drawFloor(canvas, state.c, dancePlayer.beat, how);
+  (floor3.on ? floor3 : floor2).draw(state.c, dancePlayer.beat, { trail: settings.trailLen, focus: state.highlight, focusId: state.focusId, full: true, hands: settings.hands, puzzled: settings.puzzled, fours: settings.fours, fives: settings.fives, hats: settings.hats, tags: ft && ft.tags,
+    hall: settings.hall, night: settings.hallNight, playing: dancePlayer.playing, beatFor: 60 / (tempoNow() * settings.speed) });
+  if (!floor3.on) $('zoomIn').disabled = floor2.camera.zoom >= floor2.scene.camera.room - 0.01;   // grey out ＋ once it can't make the dancers bigger
   if (!$('journeyView').hidden) drawJourney();
   detailView.tick();
   nerdsTick();
 }
-
-// Draw a compiled dance at time t on a canvas. `full` adds the band label, hands-four outlines and "out"
-// labels; `trailFrom` starts trails at that time instead of `trail` beats back; `bounds`/`pad` set the view.
-function drawFloor(cv, c, t, o) {
-  const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
-  if (cv.width !== Math.round(r.width * dpr) || cv.height !== Math.round(r.height * dpr)) {
-    cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
-  }
-  const g = cv.getContext('2d'), v = view(cv, o.bounds || c.bounds, o.pad), P = c.P;
-  if (cv === canvas && !o.bounds) $('zoomIn').disabled = state.zoom >= v.room - 0.01;   // grey out ＋ once it can't make the dancers bigger
-  g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.clearRect(0, 0, v.w, v.h);
-  if (o.full) drawSetting(g, v, c, t, P, o.fours !== false);
-  drawDancers(g, v, c, t, o);
-  if (o.tags) drawTags(g, v, c, t, o.tags);
-}
-// Small tags beside dancers ("1st", "2nd", "3rd": the followed couple's neighbors along the set).
-function drawTags(g, v, c, t, tags) {
-  g.font = '700 11px "Instrument Sans", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  for (const tg of tags) {
-    const p = Contra.poseAt(c, tg.id, t); if (!p || !isFinite(p.x)) continue;
-    const [px, py] = v.at ? v.at(p) : [v.X(p.x), v.Y(p.y)], x = px + (v.s > 90 ? 0.25 : 0.32) * v.s, y = py - (v.s > 90 ? 0.27 : 0.32) * v.s - tg.row * 15, w = g.measureText(tg.text).width + 10;
-    g.fillStyle = tg.color; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - 8, w, 16, 8) : g.rect(x - w / 2, y - 8, w, 16); g.fill();
-    g.fillStyle = '#fff'; g.fillText(tg.text, x, y + 0.5);
-  }
-  g.textBaseline = 'alphabetic';
-}
-
-function drawSetting(g, v, c, t, P, fours = true) {
-  g.fillStyle = tokens.muted; g.font = '600 11px "Instrument Sans", system-ui, sans-serif'; g.textAlign = 'center';
-  // (Zoomed in, only while the top of the set is in view: otherwise it would sit on the dancers.)
-  const bandY = v.Y(c.bounds.maxY + (v.w < 640 ? 0.85 : 1.3));
-  if (!(state.zoom > 1 && bandY < 34)) g.fillText(bandAtSide(c) ? '↑  HEAD OF THE HALL' : 'BAND  ↑  TOP OF THE HALL', v.w / 2, v.w < 640 ? Math.max(40, bandY) : Math.max(62, bandY));   // on a phone, just under the key
-  if (bandAtSide(c)) { const x = Math.min(v.w - 12, v.X(c.bounds.maxX) + 40); g.save(); g.translate(x, v.h * 0.36); g.rotate(Math.PI / 2); g.fillText('↑  BAND', 0, 4); g.restore(); }
-
-  // The temporary hands-fours: for each figure, the dancers it has dancing together (Contra.compile's `fours`: the
-  // hands-four, or the four they make visiting the 2nd or 3rd neighbors, on a diagonal, in a wave across two
-  // hands-fours). Each is a soft rounded outline drawn round where its dancers are now (held a little steady, so a
-  // swing doesn't make it wobble), so it travels with them through stars, slides and heys. Fours next to each other
-  // along a line are shaded alternately, so you can tell where one ends and the next begins. When the next figure
-  // puts dancers with someone else, the old outlines fade out and the new ones in over the last beats (at most
-  // SETTING_FADE) of the figure that takes them there; a four that stays together just stays.
-  const ks = c.calls.map((k, i) => i).filter(i => c.calls[i].t1 > c.calls[i].t0 && c.calls[i].fours);
-  let at = ks.length - 1; while (at > 0 && c.calls[ks[at]].t0 > t + 1e-6) at--;
-  const k0 = ks[at], k1 = ks[at + 1], cur = k0 == null ? [] : fourShapes(c, k0);
-  let draws = fours ? cur.map(sh => [sh, 1]) : [];
-  if (k1 != null && fours) {
-    const call = c.calls[k0], w = Math.max(0.5, Math.min(SETTING_FADE, call.t1 - call.t0)), x = (t - (call.t1 - w)) / w;
-    if (x > 0) {
-      const kx = Math.min(1, x) ** 2 * (3 - 2 * Math.min(1, x)), then = fourShapes(c, k1);
-      const nowKeys = new Set(cur.map(sh => sh.key)), thenKeys = new Set(then.map(sh => sh.key));
-      draws = [...cur.map(sh => [sh, thenKeys.has(sh.key) ? 1 : 1 - kx]), ...then.filter(sh => !nowKeys.has(sh.key)).map(sh => [sh, kx])];
-    }
-  }
-  // (Quiet, so it doesn't pull the eye from the dancers: no line, just a faint shade of the ink, a touch deeper on
-  // every other four along a line so you can tell where one ends and the next begins. Settings can turn it off.)
-  const pad = HANDS_FOUR_PAD * v.s, ink = rgb(tokens.ink).join(',');
-  for (const [sh, alpha] of draws) {
-    if (alpha <= 0.01) continue;
-    const pts = sh.ids.map(id => { let x = 0, y = 0; for (const dt of HANDS_FOUR_SMOOTH) { const q = Contra.poseAt(c, id, Math.max(0, Math.min(c.total, t + dt))); x += q.x; y += q.y; } return [v.X(x / HANDS_FOUR_SMOOTH.length), v.Y(y / HANDS_FOUR_SMOOTH.length)]; });
-    roundedHull(g, pts, pad);
-    g.fillStyle = `rgba(${ink},${(sh.shade ? 0.045 : 0.028) * alpha})`; g.fill();
-  }
-  // A label beside couples waiting out at the ends: it sits still beside where the couple waits, and changes with the
-  // hands-fours at each change of neighbors.
-  const marks = settingMarks(c), mi = Math.max(0, marks.filter(m => m.T <= t + 1e-6).length - 1), mc = marks[mi], mn = marks[mi + 1];
-  const labelsNow = settingShapes(c, mc.p, mc.s);
-  let labels = labelsNow.map(sh => [sh, 1]);
-  if (mn && t > mn.T - mn.w) {
-    const x = Math.min(1, (t - (mn.T - mn.w)) / mn.w), kx = x * x * (3 - 2 * x), then = settingShapes(c, mn.p, mn.s);
-    const nowKeys = new Set(labelsNow.map(sh => sh.key)), thenKeys = new Set(then.map(sh => sh.key));
-    labels = [...labelsNow.map(sh => [sh, thenKeys.has(sh.key) ? 1 : 1 - kx]), ...then.filter(sh => !nowKeys.has(sh.key)).map(sh => [sh, kx])];
-  }
-  g.fillStyle = tokens.muted; g.font = '500 12px "Instrument Sans", system-ui, sans-serif'; g.textAlign = 'right';
-  for (const [sh, alpha] of labels) {
-    if (alpha <= 0.01 || !sh.label) continue;
-    g.globalAlpha = alpha; g.fillText(sh.label, v.X(sh.x), v.Y(sh.y) + 4);
-  }
-  g.globalAlpha = 1;
-}
-// How far the hands-four outline stands off its dancers (m), and the moments (beats either side) averaged to hold it steady.
-const HANDS_FOUR_PAD = 0.4, HANDS_FOUR_SMOOTH = [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2];
-// Every moment the hands-fours are set (each time through, and each change partway through), with the length of the
-// move that brings the dancers there (the outlines change over it).
-function settingMarks(c) {
-  if (c.marks) return c.marks;
-  const out = [];
-  c.passes.forEach((pass, p) => [pass, ...(pass.stages || [])].forEach((st, s) => {
-    const T = s ? st.t0 : pass.t0, call = c.calls.find(k => Math.abs(k.t1 - T) < 1e-6);
-    out.push({ T, p, s, w: Math.max(0.5, Math.min(SETTING_FADE, call ? call.t1 - call.t0 : SETTING_FADE)) });
-  }));
-  return (c.marks = out);
-}
-// The path round some points with a margin `r` (in pixels): their convex hull, its corners rounded off.
-function roundedHull(g, pts, r) {
-  const ps = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
-  const half = list => { const h = []; for (const q of list) { while (h.length >= 2 && cross(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop(); h.push(q); } h.pop(); return h; };
-  let hull = [...half(ps), ...half(ps.slice().reverse())];
-  // (Points on top of each other, or all on one spot.)
-  hull = hull.filter((q, i) => i === 0 || Math.hypot(q[0] - hull[i - 1][0], q[1] - hull[i - 1][1]) > 0.5);
-  g.beginPath();
-  if (hull.length < 2) { const q = hull[0] || ps[0]; g.arc(q[0], q[1], r, 0, 2 * Math.PI); return; }
-  const n = hull.length, out = i => { const a = hull[i], b = hull[(i + 1) % n]; return Math.atan2(a[0] - b[0], b[1] - a[1]); };
-  for (let i = 0; i < n; i++) g.arc(hull[i][0], hull[i][1], r, out((i - 1 + n) % n), out(i));
-  g.closePath();
-}
-const SETTING_FADE = 2;
-// A figure's temporary hands-fours, for drawing: each known by who is in it (the same four keep the same key from one
-// figure to the next) and shaded alternately along each line from the top.
-function fourShapes(c, k) {
-  const call = c.calls[k];
-  if (call.shapes) return call.shapes;
-  const lineOf = Object.fromEntries(c.couples.flatMap(q => [[q.lark, q.line], [q.robin, q.line]])), byLine = {};
-  for (const ids of call.fours) {
-    const y = ids.reduce((s, id) => s + Contra.poseAt(c, id, call.t0).y, 0) / ids.length;
-    (byLine[lineOf[ids[0]]] = byLine[lineOf[ids[0]]] || []).push({ key: ids.slice().sort().join('+'), ids, y });
-  }
-  return (call.shapes = Object.values(byLine).flatMap(list => list.sort((a, b) => b.y - a.y).map((sh, i) => ({ ...sh, shade: i % 2 }))));
-}
-// The "out" labels of a time through, worked out once per compiled dance.
-// Stage 0 is the start of the time through; stage s > 0, the s-th change of neighbors partway through it.
-function settingShapes(c, p, s = 0) {
-  c.shapes = c.shapes || {};
-  const id = `${p}.${s}`;
-  if (c.shapes[id]) return c.shapes[id];
-  const pass = s ? { ...c.passes[p].stages[s - 1] } : c.passes[p], out = [];
-  // "out" beside each waiting couple, where they stand at the start of the time through (so it doesn't follow them about).
-  // (Partway through, a couple just left out crosses over to wait: the label goes where they wait.)
-  for (const o of pass.outs) {
-    const w = o.park || o.to, k = c.couples.find(q => q.id === o.couple), a = s && w ? w.lark : Contra.poseAt(c, k.lark, pass.t0), b = s && w ? w.robin : Contra.poseAt(c, k.robin, pass.t0);
-    out.push({ key: `out ${o.couple}`, label: 'out', x: Math.min(a.x, b.x) - 0.35, y: (a.y + b.y) / 2 });
-  }
-  return (c.shapes[id] = out);
-}
-
-// Puzzled dancers (Contra.compile's c.puzzled) get a speech bubble: "?" when the simulator can't read the figure
-// and they stand there, or when they end a time through in the wrong place; "oof!" when two bump. Each pops up
-// (a little after the others, so a crowd doesn't all pop at once), bobs, and fades.
-const PUZZLED_SAY = { unread: ['?', '??', '?', 'huh?', '?!', '?'], lost: ['?', 'um…?', '??', 'wait, what?', '?'], bump: ['oof!', 'oops!', 'sorry!', 'oof!'] };
-function drawPuzzled(g, v, c, t, rad, focus) {
-  if (!c.puzzled || !c.puzzled.length) return;
-  const fs = Math.max(11, Math.round(rad * 1.05)), byId = Object.fromEntries(c.dancers.map((d, i) => [d.id, [d, i]]));
-  const shown = new Map();
-  for (const q of c.puzzled) {
-    const [d, i] = byId[q.id], late = (i * 0.37) % 0.6;   // a dancer's own small delay, the same every time
-    if (t < q.t0 + late || t > q.t1) continue;
-    // A bump outranks being lost, which outranks an unread figure.
-    const rank = { bump: 3, lost: 2, unread: 1 }[q.why];
-    if (!shown.has(q.id) || rank > shown.get(q.id).rank) shown.set(q.id, { q, d, i, late, rank });
-  }
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${fs}px "Instrument Sans", system-ui, sans-serif`;
-  for (const { q, d, i, late } of shown.values()) {
-    const words = PUZZLED_SAY[q.why], text = words[(i * 7 + Math.floor(q.t0 / 16)) % words.length];
-    const a = t - q.t0 - late, pop = Math.min(1, a / 0.35), fade = Math.min(1, (q.t1 - t) / 0.4);
-    const scale = pop < 1 ? 0.4 + 0.6 * pop + 0.35 * Math.sin(pop * Math.PI) : 1;   // pops up with a little overshoot
-    const p = Contra.poseAt(c, d.id, t), bob = Math.sin((t + i) * Math.PI) * 2, tilt = q.why === 'bump' ? 0 : Math.sin((t + i * 0.5) * Math.PI * 0.8) * 0.12;
-    const w = Math.max(fs * 1.3, g.measureText(text).width + fs * 0.8), h = fs * 1.5, ink = q.why === 'bump' ? tokens.warn : tokens.ink;
-    g.save();
-    g.globalAlpha = Math.max(0, fade) * (focus && d.couple !== focus ? 0.35 : 1);
-    // Anchored just above and right of the dancer; the bubble's tail points down at them.
-    const [px, py] = v.at ? v.at(p) : [v.X(p.x), v.Y(p.y)]; g.translate(px + rad * 0.5, py - rad * 1.1 + bob); g.rotate(tilt); g.scale(scale, scale);
-    const bx = -fs * 0.5, by = -h - fs * 0.45;
-    g.beginPath();
-    g.moveTo(bx + h / 2, by); g.lineTo(bx + w - h / 2, by); g.arc(bx + w - h / 2, by + h / 2, h / 2, -Math.PI / 2, Math.PI / 2);
-    g.lineTo(bx + fs * 1.1, by + h); g.lineTo(-fs * 0.35, 0); g.lineTo(bx + fs * 0.55, by + h);   // the tail
-    g.lineTo(bx + h / 2, by + h); g.arc(bx + h / 2, by + h / 2, h / 2, Math.PI / 2, Math.PI * 1.5);
-    g.closePath();
-    g.fillStyle = tokens.panel; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.5; g.stroke();
-    g.fillStyle = ink; g.fillText(text, bx + w / 2, by + h / 2 + 1);
-    g.restore();
-  }
-  g.textBaseline = 'alphabetic';
-}
-
-function drawDancers(g, v, c, t, o) {   // (`o.hats`: see drawHat; `o.fives`: high fives)
-  const focus = o.focus;
-  // Trails: thick and solid at the dancer, thinning and fading toward the oldest point.
-  const span = o.trailFrom != null ? t - o.trailFrom : o.trail || 0;
-  if (span > 0) {
-    const step = span <= 4 ? 0.1 : 0.2, n = Math.ceil(span / step);
-    const maxW = Math.max(2.5, (focus ? 0.08 : 0.06) * v.s), base = focus ? 0.75 : 0.5;
-    g.lineCap = 'round';
-    for (const d of c.dancers) {
-      if (focus && d.couple !== focus || o.trailOf && d.id !== o.trailOf) continue;
-      const ink = rgb(d.role === 'lark' ? tokens.lark : tokens.robin), floor = rgb(tokens.floor);
-      let prev = null;
-      for (let k = n; k >= 0; k--) {
-        const tt = t - k * step;
-        if (tt < 0 || (o.trailFrom != null && tt < o.trailFrom - 1e-9)) continue;
-        const p = Contra.poseAt(c, d.id, tt), pt = [v.X(p.x), v.Y(p.y)];
-        if (prev) {
-          const f = 1 - k / n;
-          // Fade by mixing toward the floor color rather than transparency, so overlapping joins don't show as beads.
-          const w = base * f;
-          g.strokeStyle = `rgb(${ink.map((v, i) => Math.round(floor[i] + (v - floor[i]) * w)).join(',')})`;
-          g.lineWidth = 0.5 + (maxW - 0.5) * f;
-          g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(pt[0], pt[1]); g.stroke();
-        }
-        prev = pt;
-      }
-    }
-  }
-
-  // Their feet, under them (Contra.feetAt). The body is drawn a little smaller, so the shoes show as they step.
-  const feet = settings.feet && !o.noFeet && v.s > 22, rad = Math.max(5, (feet ? 0.168 : 0.19) * v.s);
-  if (feet) for (const d of c.dancers) drawFeet(g, v, Contra.feetAt(c, d.id, t), d.role === 'lark', focus && d.couple !== focus ? 0.35 : 1, Contra.poseAt(c, d.id, t), Contra.swayAt(c, d.id, t));
-  g.globalAlpha = 1;
-  for (const d of c.dancers) {
-    // (With their feet showing, they sway over them.)
-    const p = Contra.poseAt(c, d.id, t), give = feet ? Contra.swayAt(c, d.id, t) : null, x = v.X(p.x + (give ? give.x : 0)), y = v.Y(p.y + (give ? give.y : 0)), col = d.role === 'lark' ? tokens.lark : tokens.robin;
-    g.globalAlpha = focus && d.couple !== focus ? 0.35 : 1;
-    // Facing: a small pointer in front of the dancer (screen y runs downward).
-    const fx = Math.cos(p.a), fy = -Math.sin(p.a);
-    g.fillStyle = col;
-    g.beginPath();
-    g.moveTo(x + fx * rad * 1.75, y + fy * rad * 1.75);
-    g.lineTo(x - fy * rad * 0.6, y + fx * rad * 0.6);
-    g.lineTo(x + fy * rad * 0.6, y - fx * rad * 0.6);
-    g.closePath(); g.fill();
-    g.beginPath();
-    if (d.role === 'lark') g.roundRect(x - rad, y - rad, rad * 2, rad * 2, rad * 0.35); else g.arc(x, y, rad, 0, Math.PI * 2);
-    g.fill();
-    if (o.trailOf === d.id) { g.strokeStyle = tokens.ink; g.lineWidth = Math.max(2, rad * 0.09); g.stroke(); }
-    if (focus === d.couple) { g.strokeStyle = tokens.ink; g.lineWidth = 2; g.stroke(); }
-    // The dancer's number, on the dancer. (Meghan, December 2026: on a laptop screen, or zoomed in the browser, the
-    // dancers are small and the numbers used to vanish. They stay down to quite small dancers, at a readable size,
-    // outlined in the dancer's colour where they spill past it.)
-    if (rad >= 4.5) {
-      const size = Math.max(9, Math.round(rad * 0.95));
-      g.font = `600 ${size}px "JetBrains Mono", monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
-      if (size > rad * 1.3) { g.strokeStyle = col; g.lineWidth = 3; g.lineJoin = 'round'; g.strokeText(String(d.num), x, y + 0.5); }
-      g.fillStyle = tokens.panel; g.fillText(String(d.num), x, y + 0.5); g.textBaseline = 'alphabetic';
-    }
-  }
-  folkMarks(g, v, c, t, o, rad);
-  if (o.hats && o.hats !== 'none') for (const d of c.dancers) {
-    const p = Contra.poseAt(c, d.id, t), was = Contra.poseAt(c, d.id, Math.max(0, t - 0.4)), lag = Math.atan2(Math.sin(was.a - p.a), Math.cos(was.a - p.a));
-    g.globalAlpha = focus && d.couple !== focus ? 0.35 : 1;
-    drawHat(g, v.X(p.x), v.Y(p.y), rad, p.a, Math.max(-1, Math.min(1, lag)), o.hats === 'mixed' ? (((d.num >> 1) + (d.role === 'lark' ? 0 : 1)) % 2 ? 'santa' : 'elf') : o.hats, d.role === 'lark' ? tokens.lark : tokens.robin, d.num);
-  }
-  g.globalAlpha = 1;
-  // Hands, drawn over the dancers so close holds show: an arm from the shoulder reaches out as a hold begins and
-  // comes back as it ends; hands joined are marked with a small dark dot where they meet, and a hand resting on
-  // someone (a swing, a courtesy turn) with an open ring. Free hands hang at the sides, hidden under the body.
-  // A dashed red line shows hands that can't reach.
-  if (o.hands) {
-    const H = Contra.handsAt(c, t, { fives: o.fives !== false }), armW = Math.max(1.5, 0.038 * v.s);
-    g.lineCap = 'round';
-    for (const d of c.dancers) {
-      const dim = focus && d.couple !== focus ? 0.35 : 1, col = d.role === 'lark' ? tokens.lark : tokens.robin;
-      for (const h of ['L', 'R']) {
-        const k = H[d.id][h];
-        if (!k.reach || k.reach < 0.05) continue;
-        g.globalAlpha = dim;
-        // A thin light edge keeps an arm visible where it crosses a dancer of the same colour.
-        g.beginPath(); g.moveTo(v.X(k.sh.x), v.Y(k.sh.y)); if (k.elbow) { const m = q => (4 * k.elbow[q] - k.sh[q] - k[q]) / 2; g.quadraticCurveTo(v.X(m('x')), v.Y(m('y')), v.X(k.x), v.Y(k.y)); } else g.lineTo(v.X(k.x), v.Y(k.y));
-        g.strokeStyle = tokens.floor; g.lineWidth = armW + 2.5; g.stroke();
-        g.strokeStyle = col; g.lineWidth = armW; g.stroke();
-        if (!k.held) continue;
-        if (k.five) { slap(g, v.X(k.x), v.Y(k.y), k.five, v.s); continue; }
-        if (k.touch) { g.strokeStyle = tokens.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(v.X(k.x), v.Y(k.y), armW * 0.7, 0, Math.PI * 2); g.stroke(); continue; }
-        g.fillStyle = tokens.ink; g.beginPath(); g.arc(v.X(k.x), v.Y(k.y), armW * 0.75, 0, Math.PI * 2); g.fill();
-        if (k.stretch > 0.05 && k.to) {
-          g.strokeStyle = tokens.bad; g.lineWidth = 1.5; g.setLineDash([3, 3]);
-          g.beginPath(); g.moveTo(v.X(k.x), v.Y(k.y)); g.lineTo(v.X(k.to.x), v.Y(k.to.y)); g.stroke(); g.setLineDash([]);
-        }
-      }
-    }
-    g.globalAlpha = 1;
-  }
-  g.globalAlpha = 1;
-  folkNames(g, v, c, t, o, rad);
-  if (o.puzzled) drawPuzzled(g, v, c, t, rad, focus);
-}
-
-// Two shoes from above: round toes, a narrower waist, the heel. A foot in the air is a little bigger (nearer to you) and casts a
-// shadow. One that's down is flat on the floor, more in the dancer's colour the more weight is on it, and shorter as its heel or its toes come up.
-let shoePath = null;
-function drawFeet(g, v, F, lark, dim, p, sw) {
-  shoePath = shoePath || new Path2D('M.15 0C.15 .05 .1 .056 .04 .052C0 .049 -.03 .036 -.07 .04C-.115 .042 -.125 .02 -.125 0C-.125 -.02 -.115 -.042 -.07 -.04C-.03 -.036 0 -.049 .04 -.052C.1 -.056 .15 -.05 .15 0Z');
-  const col = lark ? tokens.larkShoe : tokens.robinShoe;
-  // The legs, softly, from the hips to the heels, so a long step is somebody's step and not a stray shoe. (The body covers the rest.)
-  if (p) { g.save(); g.globalAlpha = 0.4 * dim; g.strokeStyle = col; g.lineCap = 'round'; g.lineWidth = 0.075 * v.s;
-    for (const [k, m] of [['L', 1], ['R', -1]]) { const f = F[k]; g.beginPath(); g.moveTo(v.X(p.x + sw.x - m * 0.07 * Math.sin(p.a || 0)), v.Y(p.y + sw.y + m * 0.07 * Math.cos(p.a || 0))); g.lineTo(v.X(f.x - 0.07 * Math.cos(f.a)), v.Y(f.y - 0.07 * Math.sin(f.a))); g.stroke(); } g.restore(); }
-  for (const k of ['L', 'R']) {
-    const f = F[k], z = v.s * (1.08 + 0.14 * f.up), r = f.roll || 0, short = Math.cos(r), on = r > 0 ? 0.1 : -0.1, at = on * (1 - short) * z, x = v.X(f.x) + Math.cos(f.a) * at, y = v.Y(f.y) - Math.sin(f.a) * at;
-    if (f.up > 0.04) { g.save(); g.globalAlpha = 0.28 * dim; g.translate(x + 0.035 * f.up * v.s, y + 0.05 * f.up * v.s); g.rotate(-f.a); g.scale(v.s * 1.08 * short, v.s * 1.08); g.fillStyle = '#000000'; g.fill(shoePath); g.restore(); }
-    g.save(); g.globalAlpha = dim; g.translate(x, y); g.rotate(-f.a); g.scale(z * short, z); g.fillStyle = col; g.fill(shoePath);
-    if (v.s > 45) { g.strokeStyle = tokens.floor; g.lineWidth = 1.2 / z; g.stroke(shoePath); }
-    g.globalAlpha = 0.6 * dim * Math.max(0, f.load - 0.5) * 2; g.fillStyle = lark ? tokens.lark : tokens.robin; g.fill(shoePath); g.restore();
-  }
-}
-
-// A hat, seen from above like the dancer: the brim across the back of the head, clear of their number, and the point
-// flopping out behind, clear of the pointer that shows which way they face. The tip swings out as they turn (`lag`: how
-// far behind the turn it is).
-function drawHat(g, x, y, r, a, lag, kind, own, num) {
-  g.save(); g.translate(x, y); g.rotate(-a); g.lineJoin = 'round'; g.lineCap = 'round';
-  const back = 0.62 * r, w = 0.76 * r, L = (kind === 'party' ? 1.55 : 1.95) * r, tx = -Math.cos(lag) * L, ty = Math.sin(lag) * L;
-  const [crown, edge, brim, tip] = { santa: ['#d8232f', '#8d1019', '#ffffff', '#ffffff'], elf: ['#1f9a4c', '#0f5c2b', '#d8232f', '#ffd24a'], party: [['#8a5cf0', '#f0569b', '#2fb0d8', '#f2a52b'][num % 4], '#3a2458', '#ffd24a', '#fff3b0'] }[kind];
-  if (kind === 'elf') for (const s of [-1, 1]) { g.fillStyle = own; g.strokeStyle = edge; g.lineWidth = 0.06 * r; g.beginPath(); g.moveTo(-0.1 * r, s * 0.8 * r); g.lineTo(-0.5 * r, s * 1.5 * r); g.lineTo(-0.62 * r, s * 0.7 * r); g.closePath(); g.fill(); g.stroke(); }   // (pointed ears)
-  g.fillStyle = crown; g.strokeStyle = edge; g.lineWidth = Math.max(0.8, 0.07 * r);
-  g.beginPath(); g.moveTo(-back, -w);
-  if (kind === 'party') { g.lineTo(tx, ty); g.lineTo(-back, w); } else { g.quadraticCurveTo(-1.3 * r, -0.75 * r, tx, ty); g.quadraticCurveTo(-1.3 * r, 0.75 * r, -back, w); }
-  g.closePath(); g.fill(); g.stroke();
-  // The brim: white fur for Santa, a zigzag for an elf, a gold band for a party.
-  const line = (col, lw) => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath();
-    if (kind === 'elf') for (let i = 0; i <= 6; i++) g[i ? 'lineTo' : 'moveTo'](-(i % 2 ? 0.92 : 0.64) * r, w * (i / 3 - 1)); else { g.moveTo(-back - 0.06 * r, -w); g.lineTo(-back - 0.06 * r, w); } g.stroke(); };
-  const lw = (kind === 'santa' ? 0.34 : 0.2) * r; line(kind === 'santa' ? '#9aa7b3' : edge, lw + Math.max(1, 0.08 * r)); line(brim, lw);
-  g.fillStyle = tip; g.strokeStyle = kind === 'santa' ? '#9aa7b3' : '#8a6410'; g.lineWidth = Math.max(0.8, 0.06 * r); g.beginPath(); g.arc(tx, ty, (kind === 'santa' ? 0.32 : 0.22) * r, 0, Math.PI * 2); g.fill(); g.stroke();
-  g.restore();
-}
-// The slap of a high five: little rays that burst out from where the two hands meet (`w`: 1 as they touch).
-function slap(g, x, y, w, s) {
-  const k = Math.max(0, (w - 0.8) / 0.2), r = Math.max(4, 0.09 * s);
-  g.strokeStyle = tokens.warn; g.lineWidth = Math.max(1.5, 0.03 * s);
-  for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.4, c = Math.cos(a), n = Math.sin(a); g.beginPath(); g.moveTo(x + c * r * 0.9, y + n * r * 0.9); g.lineTo(x + c * r * (0.9 + 1.1 * k), y + n * r * (0.9 + 1.1 * k)); g.stroke(); }
-}
-
-// ---------- Dancers people make, on the flat floor ----------
-// On the flat floor: a ring in the colour of their hair (or their hat), and their name if names are on. You and your Partner have a star and a heart.
-function folkMarks(g, v, c, t, o, rad) {
-  if (!folks.all().length || rad < 4) return; for (const d of c.dancers) { const k = folks.of(d); if (!k) continue; const p = Contra.poseAt(c, d.id, t), x = v.X(p.x), y = v.Y(p.y), q = k.look, col = !/^(none|bow|bloom|headband|sweatband|crown|tiara|cat|bunny|horns|antlers)$/.test(q.head) ? q.headC : q.hair === 'none' ? q.skin : q.hairC; g.globalAlpha = o.focus && d.couple !== o.focus ? 0.35 : 1;
-    const r = rad * 0.8; g.lineWidth = Math.max(1.5, rad * 0.2); g.strokeStyle = col; g.beginPath(); if (d.role === 'lark') g.roundRect(x - r, y - r, r * 2, r * 2, r * 0.32); else g.arc(x, y, r, 0, Math.PI * 2); g.stroke();
-  }
-  g.globalAlpha = 1;
-}
-function folkNames(g, v, c, t, o, rad) {   // (last of all, over everybody's arms)
-  if (!folks.all().length || rad < 4) return; const names = folks.set().names, me = folks.primary(), them = folks.partner(); if (!names && !me && !them) return;
-  for (const d of c.dancers) { const k = folks.of(d); if (!k || !(names || k === me || k === them)) continue; const p = Contra.poseAt(c, d.id, t); g.globalAlpha = o.focus && d.couple !== o.focus ? 0.35 : 1; folkTag(g, v.X(p.x), v.Y(p.y) - rad * 1.12, Math.max(10, Math.min(15, rad * 0.8)), k, names); } g.globalAlpha = 1;
-}
-// A name on the picture, or just its star or heart; `y` is its foot.
-function folkTag(g, x, y, size, k, name) {
-  const mark = k === folks.primary() ? '★' : k === folks.partner() ? '♥' : '', text = [mark, name ? k.name : ''].filter(Boolean).join(' '); if (!text) return;
-  g.save(); g.font = `600 ${size}px "Instrument Sans", system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(text).width + size * 0.7, h = size * 1.35; g.fillStyle = tokens.panel; g.strokeStyle = tokens.muted; g.lineWidth = 1; g.beginPath(); g.roundRect(x - w / 2, y - h, w, h, h / 2); g.fill(); g.stroke(); g.fillStyle = tokens.ink; g.fillText(text, x, y - h / 2 + 0.5); g.restore();
-}
-
 // The player of the dance on the floor, and who listens to it: the Play buttons, and the band.
 const dancePlayer = new Player({ beatsPerSecond: () => bpsNow() * settings.speed, countIn, span: loopSpan,
   soundClock: () => (music.ctx && music.ctx.state === 'running' && music.ctx.currentTime > 0 ? music.ctx.currentTime : null) });
@@ -18306,7 +17952,7 @@ document.addEventListener('keydown', e => {
 // where each foot is (`feetAt`), and whose hand is where (`handsAt`). What's added here is height: a skeleton of 13 bones is
 // stood on those feet and reaches for those hands (`poseBones`), and one body, made of simple rounded shapes (`bodyMesh`), is
 // drawn on it for each dancer by the graphics card (WebGL, which every browser has: nothing to download, no library).
-// `make3D(host)` (src/render/3d/) puts one in an element; the floor and Learn each have their own. Metres; x across, y up the hall, z up.
+// `Renderer3D` (src/render/3d/) draws them, and `View3D` (src/app/views/) puts that on the page; the floor and Learn each have their own. Metres; x across, y up the hall, z up.
 const BONE = { hips: 0, chest: 1, head: 2, L: { arm: 3, fore: 4, thigh: 5, shin: 6, foot: 7, hand: 13 }, R: { arm: 8, fore: 9, thigh: 10, shin: 11, foot: 12, hand: 14 } }, BONES = 15;   // (a hand goes with its forearm, except palm to palm)
 const CLOTH = { skin: 0, top: 1, bottom: 2, trim: 3, shoe: 4, hair: 5, eye: 6, mouth: 7, hat: 8, brim: 9, wood: 10, metal: 11, sole: 12, white: 13, gold: 14, sock: 15 };
 const BODY = { hip: 0.884, hipSide: 0.085, thigh: 0.41, shin: 0.41, ankle: 0.075, waist: 0.1, shoulder: 0.355, shoulderSide: 0.165, neck: 0.464, head: 1.07, arm: 0.28, fore: 0.31, top: 1.76 };
@@ -19407,6 +19053,43 @@ class Camera {
     const row = (v, w) => [v[0], v[1], v[2], w], R = row(r, t[0]).map(v => v * a), U = row(u, t[1]).map(v => v * b), D = row(f, t[2]), out = new Float32Array(16); for (let i = 0; i < 4; i++) { out[i * 4] = R[i]; out[i * 4 + 1] = U[i]; out[i * 4 + 2] = D[i] * k + (i === 3 ? m : 0); out[i * 4 + 3] = -D[i]; } return out;
   }
 }
+// ---------- The flat floor's camera ----------
+// The floor seen from straight above, up the hall at the top. It knows how much room to leave round the dancers (`pad`, metres; or none said, and it's worked out for a whole floor with
+// words over it), how close it is (`zoom`, 1: everybody fits), and where it's been dragged to (`pan`, metres along the set; null: it stays with whoever's followed, or in the middle).
+class FlatCamera {
+  constructor(pad = null) { this.pad = pad; this.zoom = 1; this.pan = null; }
+  // The middle of the picture along the set, when it's zoomed in.
+  middle({ c, t, focus, bounds: b }) {
+    if (this.pan != null) return this.pan;
+    const k = focus && c.couples.find(q => q.id === focus);
+    if (k) { const a = Contra.poseAt(c, k.lark, t), r = Contra.poseAt(c, k.robin, t); if (isFinite(a.y) && isFinite(r.y)) return (a.y + r.y) / 2; }
+    return (b.minY + b.maxY) / 2;
+  }
+  // How metres on the floor map to pixels on a picture `w` by `h`: everything in `bounds` fits, with some room around it. (`shot`: w, h, bounds, and to follow somebody c, t and focus.)
+  // It gives { w, h, s, X, Y, at, closer, room }: `s` is how many pixels a metre is, X and Y (or `at`, both at once) are where a place is, `closer` is whether it's zoomed in, and `room` how far it could be here.
+  aim(shot) {
+    const { w, h, bounds: b } = shot, titled = !this.pad && w >= 640;
+    const pad = this.pad ? { ...this.pad } : { l: 0.8, r: 0.8, t: w < 640 ? 1.3 : 1.6, b: 0.7 };   // on a phone the play bar says where you are, so the floor keeps only the key at the top
+    const W = b.maxX - b.minX + pad.l + pad.r; let H = b.maxY - b.minY + pad.t + pad.b;
+    let s = Math.min(w / W, h / H);
+    // (In a short window, keep the strip with the move's name and the band's label clear of a couple waiting at the top.)
+    const strip = Math.min(80, h / 4);
+    if (titled && pad.t * s < strip) { s = Math.min(s, (h - strip) / (H - pad.t)); H += strip / s - pad.t; pad.t = strip / s; }
+    let ox = (w - W * s) / 2 + pad.l * s, oy = (h - H * s) / 2 + pad.t * s;
+    // Zoomed in (＋ on the floor): bigger dancers, up to the set filling the width, centred on the couple being followed or
+    // wherever the floor was dragged to; the floor is dragged up and down to move along the set.
+    const room = Math.min(4, Math.max(1.25, w / W / s));
+    if (this.zoom > 1) {
+      s = Math.min(s * this.zoom, s * room);
+      ox = (w - W * s) / 2 + pad.l * s;
+      const half = h / 2 / s, lo = b.minY - pad.b + half, hi = b.maxY + pad.t - half;
+      const cy = lo > hi ? (b.minY + b.maxY) / 2 : Math.max(lo, Math.min(hi, this.middle(shot)));
+      oy = h / 2 - (b.maxY - cy) * s;
+    }
+    const X = x => ox + (x - b.minX) * s, Y = y => oy + (b.maxY - y) * s;
+    return { w, h, s, room, closer: this.zoom > 1, X, Y, at: p => [X(p.x), Y(p.y)] };
+  }
+}
 // ---------- Dance halls (December 2026, Ryan): "a series of famous dance halls" ----------
 // A hall is a real room round the dancers in the 3D view, in metres: at least its true size, longer or wider only when the dance needs
 // it. Each is built from photos and drawings of the place (docs/HALLS.md says which, and how to add one), in the dancers' own style:
@@ -20078,7 +19761,7 @@ HALLS.kalmarNyckel = {
 // Delaware's tall ship, built from photos and her published sizes (docs/HALLS.md says which), with her waist made longer so that a set fits
 // between the mainmast and the forecastle, and wider when there are more lines. Under sail on a golden evening, with a sea that moves.
 // She's a hall like the others (x across, y down the deck from the mainmast, z up from the deck), but she draws herself: `scene` in HALLS
-// makes a `kalmarScene`, with shaders of its own for the ship, the sea, the sky and what lives there. make3D only calls it.
+// makes a `kalmarScene`, with shaders of its own for the ship, the sea, the sky and what lives there. Renderer3D only calls it.
 //   u: metres along the real ship, forward from her sternpost, as measured from a photo of her side. aft(u), fore(u): where that is here.
 //   S: how much wider she is than the real one; T: her upper works' height, which grows less; R: her rig's.
 const KALMAR = { water: -1.6, u0: 12, u1: 22.3,
@@ -20416,7 +20099,7 @@ function kalmarArt() {
   for (let i = 0; i < 13; i++) rect(416, 816 + i * 16, 608, 16.5, i % 2 ? '#f7f3ea' : '#b22234'); rect(416, 816, 248, 112, '#33406f'); for (let r = 0; r < 9; r++) for (let q = 0; q < (r % 2 ? 5 : 6); q++) disc(438 + q * 41 + (r % 2 ? 20 : 0), 827 + r * 11.3, 3.6, '#ffffff'); return c;
 }
 
-// ----- The scene: what make3D calls. draw: the sky, the sea and the ship, before the dancers; after: ropes, spray and lamplight, over them. -----
+// ----- The scene: what Renderer3D calls. draw: the sky, the sea and the ship, before the dancers; after: ropes, spray and lamplight, over them. -----
 function kalmarScene(gl, compile) {
   const P = {}, buf = (d, kind = gl.ARRAY_BUFFER, use = gl.STATIC_DRAW) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); if (d) gl.bufferData(kind, d, use); return b; }; for (const n in SEA_SHADERS) P[n] = compile(SEA_SHADERS[n]);
   // The sea's sheet: rings, each a little farther out than the last.
@@ -21924,15 +21607,369 @@ function trailsAt(c, t, people, q, { ink, lark, robin }) {
 // ---------- The scene ----------
 // Everything that's in the picture at a moment, as plain data for a renderer: who's there, posed and dressed, in which hall, watched from where. Nothing here draws.
 //   sceneAt(c, t, q, camera, on): the dance `c` at beat `t`.
-//   q: what to show, as the app asks for it: hall, night, bounds, hats, fives, focus and focusId (who's followed), trail…; people: somebody else's dancers, worked out already, and place: a camera's
+//   q: what to show, as the app asks for it: hall, night, bounds, hats, fives, focus and focusId (who's followed), trail…; mine (as in flat-scene.js); people: somebody else's dancers, worked out already, and place: a camera's
 //      place of theirs (Waltz Break! has both).
-//   on: the picture itself: asp (its shape), gap (thousandths of a second since the last one), colors (lark, robin, ink, as '#…'), roles (everyone in their role's colour), and stage (false for just the dancers).
-// It gives { c, t, q, bounds, hall, people, dancers, band, trails, camera }: `people` are bones and places, `dancers` and `band` what to draw for them, `camera` where it is now ({ eye, at, tan, asp, who }).
-function sceneAt(c, t, q, camera, { asp, gap, colors, roles = false, stage = true }) {
-  const bounds = q.bounds || c.bounds, room = stage && bounds.maxX - bounds.minX < 40, hall = room ? hallPlace(q.hall, bounds, c, q.night) : null, people = posed(q.people || peopleAt(c, t, q));
+//   on: the picture itself: size ({ w, h, dpr }: how big, and how many of the screen's own points to each), gap (thousandths of a second since the last one), colors (the page's, as '#…'), roles (everyone in their role's colour), and stage (false for just the dancers).
+// It gives all that and { c, t, q, view, bounds, hall, people, dancers, band, trails, camera }: `people` are bones and places, `dancers` and `band` what to draw for them, `camera` where it is now ({ eye, at, tan, asp, who }).
+function sceneAt(c, t, q, camera, { size, gap, colors, roles = false, stage = true }) {
+  const asp = size.w / size.h, bounds = q.bounds || c.bounds, room = stage && bounds.maxX - bounds.minX < 40, hall = room ? hallPlace(q.hall, bounds, c, q.night) : null, people = posed(q.people || peopleAt(c, t, q));
   const goal = q.place ? { ...q.place, asp } : camera.aim({ c, t, people, bounds, hall, focus: q.focus, focusId: q.focusId, asp }), at = camera.glide(goal, gap, !!q.place), eyes = camera.view === 'eyes', rgb1 = s => rgb(s).map(v => v / 255);
   const dancers = dressed(people, { colors, hats: q.hats, roles, focus: eyes ? null : q.focus }); if (goal.who) for (const k of dancers) k.hide = k.person.d.id === goal.who.d.id;   // (not your own face, from inside it)
-  return { c, t, q, bounds, stage: room, hall, people, dancers, band: room ? bandAt(bounds, t, bandStage(hall), camera.view !== 'caller') : [], trails: trailsAt(c, t, people, q, { ink: rgb1(colors.ink), lark: rgb1(colors.lark), robin: rgb1(colors.robin) }), camera: at };
+  return { c, t, q, size, gap, colors, roles, view: camera.view, bounds, stage: room, hall, people, dancers, band: room ? bandAt(bounds, t, bandStage(hall), camera.view !== 'caller') : [], trails: trailsAt(c, t, people, q, { ink: rgb1(colors.ink), lark: rgb1(colors.lark), robin: rgb1(colors.robin) }), camera: at };
+}
+// ---------- The temporary hands-fours ----------
+// For each figure, the dancers it has dancing together (Contra.compile's `fours`: the hands-four, or the four they make visiting the 2nd or 3rd neighbors, on a diagonal, in a wave across
+// two hands-fours). Each is a soft outline that goes with its dancers through stars, slides and heys. Fours next to each other along a line are shaded alternately, so you can tell where one
+// ends and the next begins. When the next figure puts dancers with someone else, the old outlines fade out and the new ones in over the last beats (at most SETTING_FADE) of the figure that
+// takes them there; a four that stays together just stays. (What they look like is the renderer's: render/2d/.)
+const SETTING_FADE = 2, HANDS_FOUR_SMOOTH = [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2];   // (beats; and the moments either side averaged to hold an outline steady, so a swing doesn't make it wobble)
+// Going from some shapes to others, `x` of the way (0 to 1): each with how solid it is.
+function shapesTo(now, then, x) {
+  const kx = x * x * (3 - 2 * x), nowKeys = new Set(now.map(sh => sh.key)), thenKeys = new Set(then.map(sh => sh.key));
+  return [...now.map(sh => [sh, thenKeys.has(sh.key) ? 1 : 1 - kx]), ...then.filter(sh => !nowKeys.has(sh.key)).map(sh => [sh, kx])];
+}
+// The outlines at a moment: { alpha, shade, points: where its dancers are }.
+function foursAt(c, t) {
+  const ks = c.calls.map((k, i) => i).filter(i => c.calls[i].t1 > c.calls[i].t0 && c.calls[i].fours);
+  let at = ks.length - 1; while (at > 0 && c.calls[ks[at]].t0 > t + 1e-6) at--;
+  const k0 = ks[at], k1 = ks[at + 1], cur = k0 == null ? [] : fourShapes(c, k0);
+  let shapes = cur.map(sh => [sh, 1]);
+  if (k1 != null) { const call = c.calls[k0], w = Math.max(0.5, Math.min(SETTING_FADE, call.t1 - call.t0)), x = (t - (call.t1 - w)) / w; if (x > 0) shapes = shapesTo(cur, fourShapes(c, k1), Math.min(1, x)); }
+  return shapes.filter(([, alpha]) => alpha > 0.01).map(([sh, alpha]) => ({ alpha, shade: sh.shade, points: sh.ids.map(id => { let x = 0, y = 0; for (const dt of HANDS_FOUR_SMOOTH) { const q = Contra.poseAt(c, id, Math.max(0, Math.min(c.total, t + dt))); x += q.x; y += q.y; } return { x: x / HANDS_FOUR_SMOOTH.length, y: y / HANDS_FOUR_SMOOTH.length }; }) }));
+}
+// A label beside couples waiting out at the ends: it sits still beside where the couple waits, and changes with the hands-fours at each change of neighbors. { alpha, label, x, y }
+function outsAt(c, t) {
+  const marks = settingMarks(c), mi = Math.max(0, marks.filter(m => m.T <= t + 1e-6).length - 1), mc = marks[mi], mn = marks[mi + 1], now = settingShapes(c, mc.p, mc.s);
+  const shapes = mn && t > mn.T - mn.w ? shapesTo(now, settingShapes(c, mn.p, mn.s), Math.min(1, (t - (mn.T - mn.w)) / mn.w)) : now.map(sh => [sh, 1]);
+  return shapes.filter(([sh, alpha]) => alpha > 0.01 && sh.label).map(([sh, alpha]) => ({ alpha, label: sh.label, x: sh.x, y: sh.y }));
+}
+// Every moment the hands-fours are set (each time through, and each change partway through), with the length of the
+// move that brings the dancers there (the outlines change over it).
+function settingMarks(c) {
+  if (c.marks) return c.marks;
+  const out = [];
+  c.passes.forEach((pass, p) => [pass, ...(pass.stages || [])].forEach((st, s) => {
+    const T = s ? st.t0 : pass.t0, call = c.calls.find(k => Math.abs(k.t1 - T) < 1e-6);
+    out.push({ T, p, s, w: Math.max(0.5, Math.min(SETTING_FADE, call ? call.t1 - call.t0 : SETTING_FADE)) });
+  }));
+  return (c.marks = out);
+}
+// A figure's temporary hands-fours, for drawing: each known by who is in it (the same four keep the same key from one
+// figure to the next) and shaded alternately along each line from the top.
+function fourShapes(c, k) {
+  const call = c.calls[k];
+  if (call.shapes) return call.shapes;
+  const lineOf = Object.fromEntries(c.couples.flatMap(q => [[q.lark, q.line], [q.robin, q.line]])), byLine = {};
+  for (const ids of call.fours) {
+    const y = ids.reduce((s, id) => s + Contra.poseAt(c, id, call.t0).y, 0) / ids.length;
+    (byLine[lineOf[ids[0]]] = byLine[lineOf[ids[0]]] || []).push({ key: ids.slice().sort().join('+'), ids, y });
+  }
+  return (call.shapes = Object.values(byLine).flatMap(list => list.sort((a, b) => b.y - a.y).map((sh, i) => ({ ...sh, shade: i % 2 }))));
+}
+// The "out" labels of a time through, worked out once per compiled dance.
+// Stage 0 is the start of the time through; stage s > 0, the s-th change of neighbors partway through it.
+function settingShapes(c, p, s = 0) {
+  c.shapes = c.shapes || {};
+  const id = `${p}.${s}`;
+  if (c.shapes[id]) return c.shapes[id];
+  const pass = s ? { ...c.passes[p].stages[s - 1] } : c.passes[p], out = [];
+  // "out" beside each waiting couple, where they stand at the start of the time through (so it doesn't follow them about).
+  // (Partway through, a couple just left out crosses over to wait: the label goes where they wait.)
+  for (const o of pass.outs) {
+    const w = o.park || o.to, k = c.couples.find(q => q.id === o.couple), a = s && w ? w.lark : Contra.poseAt(c, k.lark, pass.t0), b = s && w ? w.robin : Contra.poseAt(c, k.robin, pass.t0);
+    out.push({ key: `out ${o.couple}`, label: 'out', x: Math.min(a.x, b.x) - 0.35, y: (a.y + b.y) / 2 });
+  }
+  return (c.shapes[id] = out);
+}
+// ---------- The flat floor's scene ----------
+// Everything that's in the picture of the floor from above at a moment, for Renderer2D. Bodies aren't worked out for it: the dancers are the dance and the beat (Contra.poseAt, feetAt and handsAt say the rest).
+//   flatSceneAt(c, t, q, camera, on): the dance `c` at beat `t`.
+//   q: what to show, as the app asks for it: full (the whole floor, with its hands-fours unless `fours` is false, and the words round it), bounds, focus (the couple followed), trail or trailFrom, trailOf,
+//      feet, hands, fives, hats, tags, puzzled, and mine (`names`: say what saved dancers are called; `primary` and `partner`: which of them are You and your Partner).
+//   on: the picture itself: size ({ w, h, dpr }: how big, and how many of the screen's own points to each), colors, and side (true where the lines run across the hall, past the band).
+function flatSceneAt(c, t, q, camera, { size, colors, side = false }) {
+  const bounds = q.bounds || c.bounds;
+  return { c, t, q, size, colors, side, bounds, camera: camera.aim({ ...size, c, t, focus: q.focus, bounds }), fours: q.full && q.fours !== false ? foursAt(c, t) : [], outs: q.full ? outsAt(c, t) : [] };
+}
+// ---------- Words and marks over a picture of the dance ----------
+// The same over the flat floor and the 3D view: tags beside dancers, saved dancers' names, what the puzzled ones say, and the slap of a high five.
+//   g: what to draw on; place: { s, at(p) } (how many pixels a metre is, and where a place in the hall is on the picture: [x, y]); colors: the page's.
+// Puzzled dancers (Contra.compile's c.puzzled) get a speech bubble: "?" when the simulator can't read the figure
+// and they stand there, or when they end a time through in the wrong place; "oof!" when two bump. Each pops up
+// (a little after the others, so a crowd doesn't all pop at once), bobs, and fades.
+const PUZZLED_SAY = { unread: ['?', '??', '?', 'huh?', '?!', '?'], lost: ['?', 'um…?', '??', 'wait, what?', '?'], bump: ['oof!', 'oops!', 'sorry!', 'oof!'] };
+class Lettering {
+  constructor(g, place, colors) { this.g = g; this.place = place; this.colors = colors; }
+
+  // Small tags beside dancers ("1st", "2nd", "3rd": the followed couple's neighbors along the set).
+  tags(c, t, tags) {
+    const { g, place: v } = this;
+    g.font = '700 11px "Instrument Sans", system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    for (const tg of tags) {
+      const p = Contra.poseAt(c, tg.id, t); if (!p || !isFinite(p.x)) continue;
+      const [px, py] = v.at(p), x = px + (v.s > 90 ? 0.25 : 0.32) * v.s, y = py - (v.s > 90 ? 0.27 : 0.32) * v.s - tg.row * 15, w = g.measureText(tg.text).width + 10;
+      g.fillStyle = tg.color; g.beginPath(); g.roundRect ? g.roundRect(x - w / 2, y - 8, w, 16, 8) : g.rect(x - w / 2, y - 8, w, 16); g.fill();
+      g.fillStyle = '#fff'; g.fillText(tg.text, x, y + 0.5);
+    }
+    g.textBaseline = 'alphabetic';
+  }
+  // A name on the picture, or just its star or heart; `y` is its foot. (`mine`: whether names are on, and the ids of You and your Partner.)
+  name(x, y, size, k, mine = {}) {
+    const mark = k.id === mine.primary ? '★' : k.id === mine.partner ? '♥' : '', text = [mark, mine.names ? k.name : ''].filter(Boolean).join(' '); if (!text) return;
+    const { g, colors } = this;
+    g.save(); g.font = `600 ${size}px "Instrument Sans", system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; const w = g.measureText(text).width + size * 0.7, h = size * 1.35; g.fillStyle = colors.panel; g.strokeStyle = colors.muted; g.lineWidth = 1; g.beginPath(); g.roundRect(x - w / 2, y - h, w, h, h / 2); g.fill(); g.stroke(); g.fillStyle = colors.ink; g.fillText(text, x, y - h / 2 + 0.5); g.restore();
+  }
+  // (`rad`: how big a dancer is on the picture.)
+  puzzled(c, t, rad, focus) {
+    if (!c.puzzled || !c.puzzled.length) return;
+    const { g, place: v, colors } = this;
+    const fs = Math.max(11, Math.round(rad * 1.05)), byId = Object.fromEntries(c.dancers.map((d, i) => [d.id, [d, i]]));
+    const shown = new Map();
+    for (const q of c.puzzled) {
+      const [d, i] = byId[q.id], late = (i * 0.37) % 0.6;   // a dancer's own small delay, the same every time
+      if (t < q.t0 + late || t > q.t1) continue;
+      // A bump outranks being lost, which outranks an unread figure.
+      const rank = { bump: 3, lost: 2, unread: 1 }[q.why];
+      if (!shown.has(q.id) || rank > shown.get(q.id).rank) shown.set(q.id, { q, d, i, late, rank });
+    }
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${fs}px "Instrument Sans", system-ui, sans-serif`;
+    for (const { q, d, i, late } of shown.values()) {
+      const words = PUZZLED_SAY[q.why], text = words[(i * 7 + Math.floor(q.t0 / 16)) % words.length];
+      const a = t - q.t0 - late, pop = Math.min(1, a / 0.35), fade = Math.min(1, (q.t1 - t) / 0.4);
+      const scale = pop < 1 ? 0.4 + 0.6 * pop + 0.35 * Math.sin(pop * Math.PI) : 1;   // pops up with a little overshoot
+      const p = Contra.poseAt(c, d.id, t), bob = Math.sin((t + i) * Math.PI) * 2, tilt = q.why === 'bump' ? 0 : Math.sin((t + i * 0.5) * Math.PI * 0.8) * 0.12;
+      const w = Math.max(fs * 1.3, g.measureText(text).width + fs * 0.8), h = fs * 1.5, ink = q.why === 'bump' ? colors.warn : colors.ink;
+      g.save();
+      g.globalAlpha = Math.max(0, fade) * (focus && d.couple !== focus ? 0.35 : 1);
+      // Anchored just above and right of the dancer; the bubble's tail points down at them.
+      const [px, py] = v.at(p); g.translate(px + rad * 0.5, py - rad * 1.1 + bob); g.rotate(tilt); g.scale(scale, scale);
+      const bx = -fs * 0.5, by = -h - fs * 0.45;
+      g.beginPath();
+      g.moveTo(bx + h / 2, by); g.lineTo(bx + w - h / 2, by); g.arc(bx + w - h / 2, by + h / 2, h / 2, -Math.PI / 2, Math.PI / 2);
+      g.lineTo(bx + fs * 1.1, by + h); g.lineTo(-fs * 0.35, 0); g.lineTo(bx + fs * 0.55, by + h);   // the tail
+      g.lineTo(bx + h / 2, by + h); g.arc(bx + h / 2, by + h / 2, h / 2, Math.PI / 2, Math.PI * 1.5);
+      g.closePath();
+      g.fillStyle = colors.panel; g.fill(); g.strokeStyle = ink; g.lineWidth = 1.5; g.stroke();
+      g.fillStyle = ink; g.fillText(text, bx + w / 2, by + h / 2 + 1);
+      g.restore();
+    }
+    g.textBaseline = 'alphabetic';
+  }
+  // The slap of a high five: little rays that burst out from where the two hands meet (`w`: 1 as they touch).
+  slap(x, y, w, s) {
+    const { g, colors } = this;
+    const k = Math.max(0, (w - 0.8) / 0.2), r = Math.max(4, 0.09 * s);
+    g.strokeStyle = colors.warn; g.lineWidth = Math.max(1.5, 0.03 * s);
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + 0.4, c = Math.cos(a), n = Math.sin(a); g.beginPath(); g.moveTo(x + c * r * 0.9, y + n * r * 0.9); g.lineTo(x + c * r * (0.9 + 1.1 * k), y + n * r * (0.9 + 1.1 * k)); g.stroke(); }
+  }
+}
+// ---------- Shoes and hats, from straight above ----------
+// Two shoes from above: round toes, a narrower waist, the heel. A foot in the air is a little bigger (nearer to you) and casts a
+// shadow. One that's down is flat on the floor, more in the dancer's colour the more weight is on it, and shorter as its heel or its toes come up.
+let shoePath = null;
+function drawFeet(g, v, F, lark, dim, p, sw, colors) {
+  shoePath = shoePath || new Path2D('M.15 0C.15 .05 .1 .056 .04 .052C0 .049 -.03 .036 -.07 .04C-.115 .042 -.125 .02 -.125 0C-.125 -.02 -.115 -.042 -.07 -.04C-.03 -.036 0 -.049 .04 -.052C.1 -.056 .15 -.05 .15 0Z');
+  const col = lark ? colors.larkShoe : colors.robinShoe;
+  // The legs, softly, from the hips to the heels, so a long step is somebody's step and not a stray shoe. (The body covers the rest.)
+  if (p) { g.save(); g.globalAlpha = 0.4 * dim; g.strokeStyle = col; g.lineCap = 'round'; g.lineWidth = 0.075 * v.s;
+    for (const [k, m] of [['L', 1], ['R', -1]]) { const f = F[k]; g.beginPath(); g.moveTo(v.X(p.x + sw.x - m * 0.07 * Math.sin(p.a || 0)), v.Y(p.y + sw.y + m * 0.07 * Math.cos(p.a || 0))); g.lineTo(v.X(f.x - 0.07 * Math.cos(f.a)), v.Y(f.y - 0.07 * Math.sin(f.a))); g.stroke(); } g.restore(); }
+  for (const k of ['L', 'R']) {
+    const f = F[k], z = v.s * (1.08 + 0.14 * f.up), r = f.roll || 0, short = Math.cos(r), on = r > 0 ? 0.1 : -0.1, at = on * (1 - short) * z, x = v.X(f.x) + Math.cos(f.a) * at, y = v.Y(f.y) - Math.sin(f.a) * at;
+    if (f.up > 0.04) { g.save(); g.globalAlpha = 0.28 * dim; g.translate(x + 0.035 * f.up * v.s, y + 0.05 * f.up * v.s); g.rotate(-f.a); g.scale(v.s * 1.08 * short, v.s * 1.08); g.fillStyle = '#000000'; g.fill(shoePath); g.restore(); }
+    g.save(); g.globalAlpha = dim; g.translate(x, y); g.rotate(-f.a); g.scale(z * short, z); g.fillStyle = col; g.fill(shoePath);
+    if (v.s > 45) { g.strokeStyle = colors.floor; g.lineWidth = 1.2 / z; g.stroke(shoePath); }
+    g.globalAlpha = 0.6 * dim * Math.max(0, f.load - 0.5) * 2; g.fillStyle = lark ? colors.lark : colors.robin; g.fill(shoePath); g.restore();
+  }
+}
+
+// A hat, seen from above like the dancer: the brim across the back of the head, clear of their number, and the point
+// flopping out behind, clear of the pointer that shows which way they face. The tip swings out as they turn (`lag`: how
+// far behind the turn it is).
+function drawHat(g, x, y, r, a, lag, kind, own, num) {
+  g.save(); g.translate(x, y); g.rotate(-a); g.lineJoin = 'round'; g.lineCap = 'round';
+  const back = 0.62 * r, w = 0.76 * r, L = (kind === 'party' ? 1.55 : 1.95) * r, tx = -Math.cos(lag) * L, ty = Math.sin(lag) * L;
+  const [crown, edge, brim, tip] = { santa: ['#d8232f', '#8d1019', '#ffffff', '#ffffff'], elf: ['#1f9a4c', '#0f5c2b', '#d8232f', '#ffd24a'], party: [['#8a5cf0', '#f0569b', '#2fb0d8', '#f2a52b'][num % 4], '#3a2458', '#ffd24a', '#fff3b0'] }[kind];
+  if (kind === 'elf') for (const s of [-1, 1]) { g.fillStyle = own; g.strokeStyle = edge; g.lineWidth = 0.06 * r; g.beginPath(); g.moveTo(-0.1 * r, s * 0.8 * r); g.lineTo(-0.5 * r, s * 1.5 * r); g.lineTo(-0.62 * r, s * 0.7 * r); g.closePath(); g.fill(); g.stroke(); }   // (pointed ears)
+  g.fillStyle = crown; g.strokeStyle = edge; g.lineWidth = Math.max(0.8, 0.07 * r);
+  g.beginPath(); g.moveTo(-back, -w);
+  if (kind === 'party') { g.lineTo(tx, ty); g.lineTo(-back, w); } else { g.quadraticCurveTo(-1.3 * r, -0.75 * r, tx, ty); g.quadraticCurveTo(-1.3 * r, 0.75 * r, -back, w); }
+  g.closePath(); g.fill(); g.stroke();
+  // The brim: white fur for Santa, a zigzag for an elf, a gold band for a party.
+  const line = (col, lw) => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath();
+    if (kind === 'elf') for (let i = 0; i <= 6; i++) g[i ? 'lineTo' : 'moveTo'](-(i % 2 ? 0.92 : 0.64) * r, w * (i / 3 - 1)); else { g.moveTo(-back - 0.06 * r, -w); g.lineTo(-back - 0.06 * r, w); } g.stroke(); };
+  const lw = (kind === 'santa' ? 0.34 : 0.2) * r; line(kind === 'santa' ? '#9aa7b3' : edge, lw + Math.max(1, 0.08 * r)); line(brim, lw);
+  g.fillStyle = tip; g.strokeStyle = kind === 'santa' ? '#9aa7b3' : '#8a6410'; g.lineWidth = Math.max(0.8, 0.06 * r); g.beginPath(); g.arc(tx, ty, (kind === 'santa' ? 0.32 : 0.22) * r, 0, Math.PI * 2); g.fill(); g.stroke();
+  g.restore();
+}
+// ---------- The renderer for the flat floor ----------
+// Draws a scene (scene/flat-scene.js) on a canvas: `new Renderer2D(canvas).draw(scene)`. Renderer3D has the same method for its own scenes, so whoever shows the dance can swap one for the other.
+// It's told everything it needs. Nothing is looked up on the page or in the settings here.
+const HANDS_FOUR_PAD = 0.4;   // how far a hands-four's outline stands off its dancers (m)
+class Renderer2D {
+  constructor(canvas) { this.canvas = canvas; }
+
+  draw(scene) {
+    const { c, t, q, size: { w, h, dpr }, colors, camera: v } = scene, cv = this.canvas, W = Math.round(w * dpr), H = Math.round(h * dpr); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    const g = this.g = cv.getContext('2d'), words = this.words = new Lettering(g, v, colors), focus = q.focus;
+    g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+    if (q.full) this.setting(scene);
+    this.trails(scene);
+    // (With their feet showing, the body is drawn a little smaller, so the shoes show as they step.)
+    const feet = q.feet && v.s > 22, rad = Math.max(5, (feet ? 0.168 : 0.19) * v.s);
+    if (feet) for (const d of c.dancers) drawFeet(g, v, Contra.feetAt(c, d.id, t), d.role === 'lark', focus && d.couple !== focus ? 0.35 : 1, Contra.poseAt(c, d.id, t), Contra.swayAt(c, d.id, t), colors);
+    g.globalAlpha = 1;
+    this.dancers(scene, rad, feet);
+    this.rings(scene, rad);
+    this.hats(scene, rad);
+    if (q.hands) this.hands(scene);
+    this.names(scene, rad);
+    if (q.puzzled) words.puzzled(c, t, rad, focus);
+    if (q.tags) words.tags(c, t, q.tags);
+  }
+
+  // The whole floor: which way the band is, the temporary hands-fours, and who's out.
+  setting({ colors, side, camera: v, fours, outs, c }) {
+    const g = this.g;
+    g.fillStyle = colors.muted; g.font = '600 11px "Instrument Sans", system-ui, sans-serif'; g.textAlign = 'center';
+    // (Zoomed in, only while the top of the set is in view: otherwise it would sit on the dancers.)
+    const bandY = v.Y(c.bounds.maxY + (v.w < 640 ? 0.85 : 1.3));
+    if (!(v.closer && bandY < 34)) g.fillText(side ? '↑  HEAD OF THE HALL' : 'BAND  ↑  TOP OF THE HALL', v.w / 2, v.w < 640 ? Math.max(40, bandY) : Math.max(62, bandY));   // on a phone, just under the key
+    if (side) { const x = Math.min(v.w - 12, v.X(c.bounds.maxX) + 40); g.save(); g.translate(x, v.h * 0.36); g.rotate(Math.PI / 2); g.fillText('↑  BAND', 0, 4); g.restore(); }
+    // (Quiet, so it doesn't pull the eye from the dancers: no line, just a faint shade of the ink, a touch deeper on
+    // every other four along a line so you can tell where one ends and the next begins. Settings can turn it off.)
+    const ink = rgb(colors.ink).join(',');
+    for (const four of fours) { roundedHull(g, four.points.map(v.at), HANDS_FOUR_PAD * v.s); g.fillStyle = `rgba(${ink},${(four.shade ? 0.045 : 0.028) * four.alpha})`; g.fill(); }
+    g.fillStyle = colors.muted; g.font = '500 12px "Instrument Sans", system-ui, sans-serif'; g.textAlign = 'right';
+    for (const o of outs) { g.globalAlpha = o.alpha; g.fillText(o.label, v.X(o.x), v.Y(o.y) + 4); }
+    g.globalAlpha = 1;
+  }
+
+  // Where they've just been.
+  trails({ c, t, q, colors, camera: v }) {
+    const g = this.g, focus = q.focus;
+    // Trails: thick and solid at the dancer, thinning and fading toward the oldest point.
+    const span = q.trailFrom != null ? t - q.trailFrom : q.trail || 0;
+    if (span > 0) {
+      const step = span <= 4 ? 0.1 : 0.2, n = Math.ceil(span / step);
+      const maxW = Math.max(2.5, (focus ? 0.08 : 0.06) * v.s), base = focus ? 0.75 : 0.5;
+      g.lineCap = 'round';
+      for (const d of c.dancers) {
+        if (focus && d.couple !== focus || q.trailOf && d.id !== q.trailOf) continue;
+        const ink = rgb(d.role === 'lark' ? colors.lark : colors.robin), floor = rgb(colors.floor);
+        let prev = null;
+        for (let k = n; k >= 0; k--) {
+          const tt = t - k * step;
+          if (tt < 0 || (q.trailFrom != null && tt < q.trailFrom - 1e-9)) continue;
+          const p = Contra.poseAt(c, d.id, tt), pt = [v.X(p.x), v.Y(p.y)];
+          if (prev) {
+            const f = 1 - k / n;
+            // Fade by mixing toward the floor color rather than transparency, so overlapping joins don't show as beads.
+            const w = base * f;
+            g.strokeStyle = `rgb(${ink.map((v, i) => Math.round(floor[i] + (v - floor[i]) * w)).join(',')})`;
+            g.lineWidth = 0.5 + (maxW - 0.5) * f;
+            g.beginPath(); g.moveTo(prev[0], prev[1]); g.lineTo(pt[0], pt[1]); g.stroke();
+          }
+          prev = pt;
+        }
+      }
+    }
+  }
+
+  // Each dancer: a square for a lark and a round one for a robin, a pointer for which way they face, and their number. (`feet`: with their feet showing, they sway over them.)
+  dancers({ c, t, q, colors, camera: v }, rad, feet) {
+    const g = this.g, focus = q.focus;
+    for (const d of c.dancers) {
+      const p = Contra.poseAt(c, d.id, t), give = feet ? Contra.swayAt(c, d.id, t) : null, x = v.X(p.x + (give ? give.x : 0)), y = v.Y(p.y + (give ? give.y : 0)), col = d.role === 'lark' ? colors.lark : colors.robin;
+      g.globalAlpha = focus && d.couple !== focus ? 0.35 : 1;
+      // Facing: a small pointer in front of the dancer (screen y runs downward).
+      const fx = Math.cos(p.a), fy = -Math.sin(p.a);
+      g.fillStyle = col;
+      g.beginPath();
+      g.moveTo(x + fx * rad * 1.75, y + fy * rad * 1.75);
+      g.lineTo(x - fy * rad * 0.6, y + fx * rad * 0.6);
+      g.lineTo(x + fy * rad * 0.6, y - fx * rad * 0.6);
+      g.closePath(); g.fill();
+      g.beginPath();
+      if (d.role === 'lark') g.roundRect(x - rad, y - rad, rad * 2, rad * 2, rad * 0.35); else g.arc(x, y, rad, 0, Math.PI * 2);
+      g.fill();
+      if (q.trailOf === d.id) { g.strokeStyle = colors.ink; g.lineWidth = Math.max(2, rad * 0.09); g.stroke(); }
+      if (focus === d.couple) { g.strokeStyle = colors.ink; g.lineWidth = 2; g.stroke(); }
+      // The dancer's number, on the dancer. (Meghan, December 2026: on a laptop screen, or zoomed in the browser, the
+      // dancers are small and the numbers used to vanish. They stay down to quite small dancers, at a readable size,
+      // outlined in the dancer's colour where they spill past it.)
+      if (rad >= 4.5) {
+        const size = Math.max(9, Math.round(rad * 0.95));
+        g.font = `600 ${size}px "JetBrains Mono", monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        if (size > rad * 1.3) { g.strokeStyle = col; g.lineWidth = 3; g.lineJoin = 'round'; g.strokeText(String(d.num), x, y + 0.5); }
+        g.fillStyle = colors.panel; g.fillText(String(d.num), x, y + 0.5); g.textBaseline = 'alphabetic';
+      }
+    }
+  }
+  // Dancers people make: a ring in the colour of their hair (or their hat).
+  rings({ c, t, q, camera: v }, rad) {
+    if (rad < 4) return; const g = this.g;
+    for (const d of c.dancers) { const k = folkAt(d); if (!k) continue; const p = Contra.poseAt(c, d.id, t), x = v.X(p.x), y = v.Y(p.y), z = k.look, col = !/^(none|bow|bloom|headband|sweatband|crown|tiara|cat|bunny|horns|antlers)$/.test(z.head) ? z.headC : z.hair === 'none' ? z.skin : z.hairC; g.globalAlpha = q.focus && d.couple !== q.focus ? 0.35 : 1;
+      const r = rad * 0.8; g.lineWidth = Math.max(1.5, rad * 0.2); g.strokeStyle = col; g.beginPath(); if (d.role === 'lark') g.roundRect(x - r, y - r, r * 2, r * 2, r * 0.32); else g.arc(x, y, r, 0, Math.PI * 2); g.stroke(); }
+    g.globalAlpha = 1;
+  }
+  hats({ c, t, q, colors, camera: v }, rad) {
+    const g = this.g, focus = q.focus;
+    if (q.hats && q.hats !== 'none') for (const d of c.dancers) {
+      const p = Contra.poseAt(c, d.id, t), was = Contra.poseAt(c, d.id, Math.max(0, t - 0.4)), lag = Math.atan2(Math.sin(was.a - p.a), Math.cos(was.a - p.a));
+      g.globalAlpha = focus && d.couple !== focus ? 0.35 : 1;
+      drawHat(g, v.X(p.x), v.Y(p.y), rad, p.a, Math.max(-1, Math.min(1, lag)), q.hats === 'mixed' ? (((d.num >> 1) + (d.role === 'lark' ? 0 : 1)) % 2 ? 'santa' : 'elf') : q.hats, d.role === 'lark' ? colors.lark : colors.robin, d.num);
+    }
+    g.globalAlpha = 1;
+  }
+  // Hands, drawn over the dancers so close holds show: an arm from the shoulder reaches out as a hold begins and
+  // comes back as it ends; hands joined are marked with a small dark dot where they meet, and a hand resting on
+  // someone (a swing, a courtesy turn) with an open ring. Free hands hang at the sides, hidden under the body.
+  // A dashed red line shows hands that can't reach.
+  hands({ c, t, q, colors, camera: v }) {
+    const g = this.g, words = this.words, focus = q.focus;
+    const H = Contra.handsAt(c, t, { fives: q.fives !== false }), armW = Math.max(1.5, 0.038 * v.s);
+    g.lineCap = 'round';
+    for (const d of c.dancers) {
+      const dim = focus && d.couple !== focus ? 0.35 : 1, col = d.role === 'lark' ? colors.lark : colors.robin;
+      for (const h of ['L', 'R']) {
+        const k = H[d.id][h];
+        if (!k.reach || k.reach < 0.05) continue;
+        g.globalAlpha = dim;
+        // A thin light edge keeps an arm visible where it crosses a dancer of the same colour.
+        g.beginPath(); g.moveTo(v.X(k.sh.x), v.Y(k.sh.y)); if (k.elbow) { const m = q => (4 * k.elbow[q] - k.sh[q] - k[q]) / 2; g.quadraticCurveTo(v.X(m('x')), v.Y(m('y')), v.X(k.x), v.Y(k.y)); } else g.lineTo(v.X(k.x), v.Y(k.y));
+        g.strokeStyle = colors.floor; g.lineWidth = armW + 2.5; g.stroke();
+        g.strokeStyle = col; g.lineWidth = armW; g.stroke();
+        if (!k.held) continue;
+        if (k.five) { words.slap(v.X(k.x), v.Y(k.y), k.five, v.s); continue; }
+        if (k.touch) { g.strokeStyle = colors.ink; g.lineWidth = 1.5; g.beginPath(); g.arc(v.X(k.x), v.Y(k.y), armW * 0.7, 0, Math.PI * 2); g.stroke(); continue; }
+        g.fillStyle = colors.ink; g.beginPath(); g.arc(v.X(k.x), v.Y(k.y), armW * 0.75, 0, Math.PI * 2); g.fill();
+        if (k.stretch > 0.05 && k.to) {
+          g.strokeStyle = colors.bad; g.lineWidth = 1.5; g.setLineDash([3, 3]);
+          g.beginPath(); g.moveTo(v.X(k.x), v.Y(k.y)); g.lineTo(v.X(k.to.x), v.Y(k.to.y)); g.stroke(); g.setLineDash([]);
+        }
+      }
+    }
+    g.globalAlpha = 1;
+  }
+  // The names of dancers people make, if names are on, and a star or a heart for You and your Partner. (Last of all, over everybody's arms.)
+  names({ c, t, q, camera: v }, rad) {
+    const g = this.g, mine = q.mine || {}; if (rad < 4 || !mine.names && !mine.primary && !mine.partner) return;
+    for (const d of c.dancers) { const k = folkAt(d); if (!k) continue; const p = Contra.poseAt(c, d.id, t); g.globalAlpha = q.focus && d.couple !== q.focus ? 0.35 : 1; this.words.name(v.X(p.x), v.Y(p.y) - rad * 1.12, Math.max(10, Math.min(15, rad * 0.8)), k, mine); }
+    g.globalAlpha = 1;
+  }
+}
+// The path round some points with a margin `r` (in pixels): their convex hull, its corners rounded off.
+function roundedHull(g, pts, r) {
+  const ps = pts.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]), cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = list => { const h = []; for (const q of list) { while (h.length >= 2 && cross(h[h.length - 2], h[h.length - 1], q) <= 0) h.pop(); h.push(q); } h.pop(); return h; };
+  let hull = [...half(ps), ...half(ps.slice().reverse())];
+  // (Points on top of each other, or all on one spot.)
+  hull = hull.filter((q, i) => i === 0 || Math.hypot(q[0] - hull[i - 1][0], q[1] - hull[i - 1][1]) > 0.5);
+  g.beginPath();
+  if (hull.length < 2) { const q = hull[0] || ps[0]; g.arc(q[0], q[1], r, 0, 2 * Math.PI); return; }
+  const n = hull.length, out = i => { const a = hull[i], b = hull[(i + 1) % n]; return Math.atan2(a[0] - b[0], b[1] - a[1]); };
+  for (let i = 0; i < n; i++) g.arc(hull[i][0], hull[i][1], r, out((i - 1 + n) % n), out(i));
+  g.closePath();
 }
 // ----- Drawing it -----
 const SHADERS = {
@@ -22124,12 +22161,11 @@ const folkBares = new WeakMap(), folkBare = q => { let b = folkBares.get(q); if 
 // Automatic (GFX.auto) begins from what the device is, times a few whole pictures, and goes up or down. docs/DESIGN.md, "How fine the picture is".
 const GFX = {
   levels: [{ id: 'simple', name: 'Simple', dpr: 1 }, { id: 'standard', name: 'Standard', dpr: 2 }, { id: 'high', name: 'High', dpr: 2, fine: true, lights: 4, shadows: 2, mirror: 0.5, map: 1024, glow: 1 }, { id: 'best', name: 'Best', dpr: 2, least: 1.5, fine: true, lights: 8, shadows: 3, mirror: 0.75, map: 2048, glow: 2 }],
-  chosen: () => GFX.levels.findIndex(l => l.id === settings.gfx),   // (-1: automatic)
-  shine: () => ({ matte: 0, polished: 2 }[settings.shine] ?? 1),
-  KEY: 'contra.gfxAuto', FAST: 5, SLOW: 12,   // (thousandths of a second for one picture: quicker than FAST, try the next level; slower than SLOW, go back)
-  // What to begin with here: { at: the level, top: the highest to try, still: nothing to gain by trying }. Drawing without a graphics card stays at Standard, and may drop to Simple.
-  begin(gl) {
-    const x = gl.getExtension('WEBGL_debug_renderer_info'), name = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), soft = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name), touch = matchMedia('(pointer: coarse)').matches, was = +recall(GFX.KEY);
+  SHINE: { matte: 0, polished: 2 },   // (how polished the floor is; anything else, 1)
+  FAST: 5, SLOW: 12,   // (thousandths of a second for one picture: quicker than FAST, try the next level; slower than SLOW, go back)
+  // What to begin with here (`was`: what it settled on last time, if it has): { at: the level, top: the highest to try, still: nothing to gain by trying }. Drawing without a graphics card stays at Standard, and may drop to Simple.
+  begin(gl, was) {
+    const x = gl.getExtension('WEBGL_debug_renderer_info'), name = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), soft = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name), touch = matchMedia('(pointer: coarse)').matches;
     return soft ? { at: 1, top: 1, still: true, name } : { at: was >= 1 && was <= 3 ? Math.min(was, touch ? 2 : 3) : (navigator.hardwareConcurrency || 4) <= 2 ? 1 : 2, top: touch ? 2 : 3, name }; },
 };
 // (Where the light is, and how much of it falls on whom, is in src/scene/lights.js.)
@@ -22188,49 +22224,55 @@ function fineKit(gl, compile, quad) {
     me.home(W, H); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); me.over('add', near.tex, u => gl.uniform1f(u.much, much)); if (far) me.over('add', far.tex, u => gl.uniform1f(u.much, much * 0.9)); gl.disable(gl.BLEND); };
   return me; }
 
-function make3D(host, o = {}) {
-  const el = document.createElement('div'); el.className = 'v3'; el.hidden = true;
-  const cv = document.createElement('canvas'), ink = document.createElement('canvas'), bar = document.createElement('div'); cv.className = 'v3gl'; ink.className = 'v3ink'; ink.setAttribute('aria-hidden', 'true'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'The dance in 3D. Drag, or use the arrow keys, to look round it.');
-  bar.className = 'fbar v3views'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Where to watch from');
-  const me = { el, cv, on: false, camera: new Camera(), low: false, slow: 0, last: 0, auto: null };
+// ---------- The renderer for the 3D view ----------
+// Draws a scene (scene/scene.js) with WebGL: `new Renderer3D(canvas, letters).draw(scene)`, where `letters` is a second canvas, over the first, for numbers and words. Renderer2D has the same method.
+// It's told everything it needs: what's in the picture by the scene, and how to draw it by `choose`. Nothing is looked up on the page or in the settings here. What it finds out, whoever made it can read:
+//   spots: where each dancer is on the picture ({ id, x, y, far }); VP: from the hall to the picture, 16 numbers; walls: which of the hall's are showing; level(): how fine it's drawing now.
+// and it calls, when they happen: onSettled(level) once Automatic has found what this device can do, onPictures() when a saved dancer is ready to be drawn, onLost() if the graphics card gives up for good.
+class Renderer3D {
+  // `small`: only a few dancers in a small picture, which needn't wake a computer's faster graphics card. `settledAt`: what Automatic settled on last time.
+  constructor(canvas, letters, { small = false, settledAt = NaN, onSettled = () => {}, onPictures = () => {}, onLost = () => {} } = {}) {
+    Object.assign(this, { cv: canvas, ink: letters, small, settledAt, onSettled, onPictures, gl: null, G: null, chosen: -1, shine: 1, still: false, low: false, slow: 0, auto: null, spots: [] });
+    this.compile = (...a) => this.makeShader(...a);
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.G = null; }); canvas.addEventListener('webglcontextrestored', () => { try { this.start(); } catch (e) { onLost(); } });
+  }
+  // How to draw: how fine (a level's id, or 'auto'), how polished the floor is, and `still`: nothing moves but the dancers.
+  choose({ gfx, shine, still = false }) { this.chosen = GFX.levels.findIndex(l => l.id === gfx); this.shine = GFX.SHINE[shine] ?? 1; this.still = still; }
   // How fine to draw now: what's chosen, or (automatic) what this device has shown it can do.
-  me.level = () => { const n = GFX.chosen(); return me.plainer ? Math.min(1, n < 0 ? 1 : n) : n >= 0 ? n : me.low ? 0 : me.auto ? me.auto.at : 1; };
-  for (const [id, name, title, icon] of V3_VIEWS.filter(v => o.stage !== false || !/caller|door|sea/.test(v[0]))) { const b = document.createElement('button'); b.type = 'button'; b.dataset.view = id; b.innerHTML = uiIcon(icon); b.append(name); b.title = title; b.onclick = () => me.look(id); bar.append(b); }
-  if (o.night) { const b = document.createElement('button'); b.type = 'button'; b.className = 'v3night'; b.innerHTML = uiIcon('night'); b.append('Night'); b.title = 'This hall by day, or at night'; b.hidden = true; b.onclick = o.night; bar.append(b); me.nightBtn = b; }
-  el.append(cv, ink, bar); if (o.before) host.insertBefore(el, o.before); else host.append(el);
-  let gl = null, G = null; const sceneOf = f => (G.scene && G.scene.of === f ? G.scene : (G.scene = Object.assign(f(gl, compile), { of: f })));
-  const compile = ([vs, fs], more = '') => { const p = gl.createProgram(); for (const [kind, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(kind); gl.shaderSource(s, more + src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
-    gl.linkProgram(p); const u = {}, a = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[n] = gl.getUniformLocation(p, n); } for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES); i++) { const n = gl.getActiveAttrib(p, i).name; a[n] = gl.getAttribLocation(p, n); } return { p, u, a }; };
-  function start() {
+  level() { const n = this.chosen; return this.plainer ? Math.min(1, n < 0 ? 1 : n) : n >= 0 ? n : this.low ? 0 : this.auto ? this.auto.at : 1; }
+  // `gap` thousandths of a second since the last picture. On a slow machine, the reflections and the finest detail go first.
+  pace(gap) { const au = this.auto; if (gap < 400) this.slow = this.slow * 0.96 + (gap > (this.level() > 1 ? 30 : 42) ? 0.04 : 0); if (this.slow > 0.75 && this.chosen < 0) { if (au.at > 1) { au.top = --au.at; this.slow = 0; au.n = 0; } else this.low = true; } }
+  get started() { return !!this.G; }
+  get ready() { return !!this.G && !this.gl.isContextLost(); }
+  // Something a hall draws for itself (the ship), made the first time.
+  sceneOf(f) { const G = this.G; return G.scene && G.scene.of === f ? G.scene : (G.scene = Object.assign(f(this.gl, this.compile), { of: f })); }
+  // A shader for the graphics card, with places for everything it's handed.
+  makeShader([vs, fs], more = '') {
+    const gl = this.gl, p = gl.createProgram(); for (const [kind, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(kind); gl.shaderSource(s, more + src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
+    gl.linkProgram(p); const u = {}, a = {}; for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i++) { const n = gl.getActiveUniform(p, i).name.replace('[0]', ''); u[n] = gl.getUniformLocation(p, n); } for (let i = 0; i < gl.getProgramParameter(p, gl.ACTIVE_ATTRIBUTES); i++) { const n = gl.getActiveAttrib(p, i).name; a[n] = gl.getAttribLocation(p, n); } return { p, u, a }; }
+  // Everything the graphics card needs, made once (and again if it's lost). False if there's no WebGL here.
+  start() {
+    const { cv } = this, compile = this.compile; let gl = this.gl;
     // (Not `alpha: false`: Chromium then shows a black floor on phones while a window that scrolls is over it. Nothing see-through is ever drawn, see `colorMask`.)
-    gl = gl || cv.getContext('webgl', { antialias: true, alpha: true, stencil: true, powerPreference: /simple|standard/.test(settings.gfx) || o.stage === false ? 'low-power' : 'high-performance' }); if (!gl) return false; me.auto = me.auto || GFX.begin(gl);
+    gl = gl || cv.getContext('webgl', { antialias: true, alpha: true, stencil: true, powerPreference: this.chosen === 0 || this.chosen === 1 || this.small ? 'low-power' : 'high-performance' }); if (!gl) return false; this.gl = gl; this.auto = this.auto || GFX.begin(gl, this.settledAt);
     const mesh = bodyMesh(), skirt = clothMesh(), buf = (kind, data) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); if (data) gl.bufferData(kind, data, gl.STATIC_DRAW); return b; };
-    G = { body: compile(SHADERS.body), floor: compile(SHADERS.floor), flat: compile(SHADERS.flat), room: compile(SHADERS.room), v: buf(gl.ARRAY_BUFFER, mesh.v), i: buf(gl.ELEMENT_ARRAY_BUFFER, mesh.i), quad: buf(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1])), strip: buf(gl.ARRAY_BUFFER), parts: mesh.parts, cloth: compile(SHADERS.cloth), cv: buf(gl.ARRAY_BUFFER, skirt.v), ci: buf(gl.ELEMENT_ARRAY_BUFFER, skirt.i), cn: skirt.i.length }; G.fine = fineKit(gl, compile, G.quad); G.lit = {};
+    const G = this.G = { body: compile(SHADERS.body), floor: compile(SHADERS.floor), flat: compile(SHADERS.flat), room: compile(SHADERS.room), v: buf(gl.ARRAY_BUFFER, mesh.v), i: buf(gl.ELEMENT_ARRAY_BUFFER, mesh.i), quad: buf(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1])), strip: buf(gl.ARRAY_BUFFER), parts: mesh.parts, cloth: compile(SHADERS.cloth), cv: buf(gl.ARRAY_BUFFER, skirt.v), ci: buf(gl.ELEMENT_ARRAY_BUFFER, skirt.i), cn: skirt.i.length }; G.fine = fineKit(gl, compile, G.quad); G.lit = {};
     return true;
   }
-  cv.addEventListener('webglcontextlost', e => { e.preventDefault(); G = null; }); cv.addEventListener('webglcontextrestored', () => { try { start(); } catch (e) { me.show(false); } });
-  me.show = on => { if (on && !G) { try { if (!start()) return false; } catch (e) { console.error('The 3D view could not start:', e); return false; } } me.on = !!on; el.hidden = !on; me.camera.cut(); me.key = ''; return true; };
-  me.look = id => { me.camera.look(id); if (o.keep) store(o.keep, id); for (const b of bar.children) if (b.dataset.view) b.setAttribute('aria-pressed', String(b.dataset.view === id)); if (o.onView) o.onView(id); me.redraw(); };
-  me.nearer = k => { me.camera.nearer(k); me.redraw(); };
-  me.redraw = () => { if (me.on && me.args) me.draw(...me.args); };
 
-  me.draw = (c, t, q = {}) => {
-    me.args = [c, t, q]; if (!me.on || !G || gl.isContextLost()) return;
-    // On a slow machine, the reflections and the finest detail go first.
-    const camera = me.camera, view1 = camera.view, now = performance.now(), gap = now - me.last; me.last = now; const chosen = GFX.chosen(), au = me.auto; if (gap < 400) me.slow = me.slow * 0.96 + (gap > (me.level() > 1 ? 30 : 42) ? 0.04 : 0); if (me.slow > 0.75 && chosen < 0) { if (au.at > 1) { au.top = --au.at; me.slow = 0; au.n = 0; } else me.low = true; }
-    const lv = GFX.levels[me.level()], low = lv.id === 'simple', shine = GFX.shine(); if (me.drawnAt !== lv.id) { me.drawnAt = lv.id; if (o.onLevel) setTimeout(o.onLevel, 0); }
-    const box = el.getBoundingClientRect(), w = Math.max(2, box.width), h = Math.max(2, box.height), dpr = Math.max(lv.least || 0, Math.min(lv.dpr, window.devicePixelRatio || 1)), W = Math.round(w * dpr), Hh = Math.round(h * dpr); if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; }
-    const key = [t, W, Hh, lv.id, shine, WARDROBE.v, me.more, view1, q.people ? performance.now() : '', camera.yaw, camera.tip, camera.zoom, q.people ? '' : JSON.stringify(q), JSON.stringify(tokens)].join('|'); if (key === me.key && me.c === c && camera.settled) return; me.key = key; me.c = c;
-    const S = me.scene = sceneAt(c, t, q, camera, { asp: w / h, gap, colors: tokens, roles: o.roles || WARDROBE.roles, stage: o.stage !== false }), { hall, bounds: b, stage, people, camera: A } = S;
-    const timed = chosen < 0 && !au.still && stage && gap < 400 && au.at < 4 && (au.n = (au.n || 0) + 1) > 3 && au.n < 24 && au.n % 3 === 1, sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); if (timed) sync(); const begun = performance.now();
-    const ship = hall && hall.h.scene && sceneOf(hall.h.scene), fine = lv.fine && stage && !ship && ready(lv) ? lv : null, VP = me.VP = Camera.matrix(A, hall && hall.h.far || 90), hex = s => rgb(s).map(v => v / 255), floor = hex(tokens.floor), dark = !hall && floor[0] + floor[1] + floor[2] < 1.2, ground = hall ? hall.h.floor : floor;
+  draw(scene) {
+    const me = this, { gl, G, ink, cv, still, shine } = this; if (!this.ready) return;
+    const { c, t, q, gap, size: { w, h }, colors, hall, bounds: b, stage, people, camera: A, view: view1 } = scene, lv = GFX.levels[this.level()], low = lv.id === 'simple', auto = this.chosen < 0, au = this.auto;
+    const dpr = Math.max(lv.least || 0, Math.min(lv.dpr, scene.size.dpr)), W = Math.round(w * dpr), Hh = Math.round(h * dpr); if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; }
+    const timed = auto && !au.still && stage && gap < 400 && au.at < 4 && (au.n = (au.n || 0) + 1) > 3 && au.n < 24 && au.n % 3 === 1, sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); if (timed) sync(); const begun = performance.now();
+    const ship = hall && hall.h.scene && this.sceneOf(hall.h.scene), fine = lv.fine && stage && !ship && this.able(lv) ? lv : null, VP = me.VP = Camera.matrix(A, hall && hall.h.far || 90), hex = s => rgb(s).map(v => v / 255), floor = hex(colors.floor), dark = !hall && floor[0] + floor[1] + floor[2] < 1.2, ground = hall ? hall.h.floor : floor;
     const pr = (p, z) => { const x = [0, 1, 2, 3].map(i => VP[i] * p.x + VP[4 + i] * p.y + VP[8 + i] * z + VP[12 + i]); return x[3] < 0.1 ? null : [(x[0] / x[3] + 1) / 2 * w, (1 - x[1] / x[3]) / 2 * h, x[3]]; };
     gl.viewport(0, 0, W, Hh); gl.colorMask(true, true, true, true); gl.clearColor(...(hall && hall.h.sky || floor), 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); gl.colorMask(true, true, true, false); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthFunc(gl.LESS);
-    const afloat = ship && { VP, A, hall, still: calm.matches, view: view1, low, b, H: Hh, W, t, c, playing: q.playing, beatFor: q.beatFor }; me.afloat = afloat; if (ship) { if (!calm.matches && gap < 400) me.sea = (me.sea || 0) + gap / 1000; afloat.now = me.sea || 0; ship.rock(afloat); }
+    const afloat = ship && { VP, A, hall, still, view: view1, low, b, H: Hh, W, t, c, playing: q.playing, beatFor: q.beatFor }; me.afloat = afloat; if (ship) { if (!still && gap < 400) me.sea = (me.sea || 0) + gap / 1000; afloat.now = me.sea || 0; ship.rock(afloat); }
     // The dancers people make: drawn from pictures of their own. (Until they're ready, or if they can't be, ordinary dancers stand in for them.)
-    let gpu = null; if (people.some(f => f.look.folk) && !me.plain) try { const n = fine ? fine.lights : 0; if (G.folk && G.folk.lights !== n) { G.folk.empty(); G.folk = null; } gpu = G.folk || (G.folk = Object.assign(folkGL(gl, () => { me.more = (me.more || 0) + 1; clearTimeout(me.soon); me.soon = setTimeout(me.redraw, 30); }, n ? `#define LIGHTS ${n}\n` : ''), { lights: n })); gpu.begin(); } catch (e) { me.plain = true; console.error('Saved dancers could not be drawn:', e); }
-    const cast = [...S.dancers.map(k => { const f = k.person, mine = gpu && f.look.folk && folkDressed(f, f.M, { gpu, role: k.role, plain: o.roles || WARDROBE.roles, hat: k.hat, t, px: Hh * f.s * 0.85 / (A.tan * Math.max(0.5, Math.hypot(...V3.sub(A.eye, [f.x, f.y, 1])))) });
-      return mine ? { ...k, ...k.own, folk: mine, parts: [], arms: [], hair: null, skirt: null, more: mine.hatted ? ['hat'] : [] } : k; }), ...S.band]; cast.push(...sporransOf(cast));
+    let gpu = null; if (people.some(f => f.look.folk) && !me.plain) try { const n = fine ? fine.lights : 0; if (G.folk && G.folk.lights !== n) { G.folk.empty(); G.folk = null; } gpu = G.folk || (G.folk = Object.assign(folkGL(gl, () => this.onPictures(), n ? `#define LIGHTS ${n}\n` : ''), { lights: n })); gpu.begin(); } catch (e) { me.plain = true; console.error('Saved dancers could not be drawn:', e); }
+    const cast = [...scene.dancers.map(k => { const f = k.person, mine = gpu && f.look.folk && folkDressed(f, f.M, { gpu, role: k.role, plain: scene.roles, hat: k.hat, t, px: Hh * f.s * 0.85 / (A.tan * Math.max(0.5, Math.hypot(...V3.sub(A.eye, [f.x, f.y, 1])))) });
+      return mine ? { ...k, ...k.own, folk: mine, parts: [], arms: [], hair: null, skirt: null, more: mine.hatted ? ['hat'] : [] } : k; }), ...scene.band]; cast.push(...sporransOf(cast));
     const light = fine && hall && roomLight(hall.room), nightly = !!(hall && hall.h.air), lampLook = lampsOn(hall, light);
     if (fine) lightUp(cast, fine.lights, hall, light, lampLook);
     const P = fine ? G.lit[fine.id].body : G.body, Q2 = fine ? G.lit[fine.id].cloth : G.cloth, use = (p, v, ix, size, list) => { gl.useProgram(p.p); gl.bindBuffer(gl.ARRAY_BUFFER, v); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ix); for (const n in p.a) { gl.enableVertexAttribArray(p.a[n]); } for (const [n, k, at] of list) gl.vertexAttribPointer(p.a[n], k, gl.FLOAT, false, size, at); gl.uniformMatrix4fv(p.u.VP, false, view); gl.uniform3fv(p.u.eye, A.eye); gl.uniform1f(p.u.px, 2 * A.tan / Hh); }; let view = VP;
@@ -22249,8 +22291,8 @@ function make3D(host, o = {}) {
       gl.uniformMatrix4fv(Q.u.VP, false, VP); if (Q.u.much) { gl.uniform2f(Q.u.much, hall.H, light.air ? 1 : 0); if (!light.air) gl.uniform1i(Q.u.air, G.fine.put(5, G.fine.data('none', 1, 1, 1, new Uint8Array([64, 64, 64, 64])))); else { const { nx, ny, nz, out } = ROOM_LIGHT; gl.uniform1i(Q.u.air, G.fine.put(5, G.fine.data('air', hall.key, nx * nz, ny, light.air))); gl.uniform4f(Q.u.size, -hall.W / 2 - out, -hall.L - out, 1 / (hall.W + 2 * out), 1 / (hall.L + 2 * out)); gl.uniform3fv(Q.u.warm, [1.18, 0.96, 0.72]); } }
       gl.uniform1f(Q.u.up, up); gl.uniform4f(Q.u.at, ...hall.at(0, 0), 0, hall.turn); for (const n of up > 0 ? [...shown, 'lines'] : hall.h.sky || all ? new Set([...shown, 'C']) : shown) gl.drawArrays(gl.TRIANGLES, ...hall.groups[n]); if (shown.includes('C') || all) hall.fans.forEach(([x, y, z], i) => { gl.uniform4f(Q.u.at, ...hall.at(x, y), z, (t * 1.1 + i * 0.7) % (2 * Math.PI)); gl.drawArrays(gl.TRIANGLES, ...hall.groups.fan); }); };
     // Its small lights, added to the picture. (Those under a roof that's been taken away are fainter, so that you see the dance through them.)
-    const sparks = (up, tall = Hh) => { const Q = G.spark || (G.spark = compile(SHADERS.spark)), z = hall.sparks; if (up > 0 && !calm.matches && gap < 400) me.shine = (me.shine || 0) + gap / 1000; gl.useProgram(Q.p); gl.bindBuffer(gl.ARRAY_BUFFER, G.sparks || (G.sparks = gl.createBuffer())); if (G.sparkKey !== hall.key) { gl.bufferData(gl.ARRAY_BUFFER, z.v, gl.STATIC_DRAW); G.sparkKey = hall.key; } for (const [n, at] of [['p', 0], ['c', 12], ['e', 24]]) { gl.enableVertexAttribArray(Q.a[n]); gl.vertexAttribPointer(Q.a[n], 3, gl.FLOAT, false, 36, at); }
-      gl.uniformMatrix4fv(Q.u.VP, false, VP); gl.uniform4f(Q.u.at, ...hall.at(0, 0), 0, hall.turn); gl.uniform1f(Q.u.up, up); gl.uniform1f(Q.u.now, me.shine || 0); gl.uniform1f(Q.u.px, 2 * A.tan / tall); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
+    const sparks = (up, tall = Hh) => { const Q = G.spark || (G.spark = this.compile(SHADERS.spark)), z = hall.sparks; if (up > 0 && !still && gap < 400) me.twinkle = (me.twinkle || 0) + gap / 1000; gl.useProgram(Q.p); gl.bindBuffer(gl.ARRAY_BUFFER, G.sparks || (G.sparks = gl.createBuffer())); if (G.sparkKey !== hall.key) { gl.bufferData(gl.ARRAY_BUFFER, z.v, gl.STATIC_DRAW); G.sparkKey = hall.key; } for (const [n, at] of [['p', 0], ['c', 12], ['e', 24]]) { gl.enableVertexAttribArray(Q.a[n]); gl.vertexAttribPointer(Q.a[n], 3, gl.FLOAT, false, 36, at); }
+      gl.uniformMatrix4fv(Q.u.VP, false, VP); gl.uniform4f(Q.u.at, ...hall.at(0, 0), 0, hall.turn); gl.uniform1f(Q.u.up, up); gl.uniform1f(Q.u.now, me.twinkle || 0); gl.uniform1f(Q.u.px, 2 * A.tan / tall); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.depthMask(false);
       for (const n in z) { if (n === 'v' || up < 0 && n === 'sky' || up > 0 && n !== 'sky' && n !== 'C' && !shown.includes(n)) continue; gl.uniform1f(Q.u.dim, up < 0 ? (fine ? 2.2 : 1.7) : n === 'C' && !shown.includes(n) ? 0.5 : 1); gl.drawArrays(gl.POINTS, ...z[n]); } gl.depthMask(true); gl.disable(gl.BLEND); for (const n in Q.a) gl.disableVertexAttribArray(Q.a[n]); };
     // (Only the floor shows a hall upside down: not the space beside it, where a wall has been taken away.)
     if (fine) finer();
@@ -22271,44 +22313,34 @@ function make3D(host, o = {}) {
     function boards(more) { const Q = more ? G.fine.P('floor') : G.floor, m = 5, wood = hall ? hall.h.floor : [0.56, 0.38, 0.23].map((v, i) => lerp3(v * (dark ? 0.55 : 1.35), floor[i], dark ? 0.35 : 0.25)); gl.useProgram(Q.p); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); gl.depthFunc(gl.ALWAYS); gl.bindBuffer(gl.ARRAY_BUFFER, G.quad);
       gl.enableVertexAttribArray(Q.a.p); gl.vertexAttribPointer(Q.a.p, 2, gl.FLOAT, false, 0, 0); gl.uniformMatrix4fv(Q.u.VP, false, VP); gl.uniform1f(Q.u.across, hall && hall.h.rings ? (hall.h.rings === true ? 99 : 2 + hall.h.rings) : hall && hall.side ? 1 : 0); if (hall) { const p = hall.at(-hall.W / 2, -hall.L), z = hall.at(hall.W / 2, 0), [x0, x1] = [p[0], z[0]].sort((m, n) => m - n), [y0, y1] = [p[1], z[1]].sort((m, n) => m - n); gl.uniform4f(Q.u.box, x0, y0, x1, y1); gl.uniform4f(Q.u.set, x0 + 3, y0 + 3, x1 - 3, y1 - 3); } else { gl.uniform4f(Q.u.box, b.minX - m, b.minY - m, b.maxX + m, b.maxY + m + 2); gl.uniform4f(Q.u.set, b.minX - 1, b.minY - 1, b.maxX + 1, b.maxY + 1); } gl.uniform2f(Q.u.plank, hall ? 0.1 : 0.14, hall ? 1 : 0); gl.uniform3fv(Q.u.wood, wood); gl.uniform3fv(Q.u.back, hall ? [0.74, 0.72, 0.7] : floor); gl.uniform1f(Q.u.gloss, shiny ? Math.min(1, (hall ? hall.h.gloss || 0.8 : 0.86) - (shine > 1 ? 0.18 : 0)) : 1); if (more) more(Q.u); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.depthFunc(gl.LESS); }
     if (ship) { ship.draw(afloat); gl.enable(gl.BLEND); } else { boards(fine && glossy); if (hall) { gl.disable(gl.BLEND); room(1); gl.enable(gl.BLEND); } }
-    if (S.trails.length) ribbons(S.trails, VP);
+    if (scene.trails.length) this.ribbons(scene.trails, VP);
     // (Each spot of floor is darkened once, however many arms and legs shade it.)
     if (!fine) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); all(true, false); gl.disable(gl.STENCIL_TEST); } gl.disable(gl.BLEND); all(false, false); if (ship) ship.after(afloat); else if (hall && hall.sparks) sparks(1);
     if (lv.fine && stage && !me.plainer && (hall || dark)) G.fine.glow(W, Hh, nightly ? 0.7 : ship ? 0.86 : 0.93, nightly ? 0.55 : ship ? 0.35 : 0.22, lv.glow > 1);
-    if (timed) { sync(); (au.ms = au.ms || []).push(performance.now() - begun); if (au.ms.length === 4) { const ms = au.ms.sort((x, y) => x - y)[1]; au.took = ms; au.ms = null; const was = au.at; if (ms > GFX.SLOW && au.at > 1) au.top = --au.at; else if (ms < GFX.FAST && au.at < au.top) au.at++; if (au.at !== was) au.n = 0; store(GFX.KEY, String(au.at)); } }
-    // Over the picture: numbers, tags, and what the confused ones say.
+    if (timed) { sync(); (au.ms = au.ms || []).push(performance.now() - begun); if (au.ms.length === 4) { const ms = au.ms.sort((x, y) => x - y)[1]; au.took = ms; au.ms = null; const was = au.at; if (ms > GFX.SLOW && au.at > 1) au.top = --au.at; else if (ms < GFX.FAST && au.at < au.top) au.at++; if (au.at !== was) au.n = 0; this.onSettled(au.at); } }
+    this.lettering(scene, pr, W, Hh, dpr);
+  }
+  // Over the picture: numbers, tags, and what the confused ones say. (`pr`: where a place in the hall is on the picture, and how far away.) `spots` is where each dancer turned out to be, for tapping them.
+  lettering({ c, t, q, size: { w, h }, colors, people, camera: A, view: view1 }, pr, W, Hh, dpr) {
+    const ink = this.ink;
     if (ink.width !== W || ink.height !== Hh) { ink.width = W; ink.height = Hh; } const g = ink.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-    g.textAlign = 'center'; g.textBaseline = 'middle'; me.spots = []; const hat = q.hats && q.hats !== 'none';
-    for (const f of (q.names === false ? [] : people).map(z => ({ f: z, p: pr(z.hd, z.hd.z + 0.3 + (hat ? 0.2 : /cowboy|straw|cap/.test(z.look.head) ? 0.05 : 0)), body: pr(z, 1) })).filter(z => z.p && z.body).sort((x, y) => y.p[2] - x.p[2])) { me.spots.push({ id: f.f.d.id, x: f.body[0], y: f.body[1], far: f.p[2] }); if (A.who && (f.f.d.id === A.who.d.id || f.p[2] < 0.7)) continue;
-      const size = Math.max(9, Math.min(15, h / A.tan / f.p[2] * 0.055)), mine = q.trailOf === f.f.d.id || q.focus === f.f.d.couple; g.globalAlpha = q.focus && !mine && view1 !== 'eyes' ? 0.45 : 0.92; g.font = `600 ${size}px "JetBrains Mono", monospace`; const r = size * 0.82; g.fillStyle = f.f.lark ? tokens.lark : tokens.robin; g.beginPath(); if (f.f.lark) g.roundRect ? g.roundRect(f.p[0] - r, f.p[1] - r, 2 * r, 2 * r, r * 0.35) : g.rect(f.p[0] - r, f.p[1] - r, 2 * r, 2 * r); else g.arc(f.p[0], f.p[1], r, 0, 7); g.fill(); g.strokeStyle = 'rgba(0, 0, 0, 0.7)'; g.lineWidth = Math.max(1, size * 0.1); g.stroke();   // (an edge, or a lark's square is lost against a blue dress)
-     
-      if (mine) { g.strokeStyle = tokens.ink; g.lineWidth = 2; g.stroke(); } g.fillStyle = tokens.panel; g.fillText(String(f.f.d.num), f.p[0], f.p[1] + 0.5); if (f.f.look.folk) folkTag(g, f.p[0], f.p[1] - r * 1.25, Math.max(10, size), f.f.look.folk, folks.set().names); }
-    g.globalAlpha = 1; const v = { s: 60, w, h, at: (p, up = hat ? 2.15 : 1.95) => { const z = pr(p, up); return z && z[2] > 0.7 ? [z[0], z[1] > -60 ? Math.max(34, z[1]) : z[1]] : [-999, -999]; } };
-    if (q.tags) drawTags(g, v, c, t, q.tags); if (q.puzzled) drawPuzzled(g, v, c, t, 13, q.focus);
-    if (q.fives !== false && people.some(f => f.hands.L.five || f.hands.R.five)) { const H = Contra.handsAt(c, t); for (const f of people) if (f.lark) { const k = H[f.d.id]; for (const z of ['L', 'R']) if (k[z].five && k[z].held) { const m = v.at(k[z], 1.62); slap(g, m[0], m[1], k[z].five, 90); } } }
+    const hat = q.hats && q.hats !== 'none'; g.textAlign = 'center'; g.textBaseline = 'middle'; this.spots = []; const words = new Lettering(g, { s: 60, at: (p, up = hat ? 2.15 : 1.95) => { const z = pr(p, up); return z && z[2] > 0.7 ? [z[0], z[1] > -60 ? Math.max(34, z[1]) : z[1]] : [-999, -999]; } }, colors);
+    for (const f of (q.names === false ? [] : people).map(z => ({ f: z, p: pr(z.hd, z.hd.z + 0.3 + (hat ? 0.2 : /cowboy|straw|cap/.test(z.look.head) ? 0.05 : 0)), body: pr(z, 1) })).filter(z => z.p && z.body).sort((x, y) => y.p[2] - x.p[2])) { this.spots.push({ id: f.f.d.id, x: f.body[0], y: f.body[1], far: f.p[2] }); if (A.who && (f.f.d.id === A.who.d.id || f.p[2] < 0.7)) continue;
+      const size = Math.max(9, Math.min(15, h / A.tan / f.p[2] * 0.055)), mine = q.trailOf === f.f.d.id || q.focus === f.f.d.couple; g.globalAlpha = q.focus && !mine && view1 !== 'eyes' ? 0.45 : 0.92; g.font = `600 ${size}px "JetBrains Mono", monospace`; const r = size * 0.82; g.fillStyle = f.f.lark ? colors.lark : colors.robin; g.beginPath(); if (f.f.lark) g.roundRect ? g.roundRect(f.p[0] - r, f.p[1] - r, 2 * r, 2 * r, r * 0.35) : g.rect(f.p[0] - r, f.p[1] - r, 2 * r, 2 * r); else g.arc(f.p[0], f.p[1], r, 0, 7); g.fill(); g.strokeStyle = 'rgba(0, 0, 0, 0.7)'; g.lineWidth = Math.max(1, size * 0.1); g.stroke();   // (an edge, or a lark's square is lost against a blue dress)
+      if (mine) { g.strokeStyle = colors.ink; g.lineWidth = 2; g.stroke(); } g.fillStyle = colors.panel; g.fillText(String(f.f.d.num), f.p[0], f.p[1] + 0.5); if (f.f.look.folk) words.name(f.p[0], f.p[1] - r * 1.25, Math.max(10, size), f.f.look.folk, q.mine); }
     g.globalAlpha = 1;
-  };
+    if (q.tags) words.tags(c, t, q.tags); if (q.puzzled) words.puzzled(c, t, 13, q.focus);
+    if (q.fives !== false && people.some(f => f.hands.L.five || f.hands.R.five)) { const H = Contra.handsAt(c, t); for (const f of people) if (f.lark) { const k = H[f.d.id]; for (const z of ['L', 'R']) if (k[z].five && k[z].held) { const m = words.place.at(k[z], 1.62); words.slap(m[0], m[1], k[z].five, 90); } } }
+    g.globalAlpha = 1;
+  }
   // What High and Best need, made the first time. If this device can't, it's Standard from then on.
-  function ready(l) { if (!G.lit[l.id]) try { const n = `#define LIGHTS ${l.lights}\n`; for (const p of ['floor', 'room', 'blur', 'bright', 'add']) G.fine.P(p); G.lit[l.id] = { body: compile(SHADERS.body, n), cloth: compile(SHADERS.cloth, n) }; } catch (e) { console.error('The finer picture could not be drawn:', e); me.plainer = true; return false; } return true; }
+  able(l) { const G = this.G, compile = this.compile; if (!G.lit[l.id]) try { const n = `#define LIGHTS ${l.lights}\n`; for (const p of ['floor', 'room', 'blur', 'bright', 'add']) G.fine.P(p); G.lit[l.id] = { body: compile(SHADERS.body, n), cloth: compile(SHADERS.cloth, n) }; } catch (e) { console.error('The finer picture could not be drawn:', e); this.plainer = true; return false; } return true; }
   // Trails and rings on the floor (trailsAt).
-  function ribbons(out, VP) {
-    const Q = G.flat; gl.useProgram(Q.p); gl.bindBuffer(gl.ARRAY_BUFFER, G.strip); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(Q.a.p); gl.enableVertexAttribArray(Q.a.c); gl.vertexAttribPointer(Q.a.p, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(Q.a.c, 4, gl.FLOAT, false, 28, 12);
+  ribbons(out, VP) {
+    const { gl, G } = this, Q = G.flat; gl.useProgram(Q.p); gl.bindBuffer(gl.ARRAY_BUFFER, G.strip); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(Q.a.p); gl.enableVertexAttribArray(Q.a.c); gl.vertexAttribPointer(Q.a.p, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(Q.a.c, 4, gl.FLOAT, false, 28, 12);
     gl.uniformMatrix4fv(Q.u.VP, false, VP); gl.depthMask(false); gl.drawArrays(gl.TRIANGLE_STRIP, 0, out.length / 7); gl.depthMask(true);
   }
-  // Drag to go round it; the wheel, or two fingers, to come closer; tap a dancer to follow them.
-  const down = new Map(); let moved = 0, pinch = 0;
-  cv.addEventListener('pointerdown', e => { if (!down.size) moved = 0; down.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; });
-  addEventListener('pointermove', e => { const p = down.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; down.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy);
-    if (down.size > 1) { const [a, b] = [...down.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) me.nearer(d / pinch); pinch = d; return; } if (moved < 6) return; me.camera.drag(dx, dy); me.redraw(); });
-  for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => down.delete(e.pointerId));
-  // (And from the keyboard, with the picture selected: the arrows go round it, ＋ and − come closer.)
-  cv.tabIndex = 0; cv.addEventListener('keydown', e => { const k = { ArrowLeft: [0.15, 0], ArrowRight: [-0.15, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[e.key]; if (k) { me.camera.turn(...k); me.redraw(); } else if (/^[+=\-]$/.test(e.key)) me.nearer(e.key === '-' ? 1 / 1.35 : 1.35); else return; e.preventDefault(); e.stopPropagation(); });
-  cv.addEventListener('wheel', e => { e.preventDefault(); me.nearer(Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
-  cv.addEventListener('click', e => { if (moved >= 6 || !o.onPick) return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, hit = (me.spots || []).map(s => ({ s, d: Math.hypot((s.x - x) * 1.6, s.y - y) - Math.min(60, 160 / s.far) })).filter(z => z.d < 22).sort((p, q) => p.d - q.d || p.s.far - q.s.far)[0]; o.onPick(hit ? hit.s.id : null); });
-  const kept = o.keep && recall(o.keep); me.look(V3_VIEWS.some(v => v[0] === kept) && (!/caller|door|sea/.test(kept) || o.stage !== false) ? kept : 'hall');
-  return me;
 }
-
 // ----- Whose they are, and where they dance -----
 // `folks` keeps the dancers people make (on this device, under `contra.folk`) and gives them places. `primary` and `partner` are ids: You and your Favorite Partner, who begin
 // each dance together. `in`: whether each is to be in the dances. `where`: where the two of you begin. `mix`: 0 for the order they're kept in; more for another order.
@@ -22325,6 +22357,8 @@ const folks = (() => {
   addEventListener('storage', e => { if (e.key === KEY || e.key === null) { load(); changed(true); } });
   Object.assign(me, {
     all: () => kept.dancers.slice(), get: find, primary: () => find(kept.primary), partner: () => find(kept.partner), set: () => ({ where: kept.where, on: kept.on, names: kept.names, mix: kept.mix }),
+    // For whoever draws them: whether names are on, and which two are You and your Partner (their ids).
+    mine: () => ({ names: kept.names, primary: kept.primary, partner: kept.partner }),
     of: folkAt,
     seat: folkSeat,
     cast: c => { const spot = id => Contra.poseAt(c, id, 0), order = kept.mix ? [...kept.dancers].sort((a, b) => folkNumber(a.id + kept.mix) - folkNumber(b.id + kept.mix)) : kept.dancers, couples = c.couples.map(k => { const a = spot(k.lark), b = spot(k.robin); return { id: k.id, lark: k.lark, robin: k.robin, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; });
@@ -22344,15 +22378,89 @@ const folks = (() => {
   });
   return me;
 })();
-// ---------- Zooming the floor (Ryan): ＋ / − on the floor; drag it up and down to move along the set ----------
-state.zoom = Math.max(1, Math.min(4, +(recall('contra.zoom') || 1)));
-state.panY = null;   // where the floor was dragged to (metres along the set), or null to follow the couple being followed
-function floorCentre(b) {
-  if (state.panY != null) return state.panY;
-  if (state.highlight && state.c) { const k = state.c.couples.find(q => q.id === state.highlight);
-    if (k) { const a = Contra.poseAt(state.c, k.lark, dancePlayer.beat), r = Contra.poseAt(state.c, k.robin, dancePlayer.beat); if (isFinite(a.y) && isFinite(r.y)) return (a.y + r.y) / 2; } }
-  return (b.minY + b.maxY) / 2;
+// ---------- A dance on a canvas, seen from above ----------
+// Puts the pieces together for the flat floor: a canvas on the page, its camera and its renderer. `new FlatView(canvas, { pad, side }).draw(c, t, q)` draws the dance `c` at beat `t`; what `q` can say is in
+// scene/flat-scene.js. The floor, Learn, the move editor and the little pictures of moves each have one. View3D (view-3d.js) is used the same way, so any of them can swap one for the other.
+//   pad: how much room to leave round the dancers, in metres (none said: a whole floor's); side: whether the band is at the side, for a dance.
+class FlatView {
+  constructor(canvas, { pad = null, side = () => false } = {}) { this.cv = canvas; this.camera = new FlatCamera(pad); this.renderer = new Renderer2D(canvas); this.side = side; this.scene = null; }
+  get size() { const r = this.cv.getBoundingClientRect(); return { w: r.width, h: r.height, dpr: window.devicePixelRatio || 1 }; }
+  draw(c, t, q = {}) { this.renderer.draw(this.scene = flatSceneAt(c, t, { feet: settings.feet, mine: folks.mine(), ...q }, this.camera, { size: this.size, colors: tokens, side: !!q.full && this.side(c) })); }
+  // Where everything is on the canvas, without drawing it (what FlatCamera's `aim` gives). For tapping and dragging.
+  place(c, t, { focus, bounds = c.bounds } = {}) { return this.camera.aim({ ...this.size, c, t, focus, bounds }); }
 }
+// ---------- A dance in 3D, on the page ----------
+// Puts the pieces together for the 3D view: an element to look at, with the buttons for where to watch from; the camera, and turning it by hand; what's been chosen in the settings; and the renderer.
+// `new View3D(host).draw(c, t, q)` draws the dance `c` at beat `t`, once it's been shown (`show(true)`, which says whether this device can); what `q` can say is in scene/scene.js. FlatView is used the same way.
+// The floor, Learn, the move editor and Waltz Break! each have one.
+//   stage: false for only the dancers, with no hall or band; roles: everyone in their role's colour; before: what to put it in front of; keep: what to remember the chosen view under;
+//   night: what the Night button does (none said: no button); onPick(id): a dancer was tapped, or (null) nobody; onView(id): it's being watched from somewhere else; onLevel(): how fine it's drawn has changed.
+class View3D {
+  constructor(host, o = {}) {
+    this.o = o; this.on = false; this.camera = new Camera(); this.last = 0; this.pictures = 0;
+    const make = (tag, name) => Object.assign(document.createElement(tag), { className: name }), el = this.el = make('div', 'v3'), cv = this.cv = make('canvas', 'v3gl'), letters = make('canvas', 'v3ink'), bar = this.bar = make('div', 'fbar v3views'); el.hidden = true;
+    letters.setAttribute('aria-hidden', 'true'); cv.setAttribute('role', 'img'); cv.setAttribute('aria-label', 'The dance in 3D. Drag, or use the arrow keys, to look round it.'); bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Where to watch from');
+    const button = (icon, name, title, press) => { const b = make('button', ''); b.type = 'button'; b.innerHTML = uiIcon(icon); b.append(name); b.title = title; b.onclick = press; bar.append(b); return b; };
+    for (const [id, name, title, icon] of this.views) button(icon, name, title, () => this.look(id)).dataset.view = id;
+    if (o.night) { this.nightBtn = button('night', 'Night', 'This hall by day, or at night', o.night); this.nightBtn.className = 'v3night'; this.nightBtn.hidden = true; }
+    el.append(cv, letters, bar); if (o.before) host.insertBefore(el, o.before); else host.append(el);
+    this.redraw = () => { if (this.on && this.args) this.draw(...this.args); };
+    // (Saved dancers get ready one at a time: draw them soon, but not once for each.)
+    let soon = 0; this.renderer = new Renderer3D(cv, letters, { small: o.stage === false, settledAt: +recall('contra.gfxAuto'), onSettled: level => store('contra.gfxAuto', String(level)), onLost: () => this.show(false), onPictures: () => { this.pictures++; clearTimeout(soon); soon = setTimeout(this.redraw, 30); } });
+    this.hear(); const kept = o.keep && recall(o.keep); this.look(this.views.some(v => v[0] === kept) ? kept : 'hall');
+  }
+  // Where it can be watched from. (Without a hall there's no caller, door or sea.)
+  get views() { return V3_VIEWS.filter(v => this.o.stage !== false || !/caller|door|sea/.test(v[0])); }
+  // What the last picture came to: where each dancer is on it, and the way from the hall to the picture.
+  get spots() { return this.renderer.spots; }
+  get VP() { return this.renderer.VP; }
+  // How fine it's drawn now, a place in GFX.levels.
+  level() { this.tune(); return this.renderer.level(); }
+  tune() { this.renderer.choose({ gfx: settings.gfx, shine: settings.shine, still: calm.matches }); }
+
+  show(on) {
+    if (on && !this.renderer.started) { this.tune(); try { if (!this.renderer.start()) return false; } catch (e) { console.error('The 3D view could not start:', e); return false; } }
+    this.on = !!on; this.el.hidden = !on; this.camera.cut(); this.key = ''; return true;
+  }
+  look(id) { this.camera.look(id); if (this.o.keep) store(this.o.keep, id); for (const b of this.bar.children) if (b.dataset.view) b.setAttribute('aria-pressed', String(b.dataset.view === id)); if (this.o.onView) this.o.onView(id); this.redraw(); }
+  nearer(k) { this.camera.nearer(k); this.redraw(); }
+
+  draw(c, t, q = {}) {
+    this.args = [c, t, q]; const { renderer, camera, o } = this; if (!this.on || !renderer.ready) return;
+    const now = performance.now(), gap = now - this.last; this.last = now; this.tune(); renderer.pace(gap);
+    const level = renderer.level(); if (this.drawnAt !== level) { this.drawnAt = level; if (o.onLevel) setTimeout(o.onLevel, 0); }
+    // (Nothing has changed since the last picture: leave it. Somebody else's dancers may have moved without our knowing.)
+    const box = this.el.getBoundingClientRect(), size = { w: Math.max(2, box.width), h: Math.max(2, box.height), dpr: window.devicePixelRatio || 1 }, mine = folks.mine();
+    const key = [t, size.w, size.h, size.dpr, level, settings.shine, WARDROBE.v, this.pictures, camera.view, camera.yaw, camera.tip, camera.zoom, q.people ? now : JSON.stringify(q), JSON.stringify(tokens)].join('|'); if (key === this.key && this.c === c && camera.settled) return; this.key = key; this.c = c;
+    renderer.draw(sceneAt(c, t, { mine, ...q }, camera, { size, gap, colors: tokens, roles: o.roles || WARDROBE.roles, stage: o.stage !== false }));
+  }
+
+  // By hand: drag to go round it; the wheel, or two fingers, to come closer; tap a dancer to follow them. And from the keyboard, with the picture selected: the arrows go round it, ＋ and − come closer.
+  hear() {
+    const cv = this.cv, down = new Map(); let moved = 0, pinch = 0;
+    cv.addEventListener('pointerdown', e => { if (!down.size) moved = 0; down.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; });
+    addEventListener('pointermove', e => {
+      const p = down.get(e.pointerId); if (!p) return; const dx = e.clientX - p[0], dy = e.clientY - p[1]; down.set(e.pointerId, [e.clientX, e.clientY]); moved += Math.abs(dx) + Math.abs(dy);
+      if (down.size > 1) { const [a, b] = [...down.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) this.nearer(d / pinch); pinch = d; return; }
+      if (moved < 6) return; this.camera.drag(dx, dy); this.redraw();
+    });
+    for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => down.delete(e.pointerId));
+    cv.tabIndex = 0; cv.addEventListener('keydown', e => {
+      const k = { ArrowLeft: [0.15, 0], ArrowRight: [-0.15, 0], ArrowUp: [0, 0.1], ArrowDown: [0, -0.1] }[e.key];
+      if (k) { this.camera.turn(...k); this.redraw(); } else if (/^[+=\-]$/.test(e.key)) this.nearer(e.key === '-' ? 1 / 1.35 : 1.35); else return; e.preventDefault(); e.stopPropagation();
+    });
+    cv.addEventListener('wheel', e => { e.preventDefault(); this.nearer(Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+    cv.addEventListener('click', e => {
+      if (moved >= 6 || !this.o.onPick) return; const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+      const hit = this.spots.map(s => ({ s, d: Math.hypot((s.x - x) * 1.6, s.y - y) - Math.min(60, 160 / s.far) })).filter(z => z.d < 22).sort((p, q) => p.d - q.d || p.s.far - q.s.far)[0]; this.o.onPick(hit ? hit.s.id : null);
+    });
+  }
+}
+// ---------- Zooming the floor (Ryan): ＋ / − on the floor; drag it up and down to move along the set ----------
+// The flat floor. (Its camera keeps how close it is, and where it's been dragged to: scene/flat-camera.js.)
+const floor2 = new FlatView(canvas, { side: c => bandAtSide(c) }); floor2.camera.zoom = Math.max(1, Math.min(4, +(recall('contra.zoom') || 1)));
+// Where everything on it is now.
+const floorPlace = () => floor2.place(state.c, dancePlayer.beat, { focus: state.highlight });
 // How tall the floor may be on a phone: the screen, less what's above the floor and the play bar. Some apps show the page in a
 // frame as tall as the page itself, where "the window's height" grows with the floor; then the phone's own screen height
 // is used instead (and in CSS the floor is held to a shape that suits the set: no taller than 1.28 × the width).
@@ -22607,10 +22715,9 @@ const learn = (() => {
     if (!document.body.classList.contains('mode-learn') || !me.pv) return;
     const n = me.pv.beats;
     if (me.playing) { me.t += dt * bps * +$('learnSpeed').value; if (me.t > n + 1.5) me.t = 0; }   // (a moment to see where it ends, then again)
-    const u = Math.min(me.t, n), t = me.pv.t0 + u, cv = $('learnCanvas');
+    const u = Math.min(me.t, n), t = me.pv.t0 + u;
     const tags = [{ id: me.id, text: 'You', color: '#1f6f54', row: 0 }]; if (me.them && me.them !== me.id) tags.push({ id: me.them, text: me.m.who === 'partners' ? 'Partner' : 'Neighbor', color: '#5b6470', row: 0 });
-    if (in3D && (three || make()).on) three.draw(me.pv.c, t, { trailFrom: me.pv.t0, trailOf: me.id, focusId: me.id, bounds: me.pv.bounds, tags, hats: settings.hats });
-    else drawFloor(cv, me.pv.c, t, { trailFrom: me.pv.t0, trailOf: me.id, bounds: me.pv.bounds, pad: { l: 0.65, r: 0.65, t: 0.6, b: 0.6 }, hands: true, tags });
+    const solid = in3D && (three || make()).on; (solid ? three : flat).draw(me.pv.c, t, { trailFrom: me.pv.t0, trailOf: me.id, focusId: me.id, bounds: me.pv.bounds, tags, hands: true, hats: solid ? settings.hats : 'none' });   // (hats are only for the 3D lesson)
     if (document.activeElement !== $('learnScrub') || me.playing) $('learnScrub').value = u;
     $('learnBeat').textContent = `Beat ${Math.min(n, Math.floor(u + 1e-6) + 1)} of ${n}`;
     let at = me.steps.findIndex(q => u >= q.from - 1e-6 && u < q.to - 1e-6); if (at < 0) at = me.steps.length - 1;
@@ -22630,14 +22737,14 @@ const learn = (() => {
   $('learnPrev').onclick = () => next(-1); $('learnNext').onclick = () => next(1);
   $('learnBack').onclick = () => { back(); const b = $('learnList').querySelector('[aria-current="true"]'); if (b) { b.scrollIntoView({ block: 'center' }); b.focus(); } };
   // Tap a dancer on the floor to be them.
-  $('learnCanvas').onclick = e => { const cv = $('learnCanvas'), b = cv.getBoundingClientRect(), v = view(cv, me.pv.bounds, { l: 0.65, r: 0.65, t: 0.6, b: 0.6 }), t = me.pv.t0 + Math.min(me.t, me.pv.beats);
+  $('learnCanvas').onclick = e => { const b = flat.cv.getBoundingClientRect(), t = me.pv.t0 + Math.min(me.t, me.pv.beats), v = flat.place(me.pv.c, t, { bounds: me.pv.bounds });
     const hit = me.pv.c.dancers.map(d => { const q = Contra.poseAt(me.pv.c, d.id, t); return { d, r: Math.hypot(v.X(q.x) - (e.clientX - b.left), v.Y(q.y) - (e.clientY - b.top)) }; }).sort((x, y) => x.r - y.r)[0];
     if (hit && hit.r < 44) be(hit.d); };
   function be(d) { me.role = roleOf(d); store('contra.learn.role', me.role); const w = whoIs(); if (w && !byRole(w)) me.part = active(w, d); render(); }
   // In 3D: made the first time a lesson is looked at that way.
-  let three = null, in3D = false;
+  const flat = new FlatView($('learnCanvas'), { pad: { l: 0.65, r: 0.65, t: 0.6, b: 0.6 } }); let three = null, in3D = false;
   const show3D = on => { in3D = on; if (three) three.show(on); };
-  const make = () => { three = make3D($('learnFloor'), { stage: false, roles: true, keep: 'contra.view3d.learn', onPick: id => { if (clothes.pick(id)) return; const d = id && me.pv.c.dancers.find(z => z.id === id); if (d) be(d); } }); three.show(true); return three; };
+  const make = () => { three = new View3D($('learnFloor'), { stage: false, roles: true, keep: 'contra.view3d.learn', onPick: id => { if (clothes.pick(id)) return; const d = id && me.pv.c.dancers.find(z => z.id === id); if (d) be(d); } }); three.show(true); return three; };
   addEventListener('keydown', e => {
     if (!document.body.classList.contains('mode-learn') || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) || document.querySelector('dialog[open]') || !$('tour').hidden) return;
     if (e.key === ' ') { if (e.target.tagName !== 'BUTTON') { e.preventDefault(); $('learnPlay').click(); } }
@@ -22748,14 +22855,14 @@ const moveLab = (() => {
   async function share() { await flush(); const m = ed.move, link = linkHome() + '#move=' + Contra.packMove(m); showLink({ title: 'Share this move', link, subject: m.name, name: `“${m.name}”`, thing: 'the move', what: `Anyone who opens this link can see “${m.name}” danced, keep it, and put it in a dance.`, about: 'The link is the move itself: its paths, hands, steps and name are packed into the address. Nothing is stored on a website. (A dance’s own link carries the moves you made for it, so there’s no need to send both.)' }); }
 
   // --- The floor ---
-  const PAD = { l: 0.55, r: 0.55, t: 0.5, b: 0.5 };
+  const flat = new FlatView($('mvCanvas'), { pad: { l: 0.55, r: 0.55, t: 0.5, b: 0.5 } });
   function fit() { const b = Contra.stageMove(ed.move).bounds, w = Math.max(0, 1.2 - (b.maxX - b.minX)) / 2, h = Math.max(0, 1.2 - (b.maxY - b.minY)) / 2; ed.bounds = { minX: b.minX - w, maxX: b.maxX + w, minY: b.minY - h, maxY: b.maxY + h }; }
   const stage = () => ed.c || (ed.c = Object.assign(Contra.stageMove(ed.move), {}));
   const shown = () => { const b = ed.bounds, k = 1 / ed.zoom; if (ed.zoom === 1) return b; const at = ed.node != null && ed.tab === 'path' ? me().path[ed.node] : S().people[ed.i].at(ed.t), w = (b.maxX - b.minX) / 2 * k, h = (b.maxY - b.minY) / 2 * k; ed.look = drag ? ed.look : { x: at.x, y: at.y }; return { minX: ed.look.x - w, maxX: ed.look.x + w, minY: ed.look.y - h, maxY: ed.look.y + h }; };
   // Where a point in the hall is on the screen, and back again: `z` metres up. The same for both views.
   function geo() {
     const r = $('mvFloor').getBoundingClientRect(), w = r.width, h = r.height;
-    if (!in3D || !three || !three.VP) { const v = view($('mvCanvas'), shown(), PAD), x0 = v.X(0), y0 = v.Y(0); return { w, h, s: v.s, at: p => [v.X(p.x), v.Y(p.y), 1], un: (x, y) => ({ x: (x - x0) / v.s, y: (y0 - y) / v.s }) }; }
+    if (!in3D || !three || !three.VP) { const v = flat.place(stage(), ed.t, { bounds: shown() }), x0 = v.X(0), y0 = v.Y(0); return { w, h, s: v.s, at: p => [v.X(p.x), v.Y(p.y), 1], un: (x, y) => ({ x: (x - x0) / v.s, y: (y0 - y) / v.s }) }; }
     const M = three.VP, A = three.camera.now, sub = (a, b) => a.map((v, i) => v - b[i]), norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); }, f = norm(sub(A.eye, A.at)), rt = norm([-f[1], f[0], 0]), up = cross3(f, rt);
     return { w, h, s: h / 2 / A.tan / Math.max(0.5, Math.hypot(...sub(A.eye, A.at))), at: (p, z = 0) => { const q = [0, 1, 2, 3].map(i => M[i] * p.x + M[4 + i] * p.y + M[8 + i] * z + M[12 + i]); return q[3] < 0.1 ? null : [(q[0] / q[3] + 1) / 2 * w, (1 - q[1] / q[3]) / 2 * h, q[3]]; },
       un: (x, y, z = 0) => { const X = 2 * x / w - 1, Y = 1 - 2 * y / h, a = M[0] - X * M[3], b = M[4] - X * M[7], c = X * (M[11] * z + M[15]) - (M[8] * z + M[12]), d = M[1] - Y * M[3], e = M[5] - Y * M[7], g = Y * (M[11] * z + M[15]) - (M[9] * z + M[13]), D = a * e - b * d; return Math.abs(D) < 1e-6 ? null : { x: (c * e - b * g) / D, y: (a * g - c * d) / D }; },
@@ -22959,13 +23066,13 @@ const moveLab = (() => {
   function play(on) { if (on && ed.move && ed.t >= B() - 0.01) ed.t = 0; if (ed.playing !== on) ed.dirty = true; ed.playing = on; $('mvPlay').textContent = on ? 'Pause' : 'Play'; $('mvPlay').setAttribute('aria-pressed', String(on)); }
   function tick(dt, bps) {
     if (!showing() || !ed.move) return; const n = B(); if (ed.playing) { ed.t += dt * bps * +$('mvSpeed').value; if (ed.t > n + 1.2) ed.t = 0; } const t = Math.min(ed.t, n), c = stage(), was = ed.t; ed.t = t;
-    if (in3D && (three || make()).on) three.draw(c, t, { trailFrom: t, focusId: c.dancers[ed.i].id, bounds: ed.bounds }); else drawFloor($('mvCanvas'), c, t, { trailFrom: t, bounds: shown(), pad: PAD, hands: true });
+    const solid = in3D && (three || make()).on; (solid ? three : flat).draw(c, t, { trailFrom: t, focusId: c.dancers[ed.i].id, bounds: solid ? ed.bounds : shown(), hands: true });
     ink(); drawTime(); $('mvBeat').textContent = t >= n - 0.01 ? 'The end' : `Beat ${Math.floor(t + 1e-6) + 1} of ${n}`; const now = performance.now(); if (now > tipUntil) { const h = ed.playing || drag || ed.undo.length > 4 ? '' : HINTS[ed.tab]; if ($('mvTip').textContent !== h) $('mvTip').textContent = h; }
     // (The panel is made again when what's chosen changes, not while something in it is being dragged or typed in.)
     const typing = document.activeElement && $('mvSide').contains(document.activeElement) && (document.activeElement.type === 'range' && ed.token || /^(text|number|textarea)$/.test(document.activeElement.type) && !ed.dirty); if (!drag && !slide && !typing && (ed.dirty && !ed.token || !ed.playing && Math.round(t * 4) !== sideAt)) side(); ed.t = was;
   }
   let three = null, in3D = false;
-  const make = () => { three = make3D($('mvFloor'), { stage: false, roles: true, before: $('mvInk'), keep: 'contra.view3d.moves', onPick: () => null }); three.show(true); return three; };
+  const make = () => { three = new View3D($('mvFloor'), { stage: false, roles: true, before: $('mvInk'), keep: 'contra.view3d.moves', onPick: () => null }); three.show(true); return three; };
   const show3D = on => { in3D = on; $('mvFloor').classList.toggle('in3d', on); $('mv3d').setAttribute('aria-pressed', String(on)); $('mv3d').disabled = $('view3d').disabled; if (three) three.show(on); };
   const zoom = k => { if (in3D && three) three.nearer(k); else ed.zoom = Math.max(1, Math.min(5, ed.zoom * k)); };
 
@@ -23203,18 +23310,18 @@ addEventListener('resize', () => { clearTimeout(winSized); winSized = setTimeout
 
 
 function setZoom(z) {
-  state.zoom = Math.max(1, Math.min(4, z)); store('contra.zoom', String(state.zoom));
-  if (state.zoom === 1) state.panY = null;
-  const flat = !(floor3 && floor3.on); $('zoomOut').disabled = flat && state.zoom === 1; $('zoomIn').disabled = flat && state.zoom >= 4;   // (drawing greys ＋ out sooner if the screen has less room)
-  canvas.style.touchAction = state.zoom > 1 ? 'none' : '';
-  canvas.parentElement.classList.toggle('zoomed', state.zoom > 1);
+  const camera = floor2.camera; camera.zoom = Math.max(1, Math.min(4, z)); store('contra.zoom', String(camera.zoom));
+  if (camera.zoom === 1) camera.pan = null;
+  const flat = !(floor3 && floor3.on); $('zoomOut').disabled = flat && camera.zoom === 1; $('zoomIn').disabled = flat && camera.zoom >= 4;   // (drawing greys ＋ out sooner if the screen has less room)
+  canvas.style.touchAction = camera.zoom > 1 ? 'none' : '';
+  canvas.parentElement.classList.toggle('zoomed', camera.zoom > 1);
   if (state.c) draw();
 }
-$('zoomIn').onclick = () => floor3.on ? floor3.nearer(1.35) : setZoom(state.zoom === 1 ? 2 : state.zoom + 1);
-$('zoomOut').onclick = () => floor3.on ? floor3.nearer(1 / 1.35) : setZoom(state.zoom <= 2 ? 1 : state.zoom - 1);
-setZoom(state.zoom);
+$('zoomIn').onclick = () => floor3.on ? floor3.nearer(1.35) : setZoom(floor2.camera.zoom === 1 ? 2 : floor2.camera.zoom + 1);
+$('zoomOut').onclick = () => floor3.on ? floor3.nearer(1 / 1.35) : setZoom(floor2.camera.zoom <= 2 ? 1 : floor2.camera.zoom - 1);
+setZoom(floor2.camera.zoom);
 // ----- 3D on the floor and in Learn: one setting (☰ Menu › Dance floor), and a button on each -----
-var floor3 = make3D(canvas.parentElement, { before: $('nerds'), keep: 'contra.view3d.from', night: () => { settings.set('hallNight', !settings.hallNight); }, onLevel: () => gfxSay(), onPick: id => (clothes.pick(id) ? null : followDancer(id && state.c.dancers.find(d => d.id === id))),
+var floor3 = new View3D(canvas.parentElement, { before: $('nerds'), keep: 'contra.view3d.from', night: () => { settings.set('hallNight', !settings.hallNight); }, onLevel: () => gfxSay(), onPick: id => (clothes.pick(id) ? null : followDancer(id && state.c.dancers.find(d => d.id === id))),
   // (Through someone's eyes: somebody has to be followed.)
   onView: v => { if (v === 'eyes' && state.c && !state.highlight && floor3 && floor3.on) followDancer(state.c.dancers[Math.floor(state.c.dancers.length / 2)]); } });
 // If the graphics aren't ready (a page opened in the background, or a busy device), it's flat for now and tries again: a few times by itself,
@@ -23227,7 +23334,7 @@ const show3D = () => {
   if (!ok) { settings.forNow('view3d', false); $('view3dNote').textContent = 'This browser or device can’t draw 3D, so the floor stays as it is'; if (late3D.tries < 6) late3D.timer = setTimeout(late3D.again, 300 * 2 ** late3D.tries++); }
   else if (late3D.want) $('view3dNote').textContent = late3D.note; late3D.want = !ok;
   for (const id of ['view3dBtn', 'learn3d']) { $(id).setAttribute('aria-pressed', String(settings.view3d)); if (!ok) { $(id).disabled = true; $(id).title = $('view3dNote').textContent; } else if ($(id).disabled) { $(id).disabled = false; $(id).title = late3D.title; } }
-  canvas.parentElement.classList.toggle('in3d', settings.view3d); $('learnFloor').classList.toggle('in3d', settings.view3d); setZoom(state.zoom);
+  canvas.parentElement.classList.toggle('in3d', settings.view3d); $('learnFloor').classList.toggle('in3d', settings.view3d); setZoom(floor2.camera.zoom);
 };
 // ----- Choosing clothes (the Clothes window) -----
 // The last choice wins: something chosen for everyone, or for a role, replaces what was chosen before for the dancers in it.
@@ -23491,13 +23598,13 @@ settings.on('hall', () => { hallShow(); draw(); if (state.c) detailView.reset();
 show3D();
 {
   let drag = null;
-  canvas.addEventListener('pointerdown', e => { if (state.zoom > 1) drag = { y: e.clientY, from: floorCentre(state.c.bounds), moved: false }; });
+  canvas.addEventListener('pointerdown', e => { if (floor2.camera.zoom > 1) drag = { y: e.clientY, from: floor2.camera.middle({ c: state.c, t: dancePlayer.beat, focus: state.highlight, bounds: state.c.bounds }), moved: false }; });
   canvas.addEventListener('pointermove', e => {
     if (!drag) return;
     const dy = e.clientY - drag.y;
     if (!drag.moved && Math.abs(dy) < 6) return;
     drag.moved = true;
-    state.panY = drag.from + dy / view(canvas, state.c.bounds).s;
+    floor2.camera.pan = drag.from + dy / floorPlace().s;
     draw();
   });
   const end = () => { if (drag && drag.moved) state.dragged = true; drag = null; };
@@ -23505,7 +23612,7 @@ show3D();
 }
 canvas.addEventListener('click', e => {
   if (state.dragged) { state.dragged = false; return; }   // (the end of dragging the floor along, not a tap on a dancer)
-  const r = canvas.getBoundingClientRect(), v = view(canvas, state.c.bounds), mx = e.clientX - r.left, my = e.clientY - r.top;
+  const r = canvas.getBoundingClientRect(), v = floorPlace(), mx = e.clientX - r.left, my = e.clientY - r.top;
   let best = null, bestD = 0.45 * v.s;
   for (const d of state.c.dancers) {
     const p = Contra.poseAt(state.c, d.id, dancePlayer.beat), dd = Math.hypot(v.X(p.x) - mx, v.Y(p.y) - my);
@@ -23517,14 +23624,14 @@ canvas.addEventListener('click', e => {
 function followDancer(best) {
   if (best && best.couple === state.highlight && best.id !== state.focusId) state.focusId = best.id;
   else { state.highlight = best && best.couple !== state.highlight ? best.couple : null; state.focusId = state.highlight ? best.id : null; }
-  if (state.highlight) state.panY = null;   // (zoomed in, the floor follows the couple)
+  if (state.highlight) floor2.camera.pan = null;   // (zoomed in, the floor follows the couple)
   showJourney(); draw();
 }
 // ---------- Themes ----------
 // ☰ Menu › Look. The colours are in the CSS ([data-look="…"]); `sky` names what moves behind the page (SKIES).
 const LOOKS = [['dark', 'Dark'], ['light', 'Light'], ['auto', 'Match my device'], ['snow', 'Snowy holiday', 'snow'], ['aurora', 'Northern lights', 'aurora'], ['eighties', '80s neon', 'neon'],
   ['stardust', 'Stardust', 'space'], ['goldenrod', 'Goldenrod', 'fireflies'], ['barn', 'Barn dance'], ['autumn', 'Autumn leaves', 'leaves'], ['sea', 'Under the sea', 'bubbles'], ['sunset', 'Sunset'], ['cotton', 'Cotton candy'], ['contrast', 'High contrast']];
-const lightDevice = window.matchMedia('(prefers-color-scheme: light)'), calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+const lightDevice = window.matchMedia('(prefers-color-scheme: light)');
 let look = recall('contra.look'); if (!LOOKS.some(l => l[0] === look)) look = 'dark';
 function setLook(id, keep) {
   look = id; if (keep) store('contra.look', id);
@@ -24017,7 +24124,7 @@ function petTick(now) {
     const b = $('petBtn').getBoundingClientRect(); if (!b.width) return;
     if (!at && state.c.dancers.length) {
       if (now - pet.starAt > 7000 || !state.c.dancers.some(d => d.id === pet.star)) { pet.star = pick(state.c.dancers).id; pet.starAt = now; }
-      const id = state.focusId || pet.star, s = floor3.on && (floor3.spots || []).find(q => q.id === id), f = (s ? floor3.cv : canvas).getBoundingClientRect(); if (s) at = [f.left + s.x, f.top + s.y]; else { const p = Contra.poseAt(state.c, id, dancePlayer.beat), v = view(canvas, state.c.bounds); at = [f.left + v.X(p.x), f.top + v.Y(p.y)]; }
+      const id = state.focusId || pet.star, s = floor3.on && (floor3.spots || []).find(q => q.id === id), f = (s ? floor3.cv : canvas).getBoundingClientRect(); if (s) at = [f.left + s.x, f.top + s.y]; else { const p = Contra.poseAt(state.c, id, dancePlayer.beat), v = floorPlace(); at = [f.left + v.X(p.x), f.top + v.Y(p.y)]; }
     }
     const dx = at ? at[0] - (b.left + b.width / 2) : 0, dy = at ? at[1] - (b.top + b.height * 0.55) : 0, d = Math.hypot(dx, dy) || 1, r = Math.min(1, d / 60) * 3.9; pet.to = [dx / d * r, dy / d * r];
   }
@@ -24516,7 +24623,7 @@ void main() { vec4 q = M * vec4(p, 1.0); nn = mat3(M[0].xyz, M[1].xyz, M[2].xyz)
 
 // ---------- Waltz Break! (December 2026, Ryan): a rhythm game, waltzing round the hall ----------
 // The game itself (what to press, how good it was, and how everybody moves) is `Waltz`, in the script called waltzing. This is what you see, hear and press:
-// the hall and its dancers in 3D (`make3D`, with people and a camera of its own), the steps coming toward you, and the band, which plays up as you dance well.
+// the hall and its dancers in 3D (`View3D`, with people and a camera of its own), the steps coming toward you, and the band, which plays up as you dance well.
 const waltz = (() => {
   const el = $('waltz'), ink = $('wzInk'), KEY = 'contra.waltz', B = Score.BEAT, me = { on: false, mode: '', beat: 0, bps: 2, g: null, party: null };
   const kept = (() => { const o = { tune: 'southwind', hall: '', level: 'easy', role: 'lark', band: '', speed: 1, view: 'auto', taps: true, delay: 0, crowd: 7, look: 1, best: {}, walked: false }; try { const k = JSON.parse(recall(KEY) || '{}'); for (const n in o) if (typeof k[n] === typeof o[n] && k[n] !== null) o[n] = k[n]; } catch (e) { /* nothing kept */ } { const now = { gentle: 'easy', flowing: 'medium', flying: 'hard' }; o.level = now[o.level] || o.level; for (const k of Object.keys(o.best)) { const [, id, l] = k.match(/^(.*) (\w+)$/) || []; if (now[l]) { o.best[`${id} ${now[l]}`] = o.best[k]; delete o.best[k]; } } }   // (what the levels were called at first)
@@ -24584,7 +24691,7 @@ const waltz = (() => {
     c.dancers.forEach(d => { d.look = null; }); cam.set = false; prints.length = 0;
   }
   const lookOf = d => (d.look && d.v === WARDROBE.v ? d.look : (d.v = WARDROBE.v, d.look = wearing(d)));
-  // Everybody at a beat, for `make3D`.
+  // Everybody at a beat, for `View3D`.
   function people(t) {
     const p = me.party, out = [], g = me.g, trip = g && me.mode === 'play' ? t - g.trip : 99, wob = trip < 2.4 ? 0.075 * Math.sin(trip * 7) * Math.exp(-trip * 1.6) : 0;
     p.couples.forEach((k, i) => {
@@ -24835,7 +24942,7 @@ const waltz = (() => {
   async function open(o = {}) {
     if (me.on) return; if (dancePlayer.playing) setPlaying(false); for (const d of document.querySelectorAll('dialog[open]')) d.close(); await musicBox.ready(); if (o.tune) { kept.tune = o.tune; keep(); }
     readTokens(); me.on = true; el.hidden = false; document.body.classList.add('waltzing'); behind = [...document.body.children].filter(x => x !== el && !x.inert && !/^(SCRIPT|STYLE)$/.test(x.tagName)); for (const x of behind) x.inert = true; me.back = document.activeElement;
-    if (!three) { three = make3D($('wzScene'), { stage: true }); three.cv.tabIndex = -1; me.three = three; } if (!three.show(true)) three.on = false; if (!Object.hasOwn(HALLS, kept.hall) && kept.hall !== 'plain') kept.hall = settings.hall; enter(kept.hall); rest(); last = performance.now(); if (!raf) raf = requestAnimationFrame(frame); $('wzStart').focus({ preventScroll: true });
+    if (!three) { three = new View3D($('wzScene'), { stage: true }); three.cv.tabIndex = -1; me.three = three; } if (!three.show(true)) three.on = false; if (!Object.hasOwn(HALLS, kept.hall) && kept.hall !== 'plain') kept.hall = settings.hall; enter(kept.hall); rest(); last = performance.now(); if (!raf) raf = requestAnimationFrame(frame); $('wzStart').focus({ preventScroll: true });
   }
   async function close() { if (!me.on) return; quiet(); me.on = false; me.mode = ''; el.hidden = true; document.body.classList.remove('waltzing'); for (const x of behind) x.inert = false; behind = []; if (three) three.show(false); looked.clear(); if (me.back && me.back.isConnected) me.back.focus({ preventScroll: true }); requestAnimationFrame(() => { fitFloor(); }); }
   me.open = open; me.close = close; me.start = start; me.pause = pause; me.rest = rest; me.enter = enter; me.gather = gather; me.songFor = songFor; me.clearOf = clearOf; me.pieces = pieces; me.keepSteps = keepSteps; me.tap = tap; me.down = down; me.up = up; me.told = told;

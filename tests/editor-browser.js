@@ -55,7 +55,7 @@ let PAGE;
 
   // Builder: robins allemande left once and a half, added to A2.
   await p.click('.chip[data-label="Allemande"]');
-  await p.evaluate(() => { const f = drawPuzzled; window.puzzledOn = new Set(); drawPuzzled = (g, ...a) => { puzzledOn.add(g.canvas.id); return f(g, ...a); }; });
+  await p.evaluate(() => { const f = Lettering.prototype.puzzled; window.puzzledOn = new Set(); Lettering.prototype.puzzled = function (...a) { puzzledOn.add(this.g.canvas.id); return f.apply(this, a); }; });
   await p.waitForTimeout(600);
   check(await p.evaluate(() => [...puzzledOn].every(id => id === 'floor')), 'confused-dancer bubbles are only drawn on the main floor, not in move previews');
   await p.selectOption('#bWho', 'robins'); await p.click('.seg button[data-side="L"]'); await p.selectOption('#bAmt', '1.5');
@@ -491,7 +491,7 @@ let PAGE;
   {
     const tog = on => p.evaluate(on => { for (const id of ['whoTags', 'detail']) { $(id).checked = on; $(id).dispatchEvent(new Event('change', { bubbles: true })); } }, on);
     await tog(true); await p.evaluate(() => { setPlaying(false); seek(30); draw(); }); await p.waitForTimeout(200);
-    const at = id => p.evaluate(id => { const r = $('floor').getBoundingClientRect(), v = view($('floor'), state.c.bounds), q = Contra.poseAt(state.c, id, dancePlayer.beat); return { x: r.left + v.X(q.x), y: r.top + v.Y(q.y) }; }, id);
+    const at = id => p.evaluate(id => { const r = $('floor').getBoundingClientRect(), v = floorPlace(), q = Contra.poseAt(state.c, id, dancePlayer.beat); return { x: r.left + v.X(q.x), y: r.top + v.Y(q.y) }; }, id);
     const id = await p.evaluate(() => { const k = state.c.couples.find(q => q.id !== state.highlight); return k.robin; });
     let pt = await at(id); await p.mouse.click(pt.x, pt.y); await p.waitForTimeout(150);
     const on = await p.evaluate(id => state.focusId === id && $('dpCards').querySelectorAll('.dpcard').length > 0, id);
@@ -552,7 +552,7 @@ let PAGE;
   // Stats for nerds: every size the engine uses is named and has its unit.
   { const ph = await p.evaluate(() => ({ missing: Object.keys(state.c.P).filter(k => !PHYSICS.some(([, l]) => l.some(q => q[0] === k))), extra: PHYSICS.flatMap(([, l]) => l.map(q => q[0])).filter(k => !(k in state.c.P)), html: physicsHtml(state.c.P).replace(/<[^>]+>/g, '|') }));
     check(!ph.missing.length && !ph.extra.length && /Across the set, partner to partner\|+1\.2 m \|+\(3 ft 11 in\)/.test(ph.html), `Stats for nerds names every size and gives its unit (left out: ${ph.missing.concat(ph.extra).join(', ') || 'none'})`); }
-  check(await p.evaluate(() => $('puzzled').checked && typeof drawPuzzled === 'function'), 'confused dancers say so, unless turned off in Settings');
+  check(await p.evaluate(() => $('puzzled').checked && typeof Lettering.prototype.puzzled === 'function'), 'confused dancers say so, unless turned off in Settings');
   check(!(await p.locator('#refsDialog').isVisible()), 'references are hidden until asked for');
   await viaMenu(p, 'helpOpen'); await p.click('#helpRefs'); await p.waitForTimeout(150);
   check(await p.locator('#refsDialog').isVisible() && (await p.locator('#refsDialog a').count()) >= 6, 'the References button opens the list of sources');
@@ -627,7 +627,7 @@ let PAGE;
     await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); if (localStorage.getItem('contra.mode') == null) localStorage.setItem('contra.mode', 'edit'); } catch (e) {} window.__nums = new Set();
       const f = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { if (/^\d+$/.test(String(t))) window.__nums.add(String(t)); return f.call(this, t, ...a); }; });
     await q.goto(PAGE + '?notour'); await q.waitForTimeout(800);
-    const n = await q.evaluate(() => ({ seen: window.__nums.size, couples: Math.max(...state.c.dancers.map(d => d.num)), rad: 0.19 * view().s }));
+    const n = await q.evaluate(() => ({ seen: window.__nums.size, couples: Math.max(...state.c.dancers.map(d => d.num)), rad: 0.19 * floorPlace().s }));
     check(n.seen >= n.couples, `on a small laptop screen (dancers ${n.rad.toFixed(1)} px) the dancers still show their numbers (${n.seen} of ${n.couples})`);
     await ctx.close();
   }
@@ -880,7 +880,7 @@ let PAGE;
     q.on('pageerror', e => errs.push(e.message));
     await q.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); } catch (e) {} });
     await q.goto(PAGE); await q.waitForTimeout(800);
-    const m = () => q.evaluate(() => { const fr = $('floor').getBoundingClientRect(), v = view($('floor'), state.c.bounds); return { h: fr.height, px: 0.5 * v.s, panY: state.panY }; });
+    const m = () => q.evaluate(() => { const fr = $('floor').getBoundingClientRect(), v = floorPlace(); return { h: fr.height, px: 0.5 * v.s, pan: floor2.camera.pan }; });
     const fit = await m(), vh = q.viewportSize().height;
     const gap = await q.evaluate(() => $('playbar').getBoundingClientRect().top - $('floor').getBoundingClientRect().bottom);
     // (Dancers are a little smaller than they could be: the floor leaves room for couples waiting a place beyond the ends.)
@@ -892,10 +892,10 @@ let PAGE;
     const box = await q.locator('#floor').boundingBox(), x = box.x + box.width / 2, y = box.y + box.height * 0.7;
     await q.mouse.move(x, y); await q.mouse.down(); for (let i = 1; i <= 8; i++) await q.mouse.move(x, y - i * 25); await q.mouse.up(); await q.waitForTimeout(150);
     const panned = await m();
-    check(panned.panY != null && !(await q.evaluate(() => state.highlight)), 'phone: dragging the zoomed floor moves along the set (without following anyone)');
-    const spot = await q.evaluate(() => { const v = view($('floor'), state.c.bounds), r = $('floor').getBoundingClientRect(), k = state.c.couples.find(k => { const p = Contra.poseAt(state.c, k.lark, dancePlayer.beat), yy = v.Y(p.y); return yy > 60 && yy < r.height - 60; }), p = Contra.poseAt(state.c, k.lark, dancePlayer.beat); return { x: r.left + v.X(p.x), y: r.top + v.Y(p.y), id: k.id }; });
+    check(panned.pan != null && !(await q.evaluate(() => state.highlight)), 'phone: dragging the zoomed floor moves along the set (without following anyone)');
+    const spot = await q.evaluate(() => { const v = floorPlace(), r = $('floor').getBoundingClientRect(), k = state.c.couples.find(k => { const p = Contra.poseAt(state.c, k.lark, dancePlayer.beat), yy = v.Y(p.y); return yy > 60 && yy < r.height - 60; }), p = Contra.poseAt(state.c, k.lark, dancePlayer.beat); return { x: r.left + v.X(p.x), y: r.top + v.Y(p.y), id: k.id }; });
     await q.tap('#floor', { position: { x: spot.x - box.x, y: spot.y - box.y } }); await q.waitForTimeout(150);
-    check(await q.evaluate(id => state.highlight === id && state.panY == null, spot.id), 'phone: tapping a dancer while zoomed follows their couple, and the view goes with them');
+    check(await q.evaluate(id => state.highlight === id && floor2.camera.pan == null, spot.id), 'phone: tapping a dancer while zoomed follows their couple, and the view goes with them');
     for (let i = 0; i < 4 && !(await q.isDisabled('#zoomOut')); i++) { await q.tap('#zoomOut'); await q.waitForTimeout(150); }
     const back = await m();
     check(Math.abs(back.px - fit.px) < 0.5 && await q.isVisible('.floorwrap .legend'), 'phone: − goes back to the whole set');

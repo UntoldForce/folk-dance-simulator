@@ -1,6 +1,6 @@
 // ---------- Waltz Break! (December 2026, Ryan): a rhythm game, waltzing round the hall ----------
 // The game itself (what to press, how good it was, and how everybody moves) is `Waltz`, in the script called waltzing. This is what you see, hear and press:
-// the hall and its dancers in 3D (`make3D`, with people and a camera of its own), the steps coming toward you, and the band, which plays up as you dance well.
+// the hall and its dancers in 3D (`View3D`, with people and a camera of its own), the steps coming toward you, and the band, which plays up as you dance well.
 const waltz = (() => {
   const el = $('waltz'), ink = $('wzInk'), KEY = 'contra.waltz', B = Score.BEAT, me = { on: false, mode: '', beat: 0, bps: 2, g: null, party: null };
   const kept = (() => { const o = { tune: 'southwind', hall: '', level: 'easy', role: 'lark', band: '', speed: 1, view: 'auto', taps: true, delay: 0, crowd: 7, look: 1, best: {}, walked: false }; try { const k = JSON.parse(recall(KEY) || '{}'); for (const n in o) if (typeof k[n] === typeof o[n] && k[n] !== null) o[n] = k[n]; } catch (e) { /* nothing kept */ } { const now = { gentle: 'easy', flowing: 'medium', flying: 'hard' }; o.level = now[o.level] || o.level; for (const k of Object.keys(o.best)) { const [, id, l] = k.match(/^(.*) (\w+)$/) || []; if (now[l]) { o.best[`${id} ${now[l]}`] = o.best[k]; delete o.best[k]; } } }   // (what the levels were called at first)
@@ -68,7 +68,7 @@ const waltz = (() => {
     c.dancers.forEach(d => { d.look = null; }); cam.set = false; prints.length = 0;
   }
   const lookOf = d => (d.look && d.v === WARDROBE.v ? d.look : (d.v = WARDROBE.v, d.look = wearing(d)));
-  // Everybody at a beat, for `make3D`.
+  // Everybody at a beat, for `View3D`.
   function people(t) {
     const p = me.party, out = [], g = me.g, trip = g && me.mode === 'play' ? t - g.trip : 99, wob = trip < 2.4 ? 0.075 * Math.sin(trip * 7) * Math.exp(-trip * 1.6) : 0;
     p.couples.forEach((k, i) => {
@@ -319,7 +319,7 @@ const waltz = (() => {
   async function open(o = {}) {
     if (me.on) return; if (dancePlayer.playing) setPlaying(false); for (const d of document.querySelectorAll('dialog[open]')) d.close(); await musicBox.ready(); if (o.tune) { kept.tune = o.tune; keep(); }
     readTokens(); me.on = true; el.hidden = false; document.body.classList.add('waltzing'); behind = [...document.body.children].filter(x => x !== el && !x.inert && !/^(SCRIPT|STYLE)$/.test(x.tagName)); for (const x of behind) x.inert = true; me.back = document.activeElement;
-    if (!three) { three = make3D($('wzScene'), { stage: true }); three.cv.tabIndex = -1; me.three = three; } if (!three.show(true)) three.on = false; if (!Object.hasOwn(HALLS, kept.hall) && kept.hall !== 'plain') kept.hall = settings.hall; enter(kept.hall); rest(); last = performance.now(); if (!raf) raf = requestAnimationFrame(frame); $('wzStart').focus({ preventScroll: true });
+    if (!three) { three = new View3D($('wzScene'), { stage: true }); three.cv.tabIndex = -1; me.three = three; } if (!three.show(true)) three.on = false; if (!Object.hasOwn(HALLS, kept.hall) && kept.hall !== 'plain') kept.hall = settings.hall; enter(kept.hall); rest(); last = performance.now(); if (!raf) raf = requestAnimationFrame(frame); $('wzStart').focus({ preventScroll: true });
   }
   async function close() { if (!me.on) return; quiet(); me.on = false; me.mode = ''; el.hidden = true; document.body.classList.remove('waltzing'); for (const x of behind) x.inert = false; behind = []; if (three) three.show(false); looked.clear(); if (me.back && me.back.isConnected) me.back.focus({ preventScroll: true }); requestAnimationFrame(() => { fitFloor(); }); }
   me.open = open; me.close = close; me.start = start; me.pause = pause; me.rest = rest; me.enter = enter; me.gather = gather; me.songFor = songFor; me.clearOf = clearOf; me.pieces = pieces; me.keepSteps = keepSteps; me.tap = tap; me.down = down; me.up = up; me.told = told;

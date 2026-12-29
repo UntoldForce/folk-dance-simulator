@@ -124,7 +124,7 @@ function kalmarArt() {
   for (let i = 0; i < 13; i++) rect(416, 816 + i * 16, 608, 16.5, i % 2 ? '#f7f3ea' : '#b22234'); rect(416, 816, 248, 112, '#33406f'); for (let r = 0; r < 9; r++) for (let q = 0; q < (r % 2 ? 5 : 6); q++) disc(438 + q * 41 + (r % 2 ? 20 : 0), 827 + r * 11.3, 3.6, '#ffffff'); return c;
 }
 
-// ----- The scene: what make3D calls. draw: the sky, the sea and the ship, before the dancers; after: ropes, spray and lamplight, over them. -----
+// ----- The scene: what Renderer3D calls. draw: the sky, the sea and the ship, before the dancers; after: ropes, spray and lamplight, over them. -----
 function kalmarScene(gl, compile) {
   const P = {}, buf = (d, kind = gl.ARRAY_BUFFER, use = gl.STATIC_DRAW) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); if (d) gl.bufferData(kind, d, use); return b; }; for (const n in SEA_SHADERS) P[n] = compile(SEA_SHADERS[n]);
   // The sea's sheet: rings, each a little farther out than the last.

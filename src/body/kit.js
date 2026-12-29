@@ -3,7 +3,7 @@
 // where each foot is (`feetAt`), and whose hand is where (`handsAt`). What's added here is height: a skeleton of 13 bones is
 // stood on those feet and reaches for those hands (`poseBones`), and one body, made of simple rounded shapes (`bodyMesh`), is
 // drawn on it for each dancer by the graphics card (WebGL, which every browser has: nothing to download, no library).
-// `make3D(host)` (src/render/3d/) puts one in an element; the floor and Learn each have their own. Metres; x across, y up the hall, z up.
+// `Renderer3D` (src/render/3d/) draws them, and `View3D` (src/app/views/) puts that on the page; the floor and Learn each have their own. Metres; x across, y up the hall, z up.
 const BONE = { hips: 0, chest: 1, head: 2, L: { arm: 3, fore: 4, thigh: 5, shin: 6, foot: 7, hand: 13 }, R: { arm: 8, fore: 9, thigh: 10, shin: 11, foot: 12, hand: 14 } }, BONES = 15;   // (a hand goes with its forearm, except palm to palm)
 const CLOTH = { skin: 0, top: 1, bottom: 2, trim: 3, shoe: 4, hair: 5, eye: 6, mouth: 7, hat: 8, brim: 9, wood: 10, metal: 11, sole: 12, white: 13, gold: 14, sock: 15 };
 const BODY = { hip: 0.884, hipSide: 0.085, thigh: 0.41, shin: 0.41, ankle: 0.075, waist: 0.1, shoulder: 0.355, shoulderSide: 0.165, neck: 0.464, head: 1.07, arm: 0.28, fore: 0.31, top: 1.76 };

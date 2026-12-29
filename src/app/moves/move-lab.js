@@ -101,14 +101,14 @@ const moveLab = (() => {
   async function share() { await flush(); const m = ed.move, link = linkHome() + '#move=' + Contra.packMove(m); showLink({ title: 'Share this move', link, subject: m.name, name: `“${m.name}”`, thing: 'the move', what: `Anyone who opens this link can see “${m.name}” danced, keep it, and put it in a dance.`, about: 'The link is the move itself: its paths, hands, steps and name are packed into the address. Nothing is stored on a website. (A dance’s own link carries the moves you made for it, so there’s no need to send both.)' }); }
 
   // --- The floor ---
-  const PAD = { l: 0.55, r: 0.55, t: 0.5, b: 0.5 };
+  const flat = new FlatView($('mvCanvas'), { pad: { l: 0.55, r: 0.55, t: 0.5, b: 0.5 } });
   function fit() { const b = Contra.stageMove(ed.move).bounds, w = Math.max(0, 1.2 - (b.maxX - b.minX)) / 2, h = Math.max(0, 1.2 - (b.maxY - b.minY)) / 2; ed.bounds = { minX: b.minX - w, maxX: b.maxX + w, minY: b.minY - h, maxY: b.maxY + h }; }
   const stage = () => ed.c || (ed.c = Object.assign(Contra.stageMove(ed.move), {}));
   const shown = () => { const b = ed.bounds, k = 1 / ed.zoom; if (ed.zoom === 1) return b; const at = ed.node != null && ed.tab === 'path' ? me().path[ed.node] : S().people[ed.i].at(ed.t), w = (b.maxX - b.minX) / 2 * k, h = (b.maxY - b.minY) / 2 * k; ed.look = drag ? ed.look : { x: at.x, y: at.y }; return { minX: ed.look.x - w, maxX: ed.look.x + w, minY: ed.look.y - h, maxY: ed.look.y + h }; };
   // Where a point in the hall is on the screen, and back again: `z` metres up. The same for both views.
   function geo() {
     const r = $('mvFloor').getBoundingClientRect(), w = r.width, h = r.height;
-    if (!in3D || !three || !three.VP) { const v = view($('mvCanvas'), shown(), PAD), x0 = v.X(0), y0 = v.Y(0); return { w, h, s: v.s, at: p => [v.X(p.x), v.Y(p.y), 1], un: (x, y) => ({ x: (x - x0) / v.s, y: (y0 - y) / v.s }) }; }
+    if (!in3D || !three || !three.VP) { const v = flat.place(stage(), ed.t, { bounds: shown() }), x0 = v.X(0), y0 = v.Y(0); return { w, h, s: v.s, at: p => [v.X(p.x), v.Y(p.y), 1], un: (x, y) => ({ x: (x - x0) / v.s, y: (y0 - y) / v.s }) }; }
     const M = three.VP, A = three.camera.now, sub = (a, b) => a.map((v, i) => v - b[i]), norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); }, f = norm(sub(A.eye, A.at)), rt = norm([-f[1], f[0], 0]), up = cross3(f, rt);
     return { w, h, s: h / 2 / A.tan / Math.max(0.5, Math.hypot(...sub(A.eye, A.at))), at: (p, z = 0) => { const q = [0, 1, 2, 3].map(i => M[i] * p.x + M[4 + i] * p.y + M[8 + i] * z + M[12 + i]); return q[3] < 0.1 ? null : [(q[0] / q[3] + 1) / 2 * w, (1 - q[1] / q[3]) / 2 * h, q[3]]; },
       un: (x, y, z = 0) => { const X = 2 * x / w - 1, Y = 1 - 2 * y / h, a = M[0] - X * M[3], b = M[4] - X * M[7], c = X * (M[11] * z + M[15]) - (M[8] * z + M[12]), d = M[1] - Y * M[3], e = M[5] - Y * M[7], g = Y * (M[11] * z + M[15]) - (M[9] * z + M[13]), D = a * e - b * d; return Math.abs(D) < 1e-6 ? null : { x: (c * e - b * g) / D, y: (a * g - c * d) / D }; },
@@ -312,13 +312,13 @@ const moveLab = (() => {
   function play(on) { if (on && ed.move && ed.t >= B() - 0.01) ed.t = 0; if (ed.playing !== on) ed.dirty = true; ed.playing = on; $('mvPlay').textContent = on ? 'Pause' : 'Play'; $('mvPlay').setAttribute('aria-pressed', String(on)); }
   function tick(dt, bps) {
     if (!showing() || !ed.move) return; const n = B(); if (ed.playing) { ed.t += dt * bps * +$('mvSpeed').value; if (ed.t > n + 1.2) ed.t = 0; } const t = Math.min(ed.t, n), c = stage(), was = ed.t; ed.t = t;
-    if (in3D && (three || make()).on) three.draw(c, t, { trailFrom: t, focusId: c.dancers[ed.i].id, bounds: ed.bounds }); else drawFloor($('mvCanvas'), c, t, { trailFrom: t, bounds: shown(), pad: PAD, hands: true });
+    const solid = in3D && (three || make()).on; (solid ? three : flat).draw(c, t, { trailFrom: t, focusId: c.dancers[ed.i].id, bounds: solid ? ed.bounds : shown(), hands: true });
     ink(); drawTime(); $('mvBeat').textContent = t >= n - 0.01 ? 'The end' : `Beat ${Math.floor(t + 1e-6) + 1} of ${n}`; const now = performance.now(); if (now > tipUntil) { const h = ed.playing || drag || ed.undo.length > 4 ? '' : HINTS[ed.tab]; if ($('mvTip').textContent !== h) $('mvTip').textContent = h; }
     // (The panel is made again when what's chosen changes, not while something in it is being dragged or typed in.)
     const typing = document.activeElement && $('mvSide').contains(document.activeElement) && (document.activeElement.type === 'range' && ed.token || /^(text|number|textarea)$/.test(document.activeElement.type) && !ed.dirty); if (!drag && !slide && !typing && (ed.dirty && !ed.token || !ed.playing && Math.round(t * 4) !== sideAt)) side(); ed.t = was;
   }
   let three = null, in3D = false;
-  const make = () => { three = make3D($('mvFloor'), { stage: false, roles: true, before: $('mvInk'), keep: 'contra.view3d.moves', onPick: () => null }); three.show(true); return three; };
+  const make = () => { three = new View3D($('mvFloor'), { stage: false, roles: true, before: $('mvInk'), keep: 'contra.view3d.moves', onPick: () => null }); three.show(true); return three; };
   const show3D = on => { in3D = on; $('mvFloor').classList.toggle('in3d', on); $('mv3d').setAttribute('aria-pressed', String(on)); $('mv3d').disabled = $('view3d').disabled; if (three) three.show(on); };
   const zoom = k => { if (in3D && three) three.nearer(k); else ed.zoom = Math.max(1, Math.min(5, ed.zoom * k)); };
 

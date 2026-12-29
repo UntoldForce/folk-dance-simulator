@@ -47,9 +47,10 @@ pasted one after another, so a name made in one can be used in the others. A new
 | **`src/music/`** | Tunes, bands, tunes as plain facts and MIDI files, sheet music. Never touches the page | `tunes.js`, `bands.js`, `score.js`, `sheet.js` |
 | **`src/places/`** | The land, and every place on the dance map. Never touches the page | `famous-places.js`, `more-places.js`, `places.js` |
 | **`src/body/`** | A dancer in 3D: head and hair, shape, skeleton, clothes, how they move. `people/` has the dancers people make | `moving.js`, `skeleton.js`, `clothes.js`, `dressing.js`, `people/choices.js` |
-| **`src/scene/`** | What's in a 3D picture: the camera, the band, the lights; the dance halls, a file for each with its size, floor and light, then how it's built; the ship | `scene.js`, `camera.js`, `halls/halls.js`, `halls/kit.js`, `halls/nelson.js`, `ship/ship.js` |
-| **`src/render/`** | Drawing the floor from above (`2d/`) and in 3D (`3d/`) | `2d/floor.js`, `3d/make3d.js` |
+| **`src/scene/`** | What's in a picture, on the flat floor or in 3D: the cameras, the band, the lights; the dance halls, a file for each with its size, floor and light, then how it's built; the ship | `scene.js`, `camera.js`, `flat-scene.js`, `halls/halls.js`, `halls/kit.js`, `halls/nelson.js`, `ship/ship.js` |
+| **`src/render/`** | Drawing a scene: the floor from above (`2d/`), in 3D (`3d/`), and the words over both. Never touches the page | `2d/renderer.js`, `3d/renderer.js`, `lettering.js` |
 | **`src/app/`** | Everything you can press | `core.js`, `controls.js`, `buttons.js`, `start.js` |
+| · views | A dance on the page: a canvas or an element, its camera, its renderer, and dragging and tapping it. `draw.js` draws the floor's | `views/flat-view.js`, `views/view-3d.js`, `draw.js` |
 | · settings and playing | The one place each setting is kept, what settings there are, and their controls; what beat it's at | `settings/list.js`, `settings/settings.js`, `player.js`, `playing.js` |
 | · the editor | The rows, the move list, each move's picture and card | `editor/rows.js`, `editor/pool.js`, `editor/pictures.js`, `editor/builder.js` |
 | · cards | A caller's own dances, writing on them, reading a photo of one | `cards/card-box.js`, `cards/pen.js`, `cards/read-card.js` |
@@ -57,7 +58,7 @@ pasted one after another, so a name made in one can be used in the others. A new
 | · the dance map, Waltz Break!, the pet | | `map/map.js`, `waltz/waltz.js`, `pet/sayings.js` |
 | · the look of it | Windows and themes | `windows.js`, `themes.js` |
 
-**From a dance to the screen:** words → `parseDance` → moves → `compile` → a path for each dancer → `poseAt` → `drawFloor`. In 3D: → `poseAt` → `peopleAt` (people) → `sceneAt` (in a hall, from somewhere) → `make3D` (the picture).
+**From a dance to the screen:** words → `parseDance` → moves → `compile` → a path for each dancer → `poseAt` → `flatSceneAt` (seen from above) → `Renderer2D` (the picture). In 3D: → `poseAt` → `peopleAt` (people) → `sceneAt` (in a hall, from somewhere) → `Renderer3D` (the picture).
 
 ## Tools
 

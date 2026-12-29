@@ -1797,7 +1797,7 @@ has one thing for each place: head, glasses, neck, over the top, and legs. `PATT
   shape. Things round the body are made for each build. Flat caps, straw hats and cowboy hats use the hair that's tucked in for holiday hats.
 - **Holiday hats** (☰ Menu › Fun) go on over whatever the hall's set chose, but not over a hat somebody picked themselves.
 - **In their role's colour** (`inRole`, Ryan): top to toe, the skirt or trousers a shade darker and anything extra a shade lighter, patterns and all. It's
-  always so in Learn and the move editor, where telling the roles apart matters most (`make3D(…, { roles: true })`). On the floor it's a tick box in
+  always so in Learn and the move editor, where telling the roles apart matters most (`new View3D(…, { roles: true })`). On the floor it's a tick box in
   Clothes (`WARDROBE.roles`), off to begin with. The colours somebody chose are kept for when it's unticked.
 - **Sets** (`CLOTHES_SETS`): a bit of everything, cèilidh, barn dance, garden party, morris dancers, and the plainer ones. `Surprise me`
   dresses everyone afresh; `No extras` takes off every pattern and extra. Role colour stays the default for tops everywhere.
@@ -2087,7 +2087,7 @@ and level. Good timing (within about 0.025 seconds) gets five stars up to Hard a
 dancing. No person has tuned it yet, so the numbers in `LEVELS` and `GOT` are the place to look if it feels too hard or too easy.
 
 **The dancers** are the simulator's own bodies, but not its engine's: a waltz has no hands-fours, so `moment` says where each figure has the two of them, `pose`
-evens that out, and `feet` puts each foot down where its dancer is about to be and leaves it there until the other has taken over. `make3D` draws people from anywhere now
+evens that out, and `feet` puts each foot down where its dancer is about to be and leaves it there until the other has taken over. `View3D` draws people from anywhere now
 (`draw(c, t, { figures, camera, paint, names })`).
 
 **The logo** (Ryan: "a fun, retro 80s style look", "kind of like an arcade game") is chrome and neon, a striped sunset and a grid. There's nobody in it, on purpose: Ryan doesn't want the logo to say who dances which role. It's one drawing in the page, every letter a
@@ -2165,7 +2165,7 @@ scene… I would love for dynamics graphics quality, with higher-end computers s
 - **One pavilion with a Night button**, not two halls: it's one place, with one story and one pin on the map. The button is on the floor beside the places to watch from, only where a hall has a night.
 - **Floor shine** (Matte, As it is, Just polished) is for all levels but Simple. "As it is" is each hall's own `gloss`.
 
-**How it works** (`GFX`, `lightsOf`, `roomLight`, `FINE`, `fineKit`, then `finer` and `glossy` in `make3D`)
+**How it works** (`GFX`, `lightsOf`, `roomLight`, `FINE`, `fineKit`, then `finer` and `glossy` in `Renderer3D`)
 
 - *Lights.* Each lamp in a hall and each bulb on a string is a light. Close together they count as one (`lightsOf`). What they do to the floor, and to the air all through the room after dark, is worked
   out once for each hall and kept as two small pictures (`roomLight`). Each dancer is lit by the nearest few (4, or 8 at Best), so they brighten as they turn under a string.
@@ -2196,11 +2196,19 @@ the beat. Neither class knows about the page, so `tests/classes.js` tries both w
 - Learn, the move editor, a move's close-up, the music editor and Waltz Break! still have players of their own, and the last two their own settings.
 
 ## From a beat to a picture (December 2026)
-Step 5 of splitting the app into parts. `make3D` used to do everything a 3D picture needs. Now it only draws, and each layer hands the next plain data:
+Step 5 of splitting the app into parts. One long function, `make3D`, used to do everything a 3D picture needs. Now each layer hands the next plain data:
 1. **The engine** says where everyone is, with their feet and hands (`poseAt`, `feetAt`, `handsAt`).
 2. **The body** (`src/body/`) makes a *person* of each dancer: `peopleAt` (where every part of them is, evened out), `posed` (their bones), `dressed` (their clothes, hat and colours).
 3. **The scene** (`sceneAt`, `src/scene/scene.js`) puts them in a hall, with the band (`bandAt`), the trails on the floor (`trailsAt`) and a place to watch from. `lights.js` says which lamps light whom.
-4. **The renderer** (`make3D`) draws that. It asks nobody where anything is.
+4. **The renderer** (`Renderer3D`) draws that. It asks nobody where anything is.
+
+The flat floor skips the body: `flatSceneAt` (`scene/flat-scene.js`) is the dance and the beat, the hands-fours (`fours.js`), who's out, and where everything is seen from straight above; `Renderer2D` draws it.
+
+- **Two renderers, one method.** `new Renderer2D(canvas).draw(scene)` and `new Renderer3D(canvas, letters).draw(scene)`. Neither looks anything up on the page or in the settings: colors, sizes, names and what to show
+  come in the scene, and how fine to draw comes by `choose`. `Renderer3D` does ask the device what it can do, for Automatic. The words over both pictures (tags, names, speech bubbles) are drawn by the same code, `Lettering`.
+- **Two views, used the same way** (`src/app/views/`). A view is the app's part: `FlatView` has a canvas and `View3D` an element with buttons, dragging and the keyboard; each has a camera and a renderer, reads the settings, and
+  has `draw(c, t, q)`. The floor (`floor2`, `floor3`), Learn and the move editor have one of each and draw on whichever is showing; Waltz Break! has a `View3D`, and the little pictures of moves have a `FlatView`.
+- **`FlatCamera`** (`scene/flat-camera.js`) fits everyone in, zooms (`zoom`) and stays where it's dragged (`pan`) or with whoever's followed. `aim` says where everything is on the picture, for drawing and for tapping (`floorPlace()`).
 
 - **`Camera`** (`src/scene/camera.js`) is where the dance is watched from: its `view`, how far it's been turned, tipped and brought closer by hand, and the glide from one place to the next.
   Dragging and the buttons only tell it (`look`, `drag`, `turn`, `nearer`). `aim` is where it wants to be; `glide` is where it is now (`camera.now`). Each 3D view has one of its own: `floor3.camera`.

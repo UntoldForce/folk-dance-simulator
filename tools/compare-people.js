@@ -15,7 +15,7 @@ const kit = () => {
   window.cmpShow = async ({ dance, beat = 20, set = {}, view, three = true, follow = null, wear, zoom = 1, look = 'dark' }) => {
     setMode('watch'); setPlaying(false); if (dance !== window.cmpDance) { loadDance(dance); window.cmpDance = dance; setPlaying(false); }
     cmpPut({ gfx: 'standard', shine: 'usual', hall: 'plain', hallNight: false, hats: 'none', pet: false, fives: true, hands: true, feet: true, whoTags: false, trailLen: '3', ...set }); setLook(look);
-    clothes.wear({ set: 'mix', lark: {}, robin: {}, one: {}, roles: false, ...wear }); if (floor3.on !== three) $('view3dBtn').click(); state.zoom = 1; state.panY = null; if (!three && zoom > 1) setZoom(zoom);
+    clothes.wear({ set: 'mix', lark: {}, robin: {}, one: {}, roles: false, ...wear }); if (floor3.on !== three) $('view3dBtn').click(); setZoom(1); if (!three && zoom > 1) setZoom(zoom);
     if ((state.highlight || null) !== (follow == null ? null : state.c.dancers[follow].couple)) followDancer(follow == null ? null : state.c.dancers[follow]); if (three) { floor3.look(view || 'hall'); if (zoom !== 1) floor3.nearer(zoom); }
     seek(beat); for (let i = 0; i < 90 && folks.all().length && three; i++) { floor3.show(true); draw(); await new Promise(r => setTimeout(r, 12)); if (!folkQueue.size && i > 8) break; } return cmpFloor();
   };
