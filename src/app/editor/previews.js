@@ -1,11 +1,9 @@
 // ----- Move previews: one hands-four dancing just this move, on a loop -----
 // What each move is, in plain words (our own descriptions; see docs/FIGURES.md).
 const DESCRIPTIONS = {
-  'Allemande': 'Face each other as you meet and join hands palm to palm, fingers up, then walk around each other. Allemande right turns clockwise, left counter-clockwise. Once and a half trades places.',
+  ...Contra.byName(f => f.about),
   'Swing': 'Ballroom-style hold, right hip to right hip, turning clockwise with a walking or buzz step. It ends with the lark on the left and the robin on the right, facing the way the next figure needs.',
   'Shoulder round': 'Walk around each other without touching, keeping eye contact. A right shoulder round turns clockwise. Older dances call this a "gypsy".',
-  'Arm turn': 'Link arms and turn around each other, much like an allemande.',
-  'Two-hand turn': 'Take both hands at arm\'s length and walk around each other.',
   'Pull by': 'Take the named hand with the person you face, pull past each other by that shoulder, and let go.',
   'Box the gnat': 'Right hands joined: pull in close, push back out, then circle around each other to trade places. The lark turns right and the robin turns left under the arch; you end face to face.',
   'Pass through': 'Walk forward past the person you face by the named shoulder, without hands.',
@@ -91,8 +89,6 @@ const DESCRIPTIONS = {
   'Promenade': 'In a square, partners side by side, lark on the inside, walk counter-clockwise around the square to the lark\'s home place, then wheel to face in.',
   'Grand right and left': 'In a square, face your partner and pull by right, then the next by left, and so on, larks going counter-clockwise and robins clockwise. Half way you meet your partner on the far side; all the way brings you home.',
   'Next square': 'In a grid square, the named couples pass through the middle of their square and carry on into the same place in the next square. A couple with no square beyond them turns as a couple to face back in.',
-  'Hand turn': 'Step in, take the named hand at arm\'s length (a light finger clasp in English dances) and walk around each other, then step back out. Right turns clockwise.',
-  'Bentley allemande': 'An English allemande: the robin steps forward and holds up the named hand while the lark walks once around them by that shoulder, holding that hand; then both step back.',
   'Rip and snort': 'In a square, everyone joins hands. One couple leads down the middle and under an arch made by the couple opposite, pulling the line after them. Then they let go of each other: the lark goes left, the robin right, and each draws half the line round the outside until everyone is home. The arching couple turn under their own arms to finish. Name another couple to have them lead: “Couple 3 rip and snort”.',
   'Split the ring': 'In a square, one couple goes down the middle and between the couple opposite. They part, lark to the left and robin to the right, and walk round the outside to home.',
   'Grand square': 'In a square, everyone walks the edges of a small square, four beats to a side, turning a quarter at each corner. The heads start forward while the sides back away from their partners. After 16 beats everyone is home, and then you do it all in reverse. Half stops after the first 16.',

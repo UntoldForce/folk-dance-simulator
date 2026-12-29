@@ -138,6 +138,12 @@ It's all in `src/app/editor/pictures.js`.
 - **The last two** are only for a move with a left and a right. `'x'` swaps left and right (turns, circles and stars);
   `'y'` swaps top and bottom (passing by one shoulder or the other, crossing the set).
 
+**If the move has a file in `src/figures/`,** its picture is there, with the same four things under names. The drawing kit's helpers are handed to it:
+
+```js
+picture: { words: 'hold hands, walk round', side: 'R', mirror: 'x', draw(g, { pairOf, roundEach }, m) { … } },
+```
+
 ### The kit
 
 | Write | For |

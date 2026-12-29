@@ -50,5 +50,5 @@ function poseBones(M, q) {
 
 // How high joined hands are held (metres), by figure; and the figures where somebody goes under them.
 const PALMS_UP = 1.27;   // (a ricochet: palms pressed together, fingers up, between the chest and the shoulders)
-const HOLD_UP = { allemande: 1.2, handTurn: 1.2, bentleyAllemande: 1.2, star: 1.18, facingStar: 1.18, grandChain: 1.12, swing: 1.2, coupleRound: 1.12, twoHandTurn: 1.02, balanceWave: 1.24, formWave: 1.24, wave: 1.24, tradeWave: 1.24, spinTop: 1.24, swingThrough: 1.24, armTurn: 1.08 };
-const HANDS_OVER = /^(californiaTwirl|starThrough|boxTheGnat|swatTheFlea|ripSnort|archDive|dixieTwirl|halfSashay|rollAway|twirl|petronella)$/, EYES_ON = /^(swing|allemande|handTurn|bentleyAllemande|twoHandTurn|armTurn|balance|courtesyTurn|coupleRound|butterflyWhirl)$/;
+const HOLD_UP = { ...Contra.byFigure(f => f.handsUp), star: 1.18, facingStar: 1.18, grandChain: 1.12, swing: 1.2, coupleRound: 1.12, balanceWave: 1.24, formWave: 1.24, wave: 1.24, tradeWave: 1.24, spinTop: 1.24, swingThrough: 1.24 };
+const HANDS_OVER = /^(californiaTwirl|starThrough|boxTheGnat|swatTheFlea|ripSnort|archDive|dixieTwirl|halfSashay|rollAway|twirl|petronella)$/, EYES_ON = new Set([...Object.keys(Contra.byFigure(f => f.eyesOn)), 'swing', 'balance', 'courtesyTurn', 'coupleRound', 'butterflyWhirl']);

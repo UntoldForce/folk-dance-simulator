@@ -2160,7 +2160,7 @@ const Contra = (() => {
     const side = (d, o) => (d.a == null ? 0 : Math.cos(d.a) * (o.y - d.y) - Math.sin(d.a) * (o.x - d.x));
     return side(p, q) + side(q, p) > 0.05 ? 'L' : 'R';
   };
-  const handOf = (call, p, q) => (call.hand === 'handy' ? handyHand(p, q) : call.hand);
+  const handOf = (call, p, q) => (call.hand === 'handy' ? handyHand(p, q) : call.hand || call.side);   // (some moves keep their hand as `hand`, some as `side`)
   // Smooth start-to-stop progress (zero speed and acceleration at both ends).
   const mj = u => { u = clamp01(u); return u * u * u * (10 + u * (-15 + 6 * u)); };
   // Progress that ramps up over the first `r` of the figure, cruises, then ramps down.
@@ -3034,7 +3034,287 @@ const Contra = (() => {
     return out;
   }
 
+  // ---------- Hands ----------
+  // Who holds whose hand during each figure, as { a, ah, b, bh, u0, u1 }: dancer index a's hand ah ('R', 'L', or
+  // 'near' for whichever hand is toward the other) holds b's hand bh from u0 to u1 through the figure. bh can also be
+  // a place on b ('back': a hand at the middle of their back; 'shoulderR'/'shoulderL': on their shoulder), which b
+  // doesn't hold. A hold with `center` (a star) reaches into the middle of those dancers instead. Each figure's file says its own
+  // (src/figures/); HOLDS (hands.js) has them all.
+  const hold = (a, ah, b, bh, u0 = 0, u1 = 1) => ({ a, ah, b, bh, u0, u1 });
+  const BODY_SPOTS = new Set(['back', 'shoulderR', 'shoulderL']);
+  const ballroom = (l, r) => [hold(l, 'L', r, 'R', 0.15, 0.85), hold(l, 'R', r, 'back', 0.15, 0.85), hold(r, 'L', l, 'shoulderR', 0.15, 0.85)].map(h => ({ ...h, frame: true }));
+  // Who each dancer is nearest at a moment of a figure (to find who meets whom), among those `ok` allows.
+  const nearestAt = (fns, i, u, ok) => { const p = fns[i](u); let best = null, bd = Infinity;
+    fns.forEach((f, j) => { if (j === i || !ok(j)) return; const q = f(u), d = Math.hypot(p.x - q.x, p.y - q.y); if (d < bd) { bd = d; best = j; } }); return best; };
+  // Hands joined with your neighbours in the wave the figure ends in, from u0 to the end.
+  const waveHolds = (name, u0) => (ps, call, ctx) => waveNeighbours(FIGURES[name].plan(ps, call, ctx).map(f => f(1))).map(([i, j]) => hold(i, 'near', j, 'near', u0, 1));
+  const roleAt = (ctx, i) => (ctx.keys && ctx.keys[i] ? ctx.keys[i][0] : i === 0 ? 'L' : 'R');
+  const larkFirst = ctx => (roleAt(ctx, 1) === 'L' && roleAt(ctx, 0) !== 'L' ? [1, 0] : [0, 1]);
+  // Neighbors around a ring (in order around its middle) hold near hands.
+  const ringHolds = (ps, u0, u1) => {
+    if (ps.length < 3) return ps.length === 2 ? [hold(0, 'near', 1, 'near', u0, u1)] : [];
+    const c = centroid(ps), order = ps.map((d, i) => i).sort((i, j) => angleTo(c, ps[i]) - angleTo(c, ps[j]));
+    return order.map((i, k) => hold(i, 'near', order[(k + 1) % order.length], 'near', u0, u1));
+  };
+  const sameHand = (h, u0, u1) => ps => [hold(0, h, 1, h, u0, u1)];
+  // Dancers standing in one or more rings round a middle (split where the distance from it jumps by half a metre): each
+  // holds near hands with the dancers either side in their ring, where they're within reach (1.6 m).
+  const ringsHolds = ps => {
+    const c = centroid(ps), byR = ps.map((d, i) => i).sort((i, j) => dist(c, ps[i]) - dist(c, ps[j])), rings = [[]];
+    byR.forEach((i, n) => { if (n && dist(c, ps[i]) - dist(c, ps[byR[n - 1]]) > 0.5) rings.push([]); rings[rings.length - 1].push(i); });
+    return rings.flatMap(r => { const o = r.slice().sort((i, j) => angleTo(c, ps[i]) - angleTo(c, ps[j]));
+      return o.length < 2 ? [] : o.map((i, k) => [i, o[(k + 1) % o.length]]).filter(([i, j], k) => (o.length > 2 || k === 0) && dist(ps[i], ps[j]) < 1.6).map(([i, j]) => hold(i, 'near', j, 'near')); });
+  };
+  // A line side by side facing F: each takes the right hand of the one on their right in their left.
+  // The order a hands-four stands in its line going down the hall, from the left end as you face down (see downHall).
+  const hallOrder = (ps, ctx) => [0, 1, 2, 3].sort((i, j) => Math.abs(ps[j].x - ps[i].x) > 0.3 ? ps[j].x - ps[i].x : Math.sign((ps[i].x + ps[j].x) / 2 - ctx.cx) * (ps[i].y - ps[j].y));
+  const lineHolds = (ps, F, u0, u1, idx = ps.map((d, i) => i)) => {
+    const rx = Math.sin(F), ry = -Math.cos(F), o = idx.slice().sort((i, j) => (ps[i].x * rx + ps[i].y * ry) - (ps[j].x * rx + ps[j].y * ry));
+    return o.slice(1).map((j, k) => hold(o[k], 'R', j, 'L', u0, u1));
+  };
+  // Pairs of partners (L1 with R1 ...) among the dancers of a plan, by their keys.
+  const partnerPairs = ctx => (ctx.keys || []).flatMap((k, i) => (k[0] === 'L' && ctx.keys.indexOf('R' + k.slice(1)) >= 0 ? [[i, ctx.keys.indexOf('R' + k.slice(1))]] : []));
+  // For the Checks: the hand a move's words name, and the hands they ask for when both give the same one.
+  const namedHand = call => [call.hand, call.side].find(h => h === 'R' || h === 'L') || null;
+  const bothGive = h => (h === 'R' || h === 'L' ? { [h]: { kind: 'hand', theirs: h } } : {});
+  // ---------- Figures ----------
+  // A figure is the idea of a move ("allemande"); a move is one use of it in a dance ("neighbor allemande left 1½, 8 beats").
+  // Each figure has a file in src/figures/, with everything about it. `figure(code, { … })` puts it on the list, and the tables
+  // the rest of the simulator uses are made from that list, by the figure's code (the engine's tables) or by its name (the page's).
+  // Figures without a file yet are still written straight into those tables. allemande.js is a good one to copy.
+  //
+  // The code is what a dance's moves and saved links call it: once people have used it, it never changes.
+  //
+  //   name        what people call it, and what the page finds it by
+  //   about       what it is, for someone who's never danced it
+  //
+  // How it's danced (`dancers`: where each one is; `move`: what the line of the dance says; `around`: the set, and everyone's sizes)
+  //   group       'pair' or 'four': how many dance it together
+  //   path        (dancers, move, around) => a path for each dancer, from u = 0 to 1 (docs/ADDING-A-MOVE.md, step 2)
+  //   hands       (dancers, move, around) => who holds whose hand, from when to when (see engine/holding.js); or 'none'
+  //   handsNamed  (move, lark) => the hands the words ask for, for the Checks
+  //   handsUp     how high joined hands are held in 3D, in metres, if it isn't at the waist (1)
+  //   handsCross  true: an arm across the body is part of it
+  //   eyesOn      true: they look at each other
+  //   onDiagonal  true: it can be danced "on the left diagonal"
+  //   leadIn      what comes first when it can't start from long lines (see SETUP in engine/how-long.js)
+  //   how         the hold and the footwork, in a sentence or two
+  //
+  // How long, and how hard
+  //   beats       a number, if it always goes the same distance; { onceRound: n } if it depends how far; or (move) => a number
+  //   difficulty  0 needs no telling, 0.5 a usual evening's dancers manage, 1 is for experts (docs/RATINGS.md)
+  //
+  // In the editor
+  //   choices     { who, side, amount }: what can be chosen (who: 'anyPair', or a list)
+  //   usual       { who, side, amount }: how it starts out
+  //   editor      { family, say, recognize, english, beats }: its family (1 to 9), how it's written in a dance, how to know that
+  //               wording again, true if it's English, and its beats only if the editor starts it with different ones from `beats`
+  //   picture     { words, draw: (g, tools, m) => …, side, mirror }, or `like`, the name of the figure drawn the same (docs/ICONS.md)
+  //   lesson      { steps, end, tip }: the steps for Learn (app/learn/lessons.js)
+  //   pet         lines for the pet; or the code of a figure whose lines it borrows
+  //
+  // A version is nearly the same figure under another name: it says only what's different, and has the rest from the main one.
+  //   versions    { 'Its name': { code, … } } (with no code of its own, it's danced as the main one, and only the page tells them apart)
+  //
+  // `node tests/figure-files.js` checks that nothing's missing or misspelled.
+  const FIGURE_FILES = [];
+  function figure(code, { versions = {}, ...main }) {
+    FIGURE_FILES.push({ code, ...main });
+    for (const [name, its] of Object.entries(versions)) FIGURE_FILES.push({ code, ...main, pet: Array.isArray(main.pet) ? code : main.pet, ...its, name, versionOf: code });
+  }
+  // One thing about every figure that has it, by the figure's code, or by its name.
+  const factsBy = (list, key, get) => Object.fromEntries(list.map(f => [f[key], get(f)]).filter(([, v]) => v != null && v !== false));
+  const byFigure = get => factsBy(FIGURE_FILES.filter(f => f.code !== f.versionOf), 'code', get);
+  const byName = get => factsBy(FIGURE_FILES, 'name', get);
+  // Allemande, and the arm turn: the same walk round each other, by the elbow.
+  figure('allemande', {
+    name: 'Allemande',
+    about: 'Face each other as you meet and join hands palm to palm, fingers up, then walk around each other. Allemande right turns clockwise, left counter-clockwise. Once and a half trades places.',
+
+    group: 'pair',
+    path([p, q], move, around) {
+      const c = mid(p, q), r0 = dist(p, q) / 2, rh = Math.min(r0, around.p.allemandeGap / 2);
+      const dir = handOf(move, p, q) === 'L' ? 1 : -1;            // left hand turns counter-clockwise seen from above
+      const sweep = dir * move.turns * TAU;
+      // A quarter or three quarters round ends across the line they started on, where others stand: from far
+      // apart within a four (say robins on the diagonal), they finish at arm's length there rather than back out at that distance.
+      const odd = Math.abs(((move.turns % 0.5) + 0.5) % 0.5 - 0.25) < 0.05, re = odd ? Math.max(rh, r0 - 0.8) : r0;
+      // They face each other as they meet, then turn close together looking partly at each other.
+      return [p, q].map(d => {
+        const a0 = angleTo(c, d);
+        return u => {
+          const ang = a0 + sweep * trap(u, 0.25);
+          const r = lerp(u > 0.5 ? re : r0, rh, u < 0.2 ? mj(u / 0.2) : u > 0.8 ? mj((1 - u) / 0.2) : 1);
+          const toward = ang + Math.PI, turning = toward - dir * around.p.allemandeLook;
+          const face = u < 0.2 ? lerpAngle(toward, turning, mj(u / 0.2)) : turning;
+          return { x: c.x + r * Math.cos(ang), y: c.y + r * Math.sin(ang), a: settle(d.a, face, u) };
+        };
+      });
+    },
+    // (Held from when they've come together, a fifth of the way in, as the path has it, until they part.)
+    hands: (dancers, move) => sameHand(handOf(move, ...dancers), 0.2, 0.8)(dancers),
+    handsNamed: move => bothGive(namedHand(move)),
+    handsUp: 1.2,
+    eyesOn: true,
+    onDiagonal: true,
+    how: 'Hands join palm to palm, fingers up, elbows bent and close to the body; lean back a little against each other and walk forward around each other, the joined hands at the middle.',
+
+    beats: { onceRound: 16 / 3 },   // (8 beats is 1½)
+    difficulty: 0.15,
+
+    choices: { who: 'anyPair', side: 'hand', amount: 'turns' },
+    usual: { who: 'neighbors', side: 'R', amount: 1 },
+    editor: { family: 1, say: '{who} allemande {side} {amount}' },
+    picture: { words: 'hold hands, walk round', side: 'R', mirror: 'x',
+      draw(g, { pairOf, roundEach }, m) { const [a, b] = pairOf(m); roundEach(g.hands(50, 24, 50, 76), [a, b]).at(a, 50, 16, 0).at(b, 50, 84, 180); } },
+    lesson: {
+      steps: [
+        [1, 'Step toward {them} and join {S} hands: palm to palm, fingers up, elbow bent.'],
+        [2, 'Walk forward around each other, {T}. Lean back just a little, so you can both feel the weight.'],
+        [6, 'Ease the hold and look for where you go next.'],
+      ],
+      end: 'Once around brings you back to where you began; once and a half trades your places.',
+      tip: 'Give a little weight and get a little back: that is what makes it turn. Keep your thumb out of it, and never squeeze.',
+    },
+    pet: ['No thumbs! Thumbs are for hitchhiking.', 'Mind the wrists. Wrists are friends.', 'Round and round by the hand. I have no hands. I have dreams.', 'Hands at elbow height! Nobody’s pouring tea.', 'It’s a handshake that got carried away.'],
+
+    versions: {
+      'Arm turn': {
+        code: 'armTurn',
+        about: 'Link arms and turn around each other, much like an allemande.',
+        hands: (dancers, move) => sameHand(handOf(move, ...dancers), 0.12, 0.88)(dancers),
+        handsUp: 1.08,
+        onDiagonal: false,
+        how: 'Hook elbows (or hold forearms) and walk forward around each other.',
+        beats: { onceRound: 6 },
+        difficulty: 0.1,
+        editor: { family: 1, say: '{who} arm {side} {amount}', recognize: /\barm (right|left)|arm turn/ },
+        picture: { words: 'link elbows, walk round', side: 'R', mirror: 'x',
+          draw(g, { pairOf, roundEach }, m) { const [a, b] = pairOf(m); roundEach(g.hands(50, 32, 50, 68, 9), [a, b], 38, -40).at(a, 50, 28, 0).at(b, 50, 72, 180); } },
+        lesson: {
+          steps: [
+            [1, 'Link {S} elbows with {them}, or hold each other’s forearm.'],
+            [2, 'Walk forward around each other, {T}.'],
+            [7, 'Let go and step back to place.'],
+          ],
+          end: 'Back where you began, once around.',
+          tip: 'Hold your own weight up, and keep the elbow soft.',
+        },
+      },
+    },
+  });
+  // Two-hand turn: both hands joined at arm's length, facing each other.
+  figure('twoHandTurn', {
+    name: 'Two-hand turn',
+    about: 'Take both hands at arm\'s length and walk around each other.',
+
+    group: 'pair',
+    path: (dancers, move, around) => turnPair(dancers, (move.side === 'L' ? 1 : -1) * move.turns * TAU, around.p.handHold, 0, around.p),
+    hands: () => [hold(0, 'R', 1, 'L', 0.08, 0.92), hold(0, 'L', 1, 'R', 0.08, 0.92)],
+    handsNamed: () => ({ R: { kind: 'hand', theirs: 'L' }, L: { kind: 'hand', theirs: 'R' } }),
+    handsUp: 1.02,
+    handsCross: true,
+    eyesOn: true,
+    how: 'Face each other, both hands joined (right in left, left in right), and walk around each other clockwise.',
+
+    beats: { onceRound: 6 },
+    difficulty: 0.05,
+
+    choices: { who: 'anyPair', side: 'rot', amount: 'turns' },
+    usual: { who: 'partners', side: 'R', amount: 1 },
+    editor: { family: 1, say: '{who} two-hand turn {side} {amount}', recognize: /two-hand turn/ },
+    picture: { words: 'both hands, walk round', side: 'R', mirror: 'x',
+      draw(g, { pairOf, roundEach }, m) { const [a, b] = pairOf(m); roundEach(g.hands(39, 16, 39, 84).hands(61, 16, 61, 84), [a, b], 40, -45, 48).at(a, 50, 16, 90).at(b, 50, 84, -90); } },
+    lesson: {
+      steps: [
+        [1, 'Give both hands to {them}: right in left, left in right.'],
+        [2, 'Walk around each other {T}, arms gently rounded, a light pull between you.'],
+        [7, 'Let go and settle back into your line.'],
+      ],
+      end: 'Back where you began, once around.',
+      tip: 'Look at each other, and use all the music: this one is never in a hurry.',
+    },
+    pet: 'allemande',
+  });
+  // Hand turn (English): take the hand at arm's length (a finger clasp) and walk around each other.
+  figure('handTurn', {
+    name: 'Hand turn',
+    about: 'Step in, take the named hand at arm\'s length (a light finger clasp in English dances) and walk around each other, then step back out. Right turns clockwise.',
+
+    group: 'pair',
+    path: (dancers, move, around) => turnPair(dancers, (move.side === 'L' ? 1 : -1) * move.turns * TAU, around.p.handHold, 0.6, around.p),
+    hands: (dancers, move) => sameHand(move.side, 0.08, 0.92)(dancers),
+    handsNamed: move => bothGive(move.side),
+    handsUp: 1.2,
+    eyesOn: true,
+    onDiagonal: true,
+    how: 'Join the named hands at shoulder height and walk forward around each other.',
+
+    beats: { onceRound: 6 },
+    difficulty: 0.1,
+
+    choices: { who: 'anyPair', side: 'hand', amount: 'turns' },
+    usual: { who: 'partners', side: 'R', amount: 1 },
+    editor: { family: 1, say: '{who} turn by the {side} hand {amount}', recognize: /hand turn|turn (by the )?(right|left)/, english: true },
+    picture: { words: 'hold hands, walk round', side: 'R', mirror: 'x', like: 'Allemande' },
+    lesson: {
+      steps: [
+        [1, 'Give your {S} hand to {them}, at about shoulder height.'],
+        [2, 'Walk forward around each other, {T}, arms rounded.'],
+        [7, 'Let go and settle into place.'],
+      ],
+      end: 'Back where you began, once around.',
+      tip: 'It’s lighter than an allemande: hands meet, and hardly pull.',
+    },
+    pet: 'allemande',
+  });
+  // Bentley allemande (English allemande): the robin steps forward and turns in place holding up the named hand;
+  // the lark walks once around her by that shoulder, and both step back.
+  figure('bentleyAllemande', {
+    name: 'Bentley allemande',
+    about: 'An English allemande: the robin steps forward and holds up the named hand while the lark walks once around them by that shoulder, holding that hand; then both step back.',
+
+    group: 'pair',
+    path([lark, robin], move, around) {
+      // The lark's circle is an oval, narrower along the line, so the couples beside have room for theirs.
+      const dir = move.side === 'L' ? 1 : -1, f = angleTo(robin, lark), c = { x: robin.x + 0.2 * Math.cos(f), y: robin.y + 0.2 * Math.sin(f) };
+      const a0 = angleTo(c, lark), r0 = dist(c, lark), rr = 0.5, side = around.p.bodyGap - 0.02;
+      const turn = u => dir * TAU * trap(clamp01((u - 0.12) / 0.76), 0.2);
+      const larkAt = u => ovalAt(c, a0, u < 0.12 ? lerp(r0, rr, mj(u / 0.12)) : u > 0.88 ? lerp(rr, r0, mj((u - 0.88) / 0.12)) : rr, side, turn(u));
+      return [
+        u => { const at = larkAt(u); return { x: at.x, y: at.y, a: settle(lark.a, angleTo(c, at) + dir * Math.PI / 2, u, 0.12) }; },
+        u => { const s = u < 0.12 ? mj(u / 0.12) : u > 0.88 ? mj((1 - u) / 0.12) : 1;
+          return { x: lerp(robin.x, c.x, s), y: lerp(robin.y, c.y, s), a: settle(robin.a, angleTo(c, larkAt(u)), u, 0.12) }; },
+      ];
+    },
+    hands: (dancers, move) => sameHand(move.side, 0.1, 0.9)(dancers),
+    handsNamed: move => bothGive(move.side),
+    handsUp: 1.2,
+    eyesOn: true,
+    how: 'One holds up the named hand and stands; the other takes it and walks around them by that shoulder; then both step back.',
+
+    beats: 8,
+    difficulty: 0.7,
+
+    choices: { who: 'anyPair', side: 'hand' },
+    usual: { who: 'partners', side: 'R' },
+    editor: { family: 1, say: '{who} Bentley allemande {side}', recognize: /bentley/, english: true },
+    picture: { words: 'one walks round the other', side: 'R', mirror: 'y',
+      draw(g, { pairOf, ring }, m) { const [a, b] = pairOf(m); g.hands(14, 50, 56, 50).go(a, ring(56, 50, 35, -160, 130)).at(b, 56, 50, 90).at(a, 14, 50, -90); } },
+    lesson: {
+      steps: [
+        [1, 'Take the hand held up for you, and start walking around {them}.', 'Hold up your {S} hand and stand still.'],
+        [3, 'Walk all the way around them, {S} shoulder toward them.', 'Turn your head to follow as they walk around you.'],
+        [7, 'Let go, and both step back.'],
+      ],
+      end: 'Both back where you began.',
+      tip: 'The one in the middle is a post: tall, still, and a little amused.',
+    },
+    pet: 'allemande',
+  });
+  // Each figure's path. The ones with a file (src/figures/) come from there; the rest are still here.
   const FIGURES = {
+    ...byFigure(f => ({ group: f.group, plan: f.path })),
     longLines: { group: 'four', any: true, plan(ps, call, ctx) {
       // (Never past the middle of the set: lines that start close in, say just out of a swing, step only as far as
       // leaves the two lines a body's width apart, rather than walking through each other.)
@@ -3063,26 +3343,6 @@ const Contra = (() => {
       order.forEach((i, k) => (slot[i] = ctx.cx + (1.5 - k) * 0.7));
       return ps.map((d, i) => u => { const s = mj(clamp01(u / form)), f = call.fb ? bump(clamp01((u - form) / (1 - form))) : 0;
         return { x: lerp(d.x, slot[i], s), y: lerp(d.y, c.y, s) + Math.sin(F) * ctx.p.linesStep * f, a: settle(d.a, F, u, 0.2) }; });
-    } },
-
-    allemande: { group: 'pair', plan([p, q], call, ctx) {
-      const c = mid(p, q), r0 = dist(p, q) / 2, rh = Math.min(r0, ctx.p.allemandeGap / 2);
-      const dir = handOf(call, p, q) === 'L' ? 1 : -1;            // left hand turns counter-clockwise seen from above
-      const sweep = dir * call.turns * TAU;
-      // A quarter or three quarters round ends across the line they started on, where others stand: from far
-      // apart within a four (say robins on the diagonal), they finish at arm's length there rather than back out at that distance.
-      const odd = Math.abs(((call.turns % 0.5) + 0.5) % 0.5 - 0.25) < 0.05, re = odd ? Math.max(rh, r0 - 0.8) : r0;
-      // They face each other as they meet, then turn close together looking partly at each other.
-      return [p, q].map(d => {
-        const a0 = angleTo(c, d);
-        return u => {
-          const ang = a0 + sweep * trap(u, 0.25);
-          const r = lerp(u > 0.5 ? re : r0, rh, u < 0.2 ? mj(u / 0.2) : u > 0.8 ? mj((1 - u) / 0.2) : 1);
-          const toward = ang + Math.PI, turning = toward - dir * ctx.p.allemandeLook;
-          const face = u < 0.2 ? lerpAngle(toward, turning, mj(u / 0.2)) : turning;
-          return { x: c.x + r * Math.cos(ang), y: c.y + r * Math.sin(ang), a: settle(d.a, face, u) };
-        };
-      });
     } },
 
     balance: { group: 'pair', plan([p, q], call, ctx) {
@@ -3184,9 +3444,6 @@ const Contra = (() => {
     // ---------- Turns with one person ----------
     // Shoulder round (formerly "gypsy"): walk around each other without touching, looking at each other.
     shoulderRound: { group: 'pair', plan: (ps, call, ctx) => turnPair(ps, (call.side === 'L' ? 1 : -1) * call.turns * TAU, ctx.p.shoulderGap, 0, ctx.p) },
-    armTurn: { group: 'pair', plan: (ps, call, ctx) => FIGURES.allemande.plan(ps, { ...call, hand: call.side }, ctx) },
-    // Two-hand turn: both hands joined at arm's length, facing each other.
-    twoHandTurn: { group: 'pair', plan: (ps, call, ctx) => turnPair(ps, (call.side === 'L' ? 1 : -1) * call.turns * TAU, ctx.p.handHold, 0, ctx.p) },
 
     // ---------- Trading places ----------
     passThrough: { group: 'pair', plan: (ps, call, ctx) => FIGURES.pullBy.plan(ps, { ...call, hand: call.side }, ctx) },
@@ -4437,22 +4694,6 @@ const Contra = (() => {
         return u => { const ang = a0 + dir * Math.PI * mj((u - 0.3) / 0.4), r = u < 0.3 ? lerp(r0, rc, mj(u / 0.3)) : u > 0.7 ? lerp(rc, r0, mj((u - 0.7) / 0.3)) : rc;
           return { x: c.x + r * Math.cos(ang), y: c.y + r * Math.sin(ang), a: settle(d.a, ang + Math.PI, u, 0.15) }; }; });
     } },
-    // Right or left hand turn: take the hand at arm's length (a finger clasp) and walk around each other.
-    handTurn: { group: 'pair', plan: (ps, call, ctx) => turnPair(ps, (call.side === 'L' ? 1 : -1) * call.turns * TAU, ctx.p.handHold, 0.6, ctx.p) },
-    // Bentley allemande (English allemande): the robin steps forward and turns in place holding up the named hand;
-    // the lark walks once around her by that shoulder, and both step back.
-    bentleyAllemande: { group: 'pair', plan([lark, robin], call, ctx) {
-      // The lark's circle is an oval, narrower along the line, so the couples beside have room for theirs.
-      const dir = call.side === 'L' ? 1 : -1, f = angleTo(robin, lark), c = { x: robin.x + 0.2 * Math.cos(f), y: robin.y + 0.2 * Math.sin(f) };
-      const a0 = angleTo(c, lark), r0 = dist(c, lark), rr = 0.5, side = ctx.p.bodyGap - 0.02;
-      const turn = u => dir * TAU * trap(clamp01((u - 0.12) / 0.76), 0.2);
-      const larkAt = u => ovalAt(c, a0, u < 0.12 ? lerp(r0, rr, mj(u / 0.12)) : u > 0.88 ? lerp(rr, r0, mj((u - 0.88) / 0.12)) : rr, side, turn(u));
-      return [
-        u => { const at = larkAt(u); return { x: at.x, y: at.y, a: settle(lark.a, angleTo(c, at) + dir * Math.PI / 2, u, 0.12) }; },
-        u => { const s = u < 0.12 ? mj(u / 0.12) : u > 0.88 ? mj((1 - u) / 0.12) : 1;
-          return { x: lerp(robin.x, c.x, s), y: lerp(robin.y, c.y, s), a: settle(robin.a, angleTo(c, larkAt(u)), u, 0.12) }; },
-      ];
-    } },
     // Hey for three: the three dancers on each side of the set weave a figure eight along it, passing alternate
     // shoulders; the top dancer starts down toward the middle. A half hey swaps the ends.
     heyThree: { group: 'four', any: true, plan(ps, call, ctx) {
@@ -4816,53 +5057,10 @@ const Contra = (() => {
   };
 
   // ---------- Hands ----------
-  // Who holds whose hand during each figure, as { a, ah, b, bh, u0, u1 }: dancer index a's hand ah ('R', 'L', or
-  // 'near' for whichever hand is toward the other) holds b's hand bh from u0 to u1 through the figure. bh can also be
-  // a place on b ('back': a hand at the middle of their back; 'shoulderR'/'shoulderL': on their shoulder), which b
-  // doesn't hold. A hold with `center` (a star) reaches into the middle of those dancers instead. Figures not listed
-  // are danced without hands.
-  const hold = (a, ah, b, bh, u0 = 0, u1 = 1) => ({ a, ah, b, bh, u0, u1 });
-  const BODY_SPOTS = new Set(['back', 'shoulderR', 'shoulderL']);
-  const ballroom = (l, r) => [hold(l, 'L', r, 'R', 0.15, 0.85), hold(l, 'R', r, 'back', 0.15, 0.85), hold(r, 'L', l, 'shoulderR', 0.15, 0.85)].map(h => ({ ...h, frame: true }));
-  // Who each dancer is nearest at a moment of a figure (to find who meets whom), among those `ok` allows.
-  const nearestAt = (fns, i, u, ok) => { const p = fns[i](u); let best = null, bd = Infinity;
-    fns.forEach((f, j) => { if (j === i || !ok(j)) return; const q = f(u), d = Math.hypot(p.x - q.x, p.y - q.y); if (d < bd) { bd = d; best = j; } }); return best; };
-  // Hands joined with your neighbours in the wave the figure ends in, from u0 to the end.
-  const waveHolds = (name, u0) => (ps, call, ctx) => waveNeighbours(FIGURES[name].plan(ps, call, ctx).map(f => f(1))).map(([i, j]) => hold(i, 'near', j, 'near', u0, 1));
-  const roleAt = (ctx, i) => (ctx.keys && ctx.keys[i] ? ctx.keys[i][0] : i === 0 ? 'L' : 'R');
-  const larkFirst = ctx => (roleAt(ctx, 1) === 'L' && roleAt(ctx, 0) !== 'L' ? [1, 0] : [0, 1]);
-  // Neighbors around a ring (in order around its middle) hold near hands.
-  const ringHolds = (ps, u0, u1) => {
-    if (ps.length < 3) return ps.length === 2 ? [hold(0, 'near', 1, 'near', u0, u1)] : [];
-    const c = centroid(ps), order = ps.map((d, i) => i).sort((i, j) => angleTo(c, ps[i]) - angleTo(c, ps[j]));
-    return order.map((i, k) => hold(i, 'near', order[(k + 1) % order.length], 'near', u0, u1));
-  };
-  const sameHand = (h, u0, u1) => ps => [hold(0, h, 1, h, u0, u1)];
-  // Dancers standing in one or more rings round a middle (split where the distance from it jumps by half a metre): each
-  // holds near hands with the dancers either side in their ring, where they're within reach (1.6 m).
-  const ringsHolds = ps => {
-    const c = centroid(ps), byR = ps.map((d, i) => i).sort((i, j) => dist(c, ps[i]) - dist(c, ps[j])), rings = [[]];
-    byR.forEach((i, n) => { if (n && dist(c, ps[i]) - dist(c, ps[byR[n - 1]]) > 0.5) rings.push([]); rings[rings.length - 1].push(i); });
-    return rings.flatMap(r => { const o = r.slice().sort((i, j) => angleTo(c, ps[i]) - angleTo(c, ps[j]));
-      return o.length < 2 ? [] : o.map((i, k) => [i, o[(k + 1) % o.length]]).filter(([i, j], k) => (o.length > 2 || k === 0) && dist(ps[i], ps[j]) < 1.6).map(([i, j]) => hold(i, 'near', j, 'near')); });
-  };
-  // A line side by side facing F: each takes the right hand of the one on their right in their left.
-  // The order a hands-four stands in its line going down the hall, from the left end as you face down (see downHall).
-  const hallOrder = (ps, ctx) => [0, 1, 2, 3].sort((i, j) => Math.abs(ps[j].x - ps[i].x) > 0.3 ? ps[j].x - ps[i].x : Math.sign((ps[i].x + ps[j].x) / 2 - ctx.cx) * (ps[i].y - ps[j].y));
-  const lineHolds = (ps, F, u0, u1, idx = ps.map((d, i) => i)) => {
-    const rx = Math.sin(F), ry = -Math.cos(F), o = idx.slice().sort((i, j) => (ps[i].x * rx + ps[i].y * ry) - (ps[j].x * rx + ps[j].y * ry));
-    return o.slice(1).map((j, k) => hold(o[k], 'R', j, 'L', u0, u1));
-  };
-  // Pairs of partners (L1 with R1 ...) among the dancers of a plan, by their keys.
-  const partnerPairs = ctx => (ctx.keys || []).flatMap((k, i) => (k[0] === 'L' && ctx.keys.indexOf('R' + k.slice(1)) >= 0 ? [[i, ctx.keys.indexOf('R' + k.slice(1))]] : []));
+  // Who holds whose hand during each figure (how a hold is written: holding.js). Figures not listed are danced without hands.
   const HOLDS = {
+    ...byFigure(f => typeof f.hands === 'function' && f.hands),
     made: (ps, call, ctx) => madeHolds(ps, call, ctx),   // (see the moves people make)
-    // (Held from when they've come together, a fifth of the way in, as the allemande plan has it, until they part.)
-    allemande: (ps, call) => sameHand(handOf(call, ps[0], ps[1]), 0.2, 0.8)(ps),
-    armTurn: (ps, call) => sameHand(call.side, 0.12, 0.88)(ps),
-    handTurn: (ps, call) => sameHand(call.side, 0.08, 0.92)(ps),
-    bentleyAllemande: (ps, call) => sameHand(call.side, 0.1, 0.9)(ps),
-    twoHandTurn: () => [hold(0, 'R', 1, 'L', 0.08, 0.92), hold(0, 'L', 1, 'R', 0.08, 0.92)],
     balance: (ps, call) => (call.hand ? sameHand(call.hand, 0, 1)(ps) : []),
     pullBy: (ps, call) => sameHand(call.hand, 0, 0.6)(ps),
     boxTheGnat: sameHand('R', 0, 1),
@@ -5038,7 +5236,7 @@ const Contra = (() => {
   const FRAME_OUT = 0.3, BLADE = 0.1;   // a ballroom hold: how far out to the side the joined hands are, and how far round her back his other hand is
   const MIN_HOLD = 1;   // beats: the shortest a hand is held (taking hold and letting go included)
   // Holds where crossing an arm in front of or behind the body is part of the figure.
-  const CROSSED_ON_PURPOSE = new Set(['downHall', 'swing', 'courtesyTurn', 'promenade', 'promenadeAcross', 'promenadeAround', 'dixieTwirl', 'boxTheGnat', 'swatTheFlea', 'californiaTwirl', 'starThrough', 'chain', 'rightLeftThrough', 'poussette', 'twoHandTurn']);
+  const CROSSED_ON_PURPOSE = new Set(['downHall', 'swing', 'courtesyTurn', 'promenade', 'promenadeAcross', 'promenadeAround', 'dixieTwirl', 'boxTheGnat', 'swatTheFlea', 'californiaTwirl', 'starThrough', 'chain', 'rightLeftThrough', 'poussette', ...Object.keys(byFigure(f => f.handsCross))]);
   function shoulder(p, h) { const s = h === 'R' ? 1 : -1; return { x: p.x + s * SHOULDER * Math.sin(p.a), y: p.y - s * SHOULDER * Math.cos(p.a) }; }
   function nearHand(p, q) { return dist(shoulder(p, 'R'), q) < dist(shoulder(p, 'L'), q) ? 'R' : 'L'; }
   function handGeometry(ids, holds, poseOf, t) {
@@ -5093,6 +5291,7 @@ const Contra = (() => {
   // a swing with the same people, so they stand side by side; 'facing': a swing with the others, so the named pair
   // face each other across the set). Used by the move builder's preview and the tests.
   const SETUP = {
+    ...byFigure(f => f.leadIn),
     californiaTwirl: 'pair', rollAway: 'pair', halfSashay: 'pair', courtesyTurn: 'pair', turnAsCouple: 'pair', butterflyWhirl: 'pair', gate: 'pair',
     chain: '(8) Neighbor swing', rightLeftThrough: '(8) Neighbor swing', hey: '(8) Neighbor swing', flutterwheel: '(8) Neighbor swing',
     starPromenade: '(8) Neighbor swing', giveAndTake: '(8) Neighbor swing', upHall: '(8) Down the hall in a line of four', petronella: '(4) Balance the ring',
@@ -5102,14 +5301,14 @@ const Contra = (() => {
 
   // Typical lengths in beats, for moves that always go the same distance: the ContraLab timing chart (contralab.org),
   // and Contrafusion for pull by (4 beats; 2 when done rapidly as a single change).
-  const TYPICAL_BEATS = { outside: 6, centerWave: 4, swingThrough: 8, boxCirculate: 4, archDive: 4, crossTrails: 4, passOcean: 4, tradeWave: 6, spinTop: 8, scootBack: 6, circulate: 4, walkDodge: 4, contraCorners: 16, balanceRing: 4, balanceWave: 4, zigzag: 8,   // (a zig is 4 and a zag is 4)
+  const TYPICAL_BEATS = { ...byFigure(f => typeof f.beats !== 'object' && f.beats), outside: 6, centerWave: 4, swingThrough: 8, boxCirculate: 4, archDive: 4, crossTrails: 4, passOcean: 4, tradeWave: 6, spinTop: 8, scootBack: 6, circulate: 4, walkDodge: 4, contraCorners: 16, balanceRing: 4, balanceWave: 4, zigzag: 8,   // (a zig is 4 and a zag is 4)
     // (Give and take, 8: the lines go in and come back with it. Where the lines went forward in a move of their own before it, or the call is only "larks take partners", with no steps in, it's 4. So it is after balancing the ring: balance, then take them to your side, 8 for the two.)
     giveAndTake: k => (k.linesCome || k.afterRing || k.whom ? 4 : 8), shortLines: k => (k.fb ? 8 : 4), promenadeAcross: 8, promenadeAround: 8, turnAlone: 2, dixieTwirl: 4, castAcross: 8, heyThreeSide: 8, crossoverMirrorHey: 16, chevron: 8, openChain: 8, doubleFigureEight: k => (k.turns === 0.5 ? 8 : 16), longLines: k => (oneWay(k) ? 4 : 8), balance: 4, boxTheGnat: 4, swing: 4, pullBy: 4,
     swatTheFlea: 4, californiaTwirl: 4, starThrough: 4, rollAway: 4, halfSashay: 4,
     passThrough: 4, petronella: 4, courtesyTurn: 4, turnAsCouple: 4, chain: 8, rightLeftThrough: 8, flutterwheel: 8,
     forwardBack: 8, nextSquare: 8, ripSnort: k => (k.four ? 8 : 16), grandSquare: k => (k.turns === 0.5 ? 16 : 32), grandChain: k => (k.turns > 0.5 ? 10 : 8), leadOut: 4, peek: 8, roundCouple: 8, roundTwo: 16, oyster: 8, birdie: 16, basket: 8, splitRing: 12, face: 2,
     leadAway: k => (k.oneWay ? 4 : 8), leadThrough: 8, toBottom: 8,
-    siding: 8, sharpSiding: 8, upDouble: 8, honour: 2, adjust: 2, holeInWall: 4, bentleyAllemande: 8 };
+    siding: 8, sharpSiding: 8, upDouble: 8, honour: 2, adjust: 2, holeInWall: 4 };
   const SOURCE = { made: 'whoever made the move', pullBy: 'Contrafusion', balanceRing: 'the simulator', balanceWave: 'the simulator', giveAndTake: 'the simulator', zigzag: 'the simulator' };
   const oneWay = k => /\bforward\b/i.test(k.text || '') !== /\bback\b|&\s*b\b/i.test(k.text || '') || /\bon the way back\b/i.test(k.text || '');   // long lines forward only, or back only
   // Moves that can go different distances (Ryan: "if the standard movement takes 8 beats to go one full revolution, then
@@ -5118,8 +5317,8 @@ const Contra = (() => {
   // allemande are for 1½ (170 of 173 in the library), for a circle or a star once. Going round one person without
   // joined hands is a little slower: about 6 beats a turn, so once fits its 8 easily and 1½ is brisk (Cary Ravitz).
   // Square through is by the hand. docs/FIGURES.md, "How long moves take", has the table.
-  const PACE = { allemande: 16 / 3, circle: 8, star: 8, facingStar: 8, singleFile: 8, starPromenade: 8, coupleDosido: 8,
-    dosido: 6, seesaw: 6, shoulderRound: 6, madRobin: 6, armTurn: 6, twoHandTurn: 6, handTurn: 6, gate: 8, poussette: 12, promenadeAround: 32,
+  const PACE = { ...byFigure(f => f.beats.onceRound), circle: 8, star: 8, facingStar: 8, singleFile: 8, starPromenade: 8, coupleDosido: 8,
+    dosido: 6, seesaw: 6, shoulderRound: 6, madRobin: 6, gate: 8, poussette: 12, promenadeAround: 32,
     hey: 16, heyThree: 8, figureEight: 16, dolphinHey: 16, grandRL: 16, orbit: 12, squareThrough: 2, circularHey: 2, coupleRound: 12 };
   // The beats a move needs for how far it goes (not rounded), or null if that isn't known.
   const beatsFor = k => {
@@ -5225,7 +5424,7 @@ const Contra = (() => {
     const t = String(text).toLowerCase().replace(/\bgentlespoons?\b/g, 'larks').replace(/\bladles?\b/g, 'robins');
     return DETAILS.filter(d => d.re.test(t) && !readings.some(k => k && k.fig && d.used(k))).map(d => d.name);
   }
-  const DIAG_FIGS = new Set(['chain', 'rightLeftThrough', 'pullBy', 'swing', 'allemande', 'hey', 'circle', 'balance', 'balanceWave', 'dosido', 'shoulderRound', 'passThrough', 'star', 'handTurn', 'boxTheGnat', 'seesaw', 'promenade', 'promenadeAcross']);
+  const DIAG_FIGS = new Set([...Object.keys(byFigure(f => f.onDiagonal)), 'chain', 'rightLeftThrough', 'pullBy', 'swing', 'hey', 'circle', 'balance', 'balanceWave', 'dosido', 'shoulderRound', 'passThrough', 'star', 'boxTheGnat', 'seesaw', 'promenade', 'promenadeAcross']);
   function parseFigure(text) {
     const own = madeIn(text); if (own) return own.read;
     // A long wave in the center (or middle) of the set: any line that says both (Ryan), or that has dancers walk in to
@@ -9209,23 +9408,22 @@ const Contra = (() => {
   // along a long line, …); the people a move names are the ones who dance it (partners with partners, the neighbor
   // the dance means, the shadow); nobody is left without anyone to dance a move with; and nobody has to run, spin or
   // jump faster than a person can. One note per move and kind of problem, naming a dancer and the beat.
-  const NO_HANDS = new Set(['dosido', 'seesaw', 'shoulderRound', 'passThrough', 'turnAlone', 'outside', 'madRobin', 'cross', 'turnSingle', 'siding', 'sharpSiding',
+  const NO_HANDS = new Set([...Object.keys(byFigure(f => f.hands === 'none')), 'dosido', 'seesaw', 'shoulderRound', 'passThrough', 'turnAlone', 'outside', 'madRobin', 'cross', 'turnSingle', 'siding', 'sharpSiding',
     'honour', 'figureEight', 'heyThree', 'heyThreeSide', 'crossTrails', 'orbit', 'petronella', 'grandSquare', 'peek', 'roundTwo', 'circularHey', 'splitRing', 'face']);
   const NUM_WORD = { '2nd': 2, second: 2, '3rd': 3, third: 3 };
   const ROLE_HANDS = new Set(['swing', 'californiaTwirl', 'courtesyTurn']);   // (moves whose hands differ by role)
   // The hands a move is danced with, for one dancer of it (by role), as { R, L }: { kind: 'hand', theirs } for a hand
   // holding the other's right or left hand, { kind: 'body' } for a hand on them, { kind: 'center' } for a hand in the
   // middle of a star, 'held' for a hand joined with someone; undefined where the move doesn't say.
+  const HANDS_NAMED = byFigure(f => f.handsNamed);
   function handsCalledFor(call, role) {
+    if (HANDS_NAMED[call.fig]) return HANDS_NAMED[call.fig](call, role === 'L');
     const h = call.hand === 'R' || call.hand === 'L' ? call.hand : null, sd = call.side === 'R' || call.side === 'L' ? call.side : null, lark = role === 'L';
     const one = x => (x ? { [x]: { kind: 'hand', theirs: x } } : {});
     switch (call.fig) {
-      case 'allemande': return one(h || sd);
-      case 'armTurn': case 'handTurn': case 'bentleyAllemande': return one(sd);
       case 'pullBy': case 'balance': return one(h);
       case 'boxTheGnat': return one('R');
       case 'swatTheFlea': return one('L');
-      case 'twoHandTurn': return { R: { kind: 'hand', theirs: 'L' }, L: { kind: 'hand', theirs: 'R' } };
       case 'swing': return lark ? { R: { kind: 'body' }, L: { kind: 'hand', theirs: 'R' } } : { R: { kind: 'hand', theirs: 'L' }, L: { kind: 'body' } };
       case 'californiaTwirl': return lark ? { R: { kind: 'hand', theirs: 'L' } } : { L: { kind: 'hand', theirs: 'R' } };
       case 'courtesyTurn': return lark ? { R: { kind: 'body' }, L: { kind: 'hand', theirs: 'L' } } : { L: { kind: 'hand', theirs: 'L' } };
@@ -9740,6 +9938,7 @@ const Contra = (() => {
   // (The Caller's Box glossary, the English tutorial, the CDSS and Ravitz notes: see docs/REVIEW.md). `{w}` is who
   // it's danced with, `{h}` the hand named.
   const HOW = {
+    ...byFigure(f => f.how),
     ripSnort: 'Hands joined all round and held low; the couple opposite hold theirs up in an arch. Only the leading couple let go, and only of each other. A walking step.',
     grandSquare: 'No hands, or a light near hand as you walk beside someone. Three walking steps and a quarter turn on the fourth, keeping the lines of the square straight.',
     grandChain: 'Right hands together in the middle, a star of four; then the courtesy turn: left hand in left in front, the lark’s right hand on the robin’s back.',
@@ -9753,11 +9952,6 @@ const Contra = (() => {
     balance: 'Step forward onto the right foot and bring the left beside it (or rock onto it, or kick), then step back onto the left and bring the right beside it.',
     balanceRing: 'Hands joined in the ring, elbows bent: step in toward the middle on the right foot, then back out on the left.',
     balanceWave: 'Hands joined palm to palm, fingers up, with the dancers beside you in the wave: step forward on the right foot, then back on the left.',
-    allemande: 'Hands join palm to palm, fingers up, elbows bent and close to the body; lean back a little against each other and walk forward around each other, the joined hands at the middle.',
-    armTurn: 'Hook elbows (or hold forearms) and walk forward around each other.',
-    handTurn: 'Join the named hands at shoulder height and walk forward around each other.',
-    bentleyAllemande: 'One holds up the named hand and stands; the other takes it and walks around them by that shoulder; then both step back.',
-    twoHandTurn: 'Face each other, both hands joined (right in left, left in right), and walk around each other clockwise.',
     dosido: 'Face each other; walk forward passing right shoulders, slide to your right behind them back to back, then walk backward passing left shoulders to place, facing the same way all the time. No hands.',
     seesaw: 'A left-shoulder do-si-do: walk forward passing left shoulders, slide left behind them back to back, back up passing right shoulders. No hands.',
     shoulderRound: 'Face each other and walk around each other, the named shoulders together, keeping eye contact all the way round. No hands.',
@@ -10341,16 +10535,17 @@ const Contra = (() => {
   // How hard each move is for a crowd, on the dancers' experience scale (0: nobody needs telling; 0.5: a usual evening's
   // dancers manage; 1: experts). Checked against which moves beginners' programmes leave out (docs/RATINGS.md).
   const MOVE_SKILL = {
+    ...byFigure(f => f.difficulty),
     circle: 0.05, longLines: 0, forwardBack: 0, clap: 0, honour: 0, upDouble: 0, balance: 0.05, balanceRing: 0.05, set: 0.05, adjust: 0.05,
-    upHall: 0.05, fallBack: 0.05, star: 0.05, dosido: 0.1, twoHandTurn: 0.05, swing: 0.1, downHall: 0.1, promenade: 0.25, passThrough: 0.2,
-    turnSingle: 0.1, turnAlone: 0.1, armTurn: 0.1, handTurn: 0.1, shortLines: 0.1, leadDown: 0.1, cue: 0.1,
-    allemande: 0.15, shoulderRound: 0.15, seesaw: 0.2, turnAsCouple: 0.2, siding: 0.2, shift: 0.2, outside: 0.2, singleFile: 0.2, promenadeAround: 0.2,
+    upHall: 0.05, fallBack: 0.05, star: 0.05, dosido: 0.1, swing: 0.1, downHall: 0.1, promenade: 0.25, passThrough: 0.2,
+    turnSingle: 0.1, turnAlone: 0.1, shortLines: 0.1, leadDown: 0.1, cue: 0.1,
+    shoulderRound: 0.15, seesaw: 0.2, turnAsCouple: 0.2, siding: 0.2, shift: 0.2, outside: 0.2, singleFile: 0.2, promenadeAround: 0.2,
     petronella: 0.25, halfSashay: 0.25, promenadeAcross: 0.25, rollAway: 0.3, californiaTwirl: 0.3, chain: 0.3, courtesyTurn: 0.3, castOff: 0.3,
     gate: 0.3, cross: 0.3, trade: 0.3, giveAndTake: 0.4, rightLeftThrough: 0.35, pullBy: 0.2, boxTheGnat: 0.35, balanceWave: 0.35, formWave: 0.35,
     slice: 0.35, archDive: 0.35, slideWave: 0.4, walkDiagonal: 0.4, grandRL: 0.4, nextSquare: 0.4, retrace: 0.4, veer: 0.4, sharpSiding: 0.4,
     swatTheFlea: 0.45, starPromenade: 0.45, butterflyWhirl: 0.45, figureEight: 0.45, facingStar: 0.6, zigzag: 0.45, flutterwheel: 0.45, starThrough: 0.45,
     hey: 0.5, madRobin: 0.5, poussette: 0.5, coupleDosido: 0.5, centerWave: 0.5, castAcross: 0.5, orbit: 0.5, squareThrough: 0.55, heyThree: 0.55,
-    heyThreeSide: 0.6, passOcean: 0.6, tradeWave: 0.6, dixieTwirl: 0.6, openChain: 0.6, holeInWall: 0.6, swingThrough: 0.7, bentleyAllemande: 0.7,
+    heyThreeSide: 0.6, passOcean: 0.6, tradeWave: 0.6, dixieTwirl: 0.6, openChain: 0.6, holeInWall: 0.6, swingThrough: 0.7,
     leadOut: 0.2, face: 0.05, peek: 0.2, basket: 0.25, leadAway: 0.25, oyster: 0.3, leadThrough: 0.35, toBottom: 0.35, coupleRound: 0.4, birdie: 0.4, splitRing: 0.4, grandChain: 0.4, roundCouple: 0.45, roundTwo: 0.5, circularHey: 0.6, ripSnort: 0.6, grandSquare: 0.6,
     contraCorners: 0.75, doubleFigureEight: 0.75, chevron: 0.75, circulate: 0.75, boxCirculate: 0.75, walkDodge: 0.75, crossTrails: 0.75,
     scootBack: 0.8, spinTop: 0.8, crossoverMirrorHey: 0.85, dolphinHey: 0.9,
@@ -10566,7 +10761,7 @@ const Contra = (() => {
   // Several dances in one piece of text, one after another, separated by a line of ===== (or more).
   const splitDances = text => text.split(/^\s*={5,}\s*$/m).map(t => t.trim()).filter(Boolean);
 
-  return { DEFAULTS, FORMATIONS, FIGURE_INFO, beatsFor, usualBeats, SETUP, LEVEL_NAMES, progressionLevel, parseDance, parseFigure, tidyMove, packMove, unpackMove, solveMove, stageMove, moveProblems, traceMove, tracers, writtenSteps, sayOf, useMine, handLimit, footLimit, useMoves, madeIn, madeOf, sayMade, moveName, MOVE_KEYS, MOVE_WHO, MOVE_MAX, LIMBS, fromCard, expandShorthand, serialize, callText, packDance, unpackDance, qrCode, SHARE_WORDS, compile, poseAt, planAt, handsAt, feetAt, swayAt, stepsOf, highFives, callIndexAt, meetings, relations, progressesIn, rate, rateDance, rateMeasures, handClash, MOVE_SKILL, STAR_AT, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
+  return { DEFAULTS, FORMATIONS, figures: FIGURE_FILES, byFigure, byName, FIGURE_INFO, beatsFor, usualBeats, SETUP, LEVEL_NAMES, progressionLevel, parseDance, parseFigure, tidyMove, packMove, unpackMove, solveMove, stageMove, moveProblems, traceMove, tracers, writtenSteps, sayOf, useMine, handLimit, footLimit, useMoves, madeIn, madeOf, sayMade, moveName, MOVE_KEYS, MOVE_WHO, MOVE_MAX, LIMBS, fromCard, expandShorthand, serialize, callText, packDance, unpackDance, qrCode, SHARE_WORDS, compile, poseAt, planAt, handsAt, feetAt, swayAt, stepsOf, highFives, callIndexAt, meetings, relations, progressesIn, rate, rateDance, rateMeasures, handClash, MOVE_SKILL, STAR_AT, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
 })();
 </script>
 
@@ -12919,7 +13114,7 @@ class Player {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 118, date: '2026-12-29', commit: '' };
+const BUILD = { number: 119, date: '2026-12-29', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -13762,16 +13957,15 @@ const couples = (g, x = 13, d = 17, size = PIC.four, hold = false) => { if (hold
 const chainPic = (g, mover, stander) => { const q = (a, n) => [50 + 0.707 * (a - n), 50 - 0.707 * (a + n)], P = smooth([q(-34, 9), q(-14, 14), q(10, 14), q(34, 8)].map(p => p.join()).join(' '));
   return both2(g, [mover, mover], P).at(stander, 17, 27, 0).at(stander, 83, 73, 180).at(mover, ...q(-49, 0), -45).at(mover, ...q(49, 0), 135); };
 const lineUp = (g, others = true) => { if (others) g.at('l', 12, 66, 0, 0.6, { faint: true }).at('r', 88, 66, 180, 0.6, { faint: true }); return g; };
+const plainly = m => ({ ...m, amount: m.amt });   // a move as it's set up, in the plain names a figure's file uses
+// (What a figure's file can draw with: `draw` is handed these.)
+const PICTURE_TOOLS = { pairOf, both2, ends2, roundEach, roundRing, fourAt, square4, cross4, LINE, joined4, wave4, line4, swingPic, swapPic, passPic, couplePic, couples, chainPic, lineUp, smooth, ring, halfTurn, PIC };
 const SIGNS = {
   // [a few words, how it's drawn (for the right hand, or clockwise), the side it's drawn for, which way it's mirrored for the other side]
-  'Allemande': ['hold hands, walk round', (g, m) => { const [a, b] = pairOf(m); roundEach(g.hands(50, 24, 50, 76), [a, b]).at(a, 50, 16, 0).at(b, 50, 84, 180); }, 'R', 'x'],
+  ...Contra.byName(({ picture: p }) => p && [p.words, p.like ? (g, m) => SIGNS[p.like][1](g, m) : (g, m) => p.draw(g, PICTURE_TOOLS, plainly(m)), p.side, p.mirror]),
   'Balance and swing': ['step in and out, then spin', (g, m) => swingPic(g.go('n', '35,13 65,13', { both: true }), pairOf(m), 64, 31)],
   'Swing': ['spin together, close hold', (g, m) => swingPic(g, pairOf(m))],
   'Shoulder round': ['circle each other, eye to eye', (g, m) => { const [a, b] = pairOf(m); roundEach(g, [a, b], 40, -62).at(a, 50, 27, 90).at(b, 50, 73, -90); }, 'R', 'x'],
-  'Arm turn': ['link elbows, walk round', (g, m) => { const [a, b] = pairOf(m); roundEach(g.hands(50, 32, 50, 68, 9), [a, b], 38, -40).at(a, 50, 28, 0).at(b, 50, 72, 180); }, 'R', 'x'],
-  'Two-hand turn': ['both hands, walk round', (g, m) => { const [a, b] = pairOf(m); roundEach(g.hands(39, 16, 39, 84).hands(61, 16, 61, 84), [a, b], 40, -45, 48).at(a, 50, 16, 90).at(b, 50, 84, -90); }, 'R', 'x'],
-  'Hand turn': ['hold hands, walk round', (g, m) => SIGNS['Allemande'][1](g, m), 'R', 'x'],
-  'Bentley allemande': ['one walks round the other', (g, m) => { const [a, b] = pairOf(m); g.hands(14, 50, 56, 50).go(a, ring(56, 50, 35, -160, 130)).at(b, 56, 50, 90).at(a, 14, 50, -90); }, 'R', 'y'],
   'Pull by': ['one hand, pull past', (g, m) => swapPic(g, pairOf(m)), 'R', 'y'],
   'Box the gnat': ['swap under joined right hands', (g, m) => swapPic(g, pairOf(m).reverse(), { hold: true })],
   'Pass through': ['walk past, shoulder to shoulder', (g, m) => passPic(g, pairOf(m)), 'R', 'y'],
@@ -13976,15 +14170,22 @@ const AMOUNTS = {
   half: [[0.5, 'Half'], [1, 'Full']],
   hands: [[2, '2 hands'], [3, '3 hands'], [4, '4 hands']],
 };
+// The moves in the order the editor lists them. A name by itself is a figure with a file of its own (src/figures/), which says the
+// rest; one that isn't named here comes at the end of its family.
+// (A figure's file uses plain names, and this is the one place they become the list's short ones.)
+const fromFile = Contra.byName(({ code, name, choices = {}, usual: { amount, ...usual } = {}, editor: { family, say, recognize, english, ...more } }) => ({
+  label: name, fig: code, cat: family, ...choices, ...(choices.who === 'anyPair' ? { who: PAIR } : {}), d: { ...usual, ...(amount == null ? {} : { amt: amount }) },
+  say: typeof say === 'function' ? m => say(plainly(m)) : say.replace('{amount}', '{amt}'), ...(recognize ? { re: recognize } : {}), ...(english ? { ecd: true } : {}),
+  beats: Contra.usualBeats({ fig: code, turns: amount }), ...more }));   // (`more` has the file's own `beats` for the editor, if it's different)
 const POOL = [
-  { cat: 1, label: 'Allemande', fig: 'allemande', who: PAIR, side: 'hand', amount: 'turns', d: { who: 'neighbors', side: 'R', amt: 1 }, say: '{who} allemande {side} {amt}' },
+  'Allemande',
   { cat: 1, label: 'Balance and swing', fig: 'balance', who: PAIR, d: { who: 'neighbors' }, beats: 16, say: '{who} balance & swing', re: /balance (and|&) swing/ },
   { cat: 1, label: 'Swing', fig: 'swing', who: PAIR, beats: 8, d: { who: 'partners' }, say: '{who} swing' },
   { cat: 1, label: 'Shoulder round', fig: 'shoulderRound', who: PAIR, side: 'shoulder', amount: 'turns', d: { who: 'partners', side: 'R', amt: 1 }, beats: 8, say: '{who} {side} shoulder round {amt}', re: /shoulder a?round|gyps/ },
-  { cat: 1, label: 'Arm turn', fig: 'armTurn', who: PAIR, side: 'hand', amount: 'turns', d: { who: 'neighbors', side: 'R', amt: 1 }, beats: 8, say: '{who} arm {side} {amt}', re: /\barm (right|left)|arm turn/ },
-  { cat: 1, label: 'Two-hand turn', fig: 'twoHandTurn', who: PAIR, side: 'rot', amount: 'turns', d: { who: 'partners', side: 'R', amt: 1 }, beats: 8, say: '{who} two-hand turn {side} {amt}', re: /two-hand turn/ },
-  { cat: 1, label: 'Hand turn', fig: 'handTurn', who: PAIR, side: 'hand', amount: 'turns', d: { who: 'partners', side: 'R', amt: 1 }, beats: 8, say: '{who} turn by the {side} hand {amt}', re: /hand turn|turn (by the )?(right|left)/, ecd: true },
-  { cat: 1, label: 'Bentley allemande', fig: 'bentleyAllemande', who: PAIR, side: 'hand', d: { who: 'partners', side: 'R' }, beats: 8, say: '{who} Bentley allemande {side}', re: /bentley/, ecd: true },
+  'Arm turn',
+  'Two-hand turn',
+  'Hand turn',
+  'Bentley allemande',
   { cat: 2, label: 'Pull by', fig: 'pullBy', who: PAIR, side: 'pass', d: { who: 'partners', side: 'R' }, say: '{who} pull by {side}' },
   { cat: 2, label: 'Box the gnat', fig: 'boxTheGnat', who: PAIR, d: { who: 'neighbors' }, say: '{who} box the gnat' },
   { cat: 2, label: 'Pass through', fig: 'passThrough', who: PAIR, side: 'pass', d: { who: 'partners', side: 'R' }, beats: 4, say: '{who} pass through by the {side}', re: /pass (through|thru)/ },
@@ -14123,7 +14324,8 @@ const POOL = [
   { cat: 8, label: 'Next square', fig: 'nextSquare', who: ['heads', 'sides'], d: { who: 'heads' }, beats: 8, say: '{who} pass through to the next square', re: /next square/, square: 'Grid Square' },
   { cat: 8, label: 'Promenade across', fig: 'promenadeAcross', who: ['partners', 'neighbors'], d: { who: 'partners' }, beats: 8, say: '{who} promenade across the set', re: /promenade across/, setup: 'pair' },
   { cat: 8, label: 'Contra corners', fig: 'contraCorners', who: ['ones', 'twos', 'larks', 'robins'], d: { who: 'ones' }, beats: 16, say: '{who} turn contra corners', re: /contra corners/, setup: 'triple' },
-];
+].map(d => (typeof d === 'string' ? fromFile[d] : d));
+POOL.push(...Object.values(fromFile).filter(d => !POOL.includes(d)));
 const FIG_NAMES = Object.fromEntries(POOL.filter(d => d.fig).map(d => [d.fig, d.label]));
 
 const amtText = (def, a) => {
@@ -14632,7 +14834,7 @@ const rateText = (text, swing) => {
 };
 // (Which yardstick the stars were measured with: a card's stars are worked out again when it changes.)
 const hashText = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
-const SIM_V = hashText(JSON.stringify([5, Contra.STAR_AT, Contra.MOVE_SKILL]));
+const SIM_V = hashText(JSON.stringify([5, Contra.STAR_AT, Object.entries(Contra.MOVE_SKILL).sort()]));
 const levelWorker = (() => {
   let w = null, failed = false, next = 0, lastTouch = 0, busy = null;
   const waiting = new Map(), line = [];   // (one at a time, and the dance on the floor goes to the front)
@@ -15416,11 +15618,9 @@ function seekToFigure(pi, ci) {
 // ----- Move previews: one hands-four dancing just this move, on a loop -----
 // What each move is, in plain words (our own descriptions; see docs/FIGURES.md).
 const DESCRIPTIONS = {
-  'Allemande': 'Face each other as you meet and join hands palm to palm, fingers up, then walk around each other. Allemande right turns clockwise, left counter-clockwise. Once and a half trades places.',
+  ...Contra.byName(f => f.about),
   'Swing': 'Ballroom-style hold, right hip to right hip, turning clockwise with a walking or buzz step. It ends with the lark on the left and the robin on the right, facing the way the next figure needs.',
   'Shoulder round': 'Walk around each other without touching, keeping eye contact. A right shoulder round turns clockwise. Older dances call this a "gypsy".',
-  'Arm turn': 'Link arms and turn around each other, much like an allemande.',
-  'Two-hand turn': 'Take both hands at arm\'s length and walk around each other.',
   'Pull by': 'Take the named hand with the person you face, pull past each other by that shoulder, and let go.',
   'Box the gnat': 'Right hands joined: pull in close, push back out, then circle around each other to trade places. The lark turns right and the robin turns left under the arch; you end face to face.',
   'Pass through': 'Walk forward past the person you face by the named shoulder, without hands.',
@@ -15506,8 +15706,6 @@ const DESCRIPTIONS = {
   'Promenade': 'In a square, partners side by side, lark on the inside, walk counter-clockwise around the square to the lark\'s home place, then wheel to face in.',
   'Grand right and left': 'In a square, face your partner and pull by right, then the next by left, and so on, larks going counter-clockwise and robins clockwise. Half way you meet your partner on the far side; all the way brings you home.',
   'Next square': 'In a grid square, the named couples pass through the middle of their square and carry on into the same place in the next square. A couple with no square beyond them turns as a couple to face back in.',
-  'Hand turn': 'Step in, take the named hand at arm\'s length (a light finger clasp in English dances) and walk around each other, then step back out. Right turns clockwise.',
-  'Bentley allemande': 'An English allemande: the robin steps forward and holds up the named hand while the lark walks once around them by that shoulder, holding that hand; then both step back.',
   'Rip and snort': 'In a square, everyone joins hands. One couple leads down the middle and under an arch made by the couple opposite, pulling the line after them. Then they let go of each other: the lark goes left, the robin right, and each draws half the line round the outside until everyone is home. The arching couple turn under their own arms to finish. Name another couple to have them lead: “Couple 3 rip and snort”.',
   'Split the ring': 'In a square, one couple goes down the middle and between the couple opposite. They part, lark to the left and robin to the right, and walk round the outside to home.',
   'Grand square': 'In a square, everyone walks the edges of a small square, four beats to a side, turning a quarter at each corner. The heads start forward while the sides back away from their partners. After 16 beats everyone is home, and then you do it all in reverse. Half stops after the first 16.',
@@ -18190,8 +18388,8 @@ function poseBones(M, q) {
 
 // How high joined hands are held (metres), by figure; and the figures where somebody goes under them.
 const PALMS_UP = 1.27;   // (a ricochet: palms pressed together, fingers up, between the chest and the shoulders)
-const HOLD_UP = { allemande: 1.2, handTurn: 1.2, bentleyAllemande: 1.2, star: 1.18, facingStar: 1.18, grandChain: 1.12, swing: 1.2, coupleRound: 1.12, twoHandTurn: 1.02, balanceWave: 1.24, formWave: 1.24, wave: 1.24, tradeWave: 1.24, spinTop: 1.24, swingThrough: 1.24, armTurn: 1.08 };
-const HANDS_OVER = /^(californiaTwirl|starThrough|boxTheGnat|swatTheFlea|ripSnort|archDive|dixieTwirl|halfSashay|rollAway|twirl|petronella)$/, EYES_ON = /^(swing|allemande|handTurn|bentleyAllemande|twoHandTurn|armTurn|balance|courtesyTurn|coupleRound|butterflyWhirl)$/;
+const HOLD_UP = { ...Contra.byFigure(f => f.handsUp), star: 1.18, facingStar: 1.18, grandChain: 1.12, swing: 1.2, coupleRound: 1.12, balanceWave: 1.24, formWave: 1.24, wave: 1.24, tradeWave: 1.24, spinTop: 1.24, swingThrough: 1.24 };
+const HANDS_OVER = /^(californiaTwirl|starThrough|boxTheGnat|swatTheFlea|ripSnort|archDive|dixieTwirl|halfSashay|rollAway|twirl|petronella)$/, EYES_ON = new Set([...Object.keys(Contra.byFigure(f => f.eyesOn)), 'swing', 'balance', 'courtesyTurn', 'coupleRound', 'butterflyWhirl']);
 // ----- Clothes -----
 // Who somebody is (skin, hair, height, build) is always the same for the same dancer. What they wear is up to whoever's watching:
 // a set for the whole hall, then anything different for a role, or for one dancer (`WARDROBE`, kept on this device). Any
@@ -18302,7 +18500,7 @@ function rowsAt(c, t, o, sizes, skirts) {
         if (k.touch && k.with && P[k.with] && z < 1.2) { const q = P[k.with], sq = sizes[k.with], l2 = far(p, q) || 1, tilt = fig === 'swing' ? 0.13 * w * (z - 0.87 * sq) : 0, X = to[0] - q.x - (q.x - p.x) / l2 * tilt, Y = to[1] - q.y - (q.y - p.y) / l2 * tilt, qa = q.a || 0, u = X * Math.cos(qa) + Y * Math.sin(qa), near = (k.sh.y - q.y) * Math.cos(qa) - (k.sh.x - q.x) * Math.sin(qa), v = Y * Math.cos(qa) - X * Math.sin(qa) + 0.06 * Math.tanh(near / 0.1), g = outside(Math.hypot(u / 0.16, v / 0.205) / sq / sizes['round ' + k.with]), un = u * g - (X * Math.cos(qa) + Y * Math.sin(qa)), vn = v * g - (Y * Math.cos(qa) - X * Math.sin(qa)); to[0] += un * Math.cos(qa) - vn * Math.sin(qa); to[1] += un * Math.sin(qa) + vn * Math.cos(qa); }
         // (Palm to palm: each hand on its own side of where they meet, pressing toward the other dancer.)
         if (k.palm && P[k.with]) { const q = P[k.with], l2 = far(p, q) || 1, nx = (q.x - p.x) / l2, ny = (q.y - p.y) / l2; to[0] -= nx * 0.016; to[1] -= ny * 0.016; const up = ease3(w * 1.6); if (up > Math.hypot(R[CH.palm], R[CH.palm + 1])) { R[CH.palm] = nx * up; R[CH.palm + 1] = ny * up; } }
-        if (k.with && (k.palm || EYES_ON.test(fig))) { const q = P[k.with], g = turn3(Math.atan2(q.y - p.y, q.x - p.x) - a); if (Math.abs(g) < 2) gaze = Math.max(-0.75, Math.min(0.75, g)) * w; if (fig === 'swing') { const l2 = far(p, q) || 1; lean = [(p.x - q.x) / l2 * 0.13 * w, (p.y - q.y) / l2 * 0.13 * w]; } } }
+        if (k.with && (k.palm || EYES_ON.has(fig))) { const q = P[k.with], g = turn3(Math.atan2(q.y - p.y, q.x - p.x) - a); if (Math.abs(g) < 2) gaze = Math.max(-0.75, Math.min(0.75, g)) * w; if (fig === 'swing') { const l2 = far(p, q) || 1; lean = [(p.x - q.x) / l2 * 0.13 * w, (p.y - q.y) / l2 * 0.13 * w]; } } }
       R[m] = lerp3(rest[0], to[0], w); R[m + 1] = lerp3(rest[1], to[1], w); R[m + 2] = lerp3(rest[2], to[2], w); R[m + 3] = w; R[m + 4] = k.five || 0;
     }
     R[CH.x] = p.x + give.x; R[CH.y] = p.y + give.y; R[CH.a] = a; R[CH.leanX] = lean[0]; R[CH.leanY] = lean[1]; R[CH.gaze] = gaze; R[CH.hz] = hz; R[CH.swing] = swing; R[CH.sway] = -0.012 * feet.weight * s;   // (the hip goes out a little over the foot that has the weight)
@@ -22489,17 +22687,12 @@ fitFloor(); window.addEventListener('resize', fitFloor); window.addEventListener
 // it's danced with. Beats are counted at the move's usual length and stretch with it. `tip` is what a teacher would add;
 // `end` is where you finish. In our own words, always.
 const LESSONS = {
-  'Allemande': { s: [[1, 'Step toward {them} and join {S} hands: palm to palm, fingers up, elbow bent.'], [2, 'Walk forward around each other, {T}. Lean back just a little, so you can both feel the weight.'], [6, 'Ease the hold and look for where you go next.']],
-    end: 'Once around brings you back to where you began; once and a half trades your places.', tip: 'Give a little weight and get a little back: that is what makes it turn. Keep your thumb out of it, and never squeeze.' },
+  ...Contra.byName(({ lesson: { steps, ...more } }) => ({ s: steps, ...more })),   // (a figure's file says `steps`)
   'Balance and swing': { s: [[1, 'Take both hands (or right hands) with {them} and balance: step in on the right foot.'], [3, 'And step back on the left, keeping hold of the hands.'], [5, 'Use the stretch to come together into swing hold: your right hand on their back, your left hand out to the side with their right.', 'Use the stretch to come together into swing hold: your left hand on their right shoulder, your right hand out to the side in their left.'], [6, 'Swing clockwise, right feet close together.'], [15, 'Open out with your partner on your right, facing in.', 'Open out on the lark’s right, facing in.']],
     end: 'Side by side, the lark on the left and the robin on the right.', tip: 'Make the balance four clear counts, and let its last step fall into the swing.' },
   'Swing': { s: [[1, 'Meet {them}: put your right hand on their back, just below the shoulder blade, and hold their right hand in your left, out to the side.', 'Meet {them}: rest your left hand on their right shoulder, and give your right hand to their left, out to the side.'], [2, 'Right feet close together, turn clockwise: walk, or buzz step, the right foot staying near the middle and the left pushing round like a scooter.'], [7, 'Slow the turn. Let go of the hand out to the side and open up, your right arm bringing the robin to your right.', 'Slow the turn. Roll off the lark’s right arm so that you finish on their right.']],
     end: 'Side by side, facing in: the lark on the left, the robin on the right.', tip: 'Look at each other’s faces (or a shoulder) and not at the floor: it stops you getting dizzy. Hold yourself up; the connection is a lean, not a hug.' },
   'Shoulder round': { s: [[1, 'Walk toward {them} until your {S} shoulders are nearly side by side.'], [2, 'Keep walking forward around each other, {T}, looking at each other all the way.'], [7, 'Drift back out to your place.']], end: 'Back where you began, if you go once around.', tip: 'No hands. Some people like less eye contact: a shoulder or an ear is a friendly place to look.' },
-  'Arm turn': { s: [[1, 'Link {S} elbows with {them}, or hold each other’s forearm.'], [2, 'Walk forward around each other, {T}.'], [7, 'Let go and step back to place.']], end: 'Back where you began, once around.', tip: 'Hold your own weight up, and keep the elbow soft.' },
-  'Two-hand turn': { s: [[1, 'Give both hands to {them}: right in left, left in right.'], [2, 'Walk around each other {T}, arms gently rounded, a light pull between you.'], [7, 'Let go and settle back into your line.']], end: 'Back where you began, once around.', tip: 'Look at each other, and use all the music: this one is never in a hurry.' },
-  'Hand turn': { s: [[1, 'Give your {S} hand to {them}, at about shoulder height.'], [2, 'Walk forward around each other, {T}, arms rounded.'], [7, 'Let go and settle into place.']], end: 'Back where you began, once around.', tip: 'It’s lighter than an allemande: hands meet, and hardly pull.' },
-  'Bentley allemande': { s: [[1, 'Take the hand held up for you, and start walking around {them}.', 'Hold up your {S} hand and stand still.'], [3, 'Walk all the way around them, {S} shoulder toward them.', 'Turn your head to follow as they walk around you.'], [7, 'Let go, and both step back.']], end: 'Both back where you began.', tip: 'The one in the middle is a post: tall, still, and a little amused.' },
   'Pull by': { s: [[1, 'Face {them} and take {S} hands.'], [2, 'Pull gently and walk forward past each other, {S} shoulder to {S} shoulder.'], [3, 'Let go as you pass, and keep walking into the other’s place.']], end: 'In each other’s places, backs to each other.', tip: 'Let go early. The pull is only a hello.' },
   'Box the gnat': { s: [[1, 'Join right hands with {them} and draw in a little.'], [2, 'Ease back out, arms long.'], [3, 'Raise the joined hands and walk forward around the outside, turning clockwise.', 'Walk forward and turn counter-clockwise under the raised hands.'], [4, 'Finish facing them, in the place they left, still holding right hands.']], end: 'In each other’s places, face to face.', tip: 'Keep the hold loose over the robin’s head, so that the hands can turn around each other.' },
   'Pass through': { s: [[1, 'Look at {them} and walk straight forward.'], [2, 'Pass {S} shoulders, no hands.'], [3, 'Carry on into the place they left.']], end: 'On the other side, still facing the way you were going.', tip: 'Don’t turn round unless you’re told to: the next move usually wants you facing out.' },
@@ -23969,9 +24162,9 @@ void main() { vec4 q = M * vec4(p, 1.0); nn = mat3(M[0].xyz, M[1].xyz, M[2].xyz)
 // What it says. Lines for the move being danced (by the engine's name for it), about this dance, and about dancing in general.
 // Text from a dance (its title, its caller) may be a stranger's, so all of it is only ever put on the page as text.
 const PET_SAYS = {
+  ...Contra.byFigure(f => Array.isArray(f.pet) && f.pet),
   swing: ['Wheee! I get dizzy just watching.', 'Look in their eyes. That’s how you don’t fall over!', 'A good swing is two people sharing one invisible maypole.', 'Give weight! Not too much. Just… a buttered-toast amount.', 'Buzz step, buzz step, buzz step. I’m basically a bee.', 'Hold me up and I’ll hold you up. That’s the whole secret.', 'Somebody’s skirt just waved at me.', 'Right feet close, everybody lean back, and WHOOSH.'],
   balance: ['Ba-LANCE! I felt that in my toes.', 'Stomp responsibly, everybody.', 'My favorite part is when the whole floor goes THUMP.', 'Forward, back. Like a rocking chair with opinions.', 'The floor and I are having a conversation. It says THUD.'],
-  allemande: ['No thumbs! Thumbs are for hitchhiking.', 'Mind the wrists. Wrists are friends.', 'Round and round by the hand. I have no hands. I have dreams.', 'Hands at elbow height! Nobody’s pouring tea.', 'It’s a handshake that got carried away.'],
   dosido: ['Back to back! Hello! Goodbye! Hello again!', 'Extra spins are free. Take two!', 'I once did a do-si-do with a chair. It was very polite.', 'Mind your backs! I mean it nicely.', 'Dos-à-dos! That’s French for “oops, sorry, hello.”'],
   shoulderRound: ['Ooh, eye contact. I’m blushing. Can you tell? I’m always this color.', 'Round you go, eyes locked. Don’t laugh first!', 'It’s like a do-si-do, but you’re not allowed to look at your shoes.'],
   circle: ['Circles are just very friendly lines.', 'Hold hands with your whole neighborhood!', 'If you’re lost, hold hands and keep going left. Works in life, too.', 'If you go all the way round, you get to where you were, but happier.', 'The ring! One circle to dance them all.'],
@@ -24000,7 +24193,7 @@ const PET_SAYS = {
   flutterwheel: ['Flutter! WHEEL! I get to say both.'], turnSingle: ['A tiny circle, just for you.', 'Round yourself, and home. You didn’t go far.'], set: ['Right, left, right. Left, right, left. Twinkle toes!', 'It’s how feet say hello.'], siding: ['Side by side, have a look, and back. Hmm! Nice.'], honour: ['Such bowing! I bowed too. I’m just very low already.', 'I curtsied and fell over. Gracefully.'],
   clap: ['Clap clap! I helped.', 'That’s applause that got into the dance.'], archDive: ['Dive! I’m short, so I just walk under.', 'Up goes the bridge! Under goes the traffic.'], retrace: ['Wait, wait, go back. I liked that bit.'], orbit: ['One in the middle, one going round. You’re a tiny moon!'], trade: ['Swapsies!'],
 };
-const PET_SAME = { grandChain: 'chain', grandRL: 'squareThrough', circularHey: 'hey', roundCouple: 'peek', leadThrough: 'leadAway', coupleRound: 'promenade', seesaw: 'dosido', balanceRing: 'balance', balanceWave: 'wave', formWave: 'wave', centerWave: 'wave', passOcean: 'wave', armTurn: 'allemande', handTurn: 'allemande', twoHandTurn: 'allemande', bentleyAllemande: 'allemande', leadOut: 'leadAway', toBottom: 'outside', facingStar: 'star', starPromenade: 'star', openChain: 'chain', heyThree: 'hey', dolphinHey: 'hey', shortLines: 'longLines', forwardBack: 'longLines', upHall: 'downHall', promenadeAcross: 'promenade', promenadeAround: 'promenade', swatTheFlea: 'boxTheGnat', starThrough: 'californiaTwirl', halfSashay: 'rollAway', pullBy: 'squareThrough', singleFile: 'circle' };
+const PET_SAME = { ...Contra.byFigure(f => typeof f.pet === 'string' && f.pet), grandChain: 'chain', grandRL: 'squareThrough', circularHey: 'hey', roundCouple: 'peek', leadThrough: 'leadAway', coupleRound: 'promenade', seesaw: 'dosido', balanceRing: 'balance', balanceWave: 'wave', formWave: 'wave', centerWave: 'wave', passOcean: 'wave', leadOut: 'leadAway', toBottom: 'outside', facingStar: 'star', starPromenade: 'star', openChain: 'chain', heyThree: 'hey', dolphinHey: 'hey', shortLines: 'longLines', forwardBack: 'longLines', upHall: 'downHall', promenadeAcross: 'promenade', promenadeAround: 'promenade', swatTheFlea: 'boxTheGnat', starThrough: 'californiaTwirl', halfSashay: 'rollAway', pullBy: 'squareThrough', singleFile: 'circle' };
 const PET_ANY = ['I’d ask you to dance, but I’m mostly round.', 'Is there a snack break? Asking for a me.', 'Good dancers know the moves. Great dancers smile when they miss one.', 'I like your cursor. It has a good sense of direction.', 'Drink some water! Dancers, and you too.', 'New dancers are the best dancers. They’re about to have so much fun.',
   'If I had a partner, I’d put a heart on the dance card.', 'I’m learning to call. Ahem. “Everybody… be adorable.”', 'Thank the band! Thank the caller! Thank the egg!', 'Every person here started out not knowing any of this.', 'Do you come here often? I live here.', 'I’ve been practicing my twirl. *twirls* Did you see?',
   'I wrote your name on my dance card. Twice. In crayon.', 'Boop! That was you. You booped me.', 'I saved you a spot. It’s right here next to me.', 'I have three thoughts and they’re all about dancing. One is about cheese.', 'I counted all the feet. It’s an even number. Phew.', 'I’m clapping for everybody. My clap is very small. Listen. …See?',

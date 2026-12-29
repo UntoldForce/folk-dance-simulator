@@ -36,7 +36,8 @@ pasted one after another, so a name made in one can be used in the others. A new
 |---|---|---|
 | **`src/page/`** | What's on the page before any script: a file for each window and panel, and its colours and sizes in `styles/` | `floor.html`, `help.html`, `styles/themes.css` |
 | **`src/engine/`** | Works out where everyone is. Never touches the page. All one function: `start.js` opens it, `end.js` closes it | |
-| · moves | One entry for each move's paths, and the pieces they share | `figures.js`, `shared.js` |
+| · moves | The paths of the moves without a file of their own yet, and the pieces paths are made from | `figures.js`, `shared.js`, `holding.js` |
+| **`src/figures/`** | A file for each figure, with everything about it: its path, hands, beats, difficulty, lesson, picture. The allemande's family so far. Part of the engine's function, and never touches the page | `figure.js`, `allemande.js` |
 | · hands | Who holds whose, and how long moves take | `hands.js`, `how-long.js` |
 | · reading | From a dance's words to moves, callers' shorthand, and back to words | `read-moves.js`, `read-dance.js`, `cards.js`, `writing.js` |
 | · links, and moves people make | A dance packed into a web address; a move as nodes on paths | `share-links.js`, `made-moves.js` |

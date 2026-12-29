@@ -1,4 +1,6 @@
+  // Each figure's path. The ones with a file (src/figures/) come from there; the rest are still here.
   const FIGURES = {
+    ...byFigure(f => ({ group: f.group, plan: f.path })),
     longLines: { group: 'four', any: true, plan(ps, call, ctx) {
       // (Never past the middle of the set: lines that start close in, say just out of a swing, step only as far as
       // leaves the two lines a body's width apart, rather than walking through each other.)
@@ -27,26 +29,6 @@
       order.forEach((i, k) => (slot[i] = ctx.cx + (1.5 - k) * 0.7));
       return ps.map((d, i) => u => { const s = mj(clamp01(u / form)), f = call.fb ? bump(clamp01((u - form) / (1 - form))) : 0;
         return { x: lerp(d.x, slot[i], s), y: lerp(d.y, c.y, s) + Math.sin(F) * ctx.p.linesStep * f, a: settle(d.a, F, u, 0.2) }; });
-    } },
-
-    allemande: { group: 'pair', plan([p, q], call, ctx) {
-      const c = mid(p, q), r0 = dist(p, q) / 2, rh = Math.min(r0, ctx.p.allemandeGap / 2);
-      const dir = handOf(call, p, q) === 'L' ? 1 : -1;            // left hand turns counter-clockwise seen from above
-      const sweep = dir * call.turns * TAU;
-      // A quarter or three quarters round ends across the line they started on, where others stand: from far
-      // apart within a four (say robins on the diagonal), they finish at arm's length there rather than back out at that distance.
-      const odd = Math.abs(((call.turns % 0.5) + 0.5) % 0.5 - 0.25) < 0.05, re = odd ? Math.max(rh, r0 - 0.8) : r0;
-      // They face each other as they meet, then turn close together looking partly at each other.
-      return [p, q].map(d => {
-        const a0 = angleTo(c, d);
-        return u => {
-          const ang = a0 + sweep * trap(u, 0.25);
-          const r = lerp(u > 0.5 ? re : r0, rh, u < 0.2 ? mj(u / 0.2) : u > 0.8 ? mj((1 - u) / 0.2) : 1);
-          const toward = ang + Math.PI, turning = toward - dir * ctx.p.allemandeLook;
-          const face = u < 0.2 ? lerpAngle(toward, turning, mj(u / 0.2)) : turning;
-          return { x: c.x + r * Math.cos(ang), y: c.y + r * Math.sin(ang), a: settle(d.a, face, u) };
-        };
-      });
     } },
 
     balance: { group: 'pair', plan([p, q], call, ctx) {
@@ -148,9 +130,6 @@
     // ---------- Turns with one person ----------
     // Shoulder round (formerly "gypsy"): walk around each other without touching, looking at each other.
     shoulderRound: { group: 'pair', plan: (ps, call, ctx) => turnPair(ps, (call.side === 'L' ? 1 : -1) * call.turns * TAU, ctx.p.shoulderGap, 0, ctx.p) },
-    armTurn: { group: 'pair', plan: (ps, call, ctx) => FIGURES.allemande.plan(ps, { ...call, hand: call.side }, ctx) },
-    // Two-hand turn: both hands joined at arm's length, facing each other.
-    twoHandTurn: { group: 'pair', plan: (ps, call, ctx) => turnPair(ps, (call.side === 'L' ? 1 : -1) * call.turns * TAU, ctx.p.handHold, 0, ctx.p) },
 
     // ---------- Trading places ----------
     passThrough: { group: 'pair', plan: (ps, call, ctx) => FIGURES.pullBy.plan(ps, { ...call, hand: call.side }, ctx) },
@@ -1400,22 +1379,6 @@
       return [p, q].map(d => { const a0 = angleTo(c, d);
         return u => { const ang = a0 + dir * Math.PI * mj((u - 0.3) / 0.4), r = u < 0.3 ? lerp(r0, rc, mj(u / 0.3)) : u > 0.7 ? lerp(rc, r0, mj((u - 0.7) / 0.3)) : rc;
           return { x: c.x + r * Math.cos(ang), y: c.y + r * Math.sin(ang), a: settle(d.a, ang + Math.PI, u, 0.15) }; }; });
-    } },
-    // Right or left hand turn: take the hand at arm's length (a finger clasp) and walk around each other.
-    handTurn: { group: 'pair', plan: (ps, call, ctx) => turnPair(ps, (call.side === 'L' ? 1 : -1) * call.turns * TAU, ctx.p.handHold, 0.6, ctx.p) },
-    // Bentley allemande (English allemande): the robin steps forward and turns in place holding up the named hand;
-    // the lark walks once around her by that shoulder, and both step back.
-    bentleyAllemande: { group: 'pair', plan([lark, robin], call, ctx) {
-      // The lark's circle is an oval, narrower along the line, so the couples beside have room for theirs.
-      const dir = call.side === 'L' ? 1 : -1, f = angleTo(robin, lark), c = { x: robin.x + 0.2 * Math.cos(f), y: robin.y + 0.2 * Math.sin(f) };
-      const a0 = angleTo(c, lark), r0 = dist(c, lark), rr = 0.5, side = ctx.p.bodyGap - 0.02;
-      const turn = u => dir * TAU * trap(clamp01((u - 0.12) / 0.76), 0.2);
-      const larkAt = u => ovalAt(c, a0, u < 0.12 ? lerp(r0, rr, mj(u / 0.12)) : u > 0.88 ? lerp(rr, r0, mj((u - 0.88) / 0.12)) : rr, side, turn(u));
-      return [
-        u => { const at = larkAt(u); return { x: at.x, y: at.y, a: settle(lark.a, angleTo(c, at) + dir * Math.PI / 2, u, 0.12) }; },
-        u => { const s = u < 0.12 ? mj(u / 0.12) : u > 0.88 ? mj((1 - u) / 0.12) : 1;
-          return { x: lerp(robin.x, c.x, s), y: lerp(robin.y, c.y, s), a: settle(robin.a, angleTo(c, larkAt(u)), u, 0.12) }; },
-      ];
     } },
     // Hey for three: the three dancers on each side of the set weave a figure eight along it, passing alternate
     // shoulders; the top dancer starts down toward the middle. A half hey swaps the ends.

@@ -95,16 +95,15 @@ const couples = (g, x = 13, d = 17, size = PIC.four, hold = false) => { if (hold
 const chainPic = (g, mover, stander) => { const q = (a, n) => [50 + 0.707 * (a - n), 50 - 0.707 * (a + n)], P = smooth([q(-34, 9), q(-14, 14), q(10, 14), q(34, 8)].map(p => p.join()).join(' '));
   return both2(g, [mover, mover], P).at(stander, 17, 27, 0).at(stander, 83, 73, 180).at(mover, ...q(-49, 0), -45).at(mover, ...q(49, 0), 135); };
 const lineUp = (g, others = true) => { if (others) g.at('l', 12, 66, 0, 0.6, { faint: true }).at('r', 88, 66, 180, 0.6, { faint: true }); return g; };
+const plainly = m => ({ ...m, amount: m.amt });   // a move as it's set up, in the plain names a figure's file uses
+// (What a figure's file can draw with: `draw` is handed these.)
+const PICTURE_TOOLS = { pairOf, both2, ends2, roundEach, roundRing, fourAt, square4, cross4, LINE, joined4, wave4, line4, swingPic, swapPic, passPic, couplePic, couples, chainPic, lineUp, smooth, ring, halfTurn, PIC };
 const SIGNS = {
   // [a few words, how it's drawn (for the right hand, or clockwise), the side it's drawn for, which way it's mirrored for the other side]
-  'Allemande': ['hold hands, walk round', (g, m) => { const [a, b] = pairOf(m); roundEach(g.hands(50, 24, 50, 76), [a, b]).at(a, 50, 16, 0).at(b, 50, 84, 180); }, 'R', 'x'],
+  ...Contra.byName(({ picture: p }) => p && [p.words, p.like ? (g, m) => SIGNS[p.like][1](g, m) : (g, m) => p.draw(g, PICTURE_TOOLS, plainly(m)), p.side, p.mirror]),
   'Balance and swing': ['step in and out, then spin', (g, m) => swingPic(g.go('n', '35,13 65,13', { both: true }), pairOf(m), 64, 31)],
   'Swing': ['spin together, close hold', (g, m) => swingPic(g, pairOf(m))],
   'Shoulder round': ['circle each other, eye to eye', (g, m) => { const [a, b] = pairOf(m); roundEach(g, [a, b], 40, -62).at(a, 50, 27, 90).at(b, 50, 73, -90); }, 'R', 'x'],
-  'Arm turn': ['link elbows, walk round', (g, m) => { const [a, b] = pairOf(m); roundEach(g.hands(50, 32, 50, 68, 9), [a, b], 38, -40).at(a, 50, 28, 0).at(b, 50, 72, 180); }, 'R', 'x'],
-  'Two-hand turn': ['both hands, walk round', (g, m) => { const [a, b] = pairOf(m); roundEach(g.hands(39, 16, 39, 84).hands(61, 16, 61, 84), [a, b], 40, -45, 48).at(a, 50, 16, 90).at(b, 50, 84, -90); }, 'R', 'x'],
-  'Hand turn': ['hold hands, walk round', (g, m) => SIGNS['Allemande'][1](g, m), 'R', 'x'],
-  'Bentley allemande': ['one walks round the other', (g, m) => { const [a, b] = pairOf(m); g.hands(14, 50, 56, 50).go(a, ring(56, 50, 35, -160, 130)).at(b, 56, 50, 90).at(a, 14, 50, -90); }, 'R', 'y'],
   'Pull by': ['one hand, pull past', (g, m) => swapPic(g, pairOf(m)), 'R', 'y'],
   'Box the gnat': ['swap under joined right hands', (g, m) => swapPic(g, pairOf(m).reverse(), { hold: true })],
   'Pass through': ['walk past, shoulder to shoulder', (g, m) => passPic(g, pairOf(m)), 'R', 'y'],

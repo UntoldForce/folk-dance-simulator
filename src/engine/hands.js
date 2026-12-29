@@ -1,51 +1,8 @@
   // ---------- Hands ----------
-  // Who holds whose hand during each figure, as { a, ah, b, bh, u0, u1 }: dancer index a's hand ah ('R', 'L', or
-  // 'near' for whichever hand is toward the other) holds b's hand bh from u0 to u1 through the figure. bh can also be
-  // a place on b ('back': a hand at the middle of their back; 'shoulderR'/'shoulderL': on their shoulder), which b
-  // doesn't hold. A hold with `center` (a star) reaches into the middle of those dancers instead. Figures not listed
-  // are danced without hands.
-  const hold = (a, ah, b, bh, u0 = 0, u1 = 1) => ({ a, ah, b, bh, u0, u1 });
-  const BODY_SPOTS = new Set(['back', 'shoulderR', 'shoulderL']);
-  const ballroom = (l, r) => [hold(l, 'L', r, 'R', 0.15, 0.85), hold(l, 'R', r, 'back', 0.15, 0.85), hold(r, 'L', l, 'shoulderR', 0.15, 0.85)].map(h => ({ ...h, frame: true }));
-  // Who each dancer is nearest at a moment of a figure (to find who meets whom), among those `ok` allows.
-  const nearestAt = (fns, i, u, ok) => { const p = fns[i](u); let best = null, bd = Infinity;
-    fns.forEach((f, j) => { if (j === i || !ok(j)) return; const q = f(u), d = Math.hypot(p.x - q.x, p.y - q.y); if (d < bd) { bd = d; best = j; } }); return best; };
-  // Hands joined with your neighbours in the wave the figure ends in, from u0 to the end.
-  const waveHolds = (name, u0) => (ps, call, ctx) => waveNeighbours(FIGURES[name].plan(ps, call, ctx).map(f => f(1))).map(([i, j]) => hold(i, 'near', j, 'near', u0, 1));
-  const roleAt = (ctx, i) => (ctx.keys && ctx.keys[i] ? ctx.keys[i][0] : i === 0 ? 'L' : 'R');
-  const larkFirst = ctx => (roleAt(ctx, 1) === 'L' && roleAt(ctx, 0) !== 'L' ? [1, 0] : [0, 1]);
-  // Neighbors around a ring (in order around its middle) hold near hands.
-  const ringHolds = (ps, u0, u1) => {
-    if (ps.length < 3) return ps.length === 2 ? [hold(0, 'near', 1, 'near', u0, u1)] : [];
-    const c = centroid(ps), order = ps.map((d, i) => i).sort((i, j) => angleTo(c, ps[i]) - angleTo(c, ps[j]));
-    return order.map((i, k) => hold(i, 'near', order[(k + 1) % order.length], 'near', u0, u1));
-  };
-  const sameHand = (h, u0, u1) => ps => [hold(0, h, 1, h, u0, u1)];
-  // Dancers standing in one or more rings round a middle (split where the distance from it jumps by half a metre): each
-  // holds near hands with the dancers either side in their ring, where they're within reach (1.6 m).
-  const ringsHolds = ps => {
-    const c = centroid(ps), byR = ps.map((d, i) => i).sort((i, j) => dist(c, ps[i]) - dist(c, ps[j])), rings = [[]];
-    byR.forEach((i, n) => { if (n && dist(c, ps[i]) - dist(c, ps[byR[n - 1]]) > 0.5) rings.push([]); rings[rings.length - 1].push(i); });
-    return rings.flatMap(r => { const o = r.slice().sort((i, j) => angleTo(c, ps[i]) - angleTo(c, ps[j]));
-      return o.length < 2 ? [] : o.map((i, k) => [i, o[(k + 1) % o.length]]).filter(([i, j], k) => (o.length > 2 || k === 0) && dist(ps[i], ps[j]) < 1.6).map(([i, j]) => hold(i, 'near', j, 'near')); });
-  };
-  // A line side by side facing F: each takes the right hand of the one on their right in their left.
-  // The order a hands-four stands in its line going down the hall, from the left end as you face down (see downHall).
-  const hallOrder = (ps, ctx) => [0, 1, 2, 3].sort((i, j) => Math.abs(ps[j].x - ps[i].x) > 0.3 ? ps[j].x - ps[i].x : Math.sign((ps[i].x + ps[j].x) / 2 - ctx.cx) * (ps[i].y - ps[j].y));
-  const lineHolds = (ps, F, u0, u1, idx = ps.map((d, i) => i)) => {
-    const rx = Math.sin(F), ry = -Math.cos(F), o = idx.slice().sort((i, j) => (ps[i].x * rx + ps[i].y * ry) - (ps[j].x * rx + ps[j].y * ry));
-    return o.slice(1).map((j, k) => hold(o[k], 'R', j, 'L', u0, u1));
-  };
-  // Pairs of partners (L1 with R1 ...) among the dancers of a plan, by their keys.
-  const partnerPairs = ctx => (ctx.keys || []).flatMap((k, i) => (k[0] === 'L' && ctx.keys.indexOf('R' + k.slice(1)) >= 0 ? [[i, ctx.keys.indexOf('R' + k.slice(1))]] : []));
+  // Who holds whose hand during each figure (how a hold is written: holding.js). Figures not listed are danced without hands.
   const HOLDS = {
+    ...byFigure(f => typeof f.hands === 'function' && f.hands),
     made: (ps, call, ctx) => madeHolds(ps, call, ctx),   // (see the moves people make)
-    // (Held from when they've come together, a fifth of the way in, as the allemande plan has it, until they part.)
-    allemande: (ps, call) => sameHand(handOf(call, ps[0], ps[1]), 0.2, 0.8)(ps),
-    armTurn: (ps, call) => sameHand(call.side, 0.12, 0.88)(ps),
-    handTurn: (ps, call) => sameHand(call.side, 0.08, 0.92)(ps),
-    bentleyAllemande: (ps, call) => sameHand(call.side, 0.1, 0.9)(ps),
-    twoHandTurn: () => [hold(0, 'R', 1, 'L', 0.08, 0.92), hold(0, 'L', 1, 'R', 0.08, 0.92)],
     balance: (ps, call) => (call.hand ? sameHand(call.hand, 0, 1)(ps) : []),
     pullBy: (ps, call) => sameHand(call.hand, 0, 0.6)(ps),
     boxTheGnat: sameHand('R', 0, 1),
@@ -221,7 +178,7 @@
   const FRAME_OUT = 0.3, BLADE = 0.1;   // a ballroom hold: how far out to the side the joined hands are, and how far round her back his other hand is
   const MIN_HOLD = 1;   // beats: the shortest a hand is held (taking hold and letting go included)
   // Holds where crossing an arm in front of or behind the body is part of the figure.
-  const CROSSED_ON_PURPOSE = new Set(['downHall', 'swing', 'courtesyTurn', 'promenade', 'promenadeAcross', 'promenadeAround', 'dixieTwirl', 'boxTheGnat', 'swatTheFlea', 'californiaTwirl', 'starThrough', 'chain', 'rightLeftThrough', 'poussette', 'twoHandTurn']);
+  const CROSSED_ON_PURPOSE = new Set(['downHall', 'swing', 'courtesyTurn', 'promenade', 'promenadeAcross', 'promenadeAround', 'dixieTwirl', 'boxTheGnat', 'swatTheFlea', 'californiaTwirl', 'starThrough', 'chain', 'rightLeftThrough', 'poussette', ...Object.keys(byFigure(f => f.handsCross))]);
   function shoulder(p, h) { const s = h === 'R' ? 1 : -1; return { x: p.x + s * SHOULDER * Math.sin(p.a), y: p.y - s * SHOULDER * Math.cos(p.a) }; }
   function nearHand(p, q) { return dist(shoulder(p, 'R'), q) < dist(shoulder(p, 'L'), q) ? 'R' : 'L'; }
   function handGeometry(ids, holds, poseOf, t) {

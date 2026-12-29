@@ -3,6 +3,7 @@
   // (The Caller's Box glossary, the English tutorial, the CDSS and Ravitz notes: see docs/REVIEW.md). `{w}` is who
   // it's danced with, `{h}` the hand named.
   const HOW = {
+    ...byFigure(f => f.how),
     ripSnort: 'Hands joined all round and held low; the couple opposite hold theirs up in an arch. Only the leading couple let go, and only of each other. A walking step.',
     grandSquare: 'No hands, or a light near hand as you walk beside someone. Three walking steps and a quarter turn on the fourth, keeping the lines of the square straight.',
     grandChain: 'Right hands together in the middle, a star of four; then the courtesy turn: left hand in left in front, the lark’s right hand on the robin’s back.',
@@ -16,11 +17,6 @@
     balance: 'Step forward onto the right foot and bring the left beside it (or rock onto it, or kick), then step back onto the left and bring the right beside it.',
     balanceRing: 'Hands joined in the ring, elbows bent: step in toward the middle on the right foot, then back out on the left.',
     balanceWave: 'Hands joined palm to palm, fingers up, with the dancers beside you in the wave: step forward on the right foot, then back on the left.',
-    allemande: 'Hands join palm to palm, fingers up, elbows bent and close to the body; lean back a little against each other and walk forward around each other, the joined hands at the middle.',
-    armTurn: 'Hook elbows (or hold forearms) and walk forward around each other.',
-    handTurn: 'Join the named hands at shoulder height and walk forward around each other.',
-    bentleyAllemande: 'One holds up the named hand and stands; the other takes it and walks around them by that shoulder; then both step back.',
-    twoHandTurn: 'Face each other, both hands joined (right in left, left in right), and walk around each other clockwise.',
     dosido: 'Face each other; walk forward passing right shoulders, slide to your right behind them back to back, then walk backward passing left shoulders to place, facing the same way all the time. No hands.',
     seesaw: 'A left-shoulder do-si-do: walk forward passing left shoulders, slide left behind them back to back, back up passing right shoulders. No hands.',
     shoulderRound: 'Face each other and walk around each other, the named shoulders together, keeping eye contact all the way round. No hands.',

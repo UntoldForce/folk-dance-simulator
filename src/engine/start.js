@@ -51,7 +51,7 @@ const Contra = (() => {
     const side = (d, o) => (d.a == null ? 0 : Math.cos(d.a) * (o.y - d.y) - Math.sin(d.a) * (o.x - d.x));
     return side(p, q) + side(q, p) > 0.05 ? 'L' : 'R';
   };
-  const handOf = (call, p, q) => (call.hand === 'handy' ? handyHand(p, q) : call.hand);
+  const handOf = (call, p, q) => (call.hand === 'handy' ? handyHand(p, q) : call.hand || call.side);   // (some moves keep their hand as `hand`, some as `side`)
   // Smooth start-to-stop progress (zero speed and acceleration at both ends).
   const mj = u => { u = clamp01(u); return u * u * u * (10 + u * (-15 + 6 * u)); };
   // Progress that ramps up over the first `r` of the figure, cruises, then ramps down.
