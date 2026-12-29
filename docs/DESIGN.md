@@ -1286,7 +1286,7 @@ Nicole asked for three things: a way to see, at any moment, who a dancer's partn
 - **Long lines in a Sicilian circle hold hands round each ring** (Ryan): the inner ring and the outer ring each join
   hands all the way round, two circles of hands, instead of hands only within each couple's line. "As couples forward
   and back" keeps partners' hands joined.
-- `docs/BACKLOG.md` holds ideas agreed but not scheduled (the Chorus Jig casting hands; whether a dance wants more
+- `docs/BACKLOG.md` holds ideas agreed but not scheduled (such as whether a dance wants more
   room along the set or between sets). `docs/NOT-YET.md` lists the dances the simulator can't do yet, and why
   (The Menagerie's three-part tune, whole-set dances like the Virginia Reel, two Sicilian circles, mistyped cards).
 - Library: unchanged (345 dances progress); the editor tests in a real browser cover Replace, Change to and the new
@@ -2270,3 +2270,22 @@ Learn, the move editor, the music editor, the cards and Checks all needed it, an
   what it's for. A long list is a sign that two folders are really one, or that something in between is missing.
 - **What it can't see**: the engine and the figures are one function, and have `Contra` for a front door already. And the page itself is still everybody's: any file can find any button by its id.
 - **How it was checked:** the page from before and this one, side by side as for the open dance, with every button and setting that moved pressed on both: the same, at 244 moments.
+
+## Casting off after leading up the center (Nicole, December 2026)
+Chorus Jig's A2: "The hand holding for the casting isn't quite right." The ones were casting alone, round the outside, while the twos led up the middle
+holding hands: the English way, which a proper set got even when the dance was a contra.
+
+- **The shape.** The ones come up the center only as far as the twos, between them: a line of four facing up. Each one then turns with the two beside
+  them, walking forward while the two backs up, three quarters round, until they face in with the ones a place down. It's the same turn as the gate
+  after leading up.
+- **The hold** is a choice on the figure (`hold` in `cast-off.js`; `HOLDINGS` in the move list). *Hand hold*, when the dance doesn't say: near hands, the
+  twos' palms up and the ones' palms down on them. *Cozy hold*: near arms round each other's backs. *On their own*: no hands, the cast as it was. The
+  dance's words say which ("Ones cast off in cozy hold"), so it's kept when a dance is saved or shared.
+- **One figure.** The contra cast, "cast down" and "long cast" are all `castOff` (Nicole). English dances go on casting as they did, unless the dance
+  names a hold.
+- **Palms** (`over` on a hold, `turn` on a hand): 1 is a palm facing up, -1 one facing down, resting on it. Only this cast uses it so far.
+- **Making room** (Nicole): in a contra, while the ones go down the outside the others take a step in, and while they lead down the middle a step back
+  (`aside`, `ASIDE`, 25 cm, in `shared.js`). If the ones come straight back they stay there till then (`away`, `cameBack`, worked out in `compile`).
+  Before, they stood still, or gave 6 cm. The ones' lane down the outside is 15 cm closer in, now there's room. English dances are as they were.
+- **Coming straight back up the center**, the ones change to the other near hands as they turn, so their outside hands are free for the cast.
+- A proper dance with "balance and swing" on one line is a contra, as one with "swing" already was.

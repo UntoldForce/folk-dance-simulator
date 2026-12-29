@@ -355,6 +355,13 @@
   // A couple turning together draws in close (hip to hip, `coupleTuck` from the middle each) while it is turned
   // across its starting line, and opens back out to `r0` when lined up again, so it doesn't sweep into the people
   // beside it. `th` is how far it has turned.
+  // Making room (Nicole): while the ones go down the outside, the others take a step in (`by` less than 0), and while they go down the
+  // middle, a step back; they stay there if the ones are coming straight back (`away`), and go home as they do (`cameBack`).
+  const ASIDE = 0.25;
+  const aside = (d, move, around, by) => {
+    const half = around.p.partnerGap / 2, side = Math.sign(d.x - around.cx) || 1, over = around.cx + side * (half + by), home = move.cameBack ? around.cx + side * half : d.x, across = side > 0 ? Math.PI : 0;
+    return u => ({ ...d, x: lerp(lerp(d.x, over, mj(clamp01(u / 0.3))), home, move.away ? 0 : mj(clamp01((u - 0.72) / 0.28))), a: settle(d.a, across, u, 0.2) });
+  };
   const tuckR = (r0, th, P) => (r0 > P.coupleTuck ? P.coupleTuck + (r0 - P.coupleTuck) * Math.cos(th) ** 2 : r0);
   // A couple turning together around the point between them by `sweep` (counter-clockwise positive).
   // Who has a hand in the middle of a star promenade, and which: as the card says ("robins star promenade",

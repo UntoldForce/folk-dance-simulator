@@ -98,8 +98,9 @@
     // the same role; in other formations it is the opposite role in the other couple, as in contra.
     // (A contra danced proper, with swings, or with ContraDB's gentlespoons and ladles, is still a contra: a neighbor
     // is the opposite role in the other couple (Pecan Pie: "neighbors swing" was two larks swinging).)
-    const contraStyle = dance.parts.some(pt => pt.calls.some(k => k.fig === 'swing' || /\b(?:gentlespoons?|ladles?)\b/i.test(k.text || '')));
+    const contraStyle = dance.parts.some(pt => pt.calls.some(k => k.fig === 'swing' || /\bbalance (?:and|&) swing\b/i.test(k.text || '') || /\b(?:gentlespoons?|ladles?)\b/i.test(k.text || '')));
     const PROPER = !contraStyle && ((F.kind === 'longways' || F.kind === 'triple') && F.ones === -1 && F.twos === -1 || (F.kind === 'set' && !F.crossed(1)));
+    const castsFromLine = (a, b) => a && b && a.fig === 'leadDown' && a.dir === 'up' && !a.back && b.fig === 'castOff' && a.who === b.who && !b.long && b.hold !== 'alone' && (!PROPER || !!b.hold);
     const entryOf = (part, call) => {
       const flatPrev = () => allCalls[(allCalls.findIndex(q => q.src === call.src && q.text === call.text) - 1 + allCalls.length) % allCalls.length];
       // In a square, long lines become everyone forward and back, and "Heads ..." or "Sides ..." at the start
@@ -111,6 +112,21 @@
       if (call.fig === 'leadDown' && call.dir === 'up') {
         const i = allCalls.findIndex(q => q.src === call.src && q.text === call.text), next = allCalls[(i + 1) % allCalls.length];
         if (next && next.fig === 'gate') call = { ...call, toLine: true };
+        // The same before a contra's cast off, unless it's danced without hands (Nicole, Chorus Jig). In an English dance, only if the dance names a hold.
+        if (castsFromLine(call, next)) call = { ...call, toLine: true };
+      }
+      // The others make room for the ones, and stay out of the way till they're back (Nicole; `aside` in shared.js): `away` when the ones are
+      // coming back next, `cameBack` when they're coming back now. (Turning alone at the bottom is still being away.)
+      if ((call.fig === 'outside' || call.fig === 'leadDown') && !call.back) {
+        const i = allCalls.findIndex(q => q.src === call.src && q.text === call.text), n = allCalls.length;
+        const beside = step => { for (let j = 1; j < n; j++) { const q = allCalls[(((i + step * j) % n) + n) % n]; if (q.fig === 'turnAlone' || !q.beats) continue; return q.fig === call.fig && q.who === call.who && !q.back ? q : null; } return null; };
+        const next = call.dir !== 'up' && beside(1), before = call.dir === 'up' && beside(-1);
+        if (next && next.dir === 'up') call = { ...call, away: true };
+        if (before && before.dir !== 'up') call = { ...call, cameBack: true };
+      }
+      if (call.fig === 'castOff') {
+        const i = allCalls.findIndex(q => q.src === call.src && q.text === call.text);
+        if (castsFromLine(allCalls[(i - 1 + allCalls.length) % allCalls.length], call)) call = { ...call, fromLine: true };
       }
       if (call.fig === 'gate') {
         const i = allCalls.findIndex(q => q.src === call.src && q.text === call.text), prev = allCalls[(i - 1 + allCalls.length) % allCalls.length];
@@ -796,7 +812,7 @@
       const addHolds = (name, ps, ctx, ids, as) => {
         if (!HOLDS[name] || /\bno hands\b|\bhands free\b|\bwithout hands\b|\bweave the ring\b/i.test(call.text || '')) return;   // ("circle left 4 places - no hands": none)
         for (const h of HOLDS[name](ps, as || call, ctx)) holds.push({ fig: as ? call.fig : name, a: ids[h.a], ah: h.ah, b: h.b == null ? null : ids[h.b], bh: h.bh,
-          center: h.center ? ids : null, t0: t0 + h.u0 * call.beats, t1: t0 + h.u1 * call.beats, ...(h.frame ? { frame: true } : {}), ...(h.palm ? { palm: true } : {}), ...(h.z ? { z: h.z } : {}) });
+          center: h.center ? ids : null, t0: t0 + h.u0 * call.beats, t1: t0 + h.u1 * call.beats, ...(h.frame ? { frame: true } : {}), ...(h.palm ? { palm: true } : {}), ...(h.over ? { over: true } : {}), ...(h.z ? { z: h.z } : {}) });
       };
       // On a diagonal: each couple's half on one side with the next group's half on the other side (see diagGroups).
       const useDiag = call.diag && fig && (F.kind === 'longways' || F.kind === 'becket') && (fig.group === 'four' || ['diagonal', 'larks', 'robins'].includes(who))
@@ -1019,6 +1035,10 @@
             if (call.dir !== 'up' && below && !apart) fns[id] = u => ({ ...d, x: d.x + (o.cx + side * 0.75 - d.x) * mj(clamp01(u / 0.35)) });
             else if (call.dir === 'up' && apart) { const x1 = pk ? pk.x : o.cx + side * 0.35; fns[id] = u => ({ ...d, x: lerp(d.x, x1, mj(clamp01((u - 0.6) / 0.4))) }); }
           }
+        } else if (call.fig === 'outside' && !call.intoLine && !PROPER && (F.kind === 'longways' || F.kind === 'becket') && !fns[lark] && !fns[robin]) {
+          // A couple waiting at the foot steps in too, as the ones come down behind them.
+          const y0 = (from[lark].y + from[robin].y) / 2, below = dancers.every(q => q.line !== o.couple.line || q.id === lark || q.id === robin || from[q.id].y > y0 + 0.3);
+          if (below) for (const id of [lark, robin]) if (Math.abs(from[id].x - o.cx) > P.partnerGap / 2 - ASIDE - 0.05) fns[id] = aside(from[id], call, { p: P, cx: o.cx }, -ASIDE);
         } else if ((call.fig === 'downHall' || call.fig === 'upHall') && (F.kind === 'longways' || F.kind === 'becket')) {
           // Down the hall (and back up) is everyone: a couple waiting at an end walks with the lines, so the lines
           // don't walk through them. At the bottom they turn toward each other; at the top they face in again.

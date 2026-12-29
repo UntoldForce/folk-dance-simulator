@@ -7,7 +7,7 @@ function hipsOver(x, y, a, s, feet) {
   return hz - 0.085 * s * (1 - Math.exp(-low / (0.085 * s)));
 }
 // What each dancer is doing at a moment, as one row of numbers (the names are in CH). The hands are where they are in the hall: held, or at the side.
-const CH = { x: 0, y: 1, a: 2, leanX: 3, leanY: 4, gaze: 5, hz: 6, hip: 7, swing: 8, sway: 9, L: 10, R: 15, palm: 20, n: 22 };   // (each hand: x, y, z, how far it has gone out, and whether it's a high five; `palm`, two numbers: which way flat hands press, and how far they're up)
+const CH = { x: 0, y: 1, a: 2, leanX: 3, leanY: 4, gaze: 5, hz: 6, hip: 7, swing: 8, sway: 9, L: 10, R: 15, palm: 20, turnL: 22, turnR: 23, n: 24 };   // (each hand: x, y, z, how far it has gone out, and whether it's a high five; `palm`, two numbers: which way flat hands press, and how far they're up; `turn`: 1 a palm facing up, -1 one facing down)
 function rowsAt(c, t, o, sizes, skirts) {
   const T = Math.max(0, Math.min(c.total, t)), at = u => Math.max(0, Math.min(c.total, u)), H = Contra.handsAt(c, T, { fives: o.fives !== false }), call = c.calls.length ? c.calls[Contra.callIndexAt(c, Math.min(T, Math.max(0, c.total - 1e-6)))] : { fig: '' }, fig = call.fig || '', P = {};
   for (const d of c.dancers) P[d.id] = Contra.poseAt(c, d.id, T);
@@ -36,6 +36,8 @@ function rowsAt(c, t, o, sizes, skirts) {
         const t2 = k.to || k, dx = t2.x - k.sh.x, dy = t2.y - k.sh.y, l = Math.hypot(dx, dy) || 1, r = Math.min(l, 0.62); to = [k.sh.x + dx / l * r, k.sh.y + dy / l * r, z];
         // (A hand on somebody's back lies on it, not in it: out to the outside of their body.)
         if (k.touch && k.with && P[k.with] && z < 1.2) { const q = P[k.with], sq = sizes[k.with], l2 = far(p, q) || 1, tilt = fig === 'swing' ? 0.13 * w * (z - 0.87 * sq) : 0, X = to[0] - q.x - (q.x - p.x) / l2 * tilt, Y = to[1] - q.y - (q.y - p.y) / l2 * tilt, qa = q.a || 0, u = X * Math.cos(qa) + Y * Math.sin(qa), near = (k.sh.y - q.y) * Math.cos(qa) - (k.sh.x - q.x) * Math.sin(qa), v = Y * Math.cos(qa) - X * Math.sin(qa) + 0.06 * Math.tanh(near / 0.1), g = outside(Math.hypot(u / 0.16, v / 0.205) / sq / sizes['round ' + k.with]), un = u * g - (X * Math.cos(qa) + Y * Math.sin(qa)), vn = v * g - (Y * Math.cos(qa) - X * Math.sin(qa)); to[0] += un * Math.cos(qa) - vn * Math.sin(qa); to[1] += un * Math.sin(qa) + vn * Math.cos(qa); }
+        // (One hand resting on the other: palm on palm, the one facing down on top.)
+        if (k.turn) { to[2] -= k.turn * 0.013; R[CH['turn' + h]] = k.turn * ease3(w); }
         // (Palm to palm: each hand on its own side of where they meet, pressing toward the other dancer.)
         if (k.palm && P[k.with]) { const q = P[k.with], l2 = far(p, q) || 1, nx = (q.x - p.x) / l2, ny = (q.y - p.y) / l2; to[0] -= nx * 0.016; to[1] -= ny * 0.016; const up = ease3(w * 1.6); if (up > Math.hypot(R[CH.palm], R[CH.palm + 1])) { R[CH.palm] = nx * up; R[CH.palm + 1] = ny * up; } }
         if (k.with && (k.palm || EYES_ON.has(fig))) { const q = P[k.with], g = turn3(Math.atan2(q.y - p.y, q.x - p.x) - a); if (Math.abs(g) < 2) gaze = Math.max(-0.75, Math.min(0.75, g)) * w; if (fig === 'swing') { const l2 = far(p, q) || 1; lean = [(p.x - q.x) / l2 * 0.13 * w, (p.y - q.y) / l2 * 0.13 * w]; } } }
@@ -87,7 +89,7 @@ function peopleAt(c, t, o = {}) {
   const T = Math.max(0, Math.min(c.total, t)), M = motionOf(c, o), now = M.at(T);
   return c.dancers.map((d, i) => {
     const R = now[i], lark = d.role === 'lark', look = wearing(d), hand = h => ({ x: R[h], y: R[h + 1], z: R[h + 2], w: Math.min(1, R[h + 3]), five: R[h + 4] });
-    return { d, i, lark, look, feet: Contra.feetAt(c, d.id, T), hands: { L: hand(CH.L), R: hand(CH.R) }, x: R[CH.x], y: R[CH.y], a: R[CH.a], s: look.s, girth: look.girth, lean: [R[CH.leanX], R[CH.leanY]], gaze: R[CH.gaze], swing: R[CH.swing], hz: R[CH.hz], hipTurn: R[CH.hip], sway: R[CH.sway], palm: [R[CH.palm], R[CH.palm + 1]], hem: DRAPE[look.kind] ? M.hem(T, i, R[CH.x], R[CH.y], R[CH.a]) : null };
+    return { d, i, lark, look, feet: Contra.feetAt(c, d.id, T), hands: { L: hand(CH.L), R: hand(CH.R) }, x: R[CH.x], y: R[CH.y], a: R[CH.a], s: look.s, girth: look.girth, lean: [R[CH.leanX], R[CH.leanY]], gaze: R[CH.gaze], swing: R[CH.swing], hz: R[CH.hz], hipTurn: R[CH.hip], sway: R[CH.sway], palm: [R[CH.palm], R[CH.palm + 1]], turn: { L: R[CH.turnL], R: R[CH.turnR] }, hem: DRAPE[look.kind] ? M.hem(T, i, R[CH.x], R[CH.y], R[CH.a]) : null };
   });
 }
 

@@ -14,6 +14,7 @@ function openExplorer(def, m, beats) {
     const S = SIDES[def.side], i = m.side === 'L' ? 0 : 1, spin = S.spin[i];
     facts.push(['Side', `${S.labels[i]}${spin ? `, turning ${spin < 0 ? 'clockwise' : 'counter-clockwise'} (seen from above)` : ''}`]);
   }
+  if (def.hold) facts.push(['Hold', HOLDINGS[m.hold || def.hold[0]][0]]);
   if (def.ricochet && m.rico) facts.push(['Ricochet', m.rico === 'larks' ? roleSet()[0] : roleSet()[1]]);
   if (def.amount && m.amt != null) facts.push(['How far', (AMOUNTS[def.amount].find(a => a[0] === m.amt) || [, String(m.amt)])[1]]);
   const typical = usualFor(def, m);

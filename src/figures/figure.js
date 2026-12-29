@@ -35,7 +35,8 @@
   //   gathers     how well it brings lost dancers back in, from 0 to 1, if it does (hands joined, somebody to steer you)
   //
   // In the editor (a figure the page never offers, such as `face`, has none of these)
-  //   choices     { who, side, amount, … }: what can be chosen (who: 'anyPair', or a list; `direction` and `ricochet` have one user each)
+  //   choices     { who, side, amount, … }: what can be chosen (who: 'anyPair', or a list; hold: a list, the first of them if the dance
+  //               doesn't say (HOLDINGS in app/move-list/list.js); `direction` and `ricochet` have one user each)
   //   usual       { who, side, amount, … }: how it starts out
   //   editor      { family, say, recognize, english, square, beats, setup }: its family (1 to 9), how it's written in a dance, how to
   //               know that wording again, true if it's English, the kind of square it's shown in, its beats only if the editor starts

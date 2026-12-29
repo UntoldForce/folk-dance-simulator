@@ -50,6 +50,12 @@
     return { up: Math.min(...[...a, ...b].map(h => h.up)), apart, facing, high: a[0].at[2], others: [4, 20].some(t => hands(t).flat().some(h => h.bent)) };
   });
   check(palms.up > 0.97 && palms.facing < -0.95 && palms.apart < 0.06 && palms.high > 1.1 && palms.high < 1.45 && !palms.others, `A ricochet is palm to palm, fingers up (${JSON.stringify(palms)})`);
+  // A hand cast: the ones' palms face down, on the twos', which face up.
+  const casting = await q.evaluate(() => {
+    const pv = previewOf(POOL.find(d => d.label === 'Cast off'), { who: 'ones' }, 4), t = pv.t0 + 2, M = new Float32Array(BONES * 12), k = pv.c.calls[Contra.callIndexAt(pv.c, t)], H = Contra.handsAt(pv.c, t), F = peopleAt(pv.c, t);
+    return k.holds.map(h => { const hand = (id, other) => { const s = ['L', 'R'].find(s => H[id][s].with === other), b = BONE[s].hand * 12; poseBones(M, F.find(f => f.d.id === id)); return { up: (s === 'L' ? -1 : 1) * M[b + 9] / Math.hypot(M[b + 1], M[b + 5], M[b + 9]), at: [0, 1, 2].map(r => M[b + r * 4 + 2] * -BODY.fore + M[b + r * 4 + 3]) }; }, a = hand(h.a, h.b), b = hand(h.b, h.a); return { one: a.up, two: b.up, over: a.at[2] - b.at[2], apart: Math.hypot(...a.at.map((v, i) => v - b.at[i])) }; });
+  });
+  check(casting.length === 2 && casting.every(h => h.one < -0.6 && h.two > 0.6 && h.over > 0 && h.apart < 0.06), `Casting off, the ones' palms rest face down on the twos' (${JSON.stringify(casting)})`);
   check(bad.bad === 0 && bad.n > 5000, `In every move, the bodies stand on the dance's feet and hold its hands (${bad.n} figures looked at; ${(bad.near * 100).toFixed(1)}% of feet in place, the furthest ${bad.most.toFixed(2)} m off, on its toes${bad.bad ? `; ${bad.bad} wrong: ${bad.out.join('; ')}` : ''})`);
 
   // Nothing about a body jerks: how suddenly each part changes its speed (metres per beat, per beat), over every move.

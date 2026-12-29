@@ -1432,8 +1432,8 @@ for (const k of c.calls) {
   const c = Contra.compile(Contra.parseDance(t), { lines: 1, sets: 3, passes: 2, noRescue: true }), at = (id, tt) => Contra.poseAt(c, id, tt);
   const k = re => c.calls.find(q => q.pass === 0 && re.test(q.text)), down = k(/down the outside/), turn = k(/^Ones turn alone/), up = k(/up the outside/);
   const L0 = at('0.3L', down.t0 + 0.01), Lb = at('0.3L', down.t1 - 0.01), T0 = at('0.4L', down.t0 + 0.01), Tb = at('0.4L', down.t1 - 0.01);
-  check(down.fig === 'outside' && Math.abs(Lb.y - (L0.y - 2)) < 0.15 && Math.abs(Lb.x) > Math.abs(T0.x) + 0.3 && Math.hypot(Tb.x - T0.x, Tb.y - T0.y) < 0.05,
-    `ones go down the outside: two places down, outside the twos, who stand (lark ${L0.y.toFixed(2)} → ${Lb.y.toFixed(2)}, x ${Lb.x.toFixed(2)})`);
+  check(down.fig === 'outside' && Math.abs(Lb.y - (L0.y - 2)) < 0.15 && Math.abs(Lb.x) > Math.abs(T0.x) + 0.3 && Math.abs(Tb.x) < Math.abs(T0.x) - 0.2 && Math.abs(Tb.y - T0.y) < 0.05,
+    `ones go down the outside: two places down, outside the twos, who step in to make room (lark ${L0.y.toFixed(2)} → ${Lb.y.toFixed(2)}, x ${Lb.x.toFixed(2)})`);
   const twoTurn = Math.abs(at('0.4L', turn.t1 - 0.01).a - at('0.4L', turn.t0 + 0.01).a), oneTurn = Math.abs(at('0.3L', turn.t1 - 0.01).a - at('0.3L', turn.t0 + 0.01).a);
   check(oneTurn > 2.5 && twoTurn < 0.3, `"ones turn alone" turns only the ones (ones ${Math.round(oneTurn * 57.3)}°, twos ${Math.round(twoTurn * 57.3)}°)`);
   const Lu = at('0.3L', up.t1 - 0.01);
@@ -1466,6 +1466,30 @@ for (const k of c.calls) {
   const c = Contra.compile(Contra.parseDance(t), { lines: 1, sets: 3, passes: 2, noRescue: true });
   const g = c.calls.find(q => q.pass === 0 && q.fig === 'gate'), O = Contra.poseAt(c, '0.3L', g.t1 - 0.01), T = Contra.poseAt(c, '0.4R', g.t1 - 0.01);
   check(O.y < T.y - 0.8 && Math.abs(O.x - T.x) < 0.2 && c.progression.firstBad === -1, `twos gate the ones below them, a place apart on the side (one ${O.x.toFixed(2)},${O.y.toFixed(2)}; two ${T.x.toFixed(2)},${T.y.toFixed(2)}), and it progresses`);
+}
+
+// The cast in a contra after leading up the center (Nicole, Chorus Jig): from a line of four facing up, each one turns with the two
+// beside them, walking forward while the two backs up, and they finish facing in, the ones a place down. Near hands (the ones'
+// palms down on the twos'), a cozy hold, or on their own.
+{
+  const jig = (cast, form = 'Proper', b2 = '(16) Ones balance and swing, end facing up') => Contra.compile(Contra.parseDance(`Chorus Jig\n\nFormation: Duple Minor - ${form}\n\nA1\n(8) Ones down the outside\n(8) Ones up the outside\nA2\n(8) Ones down the center\n(4) Ones up the center\n(4) ${cast}\nB1\n(16) Contra corners\nB2\n${b2}`), { lines: 1, sets: 3, passes: 1, noRescue: true });
+  const castOf = c => c.calls.find(q => q.fig === 'castOff'), at = (c, id, t) => Contra.poseAt(c, id, t), mine = k => k.holds.filter(h => /^0\.[34]/.test(h.a));
+  const c = jig('Ones cast off'), k = castOf(c), I = ['0.4L', '0.3L', '0.3R', '0.4R'].map(id => at(c, id, k.t0)), O = ['0.4L', '0.3L', '0.3R', '0.4R'].map(id => at(c, id, k.t1 - 0.01));
+  check(I.every((p, i) => (!i || p.x > I[i - 1].x + 0.3) && Math.abs(p.y - I[0].y) < 0.3), `the ones come up between the twos, a line of four, before they cast (${I.map(p => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' ')})`);
+  check(O[0].y - O[1].y > 0.5 && O[3].y - O[2].y > 0.5 && O.every((p, i) => Math.cos(p.a) * (i < 2 ? 1 : -1) > 0.8), 'and finish facing in, the ones below the twos');
+  const steps = Contra.describe(c, '0.3L', k.t0 + 2), two = Contra.describe(c, '0.4L', k.t0 + 2), said = h => [h.R, h.L].join(' ');
+  check(mine(k).length === 2 && mine(k).every(h => h.over && /3/.test(h.a) && /4/.test(h.b)) && /palm down/.test(said(steps)) && /palm up/.test(said(two)), `each one's near hand rests on the two's, palm down on palm up (${steps.L}; ${two.R})`);
+  // The twos make room (Nicole): a step in while the ones are down the outside, a step back while they're down the middle, and home after.
+  const wide = t => Math.abs(at(c, '0.4L', t).x - (at(c, '0.4L', t).x + at(c, '0.4R', t).x) / 2), home = wide(0);
+  check([4, 8, 12].every(t => wide(t) < home - 0.2) && Math.abs(wide(15.99) - home) < 0.05 && [19, 22, 25].every(t => wide(t) > home + 0.2), `the twos step in, stay in till the ones are back up the outside, and step back for the middle (${[0, 8, 16, 22].map(t => wide(t).toFixed(2)).join(', ')})`);
+  const own = jig('Ones cast off on their own'), up = own.calls.find(q => /up the center/.test(q.text)), mid2 = up.holds.find(h => h.a === '0.3L' || h.b === '0.3L');
+  check(Math.abs(Math.abs(at(own, '0.4L', up.t1 - 0.01).x - at(own, '0.4R', up.t1 - 0.01).x) / 2 - home) < 0.05, 'and are home again before a cast without hands');
+  check((mid2.a === '0.3L' ? mid2.ah : mid2.bh) === 'R', 'coming back up the center, the ones have changed to the other near hands');
+  const cozy = castOf(jig('Ones cast off in cozy hold')), alone = castOf(jig('Ones cast off on their own'));
+  check(mine(cozy).length === 4 && mine(cozy).every(h => h.bh === 'back'), 'in a cozy hold, near arms go round each other');
+  check(mine(alone).length === 0, 'on their own, nobody holds hands');
+  const eng = castOf(jig('1s cast off', 'Proper', '(16) Circle left')), asked = castOf(jig('1s cast off with a hand hold', 'Proper', '(16) Circle left'));
+  check(!eng.fromLine && asked.fromLine, 'an English dance keeps its own cast, unless it names a hold');
 }
 
 // Who's who, step by step, and the move checks (Nicole, December 2026). In 111, lark 2 box the gnats with robin 1.

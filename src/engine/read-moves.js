@@ -135,6 +135,8 @@
   }
   // English country and square dance figures (the December 2026 review: docs/REVIEW.md), looked for before the contra
   // reading below. `t` is the line tidied by parseMain, `who` who it names.
+  // How the ones hold the ones they cast around, if the dance says (see cast-off.js).
+  const castHold = t => { const hold = /\bco[sz]y\b|\barms? (?:a)?round\b/.test(t) ? 'cozy' : /\bon (?:their|your) own\b|\bunassisted\b|\b(?:no|without) hands\b/.test(t) ? 'alone' : /\bhand ?hold\b|\bhand cast\b|\bassisted\b|\b(?:holding|near|inside) hands\b/.test(t) ? 'hand' : null; return hold ? { hold } : {}; };
   const COUNT = { two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8 };
   function parseMore(t, who, amount) {
     const named = couplesOf(t), some = named ? { couples: named } : {}, crew = who === 'heads' || who === 'sides' ? who : 'all', side = /\bleft\b/.test(t) ? 'L' : 'R', half = /\bhalf\b|1\/2|½/.test(t);
@@ -485,7 +487,7 @@
     if (/down the (hall|center)/.test(t)) return { fig: 'downHall', who: 'all', ...(/thread the needle/.test(t) ? { thread: true } : /turn as (a )?couples?/.test(t) ? { turn: 'couple' } : /turn alone/.test(t) ? { turn: 'alone' } : gay) };
     if (/up the (hall|center)|come back/.test(t)) return { fig: 'upHall', who: 'all', ...gay };
     if (/cast across|lead (between|through) .*cast/.test(t)) return { fig: 'castAcross', who: who === 'larks' ? 'larks' : 'robins' };
-    if (/cast (off|down|up)/.test(t)) return { fig: 'castOff', who: who === 'twos' ? 'twos' : 'ones', long: /long cast/.test(t) };
+    if (/cast (off|down|up)/.test(t)) return { fig: 'castOff', who: who === 'twos' ? 'twos' : 'ones', long: /long cast/.test(t), ...castHold(t) };
     return { fig: null, who };
   }
 

@@ -26,9 +26,9 @@
       if (t < k.t0 || t > k.t1) continue;
       const ease = mj(Math.min((t - k.t0) / 0.4, (k.t1 - t) / 0.4, 1)), pa = poseOf(k.a);
       // `reach` is how far the hand has gone out toward its hold (0 at the side, 1 there).
-      const set = (id, h, target, other) => {
+      const set = (id, h, target, other, turn) => {
         const hand = out[id][h], d = dist(hand.sh, target), r = Math.min(d, REACH), ux = d ? (target.x - hand.sh.x) / d : 0, uy = d ? (target.y - hand.sh.y) / d : 0;
-        out[id][h] = { sh: hand.sh, x: lerp(hand.x, hand.sh.x + ux * r, ease), y: lerp(hand.y, hand.sh.y + uy * r, ease), held: ease > 0.5, reach: ease, with: other, stretch: d - REACH, to: target, ...(k.palm ? { palm: true } : {}), ...(k.z ? { z: k.z } : {}) };
+        out[id][h] = { sh: hand.sh, x: lerp(hand.x, hand.sh.x + ux * r, ease), y: lerp(hand.y, hand.sh.y + uy * r, ease), held: ease > 0.5, reach: ease, with: other, stretch: d - REACH, to: target, ...(k.palm ? { palm: true } : {}), ...(turn ? { turn } : {}), ...(k.z ? { z: k.z } : {}) };
         // (In a ballroom hold the arms are rounded, not poles: each elbow lifts out, away from the other dancer.)
         if (k.frame) {
           const h2 = out[id][h], q = poseOf(other), dx = h2.x - h2.sh.x, dy = h2.y - h2.sh.y, l = Math.hypot(dx, dy) || 1, m = mid(h2.sh, h2), away = Math.sign((m.x - q.x) * -dy + (m.y - q.y) * dx) || 1;
@@ -58,7 +58,7 @@
       // Hands can't meet inside someone: side by side (a courtesy turn, a promenade) they join out in front.
       const fx = Math.cos(pa.a) + Math.cos(pb.a), fy = Math.sin(pa.a) + Math.sin(pb.a), fl = Math.hypot(fx, fy);
       for (let i = 0; i < 6 && fl > 0.5 && Math.min(dist(m, pa), dist(m, pb)) < 0.26; i++) { m.x += (fx / fl) * 0.05; m.y += (fy / fl) * 0.05; }
-      set(k.a, ah, m, k.b); set(k.b, bh, m, k.a);
+      set(k.a, ah, m, k.b, k.over ? -1 : 0); set(k.b, bh, m, k.a, k.over ? 1 : 0);   // (`turn`: 1 a palm facing up, -1 one resting on it, facing down)
     }
     return out;
   }

@@ -4,6 +4,7 @@
   // a place on b ('back': a hand at the middle of their back; 'shoulderR'/'shoulderL': on their shoulder), which b
   // doesn't hold. A hold with `center` (a star) reaches into the middle of those dancers instead. Each figure's file says its own
   // (src/figures/); HOLDS (hands.js) has them all.
+  // `palm` presses the two palms together, fingers up; `over` rests a's hand, palm down, on b's, palm up.
   const hold = (a, ah, b, bh, u0 = 0, u1 = 1) => ({ a, ah, b, bh, u0, u1 });
   const BODY_SPOTS = new Set(['back', 'shoulderR', 'shoulderL']);
   const ballroom = (l, r) => [hold(l, 'L', r, 'R', 0.15, 0.85), hold(l, 'R', r, 'back', 0.15, 0.85), hold(r, 'L', l, 'shoulderR', 0.15, 0.85)].map(h => ({ ...h, frame: true }));
