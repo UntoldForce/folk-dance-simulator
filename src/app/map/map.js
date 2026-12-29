@@ -27,6 +27,10 @@ const danceMap = (() => {
   const apart = (a, b) => Math.acos(clamp(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1)), km = (a, b) => 6371 * apart(a, b);
   const smallest = () => Math.min(W, H) * 0.46, home = () => ({ lat: 41, lon: -92, R: clamp(Math.min(W / 0.94, H / 0.66), smallest(), 1200) });
 
+  // Straight to where the dances are. How wide and how tall each is, as a part of the ball's radius.
+  const GOTO = { europe: { lat: 51.6, lon: 4, wide: 0.37, tall: 0.31 }, south: { lat: -36.5, lon: 157, wide: 0.72, tall: 0.5 } };
+  const goTo = k => { const v = GOTO[k]; return v ? { lat: v.lat, lon: v.lon, R: Math.min(W / v.wide, H / v.tall) } : home(); };
+
   // Its colours come from the theme: sea and land are the theme's own, tinted.
   function colours() {
     const s = getComputedStyle(document.documentElement), v = n => s.getPropertyValue(n).trim(), hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), mix = (a, b, k) => { const A = hex(a), B = hex(b); return `rgb(${A.map((q, i) => Math.round(q + (B[i] - q) * k)).join()})`; };
@@ -147,6 +151,7 @@ const danceMap = (() => {
   cv.addEventListener('wheel', e => { e.preventDefault(); if (me.fly && me.fly.ride) return; me.fly = null; zoom(Math.exp(-clamp(e.deltaY * (e.deltaMode ? 30 : 1), -120, 120) * 0.0032), e.offsetX, e.offsetY); }, { passive: false });
   cv.addEventListener('keydown', e => { const a = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key]; if (a) pan(...a); else if (e.key === '+' || e.key === '=') zoom(1.4); else if (e.key === '-') zoom(1 / 1.4); else if (e.key === '0') glide(home()); else return; e.preventDefault(); e.stopPropagation(); });
   $('mapIn').onclick = () => glide({ ...me.view, R: me.view.R * 1.9 }, 300); $('mapOut').onclick = () => glide({ ...me.view, R: me.view.R / 1.9 }, 300); $('mapHome').onclick = () => glide(home());
+  for (const b of $('mapGo').children) b.onclick = () => { me.finish(); glide(goTo(b.dataset.goTo), 1100); };
 
   // ---- The list, and a place's card ----
   const mark = p => `<svg class="mapmark" viewBox="0 0 20 20" aria-hidden="true">${p.hall || p.wish ? `<path d="M10 1.800l2.500 5.300 5.800.7-4.300 4 1.100 5.800L10 14.700l-5.100 2.900L6 11.800l-4.300-4 5.800-.7z" ${p.hall ? 'fill="#ffc93c" stroke="#4a3300"' : 'fill="none" stroke="currentColor"'} stroke-width="1.500" stroke-linejoin="round"/>` : p.kind === 'hall' ? '<circle cx="10" cy="10" r="4.500" fill="var(--accent)"/>' : '<path d="M10 4l6 6-6 6-6-6z" fill="var(--accent)"/>'}</svg>`;
