@@ -54,7 +54,7 @@ function scheduleMusic(beatsPerSec) {
   if (music.next === null) music.next = Math.ceil(at - 1e-6);
   while (music.next < ahead) {
     playBeat(music.next < 0 ? music.next : music.next % state.c.total, music.ctx.currentTime + (music.next - at) / beatsPerSec, beatsPerSec);
-    { const h = floor3.on && music.next > 0 && HALLS[settings.hall]; if (h && h.salute) h.salute(music.next, music.ctx.currentTime + (music.next - at) / beatsPerSec, beatsPerSec); }   // (the ship's guns, when the dance progresses)
+    { const h = floor3.on && music.next > 0 && HALLS[settings.hall]; if (h && h.salute) saluteAt(music.next, music.ctx.currentTime + (music.next - at) / beatsPerSec, beatsPerSec); }   // (the ship's guns, when the dance progresses)
     music.next++;
   }
 }

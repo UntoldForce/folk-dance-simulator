@@ -37,12 +37,12 @@ function outfit(i, lark, more) {
   if (/dress|gown/.test(w.kind) && !(more && more.over) && w.over === 'braces') w.over = 'none';
   return { ...base, topPat: 'plain', bottomPat: 'plain', head: 'none', face: 'none', neck: 'none', over: 'none', legs: 'none', trim: TRIMS[Math.floor(r(19) * TRIMS.length)], ...w, ...kilt, ...more, chosen: !!(more && more.head && more.head !== 'none'), top: w.top || 'role', bottom: w.bottom || (kilt ? TARTANS : DRAPE[w.kind] ? SKIRTS : PANTS)[Math.floor(r(3) * 8)] };
 }
-const wearing = d => { const mine = folks.worn(d); if (mine) return mine; const lark = d.role === 'lark'; return outfit(d.num + 40 * (d.line || 0), lark, { ...WARDROBE[lark ? 'lark' : 'robin'], ...WARDROBE.one[d.id] }); };
+const wearing = d => { const mine = folkLook(d); if (mine) return mine; const lark = d.role === 'lark'; return outfit(d.num + 40 * (d.line || 0), lark, { ...WARDROBE[lark ? 'lark' : 'robin'], ...WARDROBE.one[d.id] }); };
 // The same clothes in the role's colour from top to toe (Ryan: so it's easy to tell who's who): the skirt or trousers a shade darker, anything
 // extra a shade lighter. Always in Learn and the move editor; on the floor when it's ticked in Clothes (`WARDROBE.roles`).
 const shadeOf = (c, k) => '#' + rgb(c).map(v => Math.round(k < 1 ? v * k : v + (255 - v) * (k - 1)).toString(16).padStart(2, '0')).join('');
 const inRole = (L, role) => ({ ...L, top: 'role', bottom: shadeOf(role, 0.8), trim: shadeOf(role, 1.45) });
-// What to draw for an outfit: the parts of the body, their colours, and the skirt if there is one. `M` is the dancer's bones, `f` their figure.
+// What to draw for an outfit: the parts of the body, their colours, and the skirt if there is one. `M` is the dancer's bones, `f` the person (`peopleAt`).
 function garments(L, role, M, f, hat = ['#000000', '#000000', false]) {
   const hex = s => rgb(s === 'role' ? role : s).map(v => v / 255), dim = (c, k, add = 0) => c.map(v => v * k + add), skin = hex(L.skin), top = hex(L.top), dress = L.kind === 'dress' || L.kind === 'gown', bottom = dress ? top : hex(L.bottom), drape = DRAPE[L.kind], bare = drape || L.kind === 'shorts', shoe = SHOES[L.shoe || 0].map(hex);
   // (A holiday hat goes on instead of whatever the hall's set put on their head, but not of a hat somebody chose for them.)

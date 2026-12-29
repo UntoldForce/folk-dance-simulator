@@ -15,20 +15,7 @@ const GFX = {
     const x = gl.getExtension('WEBGL_debug_renderer_info'), name = String(gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : gl.RENDERER)), soft = /swiftshader|llvmpipe|softpipe|software|basic render/i.test(name), touch = matchMedia('(pointer: coarse)').matches, was = +recall(GFX.KEY);
     return soft ? { at: 1, top: 1, still: true, name } : { at: was >= 1 && was <= 3 ? Math.min(was, touch ? 2 : 3) : (navigator.hardwareConcurrency || 4) <= 2 ? 1 : 2, top: touch ? 2 : 3, name }; },
 };
-// The bulbs and lamps of a hall as a few dozen lights, in the room's own measure: small bulbs close together count as one. Each is [x, y, z, how far it reaches, how bright].
-function lightsOf(room, cell) {
-  if (!room.h.air || !room.sparks) return room.lamps; const at = new Map(), v = room.sparks.v;
-  for (let i = 0; i < v.length; i += 9) { if (v[i + 7] > 0.5) continue; const key = [0, 1, 2].map(j => Math.floor(v[i + j] / cell)).join(), e = at.get(key) || at.set(key, [0, 0, 0, 0]).get(key); e[0] += v[i]; e[1] += v[i + 1]; e[2] += v[i + 2]; e[3]++; }
-  return [...at.values()].map(([x, y, z, n]) => [x / n, y / n, z / n, 1.5, n * 0.1]); }
-const lightAt = ([X, Y, Z, r, b], x, y, z) => { const q = (X - x) ** 2 + (Y - y) ** 2 + (Z - z) ** 2, far = 30 * r * r; return q > far ? 0 : b / (1 + q / (r * r)) * (1 - q / far) ** 2; };
-// Two pictures of that light, made once for each room: on the floor (1 part in 4 is its usual brightness), and all through the room in layers, side by side.
-const ROOM_LIGHT = { nx: 40, ny: 56, nz: 8, out: 3 };
-function roomLight(room) {
-  if (room.light2) return room.light2; const { W, L } = room, few = lightsOf(room, 2.6), all = lightsOf(room, 0.9), fx = 48, fy = 72, F = new Float32Array(fx * fy); let sum = 0;
-  for (let j = 0; j < fy; j++) for (let i = 0; i < fx; i++) { const x = -W / 2 + W * (i + 0.5) / fx, y = -L + L * (j + 0.5) / fy; let e = 0; for (const l of all) { const d = Math.hypot(l[0] - x, l[1] - y, l[2]); e += lightAt(l, x, y, 0) * (0.25 + 0.75 * Math.max(0, l[2]) / d); } F[j * fx + i] = e; sum += e; }
-  const mean = sum / (fx * fy) || 1, floor = new Uint8Array(fx * fy * 4); F.forEach((e, i) => { floor.fill(Math.min(255, Math.round(e / mean * 64)), i * 4, i * 4 + 4); });
-  let air = null; if (room.h.air) { const { nx, ny, nz, out } = ROOM_LIGHT; air = new Uint8Array(nx * nz * ny * 4); for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const x = -W / 2 - out + (W + 2 * out) * i / (nx - 1), y = -L - out + (L + 2 * out) * j / (ny - 1), z = room.H * k / (nz - 1); let e = 0; for (const l of all) e += lightAt(l, x, y, z); const o = (j * nx * nz + k * nx + i) * 4; air.fill(Math.min(255, Math.round(e / mean * 48)), o, o + 4); } }
-  return (room.light2 = { few, mean, floor, fx, fy, air }); }
+// (Where the light is, and how much of it falls on whom, is in src/scene/lights.js.)
 // The shaders that go with it. The floor's own are made from SHADERS.floor, so that the boards are the same boards.
 const FINE = {
   floor: () => { const from = 'gl_FragColor = vec4(mix(mix(back, back * c, plank.y), c, f), mix(1.0, gloss, max(f, plank.y)));', src = SHADERS.floor[1]; if (!src.includes(from)) throw Error('The glossy floor can’t be made: the end of SHADERS.floor has changed');

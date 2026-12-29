@@ -6,8 +6,6 @@ function readTokens() {
   for (const k of ['lark', 'robin']) { const a = rgb(tokens[k]), b = rgb(tokens.ink); tokens[k + 'Shoe'] = `rgb(${a.map((v, i) => Math.round(v * 0.5 + b[i] * 0.5)).join(',')})`; }   // (their shoes: the role's colour, nearer the ink's)
 }
 
-const rgb = hex => { const h = hex.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
-
 // How metres on the floor map to pixels on a canvas: fit `b` (bounds in metres) with some room around it.
 function view(cv = canvas, b = state.c.bounds, pad) {
   const r = cv.getBoundingClientRect(), titled = !pad && r.width >= 640;
@@ -36,7 +34,7 @@ function draw() {
   const ft = state.highlight ? followTags() : null;
   if (ft && ft.rel) { const key = ft.tags.map(q => q.id + q.text).join() + (ft.rel.out || ''); if (key !== state.whoKey) { state.whoKey = key; showWho(ft); } }
   const how = { trail: settings.trailLen, focus: state.highlight, full: true, hands: settings.hands, puzzled: settings.puzzled, fours: settings.fours, fives: settings.fives, hats: settings.hats, tags: ft && ft.tags };
-  if (floor3 && floor3.on) floor3.draw(state.c, dancePlayer.beat, { ...how, focusId: state.focusId, hall: settings.hall }); else drawFloor(canvas, state.c, dancePlayer.beat, how);
+  if (floor3 && floor3.on) floor3.draw(state.c, dancePlayer.beat, { ...how, focusId: state.focusId, hall: settings.hall, night: settings.hallNight, playing: dancePlayer.playing, beatFor: 60 / (tempoNow() * settings.speed) }); else drawFloor(canvas, state.c, dancePlayer.beat, how);
   if (!$('journeyView').hidden) drawJourney();
   detailView.tick();
   nerdsTick();
@@ -69,10 +67,6 @@ function drawTags(g, v, c, t, tags) {
   g.textBaseline = 'alphabetic';
 }
 
-// In a hall where the lines run across, past the band (HALLS' `sideways`): the flat floor shows the band at the side, and the words for
-// "up the hall" name its head and not the band. (Said once the halls are there, further down.)
-let bandAtSide = () => false;
-const hallWords = v => !bandAtSide(state.c) ? v : typeof v === 'string' ? v.replace(/toward the band/g, 'toward its head').replace(/away from the band/g, 'away from its head') : Array.isArray(v) ? v.map(hallWords) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, q]) => [k, hallWords(q)])) : v;
 function drawSetting(g, v, c, t, P, fours = true) {
   g.fillStyle = tokens.muted; g.font = '600 11px "Instrument Sans", system-ui, sans-serif'; g.textAlign = 'center';
   // (Zoomed in, only while the top of the set is in view: otherwise it would sit on the dancers.)

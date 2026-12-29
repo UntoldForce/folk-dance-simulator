@@ -1,6 +1,6 @@
 HALLS.kalmarNyckel = {
   about: 'Delaware’s tall ship, under sail on an imagined evening. Built from photos and her published sizes, with a longer deck so that a dance fits: press Sea to look at all of her.',
-  W: 7, L: 17, H: 34, top: 1.3, floor: [0.6, 0.54, 0.47], apron: 1.72, deck: 0.36, band: -0.86, far: 6000, look: { hall: [-0.2, 0.25], tall: [-1.22, 0.42], caller: [Math.PI / 2, 0.3], up: 1.45, aft: 0.9 }, fall: [-0.95, -0.06], glow: [0.62, 0.36, 0.16], from: [-0.97, -0.06, 0.236], warm: [1, 1, 1], base: 1, scene: kalmarScene, salute: saluteAt, build: kalmarNyckel,
+  W: 7, L: 17, H: 34, top: 1.3, floor: [0.6, 0.54, 0.47], apron: 1.72, deck: 0.36, band: -0.86, far: 6000, look: { hall: [-0.2, 0.25], tall: [-1.22, 0.42], caller: [Math.PI / 2, 0.3], up: 1.45, aft: 0.9 }, fall: [-0.95, -0.06], glow: [0.62, 0.36, 0.16], from: [-0.97, -0.06, 0.236], warm: [1, 1, 1], base: 1, scene: kalmarScene, salute: true, build: kalmarNyckel,
 };
 
 // ---------- The Kalmar Nyckel at sea (December 2026, Ryan): "a contra dance at sea… absolutely beautiful" ----------

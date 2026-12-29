@@ -144,8 +144,8 @@ function kalmarScene(gl, compile) {
   const me = { side: -1, pod: -1 };
   // From out at sea the horizon is level, and it's the ship that rocks, dancers and all: everything drawn on her is tipped before it's seen.
   // The guns. A shot is when it was fired, by the sea's clock, and which pair: it's drawn from those, so it stops and starts with the sea. (Nothing is fired by jumping about in a dance.)
-  me.shots = []; const salute = o => { const was = me.was; me.was = { c: o.c, t: o.t }; o.shots = me.shots = me.shots.filter(s => o.now - s.at < 7); if (!was || was.c !== o.c || o.still || !dancePlayer.playing || o.t === was.t) return; const step = o.t - was.t;
-    if (progressBeats(o.c).some(m => m > was.t && (step > 0 ? step < 1.5 && m <= o.t : m - was.t < 1.5))) me.shots.push({ at: o.now, pair: 1 }, { at: o.now + Math.min(1.2, 60 / (tempoNow() * settings.speed)), pair: 0 }); };
+  me.shots = []; const salute = o => { const was = me.was; me.was = { c: o.c, t: o.t }; o.shots = me.shots = me.shots.filter(s => o.now - s.at < 7); if (!was || was.c !== o.c || o.still || !o.playing || o.t === was.t) return; const step = o.t - was.t;
+    if (progressBeats(o.c).some(m => m > was.t && (step > 0 ? step < 1.5 && m <= o.t : m - was.t < 1.5))) me.shots.push({ at: o.now, pair: 1 }, { at: o.now + Math.min(1.2, o.beatFor), pair: 0 }); };
   me.rock = o => { salute(o); const [ax, ay] = o.hall.at(0, 0), t = tiltAt(o.now, o.still), V = o.VP; o.tilt = t; o.level = o.view === 'sea'; o.eye = [o.A.eye[0] - ax, o.A.eye[1] - ay, o.A.eye[2]]; if (!o.level) return; o.eye[2] += t[0] * o.eye[0] + t[1] * o.eye[1] + t[2]; for (let i = 0; i < 4; i++) { const z = V[8 + i]; V[i] -= z * t[0]; V[4 + i] -= z * t[1]; V[12 + i] += z * (t[0] * ax + t[1] * ay - t[2]); } };
   me.draw = o => {
     const { VP, A, hall, now, still, view, low, b, H } = o; load(hall); const [ax, ay] = hall.at(0, 0), eye = o.eye, M = new Float32Array(VP); for (let i = 0; i < 4; i++) M[12 + i] += VP[i] * ax + VP[4 + i] * ay;   // (from here on, everything is measured from the mainmast)

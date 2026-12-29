@@ -51,11 +51,11 @@ function hallKit(W, L, H, hall) {
   return k;
 }
 const hallCache = new Map();
-// A hall as it is now: with `night` in HALLS, and At night chosen (☰ Menu › Dance floor), what's in `night` goes over the rest.
-const hallDark = id => !!(HALLS[id] && HALLS[id].night && settings.hallNight), hallAt = id => { const h = HALLS[id]; return hallDark(id) ? h.dark || (h.dark = { ...h, ...h.night }) : h; };
+// A hall as it is now. (`night`: whether it's to be after dark. If the hall has a `night` in HALLS, that goes over the rest.)
+const hallDark = (id, night) => !!(night && HALLS[id] && HALLS[id].night), hallAt = (id, night) => { const h = HALLS[id]; return hallDark(id, night) ? h.dark || (h.dark = { ...h, ...h.night }) : h; };
 // The room for a dance whose dancers take up `b`; side: they dance across it (see hallPlace).
-function hallRoom(id, b, side = false) {
-  const h = hallAt(id); if (!h) return null; const X = b.maxX - b.minX, Y = b.maxY - b.minY, W = Math.max(h.W, Math.ceil(h.beside ? 2 * X + 3.6 : (side ? Y : X) + 4)), L = Math.max(h.L, Math.ceil((side ? X : Y) + 7)), near = !!h.seats && (side ? Y : X) <= h.seats, key = [id, W, L, near, ...(h.air ? ['night'] : [])].join(); let r = hallCache.get(key);
+function hallRoom(id, b, side = false, night = false) {
+  const h = hallAt(id, night); if (!h) return null; const X = b.maxX - b.minX, Y = b.maxY - b.minY, W = Math.max(h.W, Math.ceil(h.beside ? 2 * X + 3.6 : (side ? Y : X) + 4)), L = Math.max(h.L, Math.ceil((side ? X : Y) + 7)), near = !!h.seats && (side ? Y : X) <= h.seats, key = [id, W, L, near, ...(h.air ? ['night'] : [])].join(); let r = hallCache.get(key);
   if (!r) { const k = hallKit(W, L, h.H, h); k.near = near; h.build(k, h); r = { ...k.light(), key, h, W, L, H: h.H, fans: k.fans || [] }; if (hallCache.size > 3) hallCache.clear(); hallCache.set(key, r); }
   return r;
 }
@@ -63,8 +63,8 @@ function hallRoom(id, b, side = false) {
 // dancers' own, moved along. In a `sideways` hall (Pittsburgh) the lines run across, past the band, with the head of the set at its left as
 // you face it: the room is a quarter turn round, and the dancers dance just as they always do. (Squares and circles have no lines to turn:
 // couple 1 has its backs to the band there too.) at, back: from the room's x and y to the dancers', and the other way.
-function hallPlace(id, b, c) {
-  const h = hallAt(id); if (!h) return null; const side = danceAcross(h, c), r = hallRoom(id, b, side), midX = (b.minX + b.maxX) / 2, midY = (b.minY + b.maxY) / 2, off = (h.beside || 0) * r.W, gap = h.gap || 0.9, stage = (side ? b.maxX : b.maxY) + h.apron + gap;   // (stage: where its wall is)
+function hallPlace(id, b, c, night = false) {
+  const h = hallAt(id, night); if (!h) return null; const side = danceAcross(h, c), r = hallRoom(id, b, side, night), midX = (b.minX + b.maxX) / 2, midY = (b.minY + b.maxY) / 2, off = (h.beside || 0) * r.W, gap = h.gap || 0.9, stage = (side ? b.maxX : b.maxY) + h.apron + gap;   // (stage: where its wall is)
   return { ...r, room: r, side, turn: side ? -Math.PI / 2 : 0, deep: h.apron + gap + (side ? b.maxX - b.minX : b.maxY - b.minY), at: side ? (x, y) => [stage + y, midY - x] : (x, y) => [midX + x - off, stage + y], back: side ? (x, y) => [midY - y, x - stage] : (x, y) => [x - midX + off, y - stage] };
 }
 
