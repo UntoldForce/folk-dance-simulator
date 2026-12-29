@@ -40,3 +40,10 @@ function stepExplorer(dt, bps) {
   $('exBeat').textContent = `Beat ${Math.min(pv.beats, Math.floor(t - pv.t0) + 1)} of ${pv.beats}`;
 }
 
+// Its buttons.
+$('exClose').onclick = () => $('explorer').close();
+$('exMoves').onclick = async () => { const { def, m } = ex; $('explorer').close(); if (!def.made) { moveLab.basic(def.label, m); return; } await moveBox.ready(); setMode('moves'); if (moveBox.get(def.made.id)) moveLab.open(def.made.id); else moveLab.start(def.made, 'theirs'); };
+$('exLearn').onclick = () => { $('explorer').close(); learn.open(ex.def.label, ex.m); };
+$('explorer').addEventListener('click', e => { if (e.target === $('explorer')) $('explorer').close(); });
+$('exPlay').onclick = () => { ex.playing = !ex.playing; $('exPlay').textContent = ex.playing ? 'Pause' : 'Play'; };
+$('exScrub').oninput = e => { if (!ex.pv) return; ex.playing = false; $('exPlay').textContent = 'Play'; ex.t = ex.pv.t0 + +e.target.value; };

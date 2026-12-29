@@ -213,3 +213,23 @@ $('cardScrim').onpointerdown = () => { scrimDown = true; };
 $('cardScrim').onclick = () => { if (scrimDown) closeCard(); scrimDown = false; };
 $('poolHelpBtn').onclick = () => { const h = $('poolHelp'); h.hidden = !h.hidden; $('poolHelpBtn').setAttribute('aria-expanded', String(!h.hidden)); };
 
+// The little dance on the card, once each frame.
+function stepPreview(dt, bps) {
+  if (!editor.preview || $('builder').hidden || !$('bPrev')) return;
+  editor.preview.clock += dt * bps * 0.75; drawPreview($('bPrev'), editor.preview, loopAt(editor.preview));
+}
+
+// On a phone the move card slides up from the bottom of the screen on its own, so it lives outside the editor: tapping a
+// move in the part rows opens it even while the editor is folded away (watching). Elsewhere it sits in the editor.
+// (A tap that opens the card is followed by the phone's own click where the finger was, which can land on the card that
+// just slid up under it, on Explore, say: the card ignores clicks for a moment after it opens.)
+let lastDown = null;
+document.addEventListener('pointerdown', e => { lastDown = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+$('builder').addEventListener('click', e => {
+  const d = lastDown, shown = editor.shownAt || 0;
+  if (d && d.t < shown && performance.now() - shown < 600 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 24) { e.stopPropagation(); e.preventDefault(); }
+}, true);
+const builderHome = $('builder').parentNode, builderNext = $('builder').nextSibling;
+const placeBuilder = () => { if (PHONE.matches) document.body.appendChild($('builder')); else if ($('builder').parentNode !== builderHome) builderHome.insertBefore($('builder'), builderNext); };
+placeBuilder();
+PHONE.addEventListener('change', placeBuilder);

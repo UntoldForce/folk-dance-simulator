@@ -92,3 +92,5 @@ function undoTo(at) {
   editor.sel = null; runText();
 }
 
+// The dance as it was after each change, for undo.
+const history = { list: [], at: -1 };

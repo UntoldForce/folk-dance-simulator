@@ -112,7 +112,7 @@ the move on its side. **Any move that's usually 2 beats should be wide**, and mo
 
 ## The code
 
-Each move's picture is in its figure's file, in `src/figures/`. The rest is in `src/app/editor/pictures.js`.
+Each move's picture is in its figure's file, in `src/figures/`. The rest is in `src/app/move-list/pictures.js`.
 
 | Name | What it is |
 |---|---|

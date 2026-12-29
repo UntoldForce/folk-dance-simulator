@@ -30,7 +30,7 @@ every test, and if you're not sure, ask whoever wrote the other one.
 A new move has a file of its own in `src/figures/`, so two people adding moves rarely clash. The places where you still might: `POOL`, the list of files in `src/index.html`, `tests/cases.js`, `tests/recording.json.br` (don't merge it: record it again), the end of `docs/DESIGN.md`, and the build number.
 
 **The build number:** `node tools/bump-build.js`, once for each pull request, just before opening it. If someone else's went in first,
-bring in `main`, then run it again. (The number is in `src/app/build-number.js`; this builds the page too.)
+bring in `main`, then run it again. (The number is in `src/app/shared/build-number.js`; this builds the page too.)
 
 ## Tests
 
@@ -39,6 +39,7 @@ node tests/run.js                 # the dances work
 node tests/figures.js             # every move on its own
 node tests/figure-files.js        # nothing missing from a figure's file
 node tests/collisions.js          # nobody bumps
+node tests/front-doors.js         # the code keeps to its folders
 node tests/editor-browser.js 1    # the page, first half
 node tests/editor-browser.js 2    # the page, second half
 node tests/bowling-browser.js     # dancer bowling

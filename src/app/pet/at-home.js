@@ -76,3 +76,4 @@ function petTick(now) {
 }
 petShow();
 
+$('funNote').textContent = holidays(new Date()) ? 'Hats and the pet are out for the holidays, through January 3. Turn them off, or on for good, whenever you like: your choice is remembered on this device.' : 'What you choose here is remembered on this device.';

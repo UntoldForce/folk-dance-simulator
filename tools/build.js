@@ -26,7 +26,7 @@ function build() {
     else wrong.push(`src/index.html lists ${file}, but there's no such file in src/.`);
   });
   // A file nobody lists would quietly be left out of the page.
-  const all = fs.readdirSync(src, { recursive: true, withFileTypes: true }).filter(f => f.isFile() && !f.name.startsWith('.'))
+  const all = fs.readdirSync(src, { recursive: true, withFileTypes: true }).filter(f => f.isFile() && !f.name.startsWith('.') && f.name !== 'README.md')   // (a folder's README.md is for people)
     .map(f => path.relative(src, path.join(f.parentPath || f.path, f.name)).split(path.sep).join('/'));
   for (const file of all) if (file !== 'index.html' && !used.has(file)) wrong.push(`src/${file} isn't in the list, src/index.html, so it wouldn't be in the page.`);
   return { text: out.join('\n') + '\n', from, wrong, files: used.size };
