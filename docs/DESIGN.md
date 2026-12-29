@@ -2020,7 +2020,9 @@ opened the menu, and Ryan took it away because the map is more fun. The menu sti
 ![A pet on its way to Peterborough in a minibus](pictures/dance-map.jpg)
 
 - **It works with no signal**, like everything else, so there are no map tiles and nothing is fetched. `EARTH` is Natural Earth's land, lakes,
-  countries and states (public domain) to about a kilometer in North America and a few kilometers in Europe, Australia and New Zealand, packed into 33 KB by `tools/pack-map.js`.
+  countries and states (public domain) to about a kilometer in North America and a few kilometers in Europe, Australia and New Zealand, packed into 37 KB by `tools/pack-map.js`.
+  A shape that goes over the horizon is filled by following the edge of the ball. When the land right behind the ball is part of it, that comes out inside out and would paint every sea green (it did,
+  halfway to Australia), so `fills` compares which way round it came out with which way it's stored (`way`) and turns it back. The map's test turns the globe to six such oceans.
 - **A globe, not a flat map**: each place is a direction from the Earth's middle, turned and looked at from far away (`danceMap.spot`). Alaska isn't
   stretched, and it turns under a finger. The land is only drawn again when it moves.
 - **Gold star**: a hall you can dance in here. **Open star**: on the list to build (docs/HALLS.md), and its card says how hard it would be.

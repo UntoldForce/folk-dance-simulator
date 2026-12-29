@@ -10,7 +10,7 @@ if (!dir) { console.error('Which folder are the Natural Earth files in?'); proce
 const open = n => JSON.parse(fs.readFileSync(['.geojson', '.json'].map(e => path.join(dir, n + e)).find(fs.existsSync), 'utf8')).features;
 
 const STEP = 100;   // places are kept to 1/100 of a degree: about 1 km
-const britain = ([x, y]) => y > 49.8 && y < 56.5 && x > -6.5 && x < 1.9, europe = ([x, y]) => y > 35 && y < 60 && x > -11 && x < 20, south = ([x, y]) => y > -48 && y < -10 && x > 112 && x < 179.9;
+const britain = ([x, y]) => y > 49.8 && y < 56.5 && x > -6.5 && x < 1.9, europe = ([x, y]) => y > 35 && y < 66 && x > -11 && x < 31, south = ([x, y]) => y > -48 && y < -10 && x > 112 && x < 179.9;
 const near = ([x, y]) => (britain([x, y]) ? 0.018 : europe([x, y]) ? 0.035 : south([x, y]) ? 0.045 : y > 24 && y < 50 && x > -128 && x < -60 ? 0.014 : y > 13 && y < 62 && x > -170 && x < -50 ? 0.05 : y > 50 && x > -170 && x < -20 ? 0.22 : 0.6);
 // Only the points that matter for the shape (Douglas and Peucker), looser where the map is rough.
 function thin(p) {

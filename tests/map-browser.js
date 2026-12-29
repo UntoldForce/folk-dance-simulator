@@ -36,6 +36,14 @@
   await hatch(q); await q.click('#mapBtn'); await q.waitForTimeout(400);
   const n = await q.evaluate(() => PLACES.length); check(await q.locator('.maprow').count() === n, `the button on the floor opens the map, and all ${n} places are in its list`);
   check(await q.evaluate(() => { const c = $('mapCanvas'), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, s = new Set(); for (let i = 0; i < d.length; i += 4000) s.add(`${d[i]},${d[i + 1]},${d[i + 2]}`); return s.size > 3; }), 'land and sea are drawn');
+  // With land right behind the ball, its shape comes out inside out, and once painted the whole ocean green. (Places off the lines round the ball, and no pins.)
+  const green = await q.evaluate(() => {
+    const c = $('mapCanvas'), v = { ...danceMap.view }, was = danceMap.shown, out = []; danceMap.shown = new Set();
+    for (const [name, lat, lon, land] of [['the South Pacific', -32, -128, 0], ['the Pacific', 8, -157, 0], ['off Chile', -40, -100, 0], ['the Tasman Sea', -38, 163, 0], ['the Southern Ocean', -58, -70, 0], ['the Indian Ocean', -32, 82, 0], ['Australia', -24, 133, 1], ['Brazil', -8, -52, 1], ['Kansas', 38, -98, 1], ['Siberia', 62, 98, 1]]) {
+      Object.assign(danceMap.view, { lat, lon, R: danceMap.smallest() }); danceMap.draw(); const [, g, b] = c.getContext('2d').getImageData(c.width >> 1, c.height >> 1, 1, 1).data; if ((g > b) !== !!land) out.push(name);
+    }
+    Object.assign(danceMap.view, v); danceMap.shown = was; danceMap.draw(); return out;
+  }); check(!green.length, `the seas are sea and the land is land, whichever way the globe is turned ${green.join(', ')}`);
   const where = () => q.evaluate(() => ({ ...danceMap.view })), v0 = await where(); await q.pull('#mapCanvas', 120, 40); const v1 = await where(); check(v1.lon < v0.lon - 1 && v1.lat > v0.lat, 'dragging turns the globe');
   await q.mouse.move(400, 400); await q.mouse.wheel(0, -400); await q.waitForTimeout(150); check((await where()).R > v1.R * 1.4, 'the wheel zooms'); await q.click('#mapHome'); await q.waitForTimeout(1000); check(Math.abs((await where()).R - v0.R) < 1, 'and the globe button shows all of it again');
   // To the other side of the ball and back: the places there are in view, and the biggest is named.
@@ -122,6 +130,7 @@
   const f = await p.evaluate(() => { const d = $('mapDialog').getBoundingClientRect(), m = $('mapCanvas').getBoundingClientRect(); return { over: document.documentElement.scrollWidth - innerWidth, d: [d.left, d.right - innerWidth, d.bottom - innerHeight], m: [m.width, m.height], row: document.querySelector('.maprow').getBoundingClientRect().height }; }); check(f.over <= 0 && f.d[0] >= -1 && f.d[1] <= 1 && f.d[2] <= 1 && f.m[0] > 300 && f.m[1] > 220 && f.row >= 44, `on a phone the map is over the list, and all of it fits ${JSON.stringify(f)}`);
   check(await p.evaluate(() => { const n = danceMap.named; return n.length >= 6 && ['commodoreBarry', 'chicago', 'portland'].every(i => n.includes(i)) && new Set([...$('mapWhen').children].map(b => b.offsetTop)).size === 1; }), 'the whole map has its biggest places named there too, and the filters are in one row');
   const small = await page({ ...devices['iPhone 13'], reducedMotion: 'reduce' }); await small.click('#mapBtn'); await small.waitForTimeout(200); const touch = await everyone(small); check(!touch.far.length && touch.most <= 4 && touch.gap >= 24, `and every place can be chosen by touch, in ${touch.most} taps at most ${JSON.stringify(touch)}`); await small.close();
+  await p.tap('[data-go-to="south"]'); await p.waitForTimeout(1300); const labels = await p.evaluate(() => danceMap.named); check(['brisbane', 'melbourne', 'hobart'].every(i => labels.includes(i)), `with room for them, small places have their names on a phone too: ${labels.join(', ')}`); await p.tap('[data-go-to="america"]'); await p.waitForTimeout(1300);
   await p.tap('[data-place="princeton"]'); await p.waitForTimeout(200); check(await p.isVisible('#mapName') && await p.evaluate(() => danceMap.covers()), 'a place opens with a tap, and the dancers behind aren’t drawn meanwhile'); await p.click('#mapClose'); await p.waitForTimeout(100); check(await p.evaluate(() => !danceMap.covers() && !danceMap.fly), 'closing the map stops the journey');
   await p.click('#menuBtn').catch(() => p.evaluate(() => openMenu())); await p.evaluate(() => openMenu('floor')); await p.click('#mapOpen'); check(await p.evaluate(() => $('mapDialog').open && !$('menu').open), '☰ Menu › Dance floor opens it too');
   await done();
