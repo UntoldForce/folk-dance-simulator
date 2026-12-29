@@ -1,5 +1,5 @@
-// Checks the three classes the app keeps itself in, without a browser: Settings (src/app/settings/settings.js), Player (src/app/player.js) and
-// FloorDance (src/app/floor-dance.js).
+// Checks the three classes the app keeps itself in, without a browser: Settings (src/app/settings/settings.js), Player (src/app/floor/player.js) and
+// FloorDance (src/app/floor/floor-dance.js).
 // Run: node tests/classes.js
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');

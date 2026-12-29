@@ -12,7 +12,6 @@ cardBox.ready().then(showStar);
 readTokens();
 renderPool();
 runText();
-showRoles();
 history.list = [$('danceText').value]; history.at = 0;
 if (sharedIn()) cardBox.ready().catch(() => {}).then(() => openShared(true));   // (opened from a shared link)
 if (tuneIn()) openTune();

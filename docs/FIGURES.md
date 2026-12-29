@@ -129,7 +129,7 @@ Moves are grouped by what they do to the dancers' positions. Each category has a
 | 7 | Weaves | Dancers thread past each other along a figure-eight path |
 | 8 | Travel and progress | Couples move along the set or to new neighbors |
 
-Each figure's category is the `family` in its file (`src/figures/`), and the order of the list is `POOL` in `src/app/editor/pool.js`. Moves that aren't animated yet can still be
+Each figure's category is the `family` in its file (`src/figures/`), and the order of the list is `POOL` in `src/app/move-list/list.js`. Moves that aren't animated yet can still be
 placed in a dance; dancers stand still during them and the checks show a caution.
 
 ## Figures

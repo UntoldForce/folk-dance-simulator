@@ -8,7 +8,7 @@ you add is a figure, and nearly everything about it goes in **one file** in `src
 | ☐ | The figure's file | `src/figures/my-move.js` |
 | ☐ | A line that includes it | `src/index.html`, with the other figures |
 | ☐ | A line that reads it | `parseMain`, in `src/engine/read-moves.js` |
-| ☐ | Its place in the editor's list | `POOL`, in `src/app/editor/pool.js` |
+| ☐ | Its place in the editor's list | `POOL`, in `src/app/move-list/list.js` |
 | ☐ | A line that dances it | `tests/cases.js` |
 | ☐ | A line about it | `docs/FIGURES.md` |
 
@@ -133,13 +133,13 @@ counterclockwise from the right. (The pictures of moves are different: there, y 
 ### In the editor
 
 - **`choices`** is what can be chosen. Leave out what can't. **`usual`** is how it starts out: the commonest way it's danced.
-- **`editor.family`** is 1 to 9 (`CATEGORIES`, in `src/app/editor/parts.js`): what it does to where people *are*.
+- **`editor.family`** is 1 to 9 (`CATEGORIES`, in `src/app/move-list/families.js`): what it does to where people *are*.
 - **`editor.say`** is how it's written in a dance. **Step 3 has to read this back as the same figure.** Keep it short: it's the name on the block, and in
   2 beats on a phone there's room for about "P pull by right".
 - **`editor.english: true`** for an English country dance figure, **`editor.square`** for a square's.
 - **`about`** is what it is, for someone who's never danced it.
 
-If it's not danced quite right yet, add its name to `APPROX` in `src/app/editor/previews.js`, which says so on the page.
+If it's not danced quite right yet, add its name to `APPROX` in `src/app/move-list/previews.js`, which says so on the page.
 
 ### Its picture, its lesson, and the pet
 
@@ -181,7 +181,7 @@ if (/my move/.test(t)) return { fig: 'myMove', who: who || 'partners', side: lr(
 
 ## 4. Put it in the list: `POOL`
 
-Add its name to `POOL` in `src/app/editor/pool.js`, where you'd look for it. Without that it goes last in its family.
+Add its name to `POOL` in `src/app/move-list/list.js`, where you'd look for it. Without that it goes last in its family.
 
 ## 5. Test it
 

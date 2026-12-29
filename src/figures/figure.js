@@ -41,7 +41,7 @@
   //               know that wording again, true if it's English, the kind of square it's shown in, its beats only if the editor starts
   //               it with different ones from `beats`, and what comes first in its little preview, if that isn't `leadIn`.
   //               `say` is the words, with {who}, {side} and {amount} filled in, or (m, tools) => the words (`SAY_TOOLS` in
-  //               app/editor/pool.js)
+  //               app/move-list/list.js)
   //   picture     { words, draw: (g, tools, m) => …, side, mirror }, or `like`, the name of the figure drawn the same (docs/ICONS.md)
   //   lesson      { steps, end, tip }: the steps for Learn (app/learn/lessons.js)
   //   pet         lines for the pet; or the code of a figure whose lines it borrows

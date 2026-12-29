@@ -58,28 +58,3 @@ $('newDance').onclick = afterAsking(() => {
   const blank = { title: 'New dance', author: '', meta: {}, metaLines: [['FormationBase', 'Duple Minor - Improper'], ['Progression', 'Single']], parts: [], warnings: [] };
   ensureParts(blank); dancePlayer.rewind(); openDance(Contra.serialize(blank));
 });
-$('undo').onclick = () => undoTo(history.at - 1);
-$('redo').onclick = () => undoTo(history.at + 1);
-
-settings.on(['lines', 'sets', 'passes', 'swingRate', 'flow', 'experience'], runText);
-settings.on(['puzzled', 'fours', 'hands'], () => draw());
-// How the pictures of moves look (docs/ICONS.md): the soft color behind them, and any color at all.
-function setMoveLook() { const e = document.documentElement; e.dataset.wash = settings.washMoves ? 'on' : 'off'; e.toggleAttribute('data-mono', !settings.colorMoves); }
-settings.on(['washMoves', 'colorMoves'], setMoveLook); setMoveLook();
-settings.on('whoTags', () => { if (settings.whoTags && !floorDance.couple) followMiddle(); else { showJourney(); draw(); } });
-settings.on('detail', () => { if (settings.detail && !floorDance.couple) followMiddle(); detailView.reset(); if (document.body.classList.contains('mode-call')) callerView.build(); requestAnimationFrame(() => { fitFloor(); draw(); }); });
-const XP_NAMES = ['Clueless', 'Beginner', 'Intermediate', 'Experienced', 'Expert'];
-const sayExperience = () => { const v = settings.experience; $('expVal').textContent = `${XP_NAMES[Math.round(v / 25)]} ${v}%`; };
-const sayTrails = () => { const b = settings.trailLen; $('trailVal').textContent = b ? `${b} beat${b === 1 ? '' : 's'}` : 'Off'; };
-settings.follow('experience', sayExperience); settings.follow('trailLen', sayTrails); sayExperience(); sayTrails();
-document.addEventListener('keydown', e => {
-  if (/^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName) || $('explorer').open || !$('tour').hidden || /mode-(learn|music)/.test(document.body.className)) return;
-  const mod = e.ctrlKey || e.metaKey;
-  if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); undoTo(history.at + (e.shiftKey ? 1 : -1)); return; }
-  if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); undoTo(history.at + 1); return; }
-  if ((e.key === 'Delete' || e.key === 'Backspace') && editor.sel) { e.preventDefault(); $('bRemove').click(); return; }
-  if (e.key === 'Escape' && (editor.sel || editor.adding)) { editor.sel = null; editor.adding = null; editor.held = null; renderRows(); return; }
-  if (e.key === ' ') { e.preventDefault(); setPlaying(!dancePlayer.playing); }
-  else if (e.key === 'ArrowRight') { e.preventDefault(); $('fwd').click(); }
-  else if (e.key === 'ArrowLeft') { e.preventDefault(); $('back').click(); }
-});

@@ -1,8 +1,3 @@
-function ensureParts(d) {
-  for (const name of d.twice ? PART_NAMES_2.filter(n => !/^[CD]/.test(n)) : PART_NAMES) if (!d.parts.some(p => p.name === name)) d.parts.push({ name, calls: [] });
-  d.parts.sort((a, b) => PART_NAMES_2.indexOf(a.name) - PART_NAMES_2.indexOf(b.name));
-}
-
 floorDance.on('dance', renderRows);
 function renderRows() {
   const rows = $('rows'), d = floorDance.written, c = floorDance.danced;
@@ -68,7 +63,8 @@ function whoLetter(w) {
 // First with who's dancing written out, then (in the small blocks) as one letter; on a narrow screen always as one letter, and
 // if need be with every picture a little smaller.
 let fitted = '';
-function fitRows() {
+function fitRows(again) {
+  if (again) fitted = '';
   const rows = $('rows'), track = rows.querySelector('.ptrack'), w = track ? track.clientWidth : 0; if (!w) return;
   const blocks = [...rows.querySelectorAll('.fblk')], tall = track.clientHeight, key = [w, tall, ...blocks.map(b => b.style.width + b.textContent)].join('|'); if (key === fitted) return; fitted = key;
   const narrow = w < 560, set = (k, on) => rows.classList.toggle(k, on), size = z => rows.style.setProperty('--fs', z + 'px');
@@ -82,7 +78,7 @@ function fitRows() {
   // (The pictures of the short moves all sit at one height, whether their names take one line or two.)
   function level() { const h = Math.max(0, ...blocks.filter(b => b.classList.contains('short')).map(b => b.querySelector('.words').offsetHeight + b.querySelector('.pic').offsetHeight + 1)); rows.style.setProperty('--top', `${Math.max(1, Math.floor((tall - 5 - h) / 2))}px`); }
 }
-new ResizeObserver(() => fitRows()).observe($('rows')); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitted = ''; fitRows(); });
+new ResizeObserver(() => fitRows()).observe($('rows')); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitRows(true));
 
 // The moves danced most often in contras, shown first so they're quick to find.
 const COMMON = ['Balance and swing', 'Swing', 'Allemande', 'Do-si-do', 'Balance', 'Circle', 'Star', 'Long lines', 'Robins chain', 'Right and left through',
@@ -129,8 +125,6 @@ function renderPool() {
     for (const def of moves) group.querySelector('.chips').appendChild(chipFor(def));
     pool.appendChild(group);
 
-
   }
   if (query && !found) pool.innerHTML = `<p class="hint">No moves match “${query.replace(/[<&]/g, '')}”. Try one word, like “chain”, “hey” or “turn”.</p>`;
 }
-

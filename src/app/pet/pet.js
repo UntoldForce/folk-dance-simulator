@@ -4,7 +4,6 @@
 // remembered on this device ("contra.pet") until a new egg is asked for in ☰ Menu › Fun.
 const PET_KINDS = ['bunny', 'cat', 'bear', 'dragon', 'chick', 'sprout'], PET_COATS = ['plain', 'spots', 'stripes', 'socks'];
 const PET_NAMES = ['Dosey', 'Petronella', 'Allie Mande', 'Sashay', 'Twirl', 'Jig', 'Reel', 'Fiddle', 'Waltz', 'Biscuit', 'Promenade', 'Swingles', 'Hey-Hey', 'Contra Bella', 'Button', 'Chorus', 'Pickle', 'Mad Robin', 'Becket', 'Figgy', 'Hornpipe', 'Noodle', 'Gnat', 'Rosin'];
-const pick = list => list[Math.floor(Math.random() * list.length)];
 const pet = { me: null, hatching: 0, lastSaid: '', sayTimer: 0, mouse: null, mouseAt: -1e9, look: [0, 0], star: null, starAt: 0, seen: 0, hatchAt: 0, call: null, flips: [], told: [], heard: [] };
 const newEgg = () => ({ hue: Math.floor(Math.random() * 360), hue2: 40 + Math.floor(Math.random() * 280), kind: pick(PET_KINDS), coat: pick(PET_COATS), name: pick(PET_NAMES), out: false });
 function petRecall() {   // (only what a pet can be: anything else saved there is a new egg)

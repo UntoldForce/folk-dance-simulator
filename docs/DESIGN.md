@@ -2190,7 +2190,7 @@ the beat. Neither class knows about the page, so `tests/classes.js` tries both w
   control with the same id. A new setting needs a line in the list and a control on the page: remembering it and backing it up come by themselves. The browser
   test checks that they agree.
 - **Never rename a setting**: people have it saved as `contra.set.` and its name (`contra.hands` and `contra.roles` are older, so they have a `key`).
-- **`dancePlayer`** (the class is `src/app/player.js`; made in `core.js`, and `playing.js` has who listens): `play`, `pause`, `seek`, `back`, `forward`, and `tick` every frame; `beat`, `playing` and `lead`
+- **`dancePlayer`** (the class is `src/app/floor/player.js`; made in `open-dance.js`, and `playing.js` has who listens): `play`, `pause`, `seek`, `back`, `forward`, and `tick` every frame; `beat`, `playing` and `lead`
   (the count-in left) can only be read. It asks for the tempo, the count-in, the stretch to repeat and the sound's clock, and tells the Play buttons and the band.
   `seek(t)` and `setPlaying(on)` are short for it.
 - Learn, the move editor, a move's close-up, the music editor and Waltz Break! still have players of their own, and the last two their own settings.
@@ -2214,7 +2214,7 @@ The flat floor skips the body: `flatSceneAt` (`scene/flat-scene.js`) is the danc
   Dragging and the buttons only tell it (`look`, `drag`, `turn`, `nearer`). `aim` is where it wants to be; `glide` is where it is now (`camera.now`). Each 3D view has one of its own: `floor3.camera`.
 - **The body and the scene ask nothing of the app.** What they need is handed to them: `night` for a hall after dark (`hallPlace(id, bounds, dance, night)`), `playing` and `beatFor` (seconds a beat lasts) for the ship's guns.
 - **Person, not figure.** In the 3D code, "figure" used to mean somebody's body. Now a figure is only ever something you dance.
-- **Dancers people make**: who has whose place in a dance is the body's (`folkSeat`, `folkAt`, `body/people/seats.js`); who they are and what's kept is the app's (`folks`, `app/my-dancers/kept.js`); how they're drawn is the renderer's (`render/3d/my-dancers.js`).
+- **Dancers people make**: who has whose place in a dance is the body's (`folkSeat`, `folkAt`, `body/people/seats.js`); who they are and what's kept is the app's (`folks`, `app/dancers/my-dancers.js`); how they're drawn is the renderer's (`render/3d/my-dancers.js`).
 - **`tools/compare-people.js`** draws some 60 sets of pictures of the dancers, before and now, and says which differ: holds, clothes, hats, made dancers, every fineness, both floors, dragged and gliding, Learn, the move
   editor and Waltz Break!. Hands held one centimeter higher show up in it. With `TIME=1` it compares how long a picture takes instead.
 
@@ -2242,16 +2242,31 @@ how to do it, its place in the editor, picture, lesson and the pet's lines. `fig
 Step 7 of splitting the app into parts, the first of three. Before, a shared object called `state` had the dance, who's followed, the editor's own bits and pieces and
 a few notes to self, and anybody could change any of it. One long function, `build`, put a dance on the floor: it knew some fifteen other parts of the page, and told
 each what to do.
-- **`floorDance`** (the class is `src/app/floor-dance.js`; made in `core.js`) has the dance on the floor: `written`, as the words say it; `danced`, who is where at every beat;
+- **`floorDance`** (the class is `src/app/floor/floor-dance.js`; made in `open-dance.js`) has the dance on the floor: `written`, as the words say it; `danced`, who is where at every beat;
   `couple` and `dancer`, who's being followed; `level` and `ratings`, which come a moment later. The class knows nothing about the page, so `tests/classes.js` tries it without a browser.
 - **Two ways in.** `floorDance.read(text)` puts words on the floor (`runText()` does it with what's in the Text tab). `floorDance.follow(couple, dancer)` follows somebody, and `follow(null)`
   stops. Writing `floorDance.couple = …` is an error.
 - **Whoever shows something about the dance asks to be told,** in its own file: `floorDance.on('dance', renderRows)`. So a new panel needs no change anywhere else. It also tells `'follow'`
   and `'rated'`. They're told in the order the files are in; only one thing counts on that, the player, which has to know the dance's length before anybody asks what beat it is, so it's in
-  `core.js`, first.
+  `open-dance.js`, first.
 - **`said` and `written`**: a card can leave something out ("Becket", but not which way), and the dancing shows what it must be. `said` is what the card says, `written` what's right.
 - **Changing the dance** is still the editor's: it changes the moves in `written`, then `commit()` writes the dance out as words, remembers it for undo, and reads it again. **`openDance(text, { card, base })`**
   is how another dance takes the floor, from wherever it comes: a featured one, a card, a photo, a link, a blank one.
 - **What's only one part's business is there now:** `editor` (`editor/parts.js`) has the move that's open and the one being set up; `onCard` (`editor/saving.js`) says which card the dance is on.
 - **How it was checked:** `tests/classes.js`; and the page from before and this one were opened together, every test dance put on both, somebody followed, a move taken out and put back, the settings
   changed, a card pasted, a link opened, and everything both showed compared after each: the same, at 198 moments.
+
+## A front door for each folder (December 2026)
+Step 7 of splitting the app into parts, the second of three. The files are pasted together, so any of them could use any name in another, and did: the list of moves was inside the editor, though
+Learn, the move editor, the music editor, the cards and Checks all needed it, and 23 files lay loose in `src/app/` in no order.
+- **Every file in the app has a folder** (`docs/README.md` has the map); only `start.js`, which sets it all going, is outside one. `shared/` is what everybody needs, and `move-list/` is the moves as the page shows
+  them. `controls.js` and `buttons.js` are gone: a button's code is with the thing it belongs to.
+- **Each folder has a front door**: its `README.md` says what's in it, and under "What others may use" the names the others may use. Everything else is the folder's own business, so it can be changed
+  without looking anywhere else. It's the difference between public and private in other languages.
+- **`tests/front-doors.js` checks it,** on every pull request: nobody uses a name that isn't on the list, or changes one of another folder's; a layer never reaches up; only the app touches the page;
+  `shared/` counts on nobody but the settings; no name is made twice (the second would quietly take the first one's place); and every file is in its folder's README.
+  `node tests/front-doors.js list` says who uses what of whom.
+- **When it complains**, there are three ways out, best first: use something that's on the list already; have the other folder do the job, or tell you when it happens (`on`); or put the name on the list, with
+  what it's for. A long list is a sign that two folders are really one, or that something in between is missing.
+- **What it can't see**: the engine and the figures are one function, and have `Contra` for a front door already. And the page itself is still everybody's: any file can find any button by its id.
+- **How it was checked:** the page from before and this one, side by side as for the open dance, with every button and setting that moved pressed on both: the same, at 244 moments.

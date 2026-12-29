@@ -3120,7 +3120,7 @@ const Contra = (() => {
   //               know that wording again, true if it's English, the kind of square it's shown in, its beats only if the editor starts
   //               it with different ones from `beats`, and what comes first in its little preview, if that isn't `leadIn`.
   //               `say` is the words, with {who}, {side} and {amount} filled in, or (m, tools) => the words (`SAY_TOOLS` in
-  //               app/editor/pool.js)
+  //               app/move-list/list.js)
   //   picture     { words, draw: (g, tools, m) => …, side, mirror }, or `like`, the name of the figure drawn the same (docs/ICONS.md)
   //   lesson      { steps, end, tip }: the steps for Learn (app/learn/lessons.js)
   //   pet         lines for the pet; or the code of a figure whose lines it borrows
@@ -16313,7 +16313,7 @@ class FloorDance {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 122, date: '2026-12-29', commit: '' };
+const BUILD = { number: 123, date: '2026-12-29', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -16436,8 +16436,8 @@ B2
 	(4) Partner California twirl
 (8) Circle left 3/4 [with N2]; form wave of four`;
 
+// ---------- What every part of the page uses ----------
 const $ = id => document.getElementById(id);
-const canvas = $('floor'), ctx2d = canvas.getContext('2d');
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');   // whether they've asked their device for less movement
 
 // The page's icons: one hand drew them all (20 × 20, round-ended lines, no fill), so they look like a set. Give a button
@@ -16463,7 +16463,46 @@ for (const e of document.querySelectorAll('[data-ic]')) { const w = [...e.childN
 function store(key, val) { try { localStorage.setItem(key, val); } catch (e) { /* storage unavailable */ } }
 function recall(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
 
-// ----- The dance on the floor, and playing it -----
+// Text to go inside HTML: a dance's words can be a stranger's.
+const escaped = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+// One of a list, by chance.
+const pick = list => list[Math.floor(Math.random() * list.length)];
+// How big the screen is.
+const PHONE = window.matchMedia('(max-width: 640px)');
+const STACKED = window.matchMedia('(max-width: 1000px), (max-height: 560px)');   // the page in one column (see the CSS)
+
+// Each thing that's drawn every frame is drawn on its own: a mistake drawing one moment can't stop the animation, and is reported once in the
+// console. `failed` is what to do about it, if there's anything to do.
+function guarded(what, fn, failed) {
+  try { fn(); } catch (e) {
+    if (!guarded.seen.has(what + e.message)) { guarded.seen.add(what + e.message); console.error(`Drawing ${what} failed:`, e); }
+    if (failed) try { failed(e); } catch (e2) { /* nothing more we can do this frame */ }
+  }
+}
+guarded.seen = new Set();
+// ---------- What the two roles are called ----------
+// Role names: the dance is shown (and new figures written) with the chosen pair of names.
+const ROLE_SETS = { larks: ['Larks', 'Robins', 'Lark', 'Robin'], gents: ['Gents', 'Ladies', 'Gent', 'Lady'], men: ['Men', 'Women', 'Man', 'Woman'] };
+const roleSet = () => ROLE_SETS[settings.roleNames] || ROLE_SETS.larks;
+function roleWords(text) {
+  const [L, R, l1, r1] = roleSet(), match = (w, to) => (w[0] === w[0].toUpperCase() ? to : to.toLowerCase());
+  // "Gypsy" is now called a shoulder round; show older dances with the new name.
+  text = text.replace(/\bgyps(?:y|ie)\s+(right|left)(\s+shoulders?)?/gi, (w, side) => `${side} shoulder round`).replace(/\bgyps(?:y|ie)\b/gi, w => match(w, 'Shoulder round'));
+  return text
+    .replace(/\b(larks|gents|men|gentlespoons)\b/gi, w => match(w, L)).replace(/\b(robins|ladies|women|ladles)\b/gi, w => match(w, R))
+    .replace(/\b(lark|gent|man|gentlespoon)\b/gi, w => match(w, l1)).replace(/\b(robin|lady|woman|ladle)\b/gi, w => match(w, r1));
+}
+// ---------- The page's colours ----------
+// Read from the theme's (page/styles/themes.css), so whatever draws can be handed them: `tokens.lark`, `tokens.ink`…
+let tokens = {};
+function readTokens() {
+  const cs = getComputedStyle(document.documentElement);
+  for (const k of ['floor', 'ink', 'muted', 'rule', 'accent', 'lark', 'robin', 'panel', 'warn', 'bad']) tokens[k] = cs.getPropertyValue('--' + k).trim();
+  for (const k of ['lark', 'robin']) { const a = rgb(tokens[k]), b = rgb(tokens.ink); tokens[k + 'Shoe'] = `rgb(${a.map((v, i) => Math.round(v * 0.5 + b[i] * 0.5)).join(',')})`; }   // (their shoes: the role's colour, nearer the ink's)
+}
+// ---------- The dance on the floor, and playing it ----------
+// (Made here, and nowhere else: floorDance and dancePlayer. What each can do is in floor-dance.js and player.js.)
+const canvas = $('floor');
 const floorDance = new FloorDance({
   read(text) {
     let dance = Contra.parseDance(text);
@@ -16486,8 +16525,18 @@ const seek = t => dancePlayer.seek(t), setPlaying = on => (on ? dancePlayer.play
 floorDance.on('dance', () => { if ($('danceText').value !== floorDance.text) $('danceText').value = floorDance.text; dancePlayer.load(floorDance.danced.total); });
 // Puts what's in the Text tab on the floor.
 const runText = () => floorDance.read($('danceText').value);
-const passAt = t => (floorDance.danced.perPass ? Math.min(floorDance.danced.passes.length - 1, Math.floor(Math.min(t, floorDance.danced.total - 1e-6) / floorDance.danced.perPass)) : 0);
 
+// Which time through the dance a beat is in, from 0.
+const passAt = t => (floorDance.danced.perPass ? Math.min(floorDance.danced.passes.length - 1, Math.floor(Math.min(t, floorDance.danced.total - 1e-6) / floorDance.danced.perPass)) : 0);
+// The tempo in the music's settings, in beats a minute and a second. (The speed it's played at is another matter.)
+function tempoNow() { return settings.tempo || SETTINGS.tempo.start; }
+const bpsNow = () => tempoNow() / 60;
+// Every dance has its parts, whether or not there's anything in them.
+const PART_NAMES = ['A1', 'A2', 'B1', 'B2'], PART_NAMES_2 = [...PART_NAMES, 'C1', 'C2', 'D1', 'D2', ...PART_NAMES.map(n => '2' + n)];   // (written out for two times through the tune: 2A1 to 2B2)
+function ensureParts(d) {
+  for (const name of d.twice ? PART_NAMES_2.filter(n => !/^[CD]/.test(n)) : PART_NAMES) if (!d.parts.some(p => p.name === name)) d.parts.push({ name, calls: [] });
+  d.parts.sort((a, b) => PART_NAMES_2.indexOf(a.name) - PART_NAMES_2.indexOf(b.name));
+}
 // The followed couple's journey: who they meet each time through, and when they wait out at an end.
 // A dancer's 1st, 2nd, 3rd ... neighbors in a time through, from who they hold hands with in the moves that name them.
 const ORD = { '1st': 1, first: 1, '2nd': 2, second: 2, '3rd': 3, third: 3, '4th': 4, fourth: 4 };
@@ -16551,7 +16600,7 @@ function showWho(ft) {
       b.onclick = () => floorDance.follow(k.id, x); pick.appendChild(b);
     }
   }
-  const row = (tag, label, who, note = '') => `<li><span class="chip" style="background:${WHO_COLORS[tag]}">${tag}</span><span class="wlab">${label}: </span>${who ? `<b>${nerdEsc(dancerName(c, who))}</b>` : '<span class="muted">none</span>'}${note ? ` <span class="muted wnote">${note}</span>` : ''}</li>`;
+  const row = (tag, label, who, note = '') => `<li><span class="chip" style="background:${WHO_COLORS[tag]}">${tag}</span><span class="wlab">${label}: </span>${who ? `<b>${escaped(dancerName(c, who))}</b>` : '<span class="muted">none</span>'}${note ? ` <span class="muted wnote">${note}</span>` : ''}</li>`;
   let html = row('P', 'Partner', rel.partner);
   const words = ['', '1st neighbor', '2nd neighbor', '3rd neighbor'];
   if (rel.out) html += `<li class="muted">Waiting out at the ${rel.out}: no neighbor until they come back in</li>`;
@@ -16596,6 +16645,7 @@ function updateFollowNow() {
   $('followNow').innerHTML = `Time ${p + 1}: ${journeyText(m)}${next ? `<br><span class="muted">Next: ${next.place ? `place ${next.place}` : next.square ? `square ${next.square} as couple ${next.as}` : next.with ? `couple ${next.with}` : `out at the ${next.out}`}</span>` : ''}`;
 }
 
+$('followClose').onclick = () => floorDance.follow(null);
 // ---------- Stats for nerds ----------
 // Everything the engine knows about the couple being followed (or, with nobody followed, the whole floor), worked out
 // from the compiled dance alone: speeds and turning by differencing the dancers' paths (poseAt) a twentieth of a beat
@@ -16604,9 +16654,6 @@ function updateFollowNow() {
 const NERD = { open: false, last: 0, cache: null, snap: null };
 const G_EARTH = 9.81, NERD_H = 0.05;
 const nf = (x, d = 2) => (x == null || !isFinite(x) ? '–' : (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toFixed(d));
-const nerdEsc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-function tempoNow() { return settings.tempo || SETTINGS.tempo.start; }
-const bpsNow = () => tempoNow() / 60;
 // Position, velocity, acceleration, jerk, facing and its rates for one dancer at time t (per second, at the tempo).
 function kinAt(c, id, t) {
   const h = NERD_H, tc = Math.max(2 * h, Math.min(c.total - 2 * h, t)), P = [-2, -1, 0, 1, 2].map(k => Contra.poseAt(c, id, tc + k * h));
@@ -16686,7 +16733,7 @@ const PHYSICS = [
     ['flowCarry', 'Pace kept through the join of two moves', 'share']]],
 ];
 const inUnits = (v, unit) => {
-  if (typeof v !== 'number') return nerdEsc(v);
+  if (typeof v !== 'number') return escaped(v);
   if (unit === 'm') { const inches = Math.round(v / 0.0254), ft = Math.floor(inches / 12); return `${v < 1 ? `${Math.round(v * 100)} cm` : `${+v.toFixed(2)} m`} <span class="nmute">(${[ft ? `${ft} ft` : '', inches % 12 || !ft ? `${inches % 12} in` : ''].filter(Boolean).join(' ')})</span>`; }
   return unit === 'share' ? `${Math.round(v * 100)}%` : unit === 'rad' ? `${Math.round(v * 180 / Math.PI)}°` : unit === 'beats' ? `${v} beats` : String(+v.toFixed(3));
 };
@@ -16705,15 +16752,15 @@ function renderNerds() {
   $('nerdWho').textContent = couple ? `couple ${couple.num}${new Set(c.dancers.map(d => d.line)).size > 1 ? `, line ${couple.line + 1}` : ''}` : 'whole floor';
   // Now: where we are in the dance and the figure.
   const nextK = k ? c.calls.find(q => q.t0 >= k.t1 - 1e-9 && q.t1 > q.t0) : null;
-  const two = txt => `<span class="two" title="${nerdEsc(txt)}">${nerdEsc(txt)}</span>`;   // (room for two lines, whether it needs them or not)
+  const two = txt => `<span class="two" title="${escaped(txt)}">${escaped(txt)}</span>`;   // (room for two lines, whether it needs them or not)
   $('nerdNow').innerHTML = `<div class="nkv fix">
     <span>time</span><span>beat ${nf(t, 2)} of ${c.total} · ${nf(t / b, 1)} s</span>
-    <span>where</span><span>time ${p + 1} of ${c.passes.length} · ${nerdEsc(k ? k.part : '–')}</span>
+    <span>where</span><span>time ${p + 1} of ${c.passes.length} · ${escaped(k ? k.part : '–')}</span>
     <span>· this time</span><span>beat ${nf(passBeat + 1, 2)} of ${c.perPass}</span>
     <span>· bar</span><span>${bar} of ${c.perPass / 2}</span>
     <span class="two">figure</span>${two(k ? roleWords(k.text) : '–')}
     <span class="two">next</span>${two(nextK ? roleWords(nextK.text) : 'end of the dance')}
-    <span class="ph2">engine name</span><span class="ph2">${nerdEsc(k ? `${k.fig || 'unread'}${k.who ? ` · ${k.who}` : ''} · ${k.beats} beats` : '–')}</span></div>
+    <span class="ph2">engine name</span><span class="ph2">${escaped(k ? `${k.fig || 'unread'}${k.who ? ` · ${k.who}` : ''} · ${k.beats} beats` : '–')}</span></div>
     <div class="bar" title="How far through this figure"><i style="width:${nf(Math.min(1, frac) * 100, 1)}%"></i></div>`;
   snap.figure = k && { text: k.text, fig: k.fig, who: k.who, beats: k.beats, t0: k.t0, t1: k.t1, u: frac };
   const homeOf = id => st.groups.find(g => g.members.some(m => { const q = c.couples.find(x => x.id === m); return q && (q.lark === id || q.robin === id); }));
@@ -16754,7 +16801,7 @@ function renderNerds() {
   };
   if (couple) {
     const ids = [couple.lark, couple.robin], K = ids.map(id => kinAt(c, id, t));
-const now = ids.map((id, i) => statusOf(id, K[i])), line = (label, key, cls = '') => `<span class="${cls}">${label}</span>${now.map(q => `<span class="${cls} ${q[key][1]}" title="${nerdEsc(q[key][0])}">${nerdEsc(q[key][0])}</span>`).join('')}`;
+const now = ids.map((id, i) => statusOf(id, K[i])), line = (label, key, cls = '') => `<span class="${cls}">${label}</span>${now.map(q => `<span class="${cls} ${q[key][1]}" title="${escaped(q[key][0])}">${escaped(q[key][0])}</span>`).join('')}`;
     $('nerdStatus').innerHTML = `<div class="nlab">Status</div><div class="ngrid fix">
       <span class="h">right now</span><span class="h hl">${l1} ${couple.num}</span><span class="h hr">${r1} ${couple.num}</span>
       ${line('dancing with', 'dancing', 'two')}
@@ -16821,9 +16868,9 @@ const now = ids.map((id, i) => statusOf(id, K[i])), line = (label, key, cls = ''
     $('nerdStatus').innerHTML = `<div class="nlab">Everyone right now</div><div class="ntiles">
       ${tile(`${moving.length}<small>/${all.length}</small>`, 'dancers moving', `<i class="meter"><i style="width:${nf(moving.length / all.length * 100, 0)}%"></i></i>`)}
       ${tile(nf(avg), 'average speed (m/s)')}
-      ${tile(nf(fast.k.speed), 'fastest (m/s)', nerdEsc(nameOf(fast.id)))}
-      ${tile(nf(Math.abs(deg(spin.k.w)), 0), 'fastest spin (°/s)', nerdEsc(nameOf(spin.id)))}
-      ${tile(close ? nf(close.d) : '–', 'closest two (m)', close ? nerdEsc(`${nameOf(close.a)} & ${nameOf(close.b)}`) : '', close && close.d < 0.45 ? 'warn' : '')}
+      ${tile(nf(fast.k.speed), 'fastest (m/s)', escaped(nameOf(fast.id)))}
+      ${tile(nf(Math.abs(deg(spin.k.w)), 0), 'fastest spin (°/s)', escaped(nameOf(spin.id)))}
+      ${tile(close ? nf(close.d) : '–', 'closest two (m)', close ? escaped(`${nameOf(close.a)} & ${nameOf(close.b)}`) : '', close && close.d < 0.45 ? 'warn' : '')}
       ${tile(holding, 'holding hands')}
       ${tile(k && k.fours ? k.fours.length : '–', 'hands-fours', 'in this figure')}
       ${tile(st.outs.length, 'couples out', 'waiting at the ends')}
@@ -16831,7 +16878,7 @@ const now = ids.map((id, i) => statusOf(id, K[i])), line = (label, key, cls = ''
     if (NERD.kinMode !== 'floor') {
       NERD.kinMode = 'floor';
       $('nerdKin').innerHTML = `<div class="nlab">Every dancer’s speed right now</div><canvas id="nerdStrip" aria-label="Each dancer's speed, couple by couple, in the order they stand in the set"></canvas>
-        <div class="nkey"><div class="sws"><span><i style="background:#8fb3ff"></i>${nerdEsc(l1)}s</span><span><i style="background:#ff9a80"></i>${nerdEsc(r1)}s</span><span><i style="background:#ffd27a"></i>puzzled</span></div>
+        <div class="nkey"><div class="sws"><span><i style="background:#8fb3ff"></i>${escaped(l1)}s</span><span><i style="background:#ff9a80"></i>${escaped(r1)}s</span><span><i style="background:#ffd27a"></i>puzzled</span></div>
         <p>One pair of bars for each couple, from the top of the set to the bottom${new Set(c.dancers.map(d => d.line)).size > 1 ? ', a line at a time' : ''}; the taller the bar, the faster they’re going. Couples waiting out are faint.</p></div>
         <div class="ntip">Click a couple here, or a dancer on the floor, to follow them: you’ll get their speed, acceleration, spin, hands, status and graphs.</div>`;
       $('nerdStrip').onclick = e => {
@@ -16860,17 +16907,17 @@ const now = ids.map((id, i) => statusOf(id, K[i])), line = (label, key, cls = ''
   const L = floorDance.level, xp = Math.round((c.P.experience ?? 1) * 100);
   const segs = couple ? c.segs[couple.lark].length : c.segs[c.dancers[0].id].length;
   const eng = [
-    ['formation', `${nerdEsc(floorDance.written.formation)} (${nerdEsc(c.kind)})`],
-    ['progresses in', nerdEsc(progressesInText(c))],
+    ['formation', `${escaped(floorDance.written.formation)} (${escaped(c.kind)})`],
+    ['progresses in', escaped(progressesInText(c))],
     ['set', `${new Set(c.dancers.map(d => d.line)).size} line(s) · ${c.couples.length} couples · ${c.dancers.length} dancers`],
     ['times through', `${c.passes.length} × ${c.perPass} beats = ${c.total} beats (${nf(c.total / b / 60, 1)} min at ${nf(b * 60, 0)} bpm)`],
-    ['progression', `${floorDance.written.progression || 1}× · neighbors change ${nerdEsc(changeAt.join(', ') || '–')}`],
-    ['moment found by engine', c.rescuedAt != null ? `yes: ${c.rescuedAt < 0 ? 'end of the time through' : nerdEsc(`after “${roleWords(flat[c.rescuedAt].text)}”`)}` : 'no (as written)'],
-    ['progression check', chk ? `time ${p + 1}: ${chk.good}/${chk.total} in place${chk.off && chk.off.length ? ` · off: ${nerdEsc(chk.off.slice(0, 6).join(' '))}${chk.off.length > 6 ? '…' : ''}` : ''}` : '–'],
+    ['progression', `${floorDance.written.progression || 1}× · neighbors change ${escaped(changeAt.join(', ') || '–')}`],
+    ['moment found by engine', c.rescuedAt != null ? `yes: ${c.rescuedAt < 0 ? 'end of the time through' : escaped(`after “${roleWords(flat[c.rescuedAt].text)}”`)}` : 'no (as written)'],
+    ['progression check', chk ? `time ${p + 1}: ${chk.good}/${chk.total} in place${chk.off && chk.off.length ? ` · off: ${escaped(chk.off.slice(0, 6).join(' '))}${chk.off.length > 6 ? '…' : ''}` : ''}` : '–'],
     ['whole dance', pr ? `${pr.firstBad < 0 ? 'progresses every time' : `breaks in time ${pr.firstBad + 1}`} (${pr.good}/${pr.total})` : '–'],
     ['ratings', floorDance.ratings ? (floorDance.ratings.sure ? '' : 'rough guess: ') + RATINGS.map(([kk, name]) => `${name} ${floorDance.ratings[kk].stars}★ (${nf(floorDance.ratings[kk].score, 2)})`).join(' · ') : floorDance.ratings === null ? 'can’t rate' : 'working them out…'],
-    ['rating measures', floorDance.ratings ? nerdEsc(Object.entries(floorDance.ratings.measures).map(([kk, v]) => `${kk} ${+v.toFixed(3)}`).join(' · ')) : '–'],
-    ['difficulty', L === undefined ? 'working it out…' : L === null ? 'doesn’t progress even for experts' : `${nerdEsc(L.name)} (${Math.round(L.level * 100)}%)`],
+    ['rating measures', floorDance.ratings ? escaped(Object.entries(floorDance.ratings.measures).map(([kk, v]) => `${kk} ${+v.toFixed(3)}`).join(' · ')) : '–'],
+    ['difficulty', L === undefined ? 'working it out…' : L === null ? 'doesn’t progress even for experts' : `${escaped(L.name)} (${Math.round(L.level * 100)}%)`],
     ['dancer brain', `${xp}% experience`],
     ['stage', `${st.i + 1} of ${settingMarks(c).length} (${st.s ? `change ${st.s} partway through` : 'start of a time through'})`],
     ['this figure', k ? `${k.fours ? k.fours.length : 0} temporary fours · ${(k.holds || []).length} hand-holds${k.flagged ? ' · flagged' : ''}` : '–'],
@@ -16879,7 +16926,7 @@ const now = ids.map((id, i) => statusOf(id, K[i])), line = (label, key, cls = ''
     ['warnings', Object.entries(warnBy).map(([kk, v]) => `${v} ${kk}`).join(' · ') || 'none'],
     ['puzzled moments', Object.entries(puzBy).map(([kk, v]) => `${v} ${kk}`).join(' · ') || 'none'],
     ['compile', `${nf(floorDance.took, 1)} ms · drawing ${nf(draw.fps, 0)} frames/s`],
-    ['build', nerdEsc(buildText())],
+    ['build', escaped(buildText())],
   ];
   // (These change as the dance plays, so they always have room for two lines.)
   const live = new Set(['progression check', 'stage', 'this figure', 'compile']);
@@ -16982,7 +17029,7 @@ function drawNerdGraph(c, couple, p, t) {
   g.fillStyle = '#93a59f'; g.textAlign = 'center';
   const parts = []; for (const q of calls) if (!parts.some(x => x.part === q.part)) parts.push(q);
   for (const q of parts) g.fillText(q.part, Math.min(W - 12, X(q.t0) + 10), r.height - 14);
-  const [, , l1, r1] = roleSet(), sw = (col, txt) => `<span><i style="background:${col}"></i>${nerdEsc(txt)}</span>`;
+  const [, , l1, r1] = roleSet(), sw = (col, txt) => `<span><i style="background:${col}"></i>${escaped(txt)}</span>`;
   const key = (couple
     ? `<div class="sws">${sw(LC, `${l1} ${couple.num}`)}${sw(RC, `${r1} ${couple.num}`)}${sw(MINT, 'how far apart they are (last graph)')}</div>
        <p>Each graph runs from the start of this time through (left) to the end (right). The white line is now; the faint
@@ -17005,23 +17052,16 @@ $('nerdCopy').onclick = async () => {
   try { await navigator.clipboard.writeText(JSON.stringify(NERD.snap, null, 2)); btn.textContent = 'Copied'; } catch (e) { btn.textContent = 'Can’t copy here'; }
   setTimeout(() => { btn.textContent = 'Copy JSON'; }, 1500);
 };
-
 // ---------- Dance editor: four part rows, a pool of moves, and figure settings ----------
 // What's being worked on: `sel`, the move of the dance that's open ({ part, index }); `adding`, a new move being set up ({ def, m, beats }); `held`, the
 // new move that's put aside while one of the dance's own is open; `addTo`, the part new moves go in; `preview`, the little dance on the move's card;
 // `added`, what it says when a move has just gone in; `shownAt`, when the card last opened.
 const editor = { sel: null, adding: null, held: null, addTo: null, preview: null, added: null, shownAt: 0 };
-const PART_NAMES = ['A1', 'A2', 'B1', 'B2'], PART_NAMES_2 = [...PART_NAMES, 'C1', 'C2', 'D1', 'D2', ...PART_NAMES.map(n => '2' + n)];   // (written out for two times through the tune: 2A1 to 2B2)
-// Role names: the dance is shown (and new figures written) with the chosen pair of names.
-const ROLE_SETS = { larks: ['Larks', 'Robins', 'Lark', 'Robin'], gents: ['Gents', 'Ladies', 'Gent', 'Lady'], men: ['Men', 'Women', 'Man', 'Woman'] };
-const roleSet = () => ROLE_SETS[settings.roleNames] || ROLE_SETS.larks;
-function roleWords(text) {
-  const [L, R, l1, r1] = roleSet(), match = (w, to) => (w[0] === w[0].toUpperCase() ? to : to.toLowerCase());
-  // "Gypsy" is now called a shoulder round; show older dances with the new name.
-  text = text.replace(/\bgyps(?:y|ie)\s+(right|left)(\s+shoulders?)?/gi, (w, side) => `${side} shoulder round`).replace(/\bgyps(?:y|ie)\b/gi, w => match(w, 'Shoulder round'));
-  return text
-    .replace(/\b(larks|gents|men|gentlespoons)\b/gi, w => match(w, L)).replace(/\b(robins|ladies|women|ladles)\b/gi, w => match(w, R))
-    .replace(/\b(lark|gent|man|gentlespoon)\b/gi, w => match(w, l1)).replace(/\b(robin|lady|woman|ladle)\b/gi, w => match(w, r1));
+
+// A new move for the dance: written as its line of text and read back, so it has all that a move read from a card has.
+function newCall(def, m = def.d, beats) {
+  const text = sayMove(def, m), k = Contra.parseDance('A1\n(1) ' + text + (def.made ? '\n\nMove: ' + Contra.packMove(def.made) : '')).parts[0].calls[0];
+  return { ...k, beats: beats || usualFor(def, m), text };
 }
 // The move categories, by what a move does to the dancers' positions. Each has a color and an icon.
 const CATEGORIES = [
@@ -17039,7 +17079,6 @@ const CATEGORIES = [
 // (Each family's sign is that of its best-known move.)
 const CAT_MOVE = { 1: 'Allemande', 2: 'Pass through', 3: 'Long lines', 4: 'Circle', 5: 'Courtesy turn', 6: 'Robins chain', 7: 'Hey for four', 8: 'Down the hall', 9: 'Form a wave of four' };
 const icon = cat => `<svg class="cicon" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${(CATEGORIES.find(c => c.id === cat) || { icon: '<circle cx="8" cy="8" r="2"/>' }).icon}</svg>`;
-
 // ----- Pictures of moves -----
 // Every move has a picture: the dancers from above, where they start, and an arrow for where each one goes. How they are
 // built, the rules they keep, and how to add or fix one: docs/ICONS.md. In short:
@@ -17490,12 +17529,6 @@ const moveBox = (() => {
       const had = moves.get(m.id); if (had && Contra.packMove(had.move) === Contra.packMove(m)) { r.same++; continue; } const q = take({ move: had ? { ...m, id: newMoveId(), name: `${m.name.slice(0, 34)} again` } : m, updated: Date.now() }); await put(q); r.added++; }
       if (r.added) tell(); return r; } };
 })();
-function newCall(def, m = def.d, beats) {
-  const text = sayMove(def, m), k = Contra.parseDance('A1\n(1) ' + text + (def.made ? '\n\nMove: ' + Contra.packMove(def.made) : '')).parts[0].calls[0];
-  return { ...k, beats: beats || usualFor(def, m), text };
-}
-const history = { list: [], at: -1 };
-
 // Example dances in the Dances panel: 111, 3, 33-33, Butter, Gaye's Groove, Dance Well and Prosper (two times through the
 // tune), and dances that go two, four and five places at a time (Contra Quad, Four Places On, 40 Years of Penguin Pam), then one test dance for each other kind of formation (the same text as
 // the files in dances/, which the tests check).
@@ -18431,11 +18464,8 @@ function undoTo(at) {
   editor.sel = null; runText();
 }
 
-function ensureParts(d) {
-  for (const name of d.twice ? PART_NAMES_2.filter(n => !/^[CD]/.test(n)) : PART_NAMES) if (!d.parts.some(p => p.name === name)) d.parts.push({ name, calls: [] });
-  d.parts.sort((a, b) => PART_NAMES_2.indexOf(a.name) - PART_NAMES_2.indexOf(b.name));
-}
-
+// The dance as it was after each change, for undo.
+const history = { list: [], at: -1 };
 floorDance.on('dance', renderRows);
 function renderRows() {
   const rows = $('rows'), d = floorDance.written, c = floorDance.danced;
@@ -18501,7 +18531,8 @@ function whoLetter(w) {
 // First with who's dancing written out, then (in the small blocks) as one letter; on a narrow screen always as one letter, and
 // if need be with every picture a little smaller.
 let fitted = '';
-function fitRows() {
+function fitRows(again) {
+  if (again) fitted = '';
   const rows = $('rows'), track = rows.querySelector('.ptrack'), w = track ? track.clientWidth : 0; if (!w) return;
   const blocks = [...rows.querySelectorAll('.fblk')], tall = track.clientHeight, key = [w, tall, ...blocks.map(b => b.style.width + b.textContent)].join('|'); if (key === fitted) return; fitted = key;
   const narrow = w < 560, set = (k, on) => rows.classList.toggle(k, on), size = z => rows.style.setProperty('--fs', z + 'px');
@@ -18515,7 +18546,7 @@ function fitRows() {
   // (The pictures of the short moves all sit at one height, whether their names take one line or two.)
   function level() { const h = Math.max(0, ...blocks.filter(b => b.classList.contains('short')).map(b => b.querySelector('.words').offsetHeight + b.querySelector('.pic').offsetHeight + 1)); rows.style.setProperty('--top', `${Math.max(1, Math.floor((tall - 5 - h) / 2))}px`); }
 }
-new ResizeObserver(() => fitRows()).observe($('rows')); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { fitted = ''; fitRows(); });
+new ResizeObserver(() => fitRows()).observe($('rows')); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fitRows(true));
 
 // The moves danced most often in contras, shown first so they're quick to find.
 const COMMON = ['Balance and swing', 'Swing', 'Allemande', 'Do-si-do', 'Balance', 'Circle', 'Star', 'Long lines', 'Robins chain', 'Right and left through',
@@ -18562,11 +18593,9 @@ function renderPool() {
     for (const def of moves) group.querySelector('.chips').appendChild(chipFor(def));
     pool.appendChild(group);
 
-
   }
   if (query && !found) pool.innerHTML = `<p class="hint">No moves match “${query.replace(/[<&]/g, '')}”. Try one word, like “chain”, “hey” or “turn”.</p>`;
 }
-
 // ----- Dragging: move a figure, resize it by its right edge, or bring one in from the pool -----
 let drag = null;
 function startDrag(e, kind, info) {
@@ -18759,6 +18788,13 @@ function stepExplorer(dt, bps) {
   $('exBeat').textContent = `Beat ${Math.min(pv.beats, Math.floor(t - pv.t0) + 1)} of ${pv.beats}`;
 }
 
+// Its buttons.
+$('exClose').onclick = () => $('explorer').close();
+$('exMoves').onclick = async () => { const { def, m } = ex; $('explorer').close(); if (!def.made) { moveLab.basic(def.label, m); return; } await moveBox.ready(); setMode('moves'); if (moveBox.get(def.made.id)) moveLab.open(def.made.id); else moveLab.start(def.made, 'theirs'); };
+$('exLearn').onclick = () => { $('explorer').close(); learn.open(ex.def.label, ex.m); };
+$('explorer').addEventListener('click', e => { if (e.target === $('explorer')) $('explorer').close(); });
+$('exPlay').onclick = () => { ex.playing = !ex.playing; $('exPlay').textContent = ex.playing ? 'Pause' : 'Play'; };
+$('exScrub').oninput = e => { if (!ex.pv) return; ex.playing = false; $('exPlay').textContent = 'Play'; ex.t = ex.pv.t0 + +e.target.value; };
 // ----- The move builder: set up a new move, or change the selected one -----
 // editor.adding holds the move being set up: { def, m (modifiers), beats } for a new move.
 function dial(def, m) {
@@ -18974,128 +19010,26 @@ $('cardScrim').onpointerdown = () => { scrimDown = true; };
 $('cardScrim').onclick = () => { if (scrimDown) closeCard(); scrimDown = false; };
 $('poolHelpBtn').onclick = () => { const h = $('poolHelp'); h.hidden = !h.hidden; $('poolHelpBtn').setAttribute('aria-expanded', String(!h.hidden)); };
 
-// The ratings at the top of Checks: each with the question it answers, its stars, what they mean in the hall, and why.
-// A reason about a moment in the dance is a button that goes there. Then the dance at a glance, moment by moment.
-const starText = n => '★'.repeat(n) + '☆'.repeat(5 - n);
-const MAP_ROWS = [['lost', 'Getting lost', q => q.lost / 0.6], ['rough', 'Interruptions', q => q.rough / 1], ['work', 'Footwork', q => (q.work - 0.2) / 0.9]];
-const mapHeight = v => Math.round(100 * Math.max(0, Math.min(1, v)));
-const inWords = v => (v < 12 ? 'very little' : v < 35 ? 'a little' : v < 65 ? 'some' : 'a lot');
-function showRatings() {
-  const r = floorDance.ratings, el = $('ratings');
-  if (r === undefined) { if (!el.childElementCount) el.innerHTML = '<p class="rnote">Ratings: working them out…</p>'; el.classList.add('waiting'); return; }
-  el.classList.remove('waiting');
-  if (!r) { el.innerHTML = '<p class="rnote">Ratings: this dance doesn’t run, so it can’t be rated.</p>'; return; }
-  const open = new Set([...el.querySelectorAll('details[open]')].map(d => d.dataset.k)), words = t => nerdEsc(roleWords(t));
-  const f = r.facts, beats = n => (n ? `${n} beats` : 'none'), end = r.map.length ? r.map[r.map.length - 1].t + r.map[r.map.length - 1].beats : 64;
-  const why = w => (w.t == null ? `<li>${words(w.text)}</li>` : `<li><button type="button" class="rgo" data-t="${w.t}" title="Go to this moment">${words(w.text)}</button></li>`);
-  const parts = r.map.filter((q, i) => !i || r.map[i - 1].part !== q.part);
-  el.innerHTML = (r.sure ? '' : `<p class="rguess"><b>A rough guess:</b> ${words(r.doubt.join(' and '))}.</p>`)
-    + RATINGS.map(([k, name, , hall, asks]) => `<details data-k="${k}"${open.has(k) ? ' open' : ''}><summary><b>${name}</b><span class="rstars" role="img" aria-label="${r[k].stars} of 5 stars">${starText(r[k].stars)}</span><span class="rword">${hall[r[k].stars - 1]}</span></summary>
-    <p class="rask">${asks}</p><ul>${r[k].why.map(why).join('')}</ul></details>`).join('')
-    + `<div class="rmap"><h3>The dance at a glance</h3>
-      <div class="rmaprows"><div class="rlabels" aria-hidden="true">${MAP_ROWS.map(m => `<span>${m[1]}</span>`).join('')}</div>
-      <div class="rstrip">${r.map.map(q => { const h = MAP_ROWS.map(m => mapHeight(m[2](q))); return `<button type="button" class="rcol" data-t="${q.t}" style="left:${100 * q.t / end}%;width:${100 * q.beats / end}%" data-say="${words(`${q.part}: ${q.name}`)}" aria-label="${words(`${q.part}, ${q.name}. Getting lost: ${inWords(h[0])}. Interruptions: ${inWords(h[1])}. Footwork: ${inWords(h[2])}.`)}">${h.map(v => `<i><b style="height:${v}%"></b></i>`).join('')}</button>`; }).join('')}</div>
-      <span></span><div class="rparts" aria-hidden="true">${parts.map(q => `<span style="left:${100 * q.t / end}%">${nerdEsc(q.part || '')}</span>`).join('')}</div></div>
-      <p class="rsay" id="ratingSay">Taller means more. Tap a moment to go there.</p></div>
-    <p class="rfacts"><b>For the caller:</b> partner swing ${beats(f.partnerSwing)}, neighbor swing ${beats(f.neighborSwing)}; ${f.pieces} different pieces to teach; each dancer ${f.rest < 1 ? 'is never left standing' : `stands and waits about ${Math.round(f.rest)} beats`}.</p>
-    <p class="rnote">The stars describe a dance; they don’t say how good it is. Many favorites are hard, or stop and go, on purpose.</p>`;
-  const say = el.querySelector('#ratingSay'), usual = say.textContent;
-  for (const b of el.querySelectorAll('.rcol')) { b.onpointerenter = b.onfocus = () => { say.textContent = b.dataset.say; }; b.onpointerleave = b.onblur = () => { say.textContent = usual; }; }
-  // (Two beats early, to see it coming; on a phone, where Checks covers the floor, it closes.)
-  for (const b of el.querySelectorAll('[data-t]')) b.onclick = () => {
-    const c = floorDance.danced; seek(passAt(dancePlayer.beat) * c.perPass + Math.max(0, +b.dataset.t - 2)); if (matchMedia('(max-width: 760px)').matches) $('checksDialog').close(); setPlaying(true);
-  };
-}
-// Checks: a red / yellow / green count on the summary line; open it to see what failed.
-for (const what of ['dance', 'rated']) floorDance.on(what, showChecks);
-// How experienced dancers must be for the progression to work, and the ratings, which use it: on their own standard floor, so a dance always gets
-// the same stars. In the background, so the page never stops for them; the text as it was read, and the swing setting they use.
-floorDance.on('dance', () => { const run = floorDance.run; levelWorker.level(floorDance.text, settings.swingRate || 4).then(r => floorDance.rate(run, r)); });
-function showChecks() {
-  showRatings();
-  const c = floorDance.danced, ul = $('checks'), items = [];
-  const pr = c.progression, MULTI = { 2: 'double', 3: 'triple', 4: 'quadruple', 5: 'quintuple' };
-  // (A double progression is named, and when the card says otherwise, that too: Nicole, Beneficial Tradition.)
-  const said = floorDance.written && floorDance.written.meta && floorDance.written.meta.progression ? Number(floorDance.written.progression) || 0 : 0;
-  const word = c.twice && pr.expected === 2 ? 'two places, one in each time through the tune' : pr.expected === 1 ? 'one place' : `${pr.expected} places (a ${MULTI[pr.expected] || pr.expected + '-place'} progression${said && said !== pr.expected ? `, though the card says ${said === 1 ? 'single' : MULTI[said] || said}` : ''})`;
-  const times = pr.passes === 1 ? 'after one time through' : `every time through (${pr.passes} times)`;
-  if (c.kind === 'square' || c.kind === 'set') {
-    // Squares, circles and fixed sets: everyone should end in a place (who is where depends on the dance).
-    const place = c.kind === 'set' ? 'a place in the set, facing across' : 'a place in the ring, facing in';
-    if (pr.firstBad < 0) items.push(['ok', `Everyone ends ${times} in ${place}.`]);
-    else items.push(['bad', `In time ${pr.firstBad + 1}, ${pr.total - pr.good} of ${pr.total} dancers don't end in ${place}. Watch the end of that time through to see where they go.`]);
-  } else if (pr.firstBad < 0) {
-    // (And the formation they're in as they meet new neighbors, which can differ from how the dance lines up: Nicole.)
-    const pf = Contra.progressesIn(c), pfText = !pf ? '' : /^(improper|indecent|proper|Becket)$/.test(pf) ? `, in ${pf} formation` : `, in ${pf}`;
-    items.push(['ok', `Progression works ${times}${pfText}: dancing couples move ${word.replace(/^(one place|two places|\d+ places)/, '$1 along')} and face their new neighbors; couples out at the ends come back in with their new role.`]);
-  }
-  else items.push(['bad', `Progression breaks in time ${pr.firstBad + 1}: ${pr.total - pr.good} of ${pr.total} dancers don't end ${word.replace(/^(one place|two places|\d+ places)/, '$1 along')}, on their own side, facing across. Watch the end of that time through to see where they go.`]);
-  // How experienced the dancers must be for the progression to work (longways and Becket sets).
-  if (c.kind === 'longways' || c.kind === 'becket') {
-    const L = floorDance.level, xpNow = settings.experience;
-    if (L === undefined) items.push(['ok', 'Progression difficulty: working it out…']);
-    else if (L === null) items.push(['warn', 'Progression difficulty: the progression doesn’t work even with expert dancers.']);
-    else {
-      const pct = Math.round(L.level * 100), who = { clueless: 'any dancers, even clueless ones', beginner: 'beginners and up', intermediate: 'intermediate dancers and up', experienced: 'experienced dancers and up', expert: 'expert dancers only' }[L.name];
-      items.push([pct > xpNow ? 'warn' : 'ok', `Progression difficulty: works with ${who}${pct > xpNow ? `; the dancers are set to ${xpNow}% in ☰ Menu › Dancers, so they get lost` : ''}.`]);
-    }
-  }
-  // A move from the pool that isn't animated yet is a caution; text the simulator can't recognise is a problem.
-  const notYet = w => w.call && moveOf(w.call);
-  for (const w of c.warnings) {
-    if (notYet(w)) items.push(['warn', `${w.part}: “${w.call.text}” (${notYet(w).label}) isn't animated yet. Dancers stand still for those ${w.call.beats} beats.`]);
-    else items.push([w.level === 'info' ? 'warn' : w.level, w.text]);
-  }
-  if (!c.warnings.some(w => w.call)) items.push(['ok', 'Every figure is animated.']);
-  if (!c.warnings.some(w => w.hands)) items.push(['ok', 'Hands: every hand hold can reach, and nobody holds two people with one hand.']);
-  if (!c.warnings.some(w => w.logic && w.level !== 'info')) items.push(['ok', 'Moves make sense: each hand does one job at a time, hands are used as each move is danced, each move is danced with the people it names, and nobody has to run, spin or jump.']);
-  if (!c.warnings.some(w => /beats long/.test(w.text))) items.push(['ok', `Every part is 16 beats and the dance is ${c.twice ? '128: two times through the tune' : '64'}.`]);
-  if (!c.warnings.some(w => /musical phrase/.test(w.text))) items.push(['ok', '8- and 16-beat figures start on a phrase.']);
-  const count = l => items.filter(i => i[0] === l).length;
-  // (On a phone, one dot for the checks: red if there's a problem, amber for cautions, else green.)
-  $('checkDot').className = 'phoneonly checkdot ' + (count('bad') ? 'bad' : count('warn') ? 'warn' : 'ok');
-  $('checkDot').setAttribute('aria-label', `Checks: ${count('bad')} problems, ${count('warn')} cautions`);
-  $('menuChecksSum').textContent = count('bad') ? `${count('bad')} problem${count('bad') === 1 ? '' : 's'}` : count('warn') ? `${count('warn')} to look at` : 'all fine';
-  $('lights').innerHTML = [['bad', 'problem', 'problems'], ['warn', 'caution', 'cautions'], ['ok', 'passed', 'passed']]
-    .map(([l, one, many]) => `<span class="light ${l}${count(l) ? '' : ' zero'}">${count(l)}<small>${count(l) === 1 ? one : many}</small></span>`).join('');
-  $('checksOpen').setAttribute('aria-label', `Checks: ${count('bad')} problems, ${count('warn')} cautions, ${count('ok')} passed`);
-  $('checksOpen').title = `${count('bad')} problems, ${count('warn')} cautions, ${count('ok')} passed`;
-  ul.innerHTML = '';
-  const order = { bad: 0, warn: 1, ok: 2 };
-  for (const [level, text] of items.sort((a, b) => order[a[0]] - order[b[0]])) {
-    const li = document.createElement('li'); li.className = level === 'ok' ? 'ok passed' : level; li.textContent = roleWords(text); ul.appendChild(li);
-  }
+// The little dance on the card, once each frame.
+function stepPreview(dt, bps) {
+  if (!editor.preview || $('builder').hidden || !$('bPrev')) return;
+  editor.preview.clock += dt * bps * 0.75; drawPreview($('bPrev'), editor.preview, loopAt(editor.preview));
 }
 
-// The stretch playback loops over (see the Loop menu), in beats from the start of the run.
-function loopSpan() {
-  const c = floorDance.danced, mode = settings.loop, t = Math.min(dancePlayer.beat, c.total - 1e-6), p = passAt(t), base = p * c.perPass;
-  if (mode === 'pass') return [base, base + c.perPass];
-  if (mode === 'part') { const local = t - base, part = c.parts.find(q => local >= q.t0 && local < q.t1) || c.parts[0]; return part ? [base + part.t0, base + part.t1] : [0, c.total]; }
-  if (mode === 'figure' && c.calls.length) { const k = c.calls[Contra.callIndexAt(c, t)], same = c.calls.filter(q => q.pass === k.pass && q.src === k.src); return [same[0].t0, same[same.length - 1].t1]; }
-  return [0, c.total];
-}
-
-// The times-through strip: one box per time through. Click one to go there. A mark above a box means a couple
-// waits out at the top that time, below means at the bottom; a red edge means the progression went wrong.
-floorDance.on('dance', renderPasses);
-function renderPasses() {
-  const c = floorDance.danced, strip = $('passStrip');
-  strip.innerHTML = '<span class="plead">Times through</span>';
-  c.passes.forEach((ps, p) => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'pbox';
-    const top = ps.outs.filter(o => o.end === 'top'), bot = ps.outs.filter(o => o.end !== 'top'), bad = ps.check && ps.check.good < ps.check.total;
-    if (bad) b.classList.add('bad');
-    const coupleList = os => os.map(o => (c.couples.find(q => q.id === o.couple) || {}).num).filter(Boolean).join(', ');
-    const notes = [top.length ? `couple ${coupleList(top)} waits out at the top` : '', bot.length ? `couple ${coupleList(bot)} waits out at the bottom` : '', bad ? 'the progression goes wrong' : ''].filter(Boolean);
-    b.title = `Time ${p + 1}${notes.length ? ': ' + notes.join('; ') : ''}`;
-    b.innerHTML = `${p + 1}${top.length ? '<span class="m top"></span>' : ''}${bot.length ? '<span class="m bot"></span>' : ''}`;
-    b.onclick = () => { const cur = passAt(dancePlayer.beat); seek(p * c.perPass + (dancePlayer.beat - cur * c.perPass)); };
-    strip.appendChild(b);
-  });
-  renderPasses.shown = null;
-}
-
+// On a phone the move card slides up from the bottom of the screen on its own, so it lives outside the editor: tapping a
+// move in the part rows opens it even while the editor is folded away (watching). Elsewhere it sits in the editor.
+// (A tap that opens the card is followed by the phone's own click where the finger was, which can land on the card that
+// just slid up under it, on Explore, say: the card ignores clicks for a moment after it opens.)
+let lastDown = null;
+document.addEventListener('pointerdown', e => { lastDown = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+$('builder').addEventListener('click', e => {
+  const d = lastDown, shown = editor.shownAt || 0;
+  if (d && d.t < shown && performance.now() - shown < 600 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 24) { e.stopPropagation(); e.preventDefault(); }
+}, true);
+const builderHome = $('builder').parentNode, builderNext = $('builder').nextSibling;
+const placeBuilder = () => { if (PHONE.matches) document.body.appendChild($('builder')); else if ($('builder').parentNode !== builderHome) builderHome.insertBefore($('builder'), builderNext); };
+placeBuilder();
+PHONE.addEventListener('change', placeBuilder);
 // ---------- Couple journey chart ----------
 // Where every couple in a line is along it (top of the hall at the top), through the whole run: couples
 // zigzag down and up the set, wait out at the ends, and come back in. The couple you follow is drawn bold.
@@ -19190,6 +19124,10 @@ function setTimelineView(journey) {
   store('contra.view', journey ? 'journey' : 'parts');
 }
 
+$('viewParts').onclick = () => setTimelineView(false);
+$('viewJourney').onclick = () => setTimelineView(true);
+$('journeyCanvas').addEventListener('pointerdown', journeyPointer);
+if (recall('contra.view') === 'journey') setTimelineView(true);
 // The beat ruler over the part rows (16 beats, or the length of a longer part), with the playhead on it.
 function renderRuler(scale) {
   const r = $('ruler');
@@ -19217,6 +19155,42 @@ function scrubFrom(e, partIndex) {
   const up = () => { window.removeEventListener('pointermove', go); window.removeEventListener('pointerup', up); };
   window.addEventListener('pointermove', go); window.addEventListener('pointerup', up);
 }
+$('ruler').addEventListener('pointerdown', e => scrubFrom(e, null));
+// ---------- Times through the dance ----------
+// The stretch playback loops over (see the Loop menu), in beats from the start of the run.
+function loopSpan() {
+  const c = floorDance.danced, mode = settings.loop, t = Math.min(dancePlayer.beat, c.total - 1e-6), p = passAt(t), base = p * c.perPass;
+  if (mode === 'pass') return [base, base + c.perPass];
+  if (mode === 'part') { const local = t - base, part = c.parts.find(q => local >= q.t0 && local < q.t1) || c.parts[0]; return part ? [base + part.t0, base + part.t1] : [0, c.total]; }
+  if (mode === 'figure' && c.calls.length) { const k = c.calls[Contra.callIndexAt(c, t)], same = c.calls.filter(q => q.pass === k.pass && q.src === k.src); return [same[0].t0, same[same.length - 1].t1]; }
+  return [0, c.total];
+}
+
+// The times-through strip: one box per time through. Click one to go there. A mark above a box means a couple
+// waits out at the top that time, below means at the bottom; a red edge means the progression went wrong.
+floorDance.on('dance', renderPasses);
+function renderPasses() {
+  const c = floorDance.danced, strip = $('passStrip');
+  strip.innerHTML = '<span class="plead">Times through</span>';
+  c.passes.forEach((ps, p) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'pbox';
+    const top = ps.outs.filter(o => o.end === 'top'), bot = ps.outs.filter(o => o.end !== 'top'), bad = ps.check && ps.check.good < ps.check.total;
+    if (bad) b.classList.add('bad');
+    const coupleList = os => os.map(o => (c.couples.find(q => q.id === o.couple) || {}).num).filter(Boolean).join(', ');
+    const notes = [top.length ? `couple ${coupleList(top)} waits out at the top` : '', bot.length ? `couple ${coupleList(bot)} waits out at the bottom` : '', bad ? 'the progression goes wrong' : ''].filter(Boolean);
+    b.title = `Time ${p + 1}${notes.length ? ': ' + notes.join('; ') : ''}`;
+    b.innerHTML = `${p + 1}${top.length ? '<span class="m top"></span>' : ''}${bot.length ? '<span class="m bot"></span>' : ''}`;
+    b.onclick = () => { const cur = passAt(dancePlayer.beat); seek(p * c.perPass + (dancePlayer.beat - cur * c.perPass)); };
+    strip.appendChild(b);
+  });
+  renderPasses.shown = null;
+}
+// Jump to the start of the next time through where a couple goes out at an end or comes back in.
+$('nextEnd').onclick = () => {
+  const c = floorDance.danced, p = passAt(dancePlayer.beat), key = q => c.passes[q].outs.map(o => o.couple).sort().join();
+  for (let q = p + 1; q < c.passes.length; q++) if (key(q) !== key(q - 1)) { seek(q * c.perPass); return; }
+  for (let q = 1; q <= p; q++) if (key(q) !== key(q - 1)) { seek(q * c.perPass); return; }   // round to the first one
+};
 // ---------- The band: the sounds of the music editor's instruments ----------
 // Every sound is made here, from sums; there are no recordings to fetch. Three ways of making one:
 //   plucked: a burst of noise going round a string (Karplus and Strong's way), worked out once for every three notes;
@@ -20224,17 +20198,9 @@ const maker = (() => {
 })();
 floorDance.on('dance', () => { if (document.body.classList.contains('mode-music')) setTimeout(() => maker.redraw(), 0); });   // (the moves above the notes)
 // In a hall where the lines run across, past the band (HALLS' `sideways`): the flat floor shows the band at the side, and the words for
-// "up the hall" name its head and not the band. (Said once the halls are there: src/app/floor-settings.js.)
+// "up the hall" name its head and not the band. (Said once the halls are there: src/app/floor/floor-settings.js.)
 let bandAtSide = () => false;
 const hallWords = v => !bandAtSide(floorDance.danced) ? v : typeof v === 'string' ? v.replace(/toward the band/g, 'toward its head').replace(/away from the band/g, 'away from its head') : Array.isArray(v) ? v.map(hallWords) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, q]) => [k, hallWords(q)])) : v;
-// ---------- The page's colours ----------
-// Read from the theme's (page/styles/themes.css), so whatever draws can be handed them: `tokens.lark`, `tokens.ink`…
-let tokens = {};
-function readTokens() {
-  const cs = getComputedStyle(document.documentElement);
-  for (const k of ['floor', 'ink', 'muted', 'rule', 'accent', 'lark', 'robin', 'panel', 'warn', 'bad']) tokens[k] = cs.getPropertyValue('--' + k).trim();
-  for (const k of ['lark', 'robin']) { const a = rgb(tokens[k]), b = rgb(tokens.ink); tokens[k + 'Shoe'] = `rgb(${a.map((v, i) => Math.round(v * 0.5 + b[i] * 0.5)).join(',')})`; }   // (their shoes: the role's colour, nearer the ink's)
-}
 // ---------- Drawing the floor ----------
 // The dance at this beat, on whichever floor is showing, and what goes along with it.
 function draw() {
@@ -20249,11 +20215,27 @@ function draw() {
   nerdsTick();
 }
 // ---------- Playing the dance on the floor ----------
-// Who listens to its player (core.js): the Play buttons, and the band.
+// Who listens to its player (made in open-dance.js): the Play buttons, and the band.
 for (const what of ['play', 'pause']) dancePlayer.on(what, () => { for (const id of ['play', 'pbPlay']) $(id).textContent = dancePlayer.playing ? 'Pause' : 'Play'; });
 dancePlayer.on('play', count => { music.next = count ? -count : null; startAudio(); bandReady(); });
 for (const what of ['pause', 'seek']) dancePlayer.on(what, () => { music.next = null; floorBand.hush(); });
 dancePlayer.on('again', beats => { if (music.next !== null) music.next -= beats; });
+
+$('play').onclick = () => setPlaying(!dancePlayer.playing);
+$('back').onclick = () => dancePlayer.back();
+$('fwd').onclick = () => dancePlayer.forward();
+// (The same, in the bar along the bottom of a phone.)
+$('pbPlay').onclick = () => $('play').click();
+$('pbBack').onclick = () => $('back').click();
+$('pbFwd').onclick = () => $('fwd').click();
+// The Speed menu names the beats a minute each speed plays at, from the tempo in Settings (1× is the tempo itself:
+// Nicole asked how fast 1× is).
+function speedLabels() {
+  const bpm = tempoNow(), name = { 0.25: '¼×', 0.5: '½×', 1: '1×', 1.5: '1½×', 2: '2×' };
+  for (const o of $('speed').options) o.textContent = `${name[o.value] || o.value + '×'} (${Math.round(bpm * +o.value)} bpm)`;
+}
+settings.follow('tempo', speedLabels); speedLabels();
+settings.on('roleNames', updateReadout);
 
 function updateReadout() {
   const c = floorDance.danced;
@@ -20285,15 +20267,6 @@ function updateReadout() {
   if (updateFollowNow.pass !== p) { updateFollowNow.pass = p; updateFollowNow(); }
 }
 
-// Each frame asks for the next one first, and each part is drawn on its own: a mistake drawing one moment
-// can't stop the animation (or leave the floor blank for good), and is reported once in the console.
-function guarded(what, fn) {
-  try { fn(); } catch (e) {
-    if (!guarded.seen.has(what + e.message)) { guarded.seen.add(what + e.message); console.error(`Drawing ${what} failed:`, e); }
-    if (what === 'the floor') try { showDrawError(e); } catch (e2) { /* nothing more we can do this frame */ }
-  }
-}
-guarded.seen = new Set();
 // After a failed drawing: put the canvas's settings back and say something went wrong, rather than a blank floor.
 function showDrawError(e) {
   const g = canvas.getContext('2d'), dpr = window.devicePixelRatio || 1;
@@ -20304,6 +20277,7 @@ function showDrawError(e) {
   g.fillStyle = tokens.muted; g.font = '500 13px "Instrument Sans", system-ui, sans-serif'; g.textAlign = 'center';
   g.fillText(`Something went wrong drawing this moment (${e.message}). Try another beat.`, canvas.width / dpr / 2, canvas.height / dpr / 2);
 }
+// (Each frame asks for the next one first, so a mistake can't be the last.)
 function frame(now) {
   requestAnimationFrame(frame);
   guarded('the dance', () => frameSteps(now));
@@ -20313,17 +20287,14 @@ function frameSteps(now) {
   if (dancePlayer.playing && dancePlayer.total && settings.music) scheduleMusic(bpsNow() * settings.speed);
   const pdt = Math.min(0.1, (now - (frameSteps.last || now)) / 1000), pbps = tempoNow() / 60;
   frameSteps.last = now;
-  if (editor.preview && !$('builder').hidden && $('bPrev')) { editor.preview.clock += pdt * pbps * 0.75; guarded('the move preview', () => drawPreview($('bPrev'), editor.preview, loopAt(editor.preview))); }
+  guarded('the move preview', () => stepPreview(pdt, pbps));
   guarded('the move explorer', () => stepExplorer(pdt, pbps)); guarded('the lesson', () => learn.tick(pdt, pbps)); guarded('the move editor', () => moveLab.tick(pdt, pbps));
   guarded('the background', () => skyTick(now));
   guarded('the pet', () => petTick(now));
-  if (!/mode-(music|moves)/.test(document.body.className) && !danceMap.covers() && !waltz.on) { guarded('the floor', draw); guarded('the readout', updateReadout); }   // (nobody can see it from Music, or behind the map or the waltz)
+  if (!/mode-(music|moves)/.test(document.body.className) && !danceMap.covers() && !waltz.on) { guarded('the floor', draw, showDrawError); guarded('the readout', updateReadout); }   // (nobody can see it from Music, or behind the map or the waltz)
 }
+// ---------- Choosing the music: the tune, the band, and whether there is any ----------
 
-// ---------- Controls ----------
-$('play').onclick = () => setPlaying(!dancePlayer.playing);
-$('back').onclick = () => dancePlayer.back();
-$('fwd').onclick = () => dancePlayer.forward();
 settings.on(['music', 'melody'], () => { music.next = null; if (settings.music && dancePlayer.playing) startAudio(); musicShow(); });
 // One choice for the music, beside Play and in Settings: none, only the beat (bass and chords), or the melody with it.
 // (Ryan: a music switch and a separate fiddle switch were confusing. Underneath they're still two settings, `music` and
@@ -20362,20 +20333,11 @@ function tuneAbout() {
     : `This dance is ${tuneSize() / 2} bars long, so it plays ${plays.name} instead, a tune of the same length. ${plays.about}`;
 }
 floorDance.on('dance', () => { tuneAbout(); musicTwins(); });   // (the tune has to be as long as the dance)
-$('run').onclick = () => { editor.sel = null; runText(); commit(true); };
-// The editor and the card box: save the dance (onto its card, or as a new one), open your box, see the card's details.
-$('edSave').onclick = $('textSave').onclick = () => saveDance();
-$('edCopy').onclick = async () => { onCard.id = null; await saveDance(); };
-$('edOpen').onclick = () => cardBox.open('box');
-$('edInfo').onclick = () => cardBox.show(onCard.id);
-settings.on('roleNames', showRoles);
-function showRoles() {
-  const v = settings.roleNames, [L, R] = roleSet();
-  store('contra.roles', v);
-  $('genderNote').hidden = v === 'larks';
-  $('larkName').textContent = L; $('robinName').textContent = R;
-  renderPool(); renderRows(); showChecks(); updateReadout();
-};
+
+// (Your own tunes take a moment to fetch, so if one of them was playing it's chosen once they're here.)
+musicBox.ready().then(() => { settings.restore('tune'); tuneList(); });
+$('musicOpen').onclick = () => { $('menu').close(); setMode('music'); };
+musicShow(); tuneAbout(); musicTwins();
 // ---------- Dance card: a dance from a photo of a caller's card, or the card typed in ----------
 // Reading a photo asks Claude, on the viewer's own Claude account, which only works when the simulator is opened
 // inside Claude. Anywhere else the card can still be typed in: the engine's fromCard writes out the shorthand.
@@ -20495,6 +20457,11 @@ function setupCardImport() {
   $('cardClear').onclick = () => { cardPhoto = null; $('cardText').value = ''; const pv = $('photoPreview'); if (pv.src) URL.revokeObjectURL(pv.src); pv.removeAttribute('src'); pv.hidden = true; unsure([]); status(''); };
 }
 
+// ---------- The card box's buttons on the page, and adding a dance ----------
+setupCardImport();
+$('dancesOpen').onclick = $('nowBtn').onclick = $('dancesBtn').onclick = () => cardBox.open();
+$('addNew').onclick = () => { $('cardBox').close(); $('newDance').click(); setEditing(true); $('tabEditor').click(); };
+$('addText').onclick = () => { $('cardBox').close(); setEditing(true); $('tabText').click(); $('danceText').focus(); };
 // ---------- Sharing a dance by link (Ryan), and feedback ----------
 // The link is the dance: Contra.packDance squeezes its text into the part of the address after #, which browsers keep to
 // themselves (it isn't even sent to the website). There is no list of dances anywhere, so nothing here competes with
@@ -20616,9 +20583,98 @@ for (const id of ['fbKind', 'fbText', 'fbDance']) $(id).addEventListener('input'
 $('fbSend').onclick = e => { if (!$('fbText').value.trim()) { e.preventDefault(); $('fbNote').textContent = 'Write a few words first.'; $('fbText').focus(); } };
 $('fbCopy').onclick = async () => { $('fbNote').textContent = await copyText(feedbackAll()) ? 'Copied ✓' : 'This page can’t copy here: select the text under “What gets sent”.'; };
 
-// ---------- Caller view (Ryan): the dance card as a caller reads it while calling ----------
-// The dance on a big index card; the line being danced is highlighted and the next call is prompted, lighting up in
-// its last few beats, when a caller gives it. Playing, stepping and the speed are the floor's own.
+// The ratings at the top of Checks: each with the question it answers, its stars, what they mean in the hall, and why.
+// A reason about a moment in the dance is a button that goes there. Then the dance at a glance, moment by moment.
+const starText = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+const MAP_ROWS = [['lost', 'Getting lost', q => q.lost / 0.6], ['rough', 'Interruptions', q => q.rough / 1], ['work', 'Footwork', q => (q.work - 0.2) / 0.9]];
+const mapHeight = v => Math.round(100 * Math.max(0, Math.min(1, v)));
+const inWords = v => (v < 12 ? 'very little' : v < 35 ? 'a little' : v < 65 ? 'some' : 'a lot');
+function showRatings() {
+  const r = floorDance.ratings, el = $('ratings');
+  if (r === undefined) { if (!el.childElementCount) el.innerHTML = '<p class="rnote">Ratings: working them out…</p>'; el.classList.add('waiting'); return; }
+  el.classList.remove('waiting');
+  if (!r) { el.innerHTML = '<p class="rnote">Ratings: this dance doesn’t run, so it can’t be rated.</p>'; return; }
+  const open = new Set([...el.querySelectorAll('details[open]')].map(d => d.dataset.k)), words = t => escaped(roleWords(t));
+  const f = r.facts, beats = n => (n ? `${n} beats` : 'none'), end = r.map.length ? r.map[r.map.length - 1].t + r.map[r.map.length - 1].beats : 64;
+  const why = w => (w.t == null ? `<li>${words(w.text)}</li>` : `<li><button type="button" class="rgo" data-t="${w.t}" title="Go to this moment">${words(w.text)}</button></li>`);
+  const parts = r.map.filter((q, i) => !i || r.map[i - 1].part !== q.part);
+  el.innerHTML = (r.sure ? '' : `<p class="rguess"><b>A rough guess:</b> ${words(r.doubt.join(' and '))}.</p>`)
+    + RATINGS.map(([k, name, , hall, asks]) => `<details data-k="${k}"${open.has(k) ? ' open' : ''}><summary><b>${name}</b><span class="rstars" role="img" aria-label="${r[k].stars} of 5 stars">${starText(r[k].stars)}</span><span class="rword">${hall[r[k].stars - 1]}</span></summary>
+    <p class="rask">${asks}</p><ul>${r[k].why.map(why).join('')}</ul></details>`).join('')
+    + `<div class="rmap"><h3>The dance at a glance</h3>
+      <div class="rmaprows"><div class="rlabels" aria-hidden="true">${MAP_ROWS.map(m => `<span>${m[1]}</span>`).join('')}</div>
+      <div class="rstrip">${r.map.map(q => { const h = MAP_ROWS.map(m => mapHeight(m[2](q))); return `<button type="button" class="rcol" data-t="${q.t}" style="left:${100 * q.t / end}%;width:${100 * q.beats / end}%" data-say="${words(`${q.part}: ${q.name}`)}" aria-label="${words(`${q.part}, ${q.name}. Getting lost: ${inWords(h[0])}. Interruptions: ${inWords(h[1])}. Footwork: ${inWords(h[2])}.`)}">${h.map(v => `<i><b style="height:${v}%"></b></i>`).join('')}</button>`; }).join('')}</div>
+      <span></span><div class="rparts" aria-hidden="true">${parts.map(q => `<span style="left:${100 * q.t / end}%">${escaped(q.part || '')}</span>`).join('')}</div></div>
+      <p class="rsay" id="ratingSay">Taller means more. Tap a moment to go there.</p></div>
+    <p class="rfacts"><b>For the caller:</b> partner swing ${beats(f.partnerSwing)}, neighbor swing ${beats(f.neighborSwing)}; ${f.pieces} different pieces to teach; each dancer ${f.rest < 1 ? 'is never left standing' : `stands and waits about ${Math.round(f.rest)} beats`}.</p>
+    <p class="rnote">The stars describe a dance; they don’t say how good it is. Many favorites are hard, or stop and go, on purpose.</p>`;
+  const say = el.querySelector('#ratingSay'), usual = say.textContent;
+  for (const b of el.querySelectorAll('.rcol')) { b.onpointerenter = b.onfocus = () => { say.textContent = b.dataset.say; }; b.onpointerleave = b.onblur = () => { say.textContent = usual; }; }
+  // (Two beats early, to see it coming; on a phone, where Checks covers the floor, it closes.)
+  for (const b of el.querySelectorAll('[data-t]')) b.onclick = () => {
+    const c = floorDance.danced; seek(passAt(dancePlayer.beat) * c.perPass + Math.max(0, +b.dataset.t - 2)); if (matchMedia('(max-width: 760px)').matches) $('checksDialog').close(); setPlaying(true);
+  };
+}
+// Checks: a red / yellow / green count on the summary line; open it to see what failed.
+for (const what of ['dance', 'rated']) floorDance.on(what, showChecks);
+// How experienced dancers must be for the progression to work, and the ratings, which use it: on their own standard floor, so a dance always gets
+// the same stars. In the background, so the page never stops for them; the text as it was read, and the swing setting they use.
+floorDance.on('dance', () => { const run = floorDance.run; levelWorker.level(floorDance.text, settings.swingRate || 4).then(r => floorDance.rate(run, r)); });
+function showChecks() {
+  showRatings();
+  const c = floorDance.danced, ul = $('checks'), items = [];
+  const pr = c.progression, MULTI = { 2: 'double', 3: 'triple', 4: 'quadruple', 5: 'quintuple' };
+  // (A double progression is named, and when the card says otherwise, that too: Nicole, Beneficial Tradition.)
+  const said = floorDance.written && floorDance.written.meta && floorDance.written.meta.progression ? Number(floorDance.written.progression) || 0 : 0;
+  const word = c.twice && pr.expected === 2 ? 'two places, one in each time through the tune' : pr.expected === 1 ? 'one place' : `${pr.expected} places (a ${MULTI[pr.expected] || pr.expected + '-place'} progression${said && said !== pr.expected ? `, though the card says ${said === 1 ? 'single' : MULTI[said] || said}` : ''})`;
+  const times = pr.passes === 1 ? 'after one time through' : `every time through (${pr.passes} times)`;
+  if (c.kind === 'square' || c.kind === 'set') {
+    // Squares, circles and fixed sets: everyone should end in a place (who is where depends on the dance).
+    const place = c.kind === 'set' ? 'a place in the set, facing across' : 'a place in the ring, facing in';
+    if (pr.firstBad < 0) items.push(['ok', `Everyone ends ${times} in ${place}.`]);
+    else items.push(['bad', `In time ${pr.firstBad + 1}, ${pr.total - pr.good} of ${pr.total} dancers don't end in ${place}. Watch the end of that time through to see where they go.`]);
+  } else if (pr.firstBad < 0) {
+    // (And the formation they're in as they meet new neighbors, which can differ from how the dance lines up: Nicole.)
+    const pf = Contra.progressesIn(c), pfText = !pf ? '' : /^(improper|indecent|proper|Becket)$/.test(pf) ? `, in ${pf} formation` : `, in ${pf}`;
+    items.push(['ok', `Progression works ${times}${pfText}: dancing couples move ${word.replace(/^(one place|two places|\d+ places)/, '$1 along')} and face their new neighbors; couples out at the ends come back in with their new role.`]);
+  }
+  else items.push(['bad', `Progression breaks in time ${pr.firstBad + 1}: ${pr.total - pr.good} of ${pr.total} dancers don't end ${word.replace(/^(one place|two places|\d+ places)/, '$1 along')}, on their own side, facing across. Watch the end of that time through to see where they go.`]);
+  // How experienced the dancers must be for the progression to work (longways and Becket sets).
+  if (c.kind === 'longways' || c.kind === 'becket') {
+    const L = floorDance.level, xpNow = settings.experience;
+    if (L === undefined) items.push(['ok', 'Progression difficulty: working it out…']);
+    else if (L === null) items.push(['warn', 'Progression difficulty: the progression doesn’t work even with expert dancers.']);
+    else {
+      const pct = Math.round(L.level * 100), who = { clueless: 'any dancers, even clueless ones', beginner: 'beginners and up', intermediate: 'intermediate dancers and up', experienced: 'experienced dancers and up', expert: 'expert dancers only' }[L.name];
+      items.push([pct > xpNow ? 'warn' : 'ok', `Progression difficulty: works with ${who}${pct > xpNow ? `; the dancers are set to ${xpNow}% in ☰ Menu › Dancers, so they get lost` : ''}.`]);
+    }
+  }
+  // A move from the pool that isn't animated yet is a caution; text the simulator can't recognise is a problem.
+  const notYet = w => w.call && moveOf(w.call);
+  for (const w of c.warnings) {
+    if (notYet(w)) items.push(['warn', `${w.part}: “${w.call.text}” (${notYet(w).label}) isn't animated yet. Dancers stand still for those ${w.call.beats} beats.`]);
+    else items.push([w.level === 'info' ? 'warn' : w.level, w.text]);
+  }
+  if (!c.warnings.some(w => w.call)) items.push(['ok', 'Every figure is animated.']);
+  if (!c.warnings.some(w => w.hands)) items.push(['ok', 'Hands: every hand hold can reach, and nobody holds two people with one hand.']);
+  if (!c.warnings.some(w => w.logic && w.level !== 'info')) items.push(['ok', 'Moves make sense: each hand does one job at a time, hands are used as each move is danced, each move is danced with the people it names, and nobody has to run, spin or jump.']);
+  if (!c.warnings.some(w => /beats long/.test(w.text))) items.push(['ok', `Every part is 16 beats and the dance is ${c.twice ? '128: two times through the tune' : '64'}.`]);
+  if (!c.warnings.some(w => /musical phrase/.test(w.text))) items.push(['ok', '8- and 16-beat figures start on a phrase.']);
+  const count = l => items.filter(i => i[0] === l).length;
+  // (On a phone, one dot for the checks: red if there's a problem, amber for cautions, else green.)
+  $('checkDot').className = 'phoneonly checkdot ' + (count('bad') ? 'bad' : count('warn') ? 'warn' : 'ok');
+  $('checkDot').setAttribute('aria-label', `Checks: ${count('bad')} problems, ${count('warn')} cautions`);
+  $('menuChecksSum').textContent = count('bad') ? `${count('bad')} problem${count('bad') === 1 ? '' : 's'}` : count('warn') ? `${count('warn')} to look at` : 'all fine';
+  $('lights').innerHTML = [['bad', 'problem', 'problems'], ['warn', 'caution', 'cautions'], ['ok', 'passed', 'passed']]
+    .map(([l, one, many]) => `<span class="light ${l}${count(l) ? '' : ' zero'}">${count(l)}<small>${count(l) === 1 ? one : many}</small></span>`).join('');
+  $('checksOpen').setAttribute('aria-label', `Checks: ${count('bad')} problems, ${count('warn')} cautions, ${count('ok')} passed`);
+  $('checksOpen').title = `${count('bad')} problems, ${count('warn')} cautions, ${count('ok')} passed`;
+  ul.innerHTML = '';
+  const order = { bad: 0, warn: 1, ok: 2 };
+  for (const [level, text] of items.sort((a, b) => order[a[0]] - order[b[0]])) {
+    const li = document.createElement('li'); li.className = level === 'ok' ? 'ok passed' : level; li.textContent = roleWords(text); ul.appendChild(li);
+  }
+}
 // ---------- Step by step (Nicole) ----------
 // Under the floor, for the four dancers of the followed couple's hands-four (the followed dancer first, then their
 // partner, neighbor and the neighbor's partner): the move, the step of it each is in, both hands, any hand on them,
@@ -20626,7 +20682,7 @@ $('fbCopy').onclick = async () => { $('fbNote').textContent = await copyText(fee
 // a step changes, and a few times a second as dancers turn and travel.
 const detailView = (() => {
   let last = '', lastAt = 0, detailOpen = false;   // (`detailOpen`: the list of every step is open, on all four)
-  const esc = s => nerdEsc(s), cap = s => String(s).replace(/^./, ch => ch.toUpperCase());
+  const esc = s => escaped(s), cap = s => String(s).replace(/^./, ch => ch.toUpperCase());
   const opts = () => ({ name: id => dancerName(floorDance.danced, id), key: roleSet()[2] });
   // Who to describe at time t: the followed dancer, their partner, their neighbor now and the neighbor's partner.
   function crew(t) {
@@ -20675,6 +20731,14 @@ const detailView = (() => {
   return { tick, reset: () => { last = ''; tick(true); } };
 })();
 
+// Turning it on, or Who’s who, follows somebody if nobody is followed yet.
+settings.on('whoTags', () => { if (settings.whoTags && !floorDance.couple) followMiddle(); else { showJourney(); draw(); } });
+settings.on('detail', () => { if (settings.detail && !floorDance.couple) followMiddle(); detailView.reset(); if (document.body.classList.contains('mode-call')) callerView.build(); requestAnimationFrame(() => { fitFloor(); draw(); }); });
+
+settings.on('roleNames', showChecks);
+// ---------- Caller view (Ryan): the dance card as a caller reads it while calling ----------
+// The dance on a big index card; the line being danced is highlighted and the next call is prompted, lighting up in
+// its last few beats, when a caller gives it. Playing, stepping and the speed are the floor's own.
 const callerView = (() => {
   let lines = [], last = '', stepsKey = '', noted = null, foot = null, pen = null, writing = false, size = 1;
   const mk = cardPen.mk, panel = $('callerView'), card = () => (onCard.id && cardBox.cardOf(onCard.id)) || null;
@@ -20778,7 +20842,7 @@ const callerView = (() => {
     if (key !== stepsKey) {
       stepsKey = key;
       if (!me) { for (const ln of lines) ln.steps.lastChild.innerHTML = `<p class="sh">${NOBODY_STEPS}</p>`; }
-      const o = { name: id => dancerName(c, id), key: roleSet()[2] }, esc = nerdEsc, cap = x => String(x).replace(/^./, ch => ch.toUpperCase());
+      const o = { name: id => dancerName(c, id), key: roleSet()[2] }, esc = escaped, cap = x => String(x).replace(/^./, ch => ch.toUpperCase());
       if (me) for (const ln of lines) {
         const T0 = pass * c.perPass + ln.t0, T1 = pass * c.perPass + ln.t1, ks = c.calls.map((k, j) => [k, j]).filter(([k]) => k.pass === pass && k.t0 >= T0 - 1e-6 && k.t0 < Math.max(T1, T0 + 1e-3) - 1e-6);
         if (!ks.length) { ln.steps.lastChild.innerHTML = '<p class="sh">Nothing to break down.</p>'; continue; }
@@ -20796,17 +20860,13 @@ const callerView = (() => {
   return { refresh: paint, build, update, enter, alone, writing: () => writing };
 })();
 floorDance.on('dance', () => { if (document.body.classList.contains('mode-call')) setTimeout(() => callerView.build(), 0); });
-// ---------- On a phone (Christine's first visit): watch first, everything else in one menu ----------
-const PHONE = window.matchMedia('(max-width: 640px)');
-$('pbPlay').onclick = () => $('play').click();
-$('pbBack').onclick = () => $('back').click();
-$('pbFwd').onclick = () => $('fwd').click();
+// ---------- What you're doing, and the menu ----------
+// (Christine's first visit, on a phone: watch first, everything else in one menu.)
 $('tbMore').onclick = () => { const t = document.querySelector('.timeline'), on = t.classList.toggle('more'); $('tbMore').setAttribute('aria-expanded', String(on)); $('tbMore').textContent = on ? 'Less ▴' : 'More ▾'; };
 // Watch · Edit · Call: what you're doing with the dance on the floor. Remembered on this device; everyone
 // starts out watching (Ryan).
 const DRAWERS = ['menu', 'checksDialog', 'dances'];   // the windows at the side
 const MODES = { watch: 'modeWatch', edit: 'modeEdit', call: 'modeCall', learn: 'modeLearn', music: 'modeMusic', moves: 'modeMoves' };
-const STACKED = window.matchMedia('(max-width: 1000px), (max-height: 560px)');   // the page in one column (see the CSS)
 function setMode(m, remember = true) {
   if (!MODES[m]) m = 'watch';
   for (const [k, id] of Object.entries(MODES)) { document.body.classList.toggle('mode-' + k, k === m); $(id).setAttribute('aria-pressed', String(k === m)); }
@@ -20823,20 +20883,6 @@ function setMode(m, remember = true) {
 const setEditing = on => setMode(on ? 'edit' : 'watch');
 for (const [k, id] of Object.entries(MODES)) $(id).onclick = () => setMode(k);
 setMode(recall('contra.mode') || 'watch', false);
-// On a phone the move card slides up from the bottom of the screen on its own, so it lives outside the editor: tapping a
-// move in the part rows opens it even while the editor is folded away (watching). Elsewhere it sits in the editor.
-// (A tap that opens the card is followed by the phone's own click where the finger was, which can land on the card that
-// just slid up under it, on Explore, say: the card ignores clicks for a moment after it opens.)
-let lastDown = null;
-document.addEventListener('pointerdown', e => { lastDown = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
-$('builder').addEventListener('click', e => {
-  const d = lastDown, shown = editor.shownAt || 0;
-  if (d && d.t < shown && performance.now() - shown < 600 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 24) { e.stopPropagation(); e.preventDefault(); }
-}, true);
-const builderHome = $('builder').parentNode, builderNext = $('builder').nextSibling;
-const placeBuilder = () => { if (PHONE.matches) document.body.appendChild($('builder')); else if ($('builder').parentNode !== builderHome) builderHome.insertBefore($('builder'), builderNext); };
-placeBuilder();
-PHONE.addEventListener('change', placeBuilder);
 $('checkDot').onclick = () => $('checksOpen').click();
 // ☰ Menu: the sections of settings are pages of one window; everything else in it opens its own window.
 const MENU_PAGES = Object.fromEntries([...document.querySelectorAll('#menu [data-page]')].map(b => [b.dataset.page, b]));
@@ -20856,6 +20902,22 @@ $('menuClose').onclick = () => $('menu').close();
 $('menuBack').onclick = () => { const was = Object.keys(MENU_PAGES).find(k => MENU_PAGES[k].getAttribute('aria-current') === 'true'); openMenu(''); MENU_PAGES[was].focus(); };
 for (const b of document.querySelectorAll('#menu [data-go]')) b.onclick = () => { $('menu').close(); $(b.dataset.go).click(); };
 
+$('refsOpen').onclick = () => openBeside('refsDialog');
+
+// Settings and checks open as side panels without covering the floor; a second click on their button closes them.
+for (const [open, dlg, close] of [['checksOpen', 'checksDialog', 'checksClose'], ['bulkOpen', 'dances', 'dancesClose']]) {
+  $(open).onclick = () => { if ($(dlg).open) { $(dlg).close(); return; } for (const d of DRAWERS) if ($(d).open) $(d).close(); $(dlg).show(); };
+  $(close).onclick = () => $(dlg).close();
+}
+// Escape closes the window in front.
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || document.querySelector('dialog:modal')) return;
+  const open = [...DRAWERS, 'helpDialog', 'refsDialog'].map($).filter(d => d.open).sort((a, b) => (+b.style.zIndex || 0) - (+a.style.zIndex || 0));
+  if (open.length) open[0].close();
+});
+
+$('refsClose').onclick = () => $('refsDialog').close();
+$('refsDialog').onclick = e => { if (e.target === $('refsDialog')) $('refsDialog').close(); };   // a click on the backdrop closes it
 // ---------- First visit: a quick tour of the basics; Help has the rest ----------
 // Each step lights up one part of the page (none for the welcome) and says what it's for.
 const TOUR_FLOOR = ['#floor', 'The dance floor', () => { const [L, R] = roleSet().map(w => w.toLowerCase()); return settings.view3d ? `The number over each dancer is their couple. Squares are ${L}, and circles are ${R}.\nTap a dancer to follow their couple through the dance.` : `This is the hall from overhead, with the band at the top. Squares are ${L}, and circles are ${R}, numbered by couple.\nTap a dancer to follow their couple through the dance. The 3D button shows people dancing it.`; }];
@@ -20939,6 +21001,8 @@ $('helpRefs').onclick = () => { $('helpDialog').close(); openBeside('refsDialog'
 // (Someone opening a shared dance sees the dance first; the message over the floor offers the tour.)
 if (!recall('contra.toured') && !/[?&]notour\b/.test(location.search) && !sharedIn() && !tuneIn()) setTimeout(tourStart, 700);
 
+// ---------- The editor's buttons and keys ----------
+// Its two tabs: the parts, and the words.
 const TABS = [['tabEditor', 'panelEditor'], ['tabText', 'panelText']];
 for (const [tab, panel] of TABS) {
   $(tab).onclick = () => {
@@ -20947,57 +21011,35 @@ for (const [tab, panel] of TABS) {
   };
 }
 if (TABS.some(([t]) => t === recall('contra.tab'))) $(recall('contra.tab')).onclick();
-setupCardImport();
-$('exClose').onclick = () => $('explorer').close();
-$('exMoves').onclick = async () => { const { def, m } = ex; $('explorer').close(); if (!def.made) { moveLab.basic(def.label, m); return; } await moveBox.ready(); setMode('moves'); if (moveBox.get(def.made.id)) moveLab.open(def.made.id); else moveLab.start(def.made, 'theirs'); };
-$('exLearn').onclick = () => { $('explorer').close(); learn.open(ex.def.label, ex.m); };
-$('refsOpen').onclick = () => openBeside('refsDialog');
-$('poolSearch').addEventListener('input', renderPool);
-// Settings and checks open as side panels without covering the floor; a second click on their button closes them.
 
-for (const [open, dlg, close] of [['checksOpen', 'checksDialog', 'checksClose'], ['bulkOpen', 'dances', 'dancesClose']]) {
-  $(open).onclick = () => { if ($(dlg).open) { $(dlg).close(); return; } for (const d of DRAWERS) if ($(d).open) $(d).close(); $(dlg).show(); };
-  $(close).onclick = () => $(dlg).close();
-}
-// Escape closes the window in front.
-document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape' || document.querySelector('dialog:modal')) return;
-  const open = [...DRAWERS, 'helpDialog', 'refsDialog'].map($).filter(d => d.open).sort((a, b) => (+b.style.zIndex || 0) - (+a.style.zIndex || 0));
-  if (open.length) open[0].close();
-});
+$('run').onclick = () => { editor.sel = null; runText(); commit(true); };
 $('starSave').onclick = saveDance;
-$('dancesOpen').onclick = $('nowBtn').onclick = $('dancesBtn').onclick = () => cardBox.open();
-$('addNew').onclick = () => { $('cardBox').close(); $('newDance').click(); setEditing(true); $('tabEditor').click(); };
-$('addText').onclick = () => { $('cardBox').close(); setEditing(true); $('tabText').click(); $('danceText').focus(); };
-$('viewParts').onclick = () => setTimelineView(false);
-$('viewJourney').onclick = () => setTimelineView(true);
-$('journeyCanvas').addEventListener('pointerdown', journeyPointer);
-if (recall('contra.view') === 'journey') setTimelineView(true);
-// Jump to the start of the next time through where a couple goes out at an end or comes back in.
-$('nextEnd').onclick = () => {
-  const c = floorDance.danced, p = passAt(dancePlayer.beat), key = q => c.passes[q].outs.map(o => o.couple).sort().join();
-  for (let q = p + 1; q < c.passes.length; q++) if (key(q) !== key(q - 1)) { seek(q * c.perPass); return; }
-  for (let q = 1; q <= p; q++) if (key(q) !== key(q - 1)) { seek(q * c.perPass); return; }   // round to the first one
-};
-$('ruler').addEventListener('pointerdown', e => scrubFrom(e, null));
-$('funNote').textContent = holidays(new Date()) ? 'Hats and the pet are out for the holidays, through January 3. Turn them off, or on for good, whenever you like: your choice is remembered on this device.' : 'What you choose here is remembered on this device.';
-// (Your own tunes take a moment to fetch, so if one of them was playing it's chosen once they're here.)
-musicBox.ready().then(() => { settings.restore('tune'); tuneList(); });
-$('musicOpen').onclick = () => { $('menu').close(); setMode('music'); };
-musicShow(); tuneAbout(); musicTwins();
-// The Speed menu names the beats a minute each speed plays at, from the tempo in Settings (1× is the tempo itself:
-// Nicole asked how fast 1× is).
-function speedLabels() {
-  const bpm = tempoNow(), name = { 0.25: '¼×', 0.5: '½×', 1: '1×', 1.5: '1½×', 2: '2×' };
-  for (const o of $('speed').options) o.textContent = `${name[o.value] || o.value + '×'} (${Math.round(bpm * +o.value)} bpm)`;
-}
-settings.follow('tempo', speedLabels); speedLabels();
-$('refsClose').onclick = () => $('refsDialog').close();
-$('refsDialog').onclick = e => { if (e.target === $('refsDialog')) $('refsDialog').close(); };   // a click on the backdrop closes it
-$('explorer').addEventListener('click', e => { if (e.target === $('explorer')) $('explorer').close(); });
-$('exPlay').onclick = () => { ex.playing = !ex.playing; $('exPlay').textContent = ex.playing ? 'Pause' : 'Play'; };
-$('exScrub').oninput = e => { if (!ex.pv) return; ex.playing = false; $('exPlay').textContent = 'Play'; ex.t = ex.pv.t0 + +e.target.value; };
-$('followClose').onclick = () => floorDance.follow(null);
+// The editor and the card box: save the dance (onto its card, or as a new one), open your box, see the card's details.
+$('edSave').onclick = $('textSave').onclick = () => saveDance();
+$('edCopy').onclick = async () => { onCard.id = null; await saveDance(); };
+$('edOpen').onclick = () => cardBox.open('box');
+$('edInfo').onclick = () => cardBox.show(onCard.id);
+$('undo').onclick = () => undoTo(history.at - 1);
+$('redo').onclick = () => undoTo(history.at + 1);
+$('poolSearch').addEventListener('input', renderPool);
+settings.on('roleNames', () => { renderPool(); renderRows(); });
+
+// How the pictures of moves look (docs/ICONS.md): the soft color behind them, and any color at all.
+function setMoveLook() { const e = document.documentElement; e.dataset.wash = settings.washMoves ? 'on' : 'off'; e.toggleAttribute('data-mono', !settings.colorMoves); }
+settings.on(['washMoves', 'colorMoves'], setMoveLook); setMoveLook();
+
+// The keys: undo and redo, the open move, and playing.
+document.addEventListener('keydown', e => {
+  if (/^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName) || $('explorer').open || !$('tour').hidden || /mode-(learn|music)/.test(document.body.className)) return;
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); undoTo(history.at + (e.shiftKey ? 1 : -1)); return; }
+  if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); undoTo(history.at + 1); return; }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && editor.sel) { e.preventDefault(); $('bRemove').click(); return; }
+  if (e.key === 'Escape' && (editor.sel || editor.adding)) { editor.sel = null; editor.adding = null; editor.held = null; renderRows(); return; }
+  if (e.key === ' ') { e.preventDefault(); setPlaying(!dancePlayer.playing); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); $('fwd').click(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); $('back').click(); }
+});
 // Formation and progression live in the dance's header lines.
 function setMeta(key, value) {
   const at = floorDance.written.metaLines.findIndex(([k]) => k.toLowerCase() === key.toLowerCase());
@@ -21057,31 +21099,6 @@ $('progression').onchange = e => { setMeta('Progression', ['Single', 'Double', '
 $('newDance').onclick = afterAsking(() => {
   const blank = { title: 'New dance', author: '', meta: {}, metaLines: [['FormationBase', 'Duple Minor - Improper'], ['Progression', 'Single']], parts: [], warnings: [] };
   ensureParts(blank); dancePlayer.rewind(); openDance(Contra.serialize(blank));
-});
-$('undo').onclick = () => undoTo(history.at - 1);
-$('redo').onclick = () => undoTo(history.at + 1);
-
-settings.on(['lines', 'sets', 'passes', 'swingRate', 'flow', 'experience'], runText);
-settings.on(['puzzled', 'fours', 'hands'], () => draw());
-// How the pictures of moves look (docs/ICONS.md): the soft color behind them, and any color at all.
-function setMoveLook() { const e = document.documentElement; e.dataset.wash = settings.washMoves ? 'on' : 'off'; e.toggleAttribute('data-mono', !settings.colorMoves); }
-settings.on(['washMoves', 'colorMoves'], setMoveLook); setMoveLook();
-settings.on('whoTags', () => { if (settings.whoTags && !floorDance.couple) followMiddle(); else { showJourney(); draw(); } });
-settings.on('detail', () => { if (settings.detail && !floorDance.couple) followMiddle(); detailView.reset(); if (document.body.classList.contains('mode-call')) callerView.build(); requestAnimationFrame(() => { fitFloor(); draw(); }); });
-const XP_NAMES = ['Clueless', 'Beginner', 'Intermediate', 'Experienced', 'Expert'];
-const sayExperience = () => { const v = settings.experience; $('expVal').textContent = `${XP_NAMES[Math.round(v / 25)]} ${v}%`; };
-const sayTrails = () => { const b = settings.trailLen; $('trailVal').textContent = b ? `${b} beat${b === 1 ? '' : 's'}` : 'Off'; };
-settings.follow('experience', sayExperience); settings.follow('trailLen', sayTrails); sayExperience(); sayTrails();
-document.addEventListener('keydown', e => {
-  if (/^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName) || $('explorer').open || !$('tour').hidden || /mode-(learn|music)/.test(document.body.className)) return;
-  const mod = e.ctrlKey || e.metaKey;
-  if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); undoTo(history.at + (e.shiftKey ? 1 : -1)); return; }
-  if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); undoTo(history.at + 1); return; }
-  if ((e.key === 'Delete' || e.key === 'Backspace') && editor.sel) { e.preventDefault(); $('bRemove').click(); return; }
-  if (e.key === 'Escape' && (editor.sel || editor.adding)) { editor.sel = null; editor.adding = null; editor.held = null; renderRows(); return; }
-  if (e.key === ' ') { e.preventDefault(); setPlaying(!dancePlayer.playing); }
-  else if (e.key === 'ArrowRight') { e.preventDefault(); $('fwd').click(); }
-  else if (e.key === 'ArrowLeft') { e.preventDefault(); $('back').click(); }
 });
 // ---------- The 3D view (December 2026, Ryan) ----------
 // The same dance, danced by people. Everything comes from the engine as it is: where each dancer is and faces (`poseAt`),
@@ -25480,7 +25497,7 @@ class Renderer3D {
 // ----- Whose they are, and where they dance -----
 // `folks` keeps the dancers people make (on this device, under `contra.folk`) and gives them places. `primary` and `partner` are ids: You and your Favorite Partner, who begin
 // each dance together. `in`: whether each is to be in the dances. `where`: where the two of you begin. `mix`: 0 for the order they're kept in; more for another order.
-// Any dance can have them in it: `seat(c, { '1L': dancer })` (body/people/seats.js). The floor's own is filled by `cast`, from `build`.
+// Any dance can have them in it: `seat(c, { '1L': dancer })` (body/people/seats.js). The floor's own is filled by `cast`, when the dance changes.
 const folks = (() => {
   const KEY = 'contra.folk', me = { v: 0, full: false }, hears = new Set();
   let kept = { primary: null, partner: null, where: 'top', on: true, names: false, mix: 0, dancers: [] };
@@ -26123,7 +26140,7 @@ const WINS = {}, EDGE = 8;   // how near an edge counts as on it
 var layoutReady = true;   // (setMode runs once before this)
 const winKeep = name => { try { return JSON.parse(recall('contra.win.' + name)) || {}; } catch (e) { return {}; } };
 const winSave = (name, v) => store('contra.win.' + name, JSON.stringify(v));
-const afterLayout = () => { fitFloor(); fitted = ''; fitRows(); if (floorDance.danced) draw(); };
+const afterLayout = () => { fitFloor(); fitRows(true); if (floorDance.danced) draw(); };
 let layoutAsked = 0;
 const layoutSoon = () => { if (!layoutAsked) layoutAsked = requestAnimationFrame(() => { layoutAsked = 0; afterLayout(); }); };
 
@@ -26306,7 +26323,6 @@ layoutFor(modeNow());
 // (A window that shrinks keeps every panel within reach.)
 let winSized = 0;
 addEventListener('resize', () => { clearTimeout(winSized); winSized = setTimeout(() => { for (const w of Object.values(WINS)) if (w.box) w.restore(); layoutFor(modeNow()); }, 120); });
-
 
 function setZoom(z) {
   const camera = floor2.camera; camera.zoom = Math.max(1, Math.min(4, z)); store('contra.zoom', String(camera.zoom));
@@ -26636,6 +26652,20 @@ function followDancer(best) {
   if (on) floor2.camera.pan = null;   // (zoomed in, the floor follows the couple)
   floorDance.follow(on ? best.couple : null, on ? best.id : null);
 }
+
+// What dances the dance again, or only draws it again.
+settings.on(['lines', 'sets', 'passes', 'swingRate', 'flow', 'experience'], runText);
+settings.on(['puzzled', 'fours', 'hands'], () => draw());
+const XP_NAMES = ['Clueless', 'Beginner', 'Intermediate', 'Experienced', 'Expert'];
+const sayExperience = () => { const v = settings.experience; $('expVal').textContent = `${XP_NAMES[Math.round(v / 25)]} ${v}%`; };
+const sayTrails = () => { const b = settings.trailLen; $('trailVal').textContent = b ? `${b} beat${b === 1 ? '' : 's'}` : 'Off'; };
+settings.follow('experience', sayExperience); settings.follow('trailLen', sayTrails); sayExperience(); sayTrails();
+// What the roles are called, in the key under the floor.
+function showRoles() {
+  const [L, R] = roleSet();
+  $('genderNote').hidden = settings.roleNames === 'larks'; $('larkName').textContent = L; $('robinName').textContent = R;
+}
+settings.on('roleNames', showRoles); showRoles();
 // ---------- Themes ----------
 // ☰ Menu › Look. The colours are in the CSS ([data-look="…"]); `sky` names what moves behind the page (SKIES).
 const LOOKS = [['dark', 'Dark'], ['light', 'Light'], ['auto', 'Match my device'], ['snow', 'Snowy holiday', 'snow'], ['aurora', 'Northern lights', 'aurora'], ['eighties', '80s neon', 'neon'],
@@ -26773,7 +26803,6 @@ setLook(look);
 // remembered on this device ("contra.pet") until a new egg is asked for in ☰ Menu › Fun.
 const PET_KINDS = ['bunny', 'cat', 'bear', 'dragon', 'chick', 'sprout'], PET_COATS = ['plain', 'spots', 'stripes', 'socks'];
 const PET_NAMES = ['Dosey', 'Petronella', 'Allie Mande', 'Sashay', 'Twirl', 'Jig', 'Reel', 'Fiddle', 'Waltz', 'Biscuit', 'Promenade', 'Swingles', 'Hey-Hey', 'Contra Bella', 'Button', 'Chorus', 'Pickle', 'Mad Robin', 'Becket', 'Figgy', 'Hornpipe', 'Noodle', 'Gnat', 'Rosin'];
-const pick = list => list[Math.floor(Math.random() * list.length)];
 const pet = { me: null, hatching: 0, lastSaid: '', sayTimer: 0, mouse: null, mouseAt: -1e9, look: [0, 0], star: null, starAt: 0, seen: 0, hatchAt: 0, call: null, flips: [], told: [], heard: [] };
 const newEgg = () => ({ hue: Math.floor(Math.random() * 360), hue2: 40 + Math.floor(Math.random() * 280), kind: pick(PET_KINDS), coat: pick(PET_COATS), name: pick(PET_NAMES), out: false });
 function petRecall() {   // (only what a pet can be: anything else saved there is a new egg)
@@ -27116,6 +27145,7 @@ function petTick(now) {
 }
 petShow();
 
+$('funNote').textContent = holidays(new Date()) ? 'Hats and the pet are out for the holidays, through January 3. Turn them off, or on for good, whenever you like: your choice is remembered on this device.' : 'What you choose here is remembered on this device.';
 // ---------- The dance map ----------
 // Ryan: a map or globe of the famous dances and halls of North America, opened by a button on the floor. Halls you can dance in here are
 // stars, halls we'd like to build are hollow stars, and choosing a place sends the pet there (see "The pet's journeys", below).
@@ -27952,7 +27982,6 @@ cardBox.ready().then(showStar);
 readTokens();
 renderPool();
 runText();
-showRoles();
 history.list = [$('danceText').value]; history.at = 0;
 if (sharedIn()) cardBox.ready().catch(() => {}).then(() => openShared(true));   // (opened from a shared link)
 if (tuneIn()) openTune();
