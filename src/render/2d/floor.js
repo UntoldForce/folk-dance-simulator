@@ -35,8 +35,8 @@ function draw() {
   const nowMs = performance.now(); if (state.lastDraw) state.fps = 0.9 * (state.fps || 60) + 0.1 * (1000 / Math.max(1, nowMs - state.lastDraw)); state.lastDraw = nowMs;
   const ft = state.highlight ? followTags() : null;
   if (ft && ft.rel) { const key = ft.tags.map(q => q.id + q.text).join() + (ft.rel.out || ''); if (key !== state.whoKey) { state.whoKey = key; showWho(ft); } }
-  const how = { trail: +$('trailLen').value, focus: state.highlight, full: true, hands: $('hands').checked, puzzled: $('puzzled').checked, fours: $('fours').checked, fives: $('fives').checked, hats: $('hats').value, tags: ft && ft.tags };
-  if (floor3 && floor3.on) floor3.draw(state.c, state.t, { ...how, focusId: state.focusId, hall: $('hall').value }); else drawFloor(canvas, state.c, state.t, how);
+  const how = { trail: settings.trailLen, focus: state.highlight, full: true, hands: settings.hands, puzzled: settings.puzzled, fours: settings.fours, fives: settings.fives, hats: settings.hats, tags: ft && ft.tags };
+  if (floor3 && floor3.on) floor3.draw(state.c, dancePlayer.beat, { ...how, focusId: state.focusId, hall: settings.hall }); else drawFloor(canvas, state.c, dancePlayer.beat, how);
   if (!$('journeyView').hidden) drawJourney();
   detailView.tick();
   nerdsTick();
@@ -249,7 +249,7 @@ function drawDancers(g, v, c, t, o) {   // (`o.hats`: see drawHat; `o.fives`: hi
   }
 
   // Their feet, under them (Contra.feetAt). The body is drawn a little smaller, so the shoes show as they step.
-  const feet = $('feet').checked && !o.noFeet && v.s > 22, rad = Math.max(5, (feet ? 0.168 : 0.19) * v.s);
+  const feet = settings.feet && !o.noFeet && v.s > 22, rad = Math.max(5, (feet ? 0.168 : 0.19) * v.s);
   if (feet) for (const d of c.dancers) drawFeet(g, v, Contra.feetAt(c, d.id, t), d.role === 'lark', focus && d.couple !== focus ? 0.35 : 1, Contra.poseAt(c, d.id, t), Contra.swayAt(c, d.id, t));
   g.globalAlpha = 1;
   for (const d of c.dancers) {

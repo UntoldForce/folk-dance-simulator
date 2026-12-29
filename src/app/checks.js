@@ -27,7 +27,7 @@ function showRatings() {
   for (const b of el.querySelectorAll('.rcol')) { b.onpointerenter = b.onfocus = () => { say.textContent = b.dataset.say; }; b.onpointerleave = b.onblur = () => { say.textContent = usual; }; }
   // (Two beats early, to see it coming; on a phone, where Checks covers the floor, it closes.)
   for (const b of el.querySelectorAll('[data-t]')) b.onclick = () => {
-    const c = state.c; seek(passAt(state.t) * c.perPass + Math.max(0, +b.dataset.t - 2)); if (matchMedia('(max-width: 760px)').matches) $('checksDialog').close(); setPlaying(true);
+    const c = state.c; seek(passAt(dancePlayer.beat) * c.perPass + Math.max(0, +b.dataset.t - 2)); if (matchMedia('(max-width: 760px)').matches) $('checksDialog').close(); setPlaying(true);
   };
 }
 // Checks: a red / yellow / green count on the summary line; open it to see what failed.
@@ -52,7 +52,7 @@ function showChecks() {
   else items.push(['bad', `Progression breaks in time ${pr.firstBad + 1}: ${pr.total - pr.good} of ${pr.total} dancers don't end ${word.replace(/^(one place|two places|\d+ places)/, '$1 along')}, on their own side, facing across. Watch the end of that time through to see where they go.`]);
   // How experienced the dancers must be for the progression to work (longways and Becket sets).
   if (c.kind === 'longways' || c.kind === 'becket') {
-    const L = state.level, xpNow = +$('experience').value;
+    const L = state.level, xpNow = settings.experience;
     if (L === undefined) items.push(['ok', 'Progression difficulty: working it out…']);
     else if (L === null) items.push(['warn', 'Progression difficulty: the progression doesn’t work even with expert dancers.']);
     else {
@@ -89,7 +89,7 @@ function showChecks() {
 
 // The stretch playback loops over (see the Loop menu), in beats from the start of the run.
 function loopSpan() {
-  const c = state.c, mode = $('loop').value, t = Math.min(state.t, c.total - 1e-6), p = passAt(t), base = p * c.perPass;
+  const c = state.c, mode = settings.loop, t = Math.min(dancePlayer.beat, c.total - 1e-6), p = passAt(t), base = p * c.perPass;
   if (mode === 'pass') return [base, base + c.perPass];
   if (mode === 'part') { const local = t - base, part = c.parts.find(q => local >= q.t0 && local < q.t1) || c.parts[0]; return part ? [base + part.t0, base + part.t1] : [0, c.total]; }
   if (mode === 'figure' && c.calls.length) { const k = c.calls[Contra.callIndexAt(c, t)], same = c.calls.filter(q => q.pass === k.pass && q.src === k.src); return [same[0].t0, same[same.length - 1].t1]; }
@@ -109,7 +109,7 @@ function renderPasses() {
     const notes = [top.length ? `couple ${coupleList(top)} waits out at the top` : '', bot.length ? `couple ${coupleList(bot)} waits out at the bottom` : '', bad ? 'the progression goes wrong' : ''].filter(Boolean);
     b.title = `Time ${p + 1}${notes.length ? ': ' + notes.join('; ') : ''}`;
     b.innerHTML = `${p + 1}${top.length ? '<span class="m top"></span>' : ''}${bot.length ? '<span class="m bot"></span>' : ''}`;
-    b.onclick = () => { const cur = passAt(state.t); seek(p * c.perPass + (state.t - cur * c.perPass)); };
+    b.onclick = () => { const cur = passAt(dancePlayer.beat); seek(p * c.perPass + (dancePlayer.beat - cur * c.perPass)); };
     strip.appendChild(b);
   });
   state.passShown = null;

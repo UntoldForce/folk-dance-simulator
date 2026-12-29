@@ -98,6 +98,6 @@ function seekToFigure(pi, ci) {
   let t = 0;
   for (let p = 0; p < pi; p++) t += parts[p].calls.reduce((s, k) => s + k.beats, 0);
   for (let i = 0; i < ci; i++) t += parts[pi].calls[i].beats;
-  seek(passAt(state.t) * c.perPass + t);
+  seek(passAt(dancePlayer.beat) * c.perPass + t);
 }
 

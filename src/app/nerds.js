@@ -7,8 +7,7 @@ const NERD = { open: false, last: 0, cache: null, snap: null };
 const G_EARTH = 9.81, NERD_H = 0.05;
 const nf = (x, d = 2) => (x == null || !isFinite(x) ? '–' : (Math.abs(x) < 0.5 * 10 ** -d ? 0 : x).toFixed(d));
 const nerdEsc = s => String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
-// (The usual tempo, 108 beats a minute, is written once: the value of #tempo in the page.)
-function tempoNow() { return +$('tempo').value || +$('tempo').defaultValue; }
+function tempoNow() { return settings.tempo || SETTINGS.tempo.start; }
 const bpsNow = () => tempoNow() / 60;
 // Position, velocity, acceleration, jerk, facing and its rates for one dancer at time t (per second, at the tempo).
 function kinAt(c, id, t) {
@@ -63,7 +62,7 @@ function nerdsToggle(on = !NERD.open) {
 function nerdsTick(force) {
   if (!NERD.open || !state.c) return;
   const now = performance.now();
-  if (!force && state.playing && now - NERD.last < 120) return;
+  if (!force && dancePlayer.playing && now - NERD.last < 120) return;
   NERD.last = now;
   try { renderNerds(); } catch (e) { $('nerdNow').textContent = 'Stats for nerds hit a snag: ' + e.message; }
 }
@@ -99,7 +98,7 @@ function physicsHtml(P) {
     + [...PHYSICS, ...(rest.length ? [['Others', rest]] : [])].map(([title, list]) => `<div class="nlab">${title}</div><div class="nkv">${list.filter(([k]) => k in P).map(([k, says, unit]) => `<span title="${k}">${roleWords(says)}</span><span>${inUnits(P[k], unit)}</span>`).join('')}</div>`).join('');
 }
 function renderNerds() {
-  const c = state.c, t = state.t, b = bpsNow(), [Lw, Rw, l1, r1] = roleSet();
+  const c = state.c, t = dancePlayer.beat, b = bpsNow(), [Lw, Rw, l1, r1] = roleSet();
   const p = passAt(t), k = c.calls.length ? c.calls[Contra.callIndexAt ? Contra.callIndexAt(c, Math.min(t, c.total - 1e-6)) : 0] : null;
   const st = stageAt(c, t), couple = state.highlight ? c.couples.find(q => q.id === state.highlight) : null;
   const beatIn = k ? t - k.t0 : 0, frac = k && k.t1 > k.t0 ? beatIn / (k.t1 - k.t0) : 0;

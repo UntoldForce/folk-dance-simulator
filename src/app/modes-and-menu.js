@@ -14,9 +14,9 @@ function setMode(m, remember = true) {
   for (const [k, id] of Object.entries(MODES)) { document.body.classList.toggle('mode-' + k, k === m); $(id).setAttribute('aria-pressed', String(k === m)); }
   if (remember) store('contra.mode', m);
   if (state.doc) callerView.enter(m === 'call');
-  if (m === 'learn') { if (state.playing) setPlaying(false); if (typeof layoutReady !== 'undefined') learn.enter(); }
+  if (m === 'learn') { if (dancePlayer.playing) setPlaying(false); if (typeof layoutReady !== 'undefined') learn.enter(); }
   if (m === 'music') maker.enter(); else maker.leave();
-  if (typeof layoutReady !== 'undefined') { if (m === 'moves') { if (state.playing) setPlaying(false); moveLab.enter(); } else moveLab.leave(); clothes.render(); }
+  if (typeof layoutReady !== 'undefined') { if (m === 'moves') { if (dancePlayer.playing) setPlaying(false); moveLab.enter(); } else moveLab.leave(); clothes.render(); }
   if (typeof layoutReady !== 'undefined') layoutFor(m);
   if (m !== 'edit' && STACKED.matches && remember) window.scrollTo(0, 0);   // back to the floor, or the card, from the editor below
   if (m === 'edit' && STACKED.matches && remember) requestAnimationFrame(() => document.querySelector('.side').scrollIntoView({ behavior: 'smooth', block: 'start' }));

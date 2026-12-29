@@ -78,7 +78,7 @@ const maker = (() => {
     room() { startAudio(true); if (!music.ctx) return null; if (!this.desk || this.desk.ac !== music.ctx) this.desk = Band.desk(music.ctx, music.out, 1.5); return this.desk; },
     tune() { const D = this.room(); if (!D) return; const key = s => s.tracks.map(t => t.inst).join(); if (this.song && this.chans.length && key(this.song) === key(ed.song)) { ed.song.tracks.forEach((t, i) => this.chans[i].set(t.vol, t.pan)); } else { for (const c of this.chans) c.close(); this.chans = ed.song.tracks.map(t => Band.channel(D, t.inst, t.vol, t.pan)); } this.song = ed.song; },
     async start(count = $('muCountIn').checked) {
-      if (this.on) return; if (state.playing) setPlaying(false);
+      if (this.on) return; if (dancePlayer.playing) setPlaying(false);
       this.tune(); if (!music.ctx) { says('This browser can’t play sound.'); return; } this.on = true; buttons();
       const s = ed.song; await Promise.all([music.ctx.resume().catch(() => {}), Band.ready(music.ctx, s), Band.ready(music.ctx, STICKS)]); if (!this.on) return;
       if (ed.head >= Score.endOf(ed.song) - 1) ed.head = 0;
@@ -428,12 +428,12 @@ const maker = (() => {
     for (const b of $('muTool').children) b.setAttribute('aria-pressed', String(b.dataset.tool === ed.tool)); $('muChordBox').hidden = drums();
   }
   let lens = '';
-  function settings() {
+  function songFacts() {
     const s = ed.song, set = (id, v) => { if (document.activeElement !== $(id) || $(id).tagName === 'SELECT') $(id).value = v; }; set('muName', s.name); set('muTempo', Math.round(s.bpm)); set('muFeel', s.feel); set('muBar', s.bar); set('muBars', s.bars); set('muKey', s.key);
     const beats = Score.beatsOf(s), sec = Math.round(beats / s.bpm * 60); $('muFits').textContent = `${plural(beats, 'beat')}, ${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}. ${beats === 64 || beats === 96 ? `The length of ${beats === 64 ? 'most dances' : 'a longer dance (AABBCC)'}.` : 'Most dances are 64 beats: 32 bars of 2.'}`;
     $('muWaltz').hidden = s.bar !== 3; if (lens !== String(s.feel)) { lens = String(s.feel); const L = s.feel === 4 ? [[1 / 8, '⅛ beat'], [1 / 4, '¼ beat'], [1 / 2, '½ beat'], [1, '1 beat'], [1.5, '1½ beats'], [2, '2 beats'], [4, '4 beats'], [8, '8 beats']] : [[1 / 6, '⅙ beat'], [1 / 3, '⅓ beat'], [2 / 3, '⅔ beat'], [1, '1 beat'], [2, '2 beats'], [4, '4 beats'], [8, '8 beats']]; $('muLen').replaceChildren(...L.map(([b, n]) => new Option(n, Math.round(b * B)))); if (!L.some(([b]) => Math.round(b * B) === ed.len)) ed.len = Math.round(L[s.feel === 4 ? 2 : 1][0] * B); $('muLen').value = ed.len; }
   }
-  function refresh() { if (!ed.song || $('muEdit').hidden) return; layout(); tracks(); buttons(); settings(); keys.refresh(); paint(); }
+  function refresh() { if (!ed.song || $('muEdit').hidden) return; layout(); tracks(); buttons(); songFacts(); keys.refresh(); paint(); }
   new ResizeObserver(() => { if (ed.song && !$('muEdit').hidden) { layout(); paint(); } }).observe(grid);
   const toStart = () => { if (player.on) player.seek(0); else ed.head = 0; wandered = 0; grid.scrollLeft = 0; paint(); };
 
@@ -448,7 +448,7 @@ const maker = (() => {
   const taste = { key: '', timer: 0, chans: [], old: [],
     async play(t, band, key, bpm = 0, own = []) {
       this.stop(); const D = player.room(); if (!D) { $('muHomeSays').textContent = 'This browser can’t play sound.'; return; }
-      const list = t.medley ? setSongs(t, own) : [t.tracks ? t : arrange(t, bandFor(t, band), { hits: key === 'dance' && $('bigHits').checked ? balances() : [] })], ac = music.ctx; if (!list.length) return;
+      const list = t.medley ? setSongs(t, own) : [t.tracks ? t : arrange(t, bandFor(t, band), { hits: key === 'dance' && settings.bigHits ? balances() : [] })], ac = music.ctx; if (!list.length) return;
       const rate = (bpm || (t.medley ? tempoNow() : list[0].bpm)) / 60 * B; this.key = key; this.show(t, t.tracks || t.medley ? null : bandFor(t, band)); await Promise.all([ac.resume().catch(() => {}), Band.ready(ac, list[0])]); if (this.key !== key) return;
       let i = -1, next = 0, end = 0, t0 = ac.currentTime + 0.08; const turn = () => { i++; if (list[i] !== list[i - 1]) { const old = this.chans; setTimeout(() => { for (const c of old) c.close(); }, 3000); this.old.push(...old); this.chans = list[i].tracks.map(q => Band.channel(D, q.inst, q.vol, q.pan)); } if (i) t0 += end / rate; end = Score.endOf(list[i]); next = 0; if (list[i + 1]) Band.ready(ac, list[i + 1]); if (t.medley) this.now(t, i); }; turn();
       const more = () => { for (;;) { const far = Math.min(end, (ac.currentTime - t0 + (document.hidden ? 1.6 : 0.25)) * rate); if (far > next) { playSpan(list[i], this.chans, next, far, t0 + next / rate, rate, false); next = far; } if (next >= end && i + 1 < list.length) turn(); else break; } if ((ac.currentTime - t0) * rate > end + rate * 0.8) this.stop(); };
@@ -481,8 +481,8 @@ const maker = (() => {
   // ----- Medleys -----
   const nameOf = v => { const t = v.startsWith('song:') ? songOf(v) : TUNES.find(q => q.id === v); return t ? t.name : 'A tune that’s been deleted'; };
   // A medley as the songs to play, in order, one for each time through.
-  const setSongs = (m, own = []) => m.medley.flatMap(q => { const s = q.tune.startsWith('song:') ? own.find(x => 'song:' + x.id === q.tune) || songOf(q.tune) : arrange(TUNES.find(t => t.id === q.tune), BANDS[q.band] || BANDS[$('band').value] || BANDS[DEFAULT_BAND]); return s ? Array(q.times).fill(s) : []; });
-  let set = null, setSoon = null; const newSet = () => { const more = [...$('tune').options].find(o => o.value === $('tune').value && TUNES.some(t => t.id === o.value)), first = more && more.value !== 'cockade' && more.value !== 'dream' ? more.value : 'soldier'; editSet({ id: 'm' + Score.newId(), name: 'New medley', medley: [[first, 3], ['cockade', 3], ['dream', 2]].map(([tune, times]) => ({ tune, band: '', times })), updated: Date.now() }, true); };
+  const setSongs = (m, own = []) => m.medley.flatMap(q => { const s = q.tune.startsWith('song:') ? own.find(x => 'song:' + x.id === q.tune) || songOf(q.tune) : arrange(TUNES.find(t => t.id === q.tune), BANDS[q.band] || BANDS[settings.band] || BANDS[DEFAULT_BAND]); return s ? Array(q.times).fill(s) : []; });
+  let set = null, setSoon = null; const newSet = () => { const more = [...$('tune').options].find(o => o.value === settings.tune && TUNES.some(t => t.id === o.value)), first = more && more.value !== 'cockade' && more.value !== 'dream' ? more.value : 'soldier'; editSet({ id: 'm' + Score.newId(), name: 'New medley', medley: [[first, 3], ['cockade', 3], ['dream', 2]].map(([tune, times]) => ({ tune, band: '', times })), updated: Date.now() }, true); };
   async function saveSet() { clearTimeout(setSoon); setSoon = null; if (!set) return; const ok = await musicBox.sets.put(set); $('msSaved').textContent = ok ? 'Saved on this device' : 'This browser isn’t keeping it.'; tuneList(); }
   function changeSet(more, soft) { set = { ...set, ...more, updated: Date.now() }; $('msSaved').textContent = 'Saving…'; clearTimeout(setSoon); setSoon = setTimeout(saveSet, 400); if (taste.key === 'set') taste.stop(); if (!soft) drawSet(); }
   function editSet(m, fresh) { taste.stop(); set = m; $('muHome').hidden = true; $('muSet').hidden = false; $('musicPage').scrollTop = 0; if (phone.matches) scrollTo(0, 0); $('msName').value = m.name; $('msSaved').textContent = musicBox.sets.get(m.id) ? 'Saved on this device' : ''; if (fresh) saveSet(); drawSet(); }
@@ -503,7 +503,7 @@ const maker = (() => {
   $('msBack').onclick = () => home(); $('msName').oninput = e => changeSet({ name: Score.words(e.target.value, 'My medley') }, true); $('msAdd').onclick = () => { const have = new Set(set.medley.map(q => q.tune)), n = (TUNES.find(t => t.id === set.medley[set.medley.length - 1].tune) || { n: 4 }).n, t = TUNES.find(q => !have.has(q.id) && q.n === n && tuneLength(q) === 64) || TUNES[0]; changeSet({ medley: [...set.medley, { tune: t.id, band: '', times: 2 }] }); };
   $('msPlay').onclick = () => (taste.key ? taste.stop() : taste.play(set, '', 'set')); $('msDance').onclick = async () => { const id = set.id; await saveSet(); dance('set:' + id); };
   // A book's tune as the dancers would have it, as a song.
-  const bookSong = t => { const hits = $('bigHits').checked ? balances() : [], s = tuneSong(t, $('band').value); return { ...(hits.length ? withBand({ ...s, hits }) : s), bpm: tempoNow() }; };
+  const bookSong = t => { const hits = settings.bigHits ? balances() : [], s = tuneSong(t, settings.band); return { ...(hits.length ? withBand({ ...s, hits }) : s), bpm: tempoNow() }; };
   function begin(song, note) { taste.stop(); edit(song, note); ed.song = song; save(); }
   let gone = null;
   async function home(note = '') {
@@ -593,15 +593,14 @@ const maker = (() => {
   $('muGiftHear').onclick = () => { if (taste.key === 'gift') { taste.stop(); return; } taste.play(gift.song, '', 'gift', 0, gift.songs); }; $('muGiftKeep').onclick = async () => { const n = gift.song.name; await keepGift(); home(`Kept “${n}” in your music.`); }; $('muGiftDance').onclick = async () => { const v = await keepGift(); if (v) dance(v); }; $('muGiftNo').onclick = () => { if (taste.key === 'gift') taste.stop(); gift = null; $('muGift').hidden = true; };
   // The dancers dance to it: a tune and a band, or a song of yours.
   function dance(tune, band) {
-    taste.stop(); $('tune').value = tune; if (band) $('band').value = band; for (const id of ['tune', 'band']) $(id).dispatchEvent(new Event('change'));
-    MUSIC_MODES[0].value = 'full'; MUSIC_MODES[0].dispatchEvent(new Event('change')); setMode('watch'); setPlaying(true);
+    taste.stop(); settings.setAll({ tune, ...(band ? { band } : {}), melody: true, music: true }); setMode('watch'); setPlaying(true);
   }
   async function waltzTo() { const s = ed.song; if (!Waltz.isWaltz(s)) { says('Write some of the tune first: eight bars or more.'); return; } player.stop(); await save(); waltz.open({ tune: 'song:' + s.id }); }
   async function danceTo() { const s = ed.song; player.stop(); await save(); dance('song:' + s.id); }
-  async function enter() { if (state.playing) setPlaying(false); if (set) drawSet(); else if (!ed.song) await home(); else requestAnimationFrame(refresh); }
+  async function enter() { if (dancePlayer.playing) setPlaying(false); if (set) drawSet(); else if (!ed.song) await home(); else requestAnimationFrame(refresh); }
   function leave() { if (setSoon) saveSet(); keys.stop(); player.stop(); taste.stop(); if (saveSoon) save(); }
   // What the dance would be danced to, heard from here at its tempo; and again if another tune or band is chosen meanwhile.
-  const chosenTune = () => mySet() || mySong() || TUNES.find(t => t.id === $('tune').value) || tuneFor(0), listen = () => taste.play(chosenTune(), $('band').value, 'dance', tempoNow());
+  const chosenTune = () => mySet() || mySong() || TUNES.find(t => t.id === settings.tune) || tuneFor(0), listen = () => taste.play(chosenTune(), settings.band, 'dance', tempoNow());
   const again = () => { if (taste.key === 'dance') listen(); };
   addEventListener('pagehide', () => { if (saveSoon) save(); }); document.addEventListener('visibilitychange', () => { if (document.hidden && saveSoon) save(); if (document.hidden && player.on) player.more(); });
 
@@ -613,8 +612,8 @@ const maker = (() => {
       const t = pieceOf(id), key = `${id} ${band || ''}`, c = el('div', { className: 'mucard' }, el('button', { type: 'button', className: 'hear', textContent: '▶', 'aria-label': `Listen to ${t.name}`, onclick: () => (taste.key === key ? taste.stop() : taste.play(t, band, key)) }), el('div', {}, el('b', { textContent: t.name }), el('small', {}, t.by && !BANDS[band] ? t.by : bandFor(t, band).name, ', ', el('span', { textContent: length(t) }))), el('button', { type: 'button', className: 'open', textContent: 'Open', 'aria-label': `Open ${t.name}`, onclick: () => take(t, band) }));
       c.dataset.key = key; c.dataset.name = t.name; return c;
     })))));
-    $('muTry').onclick = () => (taste.key === 'dance' ? taste.stop() : listen()); $('muGo').onclick = () => dance($('tune').value); $('muNowStop').onclick = () => taste.stop();
-    $('muFromOld').onclick = () => { const t = chosenTune(); if (t.medley) editSet(t); else if (t.tracks) { taste.stop(); edit(t); } else { take(t, $('band').value); if ($('bigHits').checked && balances().length) { ed.song = withBand({ ...ed.song, hits: balances() }); refresh(); } } };
+    $('muTry').onclick = () => (taste.key === 'dance' ? taste.stop() : listen()); $('muGo').onclick = () => dance(settings.tune); $('muNowStop').onclick = () => taste.stop();
+    $('muFromOld').onclick = () => { const t = chosenTune(); if (t.medley) editSet(t); else if (t.tracks) { taste.stop(); edit(t); } else { take(t, settings.band); if (settings.bigHits && balances().length) { ed.song = withBand({ ...ed.song, hits: balances() }); refresh(); } } };
   }
   for (const b of document.querySelectorAll('.mustart [data-new]')) b.onclick = () => (b.dataset.new === 'medley' ? newSet() : begin(NEW[b.dataset.new]()));
   $('muFile').onchange = e => { const f = e.target.files[0]; openFile(f); e.target.value = ''; };

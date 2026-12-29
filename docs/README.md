@@ -49,7 +49,8 @@ pasted one after another, so a name made in one can be used in the others. A new
 | **`src/body/`** | A dancer in 3D: head and hair, shape, skeleton, clothes, how they move. `people/` has the dancers people make | `mesh.js`, `skeleton.js`, `clothes.js`, `people/choices.js` |
 | **`src/scene/`** | The dance halls, a file for each with its size, floor and light, then how it's built; the ship | `halls/halls.js`, `halls/kit.js`, `halls/nelson.js`, `ship/ship.js` |
 | **`src/render/`** | Drawing the floor from above (`2d/`) and in 3D (`3d/`) | `2d/floor.js`, `3d/make3d.js` |
-| **`src/app/`** | Everything you can press | `core.js`, `controls.js`, `settings.js`, `start.js` |
+| **`src/app/`** | Everything you can press | `core.js`, `controls.js`, `buttons.js`, `start.js` |
+| · settings and playing | The one place each setting is kept, what settings there are, and their controls; what beat it's at | `settings/list.js`, `settings/settings.js`, `player.js`, `playing.js` |
 | · the editor | The rows, the move list, each move's picture and card | `editor/rows.js`, `editor/pool.js`, `editor/pictures.js`, `editor/builder.js` |
 | · cards | A caller's own dances, writing on them, reading a photo of one | `cards/card-box.js`, `cards/pen.js`, `cards/read-card.js` |
 | · Call, Learn, Music, Moves | The other pages | `call.js`, `learn/lessons.js`, `music/editor.js`, `moves/move-lab.js` |

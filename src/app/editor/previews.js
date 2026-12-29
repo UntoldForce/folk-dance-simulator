@@ -158,10 +158,10 @@ function previewText(def, m, beats) {
 }
 function previewOf(def, m, beats) {
   if (!def || !def.fig) return null;
-  const { line, text } = previewText(def, m, beats), key = [text, $('swingRate').value].join('|');
+  const { line, text } = previewText(def, m, beats), key = [text, settings.swingRate].join('|');
   if (previews.has(key)) return previews.get(key);
   const dance = Contra.parseDance(text);
-  const c = Contra.compile(dance, { lines: 1, sets: def.square === 'Grid Square' ? 2 : 1, passes: 1, loop: false, params: { swingBeatsPerTurn: +$('swingRate').value } });
+  const c = Contra.compile(dance, { lines: 1, sets: def.square === 'Grid Square' ? 2 : 1, passes: 1, loop: false, params: { swingBeatsPerTurn: settings.swingRate } });
   const last = c.calls[c.calls.length - 1], t0 = c.calls.find(q => q.src === last.src && q.pass === last.pass).t0, t1 = c.total, b = { minX: Infinity, maxX: -Infinity, minY: Infinity, maxY: -Infinity };
   for (const d of c.dancers) for (let t = t0; t <= t1; t += 0.25) {
     const p = Contra.poseAt(c, d.id, t);
@@ -175,6 +175,6 @@ function previewOf(def, m, beats) {
 const loopAt = pv => pv.t0 + Math.min(pv.beats, pv.clock % (pv.beats + 1.5));
 
 function drawPreview(cv, pv, t) {
-  drawFloor(cv, pv.c, t, { trailFrom: $('exTrail') && cv.id === 'exCanvas' && !$('exTrail').checked ? t : pv.t0, bounds: pv.bounds, pad: { l: 0.55, r: 0.55, t: 0.55, b: 0.55 }, hands: $('hands').checked });
+  drawFloor(cv, pv.c, t, { trailFrom: $('exTrail') && cv.id === 'exCanvas' && !$('exTrail').checked ? t : pv.t0, bounds: pv.bounds, pad: { l: 0.55, r: 0.55, t: 0.55, b: 0.55 }, hands: settings.hands });
 }
 

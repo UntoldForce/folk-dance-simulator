@@ -17,7 +17,7 @@ const pages = { before: fs.existsSync(was) ? fs.readFileSync(was) : execFileSync
     const ctx = await b.newContext({ viewport: { width: 900, height: 900 }, reducedMotion: 'reduce' }), q = await ctx.newPage(); q.setDefaultTimeout(60000);   // (keeping still: otherwise the sea moves)
     q.on('pageerror', e => errs.push(`${which}: ${e.message}`));
     await q.goto(`http://127.0.0.1:${server.address().port}/${which}?notour`); await q.waitForFunction(() => typeof floor3 !== 'undefined' && typeof HALLS !== 'undefined'); await q.waitForTimeout(500);
-    const halls = await q.evaluate(() => { setPlaying(false); seek(20); $('hats').value = 'none'; $('pet').checked = false; petShow(); if (!floor3.on) $('view3dBtn').click(); $('gfx').value = 'standard'; $('gfx').dispatchEvent(new Event('change')); return Object.keys(HALLS).map(id => [id, !!HALLS[id].night]); });
+    const halls = await q.evaluate(() => { setPlaying(false); seek(20); $('hats').value = 'none'; $('pet').checked = false; for (const id of ['hats', 'pet']) $(id).dispatchEvent(new Event('change')); if (!floor3.on) $('view3dBtn').click(); $('gfx').value = 'standard'; $('gfx').dispatchEvent(new Event('change')); return Object.keys(HALLS).map(id => [id, !!HALLS[id].night]); });
     return { q, halls };
   };
   // One hall from one place, by day or by night: the picture.

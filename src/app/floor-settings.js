@@ -1,11 +1,11 @@
 for (const p of PLACES) if (HALLS[p.hall]) HALLS[p.hall].name = hallName(p);   // (written once, with the place)
-$('view3d').addEventListener('change', show3D);
-for (const id of ['view3dBtn', 'learn3d']) $(id).onclick = () => { $('view3d').checked = !$('view3d').checked; $('view3d').dispatchEvent(new Event('change')); };
+settings.on('view3d', show3D);
+for (const id of ['view3dBtn', 'learn3d']) $(id).onclick = () => settings.set('view3d', !settings.view3d);
 // The dance hall is chosen in ☰ Menu › Dance floor; the button on the floor goes there.
 // What Automatic has settled on, under Graphics in the menu.
-function gfxSay() { const n = floor3.level(), l = GFX.levels[n]; $('gfxNote').textContent = $('gfx').value === 'auto' ? `Automatic picks what this device can draw smoothly${floor3.on ? `. Now: ${l.name}` : ''}` : { simple: 'For a slow device: no reflections, and a coarser picture', standard: 'Reflections in polished floors', high: 'Soft reflections, light from every lamp, soft shadows and a glow', best: 'As High, with more lights, more shadows and finer detail. For a fast computer' }[$('gfx').value]; }
-const hallShow = () => { const h = HALLS[$('hall').value]; $('hallAboutRow').hidden = !h; $('hallNightRow').hidden = floor3.nightBtn.hidden = !(h && h.night); floor3.nightBtn.setAttribute('aria-pressed', String(hallDark($('hall').value))); $('hallNote').textContent = h ? h.about : 'The room round the dancers in the 3D view'; floor3.el.classList.toggle('inhall', !!h); floor3.el.querySelector('[data-view="door"]').hidden = !h; floor3.el.querySelector('[data-view="sea"]').hidden = !(h && h.scene); if (!h && floor3.view === 'door' || !(h && h.scene) && floor3.view === 'sea') floor3.look('hall'); };
-$('hall').addEventListener('change', () => { hallShow(); draw(); if (state.c) detailView.reset(); }); $('hallNight').addEventListener('change', () => { hallShow(); draw(); }); for (const id of ['gfx', 'shine']) $(id).addEventListener('change', () => { draw(); gfxSay(); }); hallShow(); gfxSay();
+function gfxSay() { const n = floor3.level(), l = GFX.levels[n]; $('gfxNote').textContent = settings.gfx === 'auto' ? `Automatic picks what this device can draw smoothly${floor3.on ? `. Now: ${l.name}` : ''}` : { simple: 'For a slow device: no reflections, and a coarser picture', standard: 'Reflections in polished floors', high: 'Soft reflections, light from every lamp, soft shadows and a glow', best: 'As High, with more lights, more shadows and finer detail. For a fast computer' }[settings.gfx]; }
+const hallShow = () => { const h = HALLS[settings.hall]; $('hallAboutRow').hidden = !h; $('hallNightRow').hidden = floor3.nightBtn.hidden = !(h && h.night); floor3.nightBtn.setAttribute('aria-pressed', String(hallDark(settings.hall))); $('hallNote').textContent = h ? h.about : 'The room round the dancers in the 3D view'; floor3.el.classList.toggle('inhall', !!h); floor3.el.querySelector('[data-view="door"]').hidden = !h; floor3.el.querySelector('[data-view="sea"]').hidden = !(h && h.scene); if (!h && floor3.view === 'door' || !(h && h.scene) && floor3.view === 'sea') floor3.look('hall'); };
+settings.on('hall', () => { hallShow(); draw(); if (state.c) detailView.reset(); }); settings.on('hallNight', () => { hallShow(); draw(); }); settings.on(['gfx', 'shine'], () => { draw(); gfxSay(); }); hallShow(); gfxSay();
 show3D();
 {
   let drag = null;
@@ -26,7 +26,7 @@ canvas.addEventListener('click', e => {
   const r = canvas.getBoundingClientRect(), v = view(canvas, state.c.bounds), mx = e.clientX - r.left, my = e.clientY - r.top;
   let best = null, bestD = 0.45 * v.s;
   for (const d of state.c.dancers) {
-    const p = Contra.poseAt(state.c, d.id, state.t), dd = Math.hypot(v.X(p.x) - mx, v.Y(p.y) - my);
+    const p = Contra.poseAt(state.c, d.id, dancePlayer.beat), dd = Math.hypot(v.X(p.x) - mx, v.Y(p.y) - my);
     if (dd < bestD) { bestD = dd; best = d; }
   }
   followDancer(best);

@@ -2,7 +2,7 @@
 const PART_NAMES = ['A1', 'A2', 'B1', 'B2'], PART_NAMES_2 = [...PART_NAMES, 'C1', 'C2', 'D1', 'D2', ...PART_NAMES.map(n => '2' + n)];   // (written out for two times through the tune: 2A1 to 2B2)
 // Role names: the dance is shown (and new figures written) with the chosen pair of names.
 const ROLE_SETS = { larks: ['Larks', 'Robins', 'Lark', 'Robin'], gents: ['Gents', 'Ladies', 'Gent', 'Lady'], men: ['Men', 'Women', 'Man', 'Woman'] };
-const roleSet = () => ROLE_SETS[$('roleNames').value] || ROLE_SETS.larks;
+const roleSet = () => ROLE_SETS[settings.roleNames] || ROLE_SETS.larks;
 function roleWords(text) {
   const [L, R, l1, r1] = roleSet(), match = (w, to) => (w[0] === w[0].toUpperCase() ? to : to.toLowerCase());
   // "Gypsy" is now called a shoulder round; show older dances with the new name.

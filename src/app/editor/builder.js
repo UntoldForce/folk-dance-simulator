@@ -169,7 +169,7 @@ function renderBuilder() {
 }
 
 function playingPart() {
-  const c = state.c, local = c.perPass ? state.t - passAt(state.t) * c.perPass : 0;
+  const c = state.c, local = c.perPass ? dancePlayer.beat - passAt(dancePlayer.beat) * c.perPass : 0;
   return Math.max(0, c.parts.findIndex(p => local >= p.t0 && local < p.t1));
 }
 // Add a move to the end of a part. On a computer the card stays open on the same move (to add more); on a phone

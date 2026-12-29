@@ -4,7 +4,7 @@ state.panY = null;   // where the floor was dragged to (metres along the set), o
 function floorCentre(b) {
   if (state.panY != null) return state.panY;
   if (state.highlight && state.c) { const k = state.c.couples.find(q => q.id === state.highlight);
-    if (k) { const a = Contra.poseAt(state.c, k.lark, state.t), r = Contra.poseAt(state.c, k.robin, state.t); if (isFinite(a.y) && isFinite(r.y)) return (a.y + r.y) / 2; } }
+    if (k) { const a = Contra.poseAt(state.c, k.lark, dancePlayer.beat), r = Contra.poseAt(state.c, k.robin, dancePlayer.beat); if (isFinite(a.y) && isFinite(r.y)) return (a.y + r.y) / 2; } }
   return (b.minY + b.maxY) / 2;
 }
 // How tall the floor may be on a phone: the screen, less what's above the floor and the play bar. Some apps show the page in a

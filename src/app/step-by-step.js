@@ -19,7 +19,7 @@ const detailView = (() => {
     return ids.map(id => ({ id, tag: id === me ? 'you' : id === rel.partner ? 'P' : nb && id === nb.id ? 'N1' : '' }));
   }
   function tick(force) {
-    const on = $('detail').checked && !!state.c && state.c.calls.length > 0;
+    const on = settings.detail && !!state.c && state.c.calls.length > 0;
     if ($('detailPanel').hidden === on) { $('detailPanel').hidden = !on; requestAnimationFrame(fitFloor); }
     if (!on) return;
     // (Nobody followed, as after tapping the followed dancer again: say how to choose someone, and leave it to them.)
@@ -27,7 +27,7 @@ const detailView = (() => {
       if (last !== 'nobody') { last = 'nobody'; $('dpTitle').textContent = 'Step by step:'; $('dpWhere').textContent = NOBODY_STEPS; $('dpHow').textContent = ''; $('dpCards').innerHTML = ''; }
       return;
     }
-    const c = state.c, t = Math.min(state.t, c.total - 1e-6), who = crew(t), o = opts();
+    const c = state.c, t = Math.min(dancePlayer.beat, c.total - 1e-6), who = crew(t), o = opts();
     const ds = who.map(w => ({ ...w, d: hallWords(Contra.describe(c, w.id, t, o)) })).filter(w => w.d);
     if (!ds.length) return;
     const key = ds.map(w => `${w.id}:${w.d.k}:${w.d.stepIndex}`).join() + o.key, now = performance.now();

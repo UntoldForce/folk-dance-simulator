@@ -121,7 +121,7 @@ const SKIES = {
 };
 function skyTick(now) {
   const S = SKIES[sky.kind]; if (!S) return;
-  const cv = $('sky'), k = S.small || 1, w = Math.max(1, Math.round(innerWidth / k)), h = Math.max(1, Math.round(innerHeight / k)), still = calm.matches || !$('skyMove').checked, fresh = !sky.bits || sky.w !== w || sky.h !== h;
+  const cv = $('sky'), k = S.small || 1, w = Math.max(1, Math.round(innerWidth / k)), h = Math.max(1, Math.round(innerHeight / k)), still = calm.matches || !settings.skyMove, fresh = !sky.bits || sky.w !== w || sky.h !== h;
   if (!fresh && (still || now - sky.last < 32)) return;
   if (fresh) { cv.width = sky.w = w; cv.height = sky.h = h; sky.bits = Array.from({ length: S.n(w, h) | 0 }, () => S.make(w, h)); }
   const dt = fresh ? 0 : Math.min(0.1, (now - sky.last) / 1000), g = cv.getContext('2d'); sky.last = now;

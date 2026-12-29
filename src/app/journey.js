@@ -62,10 +62,10 @@ function drawJourney() {
   }
   g.globalAlpha = 1;
   // The playhead, and where the followed couple is now.
-  const x = v.X(Math.min(state.t, c.total));
+  const x = v.X(Math.min(dancePlayer.beat, c.total));
   g.strokeStyle = tokens.accent; g.lineWidth = 2; g.beginPath(); g.moveTo(x, v.pad.t - 4); g.lineTo(x, r.height - v.pad.b); g.stroke();
   const hk = d.couples.find(k => k.id === state.highlight);
-  if (hk) { const ck = c.couples.find(k => k.id === hk.id), y = (Contra.poseAt(c, ck.lark, state.t).y + Contra.poseAt(c, ck.robin, state.t).y) / 2;
+  if (hk) { const ck = c.couples.find(k => k.id === hk.id), y = (Contra.poseAt(c, ck.lark, dancePlayer.beat).y + Contra.poseAt(c, ck.robin, dancePlayer.beat).y) / 2;
     g.fillStyle = tokens.accent; g.beginPath(); g.arc(x, v.Y(y), 5, 0, Math.PI * 2); g.fill(); }
 }
 function journeyPointer(e) {
@@ -108,7 +108,7 @@ function scrubFrom(e, partIndex) {
   if (!c.calls.length) return;
   e.preventDefault(); setPlaying(false);
   const go = ev => {
-    const p = passAt(state.t), base = p * c.perPass, local = state.t - base;
+    const p = passAt(dancePlayer.beat), base = p * c.perPass, local = dancePlayer.beat - base;
     const part = partIndex != null ? c.parts[partIndex] : c.parts.find(q => local >= q.t0 && local < q.t1) || c.parts[c.parts.length - 1];
     if (!part) return;
     const r = el.getBoundingClientRect(), scale = Math.max(16, part.t1 - part.t0), beat = Math.max(0, Math.min(part.t1 - part.t0 - 1e-3, ((ev.clientX - r.left) / r.width) * scale));
@@ -118,10 +118,3 @@ function scrubFrom(e, partIndex) {
   const up = () => { window.removeEventListener('pointermove', go); window.removeEventListener('pointerup', up); };
   window.addEventListener('pointermove', go); window.addEventListener('pointerup', up);
 }
-
-function seek(t) { state.t = Math.max(0, Math.min(state.c.total, t)); state.lead = 0; music.next = null; floorBand.hush(); }
-function setPlaying(on) {
-  state.playing = on; $('play').textContent = on ? 'Pause' : 'Play'; $('pbPlay').textContent = on ? 'Pause' : 'Play'; state.last = performance.now(); music.next = null; state.lead = on && state.t < 1e-6 && state.c && state.c.total ? countIn() : 0; if (state.lead) { music.next = -state.lead; state.lead += 0.2; state.leadEnd = null; } state.leadFrom = state.last;
-  if (on) { startAudio(); bandReady(); } else floorBand.hush();
-}
-
