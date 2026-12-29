@@ -122,6 +122,8 @@
         const beside = step => { for (let j = 1; j < n; j++) { const q = allCalls[(((i + step * j) % n) + n) % n]; if (q.fig === 'turnAlone' || !q.beats) continue; return q.fig === call.fig && q.who === call.who && !q.back ? q : null; } return null; };
         const next = call.dir !== 'up' && beside(1), before = call.dir === 'up' && beside(-1);
         if (next && next.dir === 'up') call = { ...call, away: true };
+        // (Straight back up, with no turn of its own written: they turn at the end of this one, in toward each other.)
+        for (let j = 1; next && next.dir === 'up' && j < n; j++) { const q = allCalls[(i + j) % n]; if (q.beats) { if (q === next && !q.toLine) call = { ...call, turnIn: true }; break; } }
         if (before && before.dir !== 'up') call = { ...call, cameBack: true };
       }
       if (call.fig === 'castOff') {

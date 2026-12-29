@@ -1449,6 +1449,10 @@ for (const k of c.calls) {
   const others = turnsWith('0.3L').filter(o => fours.get(o) !== fours.get('0.3L'));
   check(!c.warnings.some(w => /needs both corners/.test(w.text)) && turnsWith('0.3L').length === 3 && others.length >= 1,
     `contra corners in a duple minor: partner and both corners, one from another hands-four (${turnsWith('0.3L').join(', ')})`);
+  // (Nicole: like a hey of a different shape, the ones never stop; each corner is home again after.)
+  const pace = id => { const v = []; for (let t = cc.t0 + 1; t <= cc.t1 - 1.2; t += 0.25) { const p = at(id, t - 0.1), q = at(id, t + 0.1); v.push(Math.hypot(q.x - p.x, q.y - p.y) / 0.2); } return [Math.min(...v), Math.max(...v)]; };
+  const paces = ['0.1L', '0.1R', '0.3L', '0.3R'].map(pace), home = ['0.4L', '0.4R'].map(id => { const p = at(id, cc.t0), q = at(id, cc.t1 - 0.01); return Math.hypot(p.x - q.x, p.y - q.y); });
+  check(paces.every(([a, b]) => a > 0.4 && b < 0.65) && home.every(d => d < 0.1), `contra corners is an even walk, never stopping (${paces.map(p => p.map(x => x.toFixed(2)).join('-')).join(', ')} m a beat), and the corners end at home`);
   const sw = k(/Partners swing/), Ls = at('0.3L', sw.t1 - 0.01), Rs = at('0.3R', sw.t1 - 0.01);
   check(Ls.x < -0.45 && Rs.x > 0.45 && Math.abs(Ls.y - Rs.y) < 0.15, `the closing partner swing of a proper dance finishes across the set, lark on the left (${Ls.x.toFixed(2)},${Ls.y.toFixed(2)} / ${Rs.x.toFixed(2)},${Rs.y.toFixed(2)})`);
   check(c.progression.firstBad === -1, `and the dance progresses (first off: ${c.progression.firstBad})`);
@@ -1485,6 +1489,9 @@ for (const k of c.calls) {
   const own = jig('Ones cast off on their own'), up = own.calls.find(q => /up the center/.test(q.text)), mid2 = up.holds.find(h => h.a === '0.3L' || h.b === '0.3L');
   check(Math.abs(Math.abs(at(own, '0.4L', up.t1 - 0.01).x - at(own, '0.4R', up.t1 - 0.01).x) / 2 - home) < 0.05, 'and are home again before a cast without hands');
   check((mid2.a === '0.3L' ? mid2.ah : mid2.bh) === 'R', 'coming back up the center, the ones have changed to the other near hands');
+  // (Nicole: the ones turn in toward each other at the bottom, before they come back up the middle.)
+  const down2 = c.calls.find(q => /down the center/.test(q.text)), spin = id => at(c, id, down2.t1 - 0.01).a - at(c, id, down2.t1 - 3).a, left = at(c, '0.3L', down2.t1).x < at(c, '0.3R', down2.t1).x ? ['0.3L', '0.3R'] : ['0.3R', '0.3L'];
+  check(spin(left[0]) > 2.8 && spin(left[1]) < -2.8, `at the bottom of the center the ones turn in toward each other (${left.map(id => spin(id).toFixed(1)).join(', ')})`);
   const cozy = castOf(jig('Ones cast off in cozy hold')), alone = castOf(jig('Ones cast off on their own'));
   check(mine(cozy).length === 4 && mine(cozy).every(h => h.bh === 'back'), 'in a cozy hold, near arms go round each other');
   check(mine(alone).length === 0, 'on their own, nobody holds hands');

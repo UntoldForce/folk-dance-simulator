@@ -68,7 +68,8 @@
   const FLOW_MARCH = new Set(['longLines']);
   // Moves with beats of their own inside (box the gnat: in on 1, out on 2, round by 4; a petronella turn's spin and
   // claps; a twirl) keep their timing too: they blend at the joins but don't carry through.
-  const FLOW_TIMED = new Set(['boxTheGnat', 'swatTheFlea', 'petronella', 'californiaTwirl', 'dixieTwirl', 'starThrough']);
+  // (Contra corners is an even walk of its own from start to end: Nicole.)
+  const FLOW_TIMED = new Set(['contraCorners', 'boxTheGnat', 'swatTheFlea', 'petronella', 'californiaTwirl', 'dixieTwirl', 'starThrough']);
   // A hey that ends with a ricochet keeps its own timing at the end too: off the bounce each comes back past the other dancer on their other
   // side, and carrying through into a swing danced the bounce late and cut that off (Nicole).
   const lateBounce = k => k.fig === 'hey' && !!k.ricochet && (k.holds || []).some(h => (h.t0 + h.t1) / 2 > k.t1 - (k.t1 - k.t0) / 4 / (k.turns || 0.5));

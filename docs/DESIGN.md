@@ -2287,5 +2287,18 @@ holding hands: the English way, which a proper set got even when the dance was a
 - **Making room** (Nicole): in a contra, while the ones go down the outside the others take a step in, and while they lead down the middle a step back
   (`aside`, `ASIDE`, 25 cm, in `shared.js`). If the ones come straight back they stay there till then (`away`, `cameBack`, worked out in `compile`).
   Before, they stood still, or gave 6 cm. The ones' lane down the outside is 15 cm closer in, now there's room. English dances are as they were.
-- **Coming straight back up the center**, the ones change to the other near hands as they turn, so their outside hands are free for the cast.
+- **Coming straight back up the center**, the ones turn in toward each other at the bottom (`turnIn`; Nicole), and change to the other near hands
+  as they do, so their outside hands are free for the cast.
 - A proper dance with "balance and swing" on one line is a contra, as one with "swing" already was.
+
+## Contra corners as one walk (Nicole, December 2026)
+"Ideally, the ones should never be stopped, and should keep relatively smooth momentum (like a differently shaped hey, with allemands mixed in)." It was
+four allemandes one after another: the ones nearly stopped three times and stood for the last two beats.
+
+- **The path** (`cornersWalk` in `contra-corners.js`): circles with straight lines between them, like a belt round four wheels. Partner's circle is in the middle
+  of the couple, clockwise; each corner's is a step in from the corner's place, the other way. An even walk all the way, about half a meter a beat,
+  slowing only in the last beat for the balance. They finish where they used to, facing each other in the middle.
+- **A corner** walks round the same point, always opposite: out to meet the active, once round, and home. They stand in between.
+- **Hands** are held while the two are near enough, so the times come out of the path, not a list.
+- **At an end of the line** with nobody for a corner, the active walks round the place where they'd be, and is on time for their partner. (They used to stand.)
+- It keeps its own timing in the flow between moves (`FLOW_TIMED`): stretched to carry through at one end, the walk was no longer even.

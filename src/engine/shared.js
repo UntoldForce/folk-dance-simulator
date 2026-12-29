@@ -77,56 +77,6 @@
   });
   // A test of a dancer's key ("L1", "R2": role, then couple) for "ones", "twos", "larks" or "robins"; null for anyone.
   const whoKey = who => who === 'ones' ? k => k[1] === '1' : who === 'twos' ? k => k[1] === '2' : who === 'larks' ? k => k[0] === 'L' : who === 'robins' ? k => k[0] === 'R' : null;
-  // Contra corners as a timeline of allemandes (see FIGURES.contraCorners): the dancers' paths, and the hand holds.
-  function cornersPlan(ps, call, ctx) {
-    // (Usually an active couple's; "men turn contra corners" (Dance Well and Prosper) is the two men of each hands-four,
-    // across from each other after one couple has rolled away, with the women for corners. `role`: which.)
-    const role = { larks: 'L', robins: 'R' }[call.who], act = call.who === 'twos' ? '2' : '1';
-    const keys = ctx.keys || [], A = ps.map((d, i) => i).filter(i => (role ? (keys[i] || '')[0] === role : (keys[i] || '')[1] === act));
-    const out = { fns: ps.map(d => () => d), holds: [] };
-    // The active couples: partners are the two actives of one hands-four (keys "L1#3": "#3" names the hands-four when
-    // the whole line is planned at once, as for a duple minor, where one corner is in the next hands-four).
-    const tag = i => (keys[i] || '').split('#')[1] || '', couples = [...new Set(A.map(tag))].map(g => A.filter(i => tag(i) === g)).filter(c => c.length === 2);
-    if (!couples.length) return out;
-    const gap = ctx.p.neighborGap, cur = ps.slice(), segs = [];
-    // A corner: the dancer on your right (first) or left (second) diagonal as you face across, one place along on the
-    // other side (The Caller's Box), whichever hands-four they are in. Each is turned by one active at a time.
-    const corner = (i, side, used) => {
-      const d = ps[i], F = d.x > ctx.cx ? Math.PI : 0, t = { x: 2 * ctx.cx - d.x, y: d.y - side * Math.cos(F) * gap };
-      const j = ps.map((q, k) => k).filter(k => !A.includes(k) && !used.has(k)).sort((a, b) => dist(ps[a], t) - dist(ps[b], t))[0];
-      if (j == null || dist(ps[j], t) >= 0.6) return null;
-      used.add(j); return j;
-    };
-    const corners = side => { const used = new Set(); return couples.flat().map(i => [i, corner(i, side, used)]); };   // (not someone waiting out, who has nobody across to turn with)
-    const run = (u0, u1, pairs, hand, turns) => {
-      const fns = {};
-      for (const [i, j] of pairs.filter(q => q[1] != null)) {
-        // (Each turns to face the other as they meet; the blend below eases them round from how they stood.)
-        const fs = FIGURES.allemande.plan([{ ...cur[i], a: angleTo(cur[i], cur[j]) }, { ...cur[j], a: angleTo(cur[j], cur[i]) }], { hand, turns }, ctx);
-        fns[i] = fs[0]; fns[j] = fs[1];
-        out.holds.push(hold(i, hand, j, hand, u0 + 0.12 * (u1 - u0), u1 - 0.12 * (u1 - u0)));
-      }
-      for (const k in fns) cur[k] = fns[k](1);
-      segs.push({ u0, u1, fns });
-    };
-    run(0, 0.14, couples, 'R', 5 / 8);
-    run(0.14, 0.44, corners(1), 'L', 1);
-    run(0.44, 0.62, couples, 'R', 3 / 4);
-    run(0.62, 0.92, corners(-1), 'L', 1);
-    out.fns = ps.map((d, i) => u => {
-      let state = d;
-      for (const sg of segs) {
-        if (!sg.fns[i]) continue;
-        if (u < sg.u0) return state;
-        // (Turning smoothly from how they stood into each allemande.)
-        if (u <= sg.u1) { const v = (u - sg.u0) / (sg.u1 - sg.u0), p = sg.fns[i](v), a0 = sg.fns[i](0).a;
-          return state.a == null || p.a == null || a0 == null ? p : { ...p, a: p.a + wrap(state.a - a0) * (1 - mj(clamp01(v / 0.3))) }; }
-        state = sg.fns[i](1);
-      }
-      return state;
-    });
-    return out;
-  }
   // A hey for three along one side (sideSign -1 or +1): the three dancers `idx` weave a figure eight along it, the
   // top one starting down toward the middle; a half hey swaps the ends. Returns paths by dancer index.
   // A walk through given places at given moments: pts are [u, x, y], u from 0 to 1 through the figure, starting from where the
