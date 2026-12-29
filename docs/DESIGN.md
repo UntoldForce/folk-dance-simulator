@@ -2020,7 +2020,7 @@ opened the menu, and Ryan took it away because the map is more fun. The menu sti
 ![A pet on its way to Peterborough in a minibus](pictures/dance-map.jpg)
 
 - **It works with no signal**, like everything else, so there are no map tiles and nothing is fetched. `EARTH` is Natural Earth's land, lakes,
-  countries and states (public domain) to about a kilometer, packed into 25 KB by `tools/pack-map.js`.
+  countries and states (public domain) to about a kilometer in North America and a few kilometers in Europe, Australia and New Zealand, packed into 33 KB by `tools/pack-map.js`.
 - **A globe, not a flat map**: each place is a direction from the Earth's middle, turned and looked at from far away (`danceMap.spot`). Alaska isn't
   stretched, and it turns under a finger. The land is only drawn again when it moves.
 - **Gold star**: a hall you can dance in here. **Open star**: on the list to build (docs/HALLS.md), and its card says how hard it would be.
@@ -2033,6 +2033,9 @@ opened the menu, and Ryan took it away because the map is more fun. The menu sti
 - **Every dance we could find** (Ryan, December 2026: "having 40 or so locations tends to make it seem a little difficult to find a dance"): `MORE_PLACES`, in
   the atlas, adds the weekly, monthly and better contras of the United States and Canada, and the dance weekends and camps, that have a date ahead. One line each, with its website and
   its hall. They join `PLACES` and `NOTES`, so everything that works for one place works for them. How they were chosen, where each was read, and those we couldn't confirm: PLACES.md.
+- **The rest of the world** (Ryan, December 2026: "I would like to add a few more dots onto the global map"): `WORLD_PLACES`, 50 more in Europe, Australia and New Zealand, with a heading of their own in the list, "Around the world",
+  by country (`abroad`). Contra is rarer there, so a group that dances a few times a year counts, as `often: 'seldom'`. The map still opens on North America. Nothing goes by road over water (`landOf`): the pet flies from London
+  to Paris. `EARTH.names` has the countries as well, marked `*`, for they're always written whole.
 - **Finding one among hundreds**: **All, Weekly, Monthly or more, Weekends** over the list (`danceMap.when`, from `often` and `month`), and the globe shows only what the list does
   (`danceMap.shown`), when you search as well. The dances are under their state or province (`stateOf`), and the weekends under the month they begin. A row says when, and a card has the address.
   Tapping a pin whose places never come apart (ten camps at Pinewoods) lists them (`danceMap.bunch`).

@@ -2,7 +2,7 @@
 
 Ryan, December 2026: "I would like to show every major dance weekend, definitely every weekly contra, and try to find all of the monthly or better contras." These are the 328 places in
 `MORE_PLACES` (`src/places/more-places.js`): 216 regular dances (14 weekly, 42 two or three times a month, 160 monthly) and 112 weekends, festivals and camps. The places
-that were there before, and the halls that are built, are in [HALLS.md](HALLS.md).
+that were there before, and the halls that are built, are in [HALLS.md](HALLS.md). The 50 across the oceans are [further down](#outside-north-america).
 
 **How they were chosen.** On the map: a public hall, with a date in fall 2026 or later, and at least about eight dances a year (monthly, with summer off). For a weekend: a 2026 or 2027 edition of two days or more, with contra a main part.
 Three had only the organizers' undated word that they're running: Birmingham, North Little Rock and Indianapolis.
@@ -507,3 +507,123 @@ Leads came from [TryContra](https://trycontra.com) (Jeff Kaufman and others, MIT
 - Delafield Contra Dance, Prairie Hill Waldorf School, near Delafield, Wisconsin: The page still shows only the 2025 to 2026 season and says nothing of a new one.
 
 **Private places**: two dances are held on home properties, so they stay off the map whatever their own pages say.
+
+## Outside North America
+
+Ryan, December 2026: "Can you specifically try to find places outside of north america where there are contra dances?" These are the 50 in `WORLD_PLACES` (`src/places/world-places.js`): 35 regular
+dances and 15 weekends, festivals and camps, in eight countries. Half are in Britain. All were read on December 29, 2026.
+
+**How they were chosen.** The same as above, but for one thing: contra is rarer abroad, so a group that goes on and holds a real contra a few times a year counts too. Those are `often: 'seldom'`, `when` says how often,
+and "Monthly or more" leaves them out. A festival counts if its own page says there's contra. Leads came from the data behind [folkdance.page](https://folkdance.page) and links on the groups' own pages; each was then looked up itself.
+
+**The least sure**: Wellington (its listing couldn't be read, and the hall isn't known), and the four German clubs known mostly from the [European square dance clubs' directory](https://eaasdc.eu/eu/index.php?id=6&L=1&pgm=CT):
+Aachen, Hattingen, Landau and Munich. Bristol's hall for spring 2027 wasn't announced yet.
+
+**Pins** in Britain are by postcode (postcodes.io). Karlsruhe, Öhringen, Hattingen, Landau, Markkleeberg, Sønderborg, Bundanoon, Brisbane's suburb and Wellington are only at the town.
+
+### Regular dances abroad
+
+| Place | Where | When | Read at | Sure by | Dates seen |
+|---|---|---|---|---|---|
+| [Alcester Contras](https://davidfolk7.wixsite.com/alcestercontras) | Greig Hall, Alcester, Warwickshire, England | Usually first Fridays, not in July, August or December | [1](https://davidfolk7.wixsite.com/alcestercontras) [2](https://stratfordobserver.co.uk/?p=76362) | own page | January 8, 2027 and on |
+| [Ashford Folk Dancers’ Contra](https://www.ashfordfolkdancers.org.uk/contra_dances/) | Jurgens Centre, Englefield Green, Surrey, England | Second Sundays, not in July or August | [page](https://www.ashfordfolkdancers.org.uk/contra_dances/) | own page | January 10, 2027 and on |
+| [Bristol Contra](https://bristolcontra.wordpress.com/) | Bedminster Methodist Church, Bristol, England | One Friday a month, usually the fourth | [page](https://bristolcontra.wordpress.com/) | own page | January 22, 2027 and on |
+| [Cambridge Contra Dance](https://www.cambridgefolk.org.uk/contra/) | St Andrew’s Hall, Chesterton, Cambridge, England | Every other Friday | [page](https://www.cambridgefolk.org.uk/contra/) | own page | January 8, 2027 and on |
+| [Contrabridge](https://contrabridge.org/) | Stoneyard Centre, Cambridge, England | One Saturday a month, not in summer or December | [1](https://contrabridge.org/events/) [2](https://venues4hire.org) | own page | January 30, 2027 and on |
+| [Harrogate Contra](https://harrogatecontra.org.uk/) | St Aelred’s Church Hall, Harrogate, Yorkshire, England | Two Saturdays a year, in April and September | [page](https://harrogatecontra.org.uk/) | own page | April 24 and September 11, 2027 |
+| [Lancaster Contra](https://lancastercontra.org.uk/) | St Paul’s Parish Hall, Scotforth, Lancaster, England | Two weekend afternoons a year | [page](https://lancastercontra.org.uk/) | own page | May 22 and October 30, 2027 |
+| [Leeds Contra](https://www.leedscontra.freeuk.com/) | St Chad’s Hall, Headingley, Leeds, England | Three Saturdays each fall, and some springs | [page](https://www.leedscontra.freeuk.com/) | calendar | October 3 and 31 and November 28, 2026 on a calendar; no 2027 date yet |
+| [London Barndance](https://www.barndance.org/) | Cecil Sharp House, London, England | Usually second Saturdays | [1](https://www.barndance.org/programme.html) [2](https://www.barndance.org/history.html) [3](https://www.barndance.org/where-when.html) [4](https://historicengland.org.uk/listing/the-list/list-entry/1130379) | own page | January 9, 2027 and on |
+| [Oxford Contra](https://oxfolk.org.uk/events/categories/contra/) | Kennington Village Centre, near Oxford, England | A few Saturdays a season | [page](https://oxfolk.org.uk/events/categories/contra/) | own page | January 16 and March 20, 2027 |
+| [Revel Contra](https://revelcontra.uk/) | Dragon Hall, Covent Garden, London, England | A Saturday about every two months | [page](https://revelcontra.uk/) | own page | January 23, 2027; April, June, September and November on a calendar |
+| [Sheffield Scratch Contra](https://www.facebook.com/SheffieldScratchContra) | Memorial Hall, Forbes Road, Sheffield, England | Third Thursdays of most months | [page](https://sheffieldfolkguide.org.uk/useful-information-and-links/) | calendar | January 21, 2027 |
+| [ruffContra](https://ruffceilidhs.org/) | Morganstown Village Hall, Cardiff, Wales | About three Saturdays a year, in fall, winter and spring | [page](https://ruffceilidhs.org/) | own page | February 20 and April 17, 2027 |
+| [Edinburgh Contra Dance](https://www.facebook.com/EdinburghContra) | Columcille Centre, Edinburgh, Scotland | Most first Saturdays, October to June | [page](https://heathermcaslan.com/live) | calendar | February 6 and March 6, 2027 on a caller’s own list |
+| [Contra Dance Graz](https://contradance.at/) | Heilandskirche, Graz, Austria | First Fridays, not in August | [page](https://contradance.at/) | own page | January 8 to July 2, 2027 |
+| [Gentofte Contradance](https://www.contradance.dk/gentofte/alle/index.php) | Kildeskovshallen, Gentofte, near Copenhagen, Denmark | One Sunday a month, September to April | [page](https://www.contradance.dk/gentofte/alle/index.php) | own page | January 17, 2027 and on |
+| [Grand Square](https://www.grandsquare.dk/alle/index.php) | Gladsaxe Library, Søborg, near Copenhagen, Denmark | Wednesdays, September to March | [page](https://www.grandsquare.dk/alle/index.php) | own page | the season to March 2027 |
+| [Sønderborg Contradance](https://sonderborg-contradance.dk/) | Købmandsgården, Sønderborg, Denmark | Tuesdays, in season | [page](https://sonderborg-contradance.dk/) | own page | January 5, 2027 and on |
+| [Paris Contra Dance](https://sites.google.com/site/americancontradanceinparis/) | Mairie du 14e, Paris, France | About four dances a year | [page](https://sites.google.com/site/americancontradanceinparis/) | own page | January 30 and April 17, 2027 |
+| [Contra Dancers Hohenlohe](https://contra-dancers-hohenlohe.jimdofree.com/) | Haus an der Walk, Öhringen, Germany | Third Saturdays | [page](https://contra-dancers-hohenlohe.jimdofree.com/) | own page | January 16, 2027 and on |
+| [Dreaming Igel Contra Dance](https://dreamingigel.de/events/) | TSV Arget clubhouse, Sauerlach, near Munich, Germany | One Sunday afternoon a month, not in high summer | [page](https://dreamingigel.de/events/) | own page | January 31 to June 13, 2027 |
+| [FlatIron Twirlers](https://eaasdc.eu/eu/index.php?id=6&L=1&pgm=CT) | Welper school gym, Hattingen, Germany | Mondays | [page](https://eaasdc.eu/eu/index.php?id=6&L=1&pgm=CT) | calendar | the European square dance association’s directory, December 12, 2026 |
+| [Karlsruhe Contra Dance](https://contradance-ka.wixsite.com/home-eng/events) | Zieglersaal, Karlsruhe, Germany | About three Saturdays a year | [page](https://contradance-ka.wixsite.com/home-eng/events) | own page | February 20 and April 10, 2027 (October 2 has a note that says cancelled) |
+| [Munich Swinging Bells](https://www.munich-swinging-bells.de/) | Bürgerpark Oberföhring, Munich, Germany | Third Fridays, not in August | [page](https://eaasdc.eu/eu/index.php?id=6&L=1&pgm=CT) | calendar | the European square dance association’s directory, December 12, 2026; the club’s own site couldn’t be read |
+| [Pro Contra, Aixtreme Squares](https://www.aixtreme-squares-aachen.de/contra-dance.html) | St. Katharina parish hall, Kohlscheid, near Aachen, Germany | Every other Thursday | [1](https://www.aixtreme-squares-aachen.de/contra-dance.html) [2](https://eaasdc.eu/eu/index.php?id=6&L=1&pgm=CT) | calendar | the European square dance association’s directory, December 12, 2026; the club’s own calendar is empty |
+| [Star Promenaders](https://starpromenaders.de/) | Rathausstraße gym, Markkleeberg, near Leipzig, Germany | Wednesdays | [page](https://eaasdc.eu/eu/index.php?id=6&L=1&pgm=CT) | calendar | an open evening on January 20, 2027 in the town’s calendar; the club’s own site couldn’t be read |
+| [Tapsy Turtles](https://www.tanz-ld.de) | Gloria Kulturpalast, Landau, Germany | One Thursday a month | [page](https://eaasdc.eu/eu/index.php?id=6&L=1&pgm=CT) | calendar | the European square dance association’s directory, December 12, 2026; the club’s own site couldn’t be read |
+| [Folk Dance Dietlikon Barn Dance](https://www.folkdancedietlikon.ch/en/barndance/barndance.html) | Hüenerweid sports hall, Dietlikon, near Zurich, Switzerland | One Saturday a month, October to May | [page](https://www.folkdancedietlikon.ch/en/barndance/barndance.html) | own page | January 16 to May 22, 2027 |
+| [Folk O’Pieds](https://www.folkopieds.ch/contra-dance/) | Bois-de-Chênes school gym, Coinsins, near Geneva, Switzerland | Now and then | [page](https://www.folkopieds.ch/contra-dance/) | own page | January 31, 2027 |
+| [Brisbane Country Style Dancing](https://www.meetup.com/brisbane-country-style-dancing/) | Carina Community Centre, Brisbane, Australia | Some Saturday afternoons | [page](https://www.meetup.com/brisbane-country-style-dancing/) | own page | contra on November 14, 2026, bush dance on January 23, 2027 |
+| [Canberra Contra](https://www.monarofolk.org.au/dance/contra-dance/) | North Canberra Baptist Church Hall, Turner, Canberra, Australia | First and third Tuesdays, February to December | [page](https://www.monarofolk.org.au/dance/contra-dance/) | own page | February 2, 2027 and on |
+| [Contra Dance in Melbourne](https://events.humanitix.com/contra-dance-in-melbourne) | Highfield Road Uniting Church Hall, Canterbury, Melbourne, Australia | Second Saturdays and fourth Sundays, most months | [page](https://events.humanitix.com/contra-dance-in-melbourne) | own page | dates to December 13, 2026; 2027 not up yet |
+| [Hobart Monday Dances](https://folktas.org/dancing/mondaydances/) | St James Hall, New Town, Hobart, Australia | First and third Mondays, February to December | [1](https://folktas.org/dancing/mondaydances/) [2](https://events.humanitix.com/monday) | own page | February 1, 2027 and on |
+| [Christchurch Contra with Entrada](https://christchurch.contradance.nz/) | St Albans Community Centre, Christchurch, New Zealand | A few evenings a year | [page](https://christchurch.contradance.nz/) | own page | “a few in 2027”, no dates yet |
+| [Contra Dance Wellington](https://www.eventfinda.co.nz/user/savagesnzbmm/events) | Wellington, New Zealand | A Saturday about every two months | [page](https://contradance.nz/ContraSeeds.pdf) | calendar | August 1, October 3 and November 21, 2026 on a calendar; its own listing couldn’t be read |
+
+### Weekends, festivals and camps abroad
+
+| Place | Where | When | Read at | Sure by | Dates seen |
+|---|---|---|---|---|---|
+| [American Contra at Halsway Manor](https://www.halswaymanor.org.uk/event/american-contra-2027) | Halsway Manor, Crowcombe, Somerset, England | Mid May, midweek | [page](https://www.halswaymanor.org.uk/event/american-contra-2027) | own page | May 17 to 21, 2027 |
+| [Autumn Contra at Halsway Manor](https://www.halswaymanor.org.uk/event/autumn-contra-2027) | Halsway Manor, Crowcombe, Somerset, England | Early October, midweek | [page](https://www.halswaymanor.org.uk/event/autumn-contra-2027) | own page | October 4 to 8, 2027 |
+| [Chippenham Folk Festival](https://chippfolk.co.uk/) | The Neeld and other halls, Chippenham, Wiltshire, England | The last weekend of May | [page](https://chippfolk.co.uk/) | own page | May 28 to 31, 2027 |
+| [Contra and Square at Halsway Manor](https://www.halswaymanor.org.uk/event/contra-and-square-2027) | Halsway Manor, Crowcombe, Somerset, England | Late March, Monday to Friday | [page](https://www.halswaymanor.org.uk/event/contra-and-square-2027) | own page | March 22 to 26, 2027, sold out |
+| [Contra Camp at Halsway Manor](https://www.halswaymanor.org.uk/event/contra-camp-2027) | Halsway Manor, Crowcombe, Somerset, England | A weekend in mid April | [page](https://www.halswaymanor.org.uk/event/contra-camp-2027) | own page | April 16 to 18, 2027 |
+| [Contra Holiday in Medieval England](https://contraholiday.net/) | King’s Ely School, Ely, England | A week in April, every other year | [page](https://contraholiday.net/) | own page | April 7 to 14, 2027, full |
+| [Electric Folk Dance Party](https://electricfolkdance.party/) | Hathersage Memorial Hall, Hathersage, Derbyshire, England | A weekend in October | [1](https://electricfolkdance.party/) [2](https://venues4hire.org/venue/details/7606/hathersage-memorial-hall) | own page | October 9 to 11, 2026; no 2027 date yet |
+| [Inter-Varsity Folk Dance Festival](https://www.ivfdf2027.org.uk/) | University of Warwick, Coventry, England | A weekend in February | [1](https://www.ivfdf2027.org.uk/) [2](https://ivfdf2028.org.uk/) | own page | February 12 to 14, 2027 |
+| [May Heydays](https://mayheydays.org.uk/) | De Montfort School, Evesham, Worcestershire, England | The first weekend of May | [page](https://mayheydays.org.uk/) | own page | April 30 to May 3, 2027 |
+| [Sidmouth Folk Festival](https://sidmouthfolkfestival.co.uk/) | All over Sidmouth, Devon, England | A week from the end of July | [1](https://sidmouthfolkfestival.co.uk/) [2](https://www.fash.org.uk) | own page | July 30 to August 6, 2027 |
+| [Stegastomp](https://www.stegastomp.co.uk/) | Harbury Village Hall, Harbury, Warwickshire, England | The first weekend of July | [page](https://www.stegastomp.co.uk/) | own page | July 3 to 5, 2026; July 2 to 4, 2027 on a calendar |
+| [Zesty Contra Weekend at Halsway Manor](https://www.halswaymanor.org.uk/event/zesty-contra-november-2026) | Halsway Manor, Crowcombe, Somerset, England | A weekend in late November | [page](https://www.halswaymanor.org.uk/event/zesty-contra-november-2026) | own page | November 20 to 22, 2026, sold out; no 2027 page yet |
+| [Contra Weekend at the Moulin d’Andé](https://sites.google.com/site/americancontradanceinparis/) | Moulin d’Andé, Andé, Normandy, France | A weekend in mid May | [page](https://sites.google.com/site/americancontradanceinparis/) | own page | May 15 to 17, 2027 |
+| [Bundanoon DanceFest](https://ausdam.org) | Soldiers Memorial Hall, Bundanoon, New South Wales, Australia | The long weekend in June | [page](https://ausdam.org) | own page | June 11 to 14, 2027 |
+| [National Folk Festival](https://www.folkfestival.org.au/dance) | Exhibition Park, Canberra, Australia | Easter weekend | [page](https://www.folkfestival.org.au/dance) | own page | March 25 to 29, 2027 |
+
+### Looked at, and not on the map
+
+**May well be running** (4)
+
+- Dunedin contra, Baptist Community Centre, North East Valley, Dunedin, New Zealand: Its page says Mondays, but has no dates on it at all.
+- Contra Dance Lugano, Lugano, Switzerland: One dance was listed for September 19, 2026, with no hall given and no later date.
+- Solent Contra, Shawford, near Winchester, England: The last dance listed was in May 2026. Its own page is on Facebook, which couldn’t be read.
+- Hamburg and Stuttgart square dance clubs, Hamburg, and Stuttgart, Germany: A directory lists contra with them, but their own pages couldn’t be read.
+
+**Running, but one evening only or not mainly contra** (14)
+
+- Contra in the Netherlands, Rotterdam, Netherlands: One contra lesson inside a balfolk evening on October 29, 2026.
+- American Club of Lyon contra, Lyon, France: One evening, September 25, 2026.
+- Zeitentanz, Vienna, Austria: Historical dance, not contra.
+- Dip-N-Divers, and Munich RollerCoasters, Germany: Square dance clubs. Their own pages don’t mention contra.
+- Hurly-Burly Magixs, Aichach, Germany: Contra now and then, not on regular days.
+- Nottingham, St Albans, Loughborough and Kent folk dance clubs, England: Mixed folk dance evenings. Contra isn’t named, or isn’t the main thing.
+- Harbury New Year’s Eve Contra, Harbury, Warwickshire, England: One evening. The same village’s summer weekend, Stegastomp, is on the map.
+- Whitby Folk Week, Whitby, Yorkshire, England: It’s on for August 21 to 27, 2027, but its own page doesn’t mention contra.
+- Shrewsbury, Bromyard, Warwick, Lichfield, Broadstairs and Towersey folk festivals, England: Their own pages don’t mention contra, or have nothing current.
+- Harvest weekend at Halsway Manor, Crowcombe, Somerset, England: Mixed folk dance. Five contra events at the same house are on the map.
+- Melbourne Balfolk, Melbourne, Australia: Balfolk first, with some contra at its classes.
+- Arana Hills and Samford folk dances, Brisbane, Australia: Contra isn’t mentioned.
+- Derwent Regency Festival, Hobart, Australia: One evening of historical contra dances.
+- Whare Flat Folk Festival, near Dunedin, New Zealand: One workshop of contra and squares in a music festival.
+
+**No current sign, or stopped** (14)
+
+- Exeter Contra, Exeter, Devon, England: The last dance listed was in March 2025.
+- Brighton Contra, Brighton, England: The last dance listed was in 2022.
+- Brummie Contra, Birmingham, England: The last dance listed was in 2022.
+- Bradfield Contra, Bradfield, near Sheffield, England: The last dance listed was in 2024.
+- Contra at the Waterloo Ceilidhs, London, England: The last contra listed was in June 2025.
+- Auckland contra, Auckland, New Zealand: The last dates on its page are from 2017.
+- Nelson contra, Nelson, New Zealand: The last dates on its page are from 2019.
+- New Zealand Contra Weekend, New Zealand: The last one found was in 2016.
+- Kyoto Contra Dance, Kyoto, Japan: The last post was in 2012.
+- Jerusalem contra, Jerusalem, Israel: Only a blog from 2013 was found.
+- Contra in Prague, Prague, Czech Republic: No regular contra was found. The country dance festival there was last held in October 2024, and an American dance tour planned for 2026 is marked cancelled.
+- Contra in Hanover, Hanover, Germany: No contra group was found. The German square dance clubs’ directory shows none in Lower Saxony.
+- Contra in Belgium, Belgium: Only an English country dance group with an old page was found.
+- Winter folk dance weeks, Málaga, and Portugal, Spain and Portugal: No 2027 week was found.
+
+**Private places**: one weekly dance is in somebody's home, so it stays off the map.
+
+**What wasn't found**: any regular contra in the rest of Scandinavia, Ireland, Spain, Portugal, Italy, Latin America, Africa or Asia.

@@ -1,5 +1,5 @@
 // ---------- The dance map ----------
-// Ryan: a map or globe of the famous dances and halls of North America, opened by a button on the floor. Halls you can dance in here are
+// Ryan: a map or globe of the famous dances and halls of North America (and since then, of the world), opened by a button on the floor. Halls you can dance in here are
 // stars, halls we'd like to build are hollow stars, and choosing a place sends the pet there (see "The pet's journeys", below).
 // The places and the land are in the atlas block. The globe is drawn on a plain canvas: every point is kept as a place on a ball of
 // radius 1, and `R` is how many pixels that is. Nothing is fetched, so it works with no signal.
@@ -60,8 +60,8 @@ const danceMap = (() => {
   function trail(c, T) { const { path, upTo } = me.trail; g.strokeStyle = c.accent; g.lineWidth = 3; g.setLineDash([2, 9]); g.beginPath(); let pen = false; for (let i = 0, n = 90; i <= n * upTo; i++) { const p = spot(path(i / n), T); if (p.z < 0) { pen = false; continue; } g[pen ? 'lineTo' : 'moveTo'](p.x, p.y); pen = true; } g.stroke(); g.setLineDash([]); }
   let taken = [];
   const free = b => !taken.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1]) && b[0] > 2 && b[2] < W - 2 && b[1] > 2 && b[3] < H - 2;
-  function names(c, T, R) {   // states and provinces: letters, then whole names
-    me.states = []; if (R < 900) return; for (const n of land.names) { const p = spot(n.u, T); if (p.z < 0 || p.x < 0 || p.x > W || p.y < 0 || p.y > H) continue; me.states.push({ ...p, text: R > 2600 ? n.name : n.k }); }
+  function names(c, T, R) {   // states and provinces: letters, then whole names. Countries (`*`): always the whole name
+    me.states = []; if (R < 900) return; for (const n of land.names) { const p = spot(n.u, T); if (p.z < 0 || p.x < 0 || p.x > W || p.y < 0 || p.y > H) continue; me.states.push({ ...p, text: R > 2600 || n.k === '*' ? n.name : n.k }); }
   }
   // Places in one building, or round the corner from each other, never come apart however close you go. From `FAN` in, they hang in a fan under
   // their spot instead, each on a thread, so that every place can be tapped. `knots`: who hangs together. `fanOf`: how wide the fan of n is, and where each hangs.
@@ -152,9 +152,9 @@ const danceMap = (() => {
   const mark = p => `<svg class="mapmark" viewBox="0 0 20 20" aria-hidden="true">${p.hall || p.wish ? `<path d="M10 1.800l2.500 5.300 5.800.7-4.300 4 1.100 5.800L10 14.700l-5.100 2.900L6 11.800l-4.300-4 5.800-.7z" ${p.hall ? 'fill="#ffc93c" stroke="#4a3300"' : 'fill="none" stroke="currentColor"'} stroke-width="1.500" stroke-linejoin="round"/>` : p.kind === 'hall' ? '<circle cx="10" cy="10" r="4.500" fill="var(--accent)"/>' : '<path d="M10 4l6 6-6 6-6-6z" fill="var(--accent)"/>'}</svg>`;
   const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const MONTHS = 'January,February,March,April,May,June,July,August,September,October,November,December'.split(','), byName = (a, b) => a.short.localeCompare(b.short);
-  // The long groups have headings of their own: a state or province for the dances, the month they begin for the weekends.
-  const GROUPS = [['Dance here in the simulator', p => p.hall], ['Halls we’d like to build', p => p.wish && !p.hall], ['More places to dance', p => !p.wish && !p.hall && p.kind === 'hall', stateOf], ['Festivals, weekends and camps', p => !p.wish && !p.hall && p.kind !== 'hall', p => MONTHS[p.month - 1] || 'At other times']];
-  const WHEN = { weekly: p => p.often === 'weekly', monthly: p => !!p.often, away: p => p.kind !== 'hall' };
+  // The long groups have headings of their own: a state or province for the dances, the month they begin for the weekends, and the country for all of those abroad.
+  const GROUPS = [['Dance here in the simulator', p => p.hall], ['Halls we’d like to build', p => p.wish && !p.hall], ['More places to dance', p => !p.wish && !p.hall && p.kind === 'hall' && !abroad(p), stateOf], ['Festivals, weekends and camps', p => !p.wish && !p.hall && p.kind !== 'hall' && !abroad(p), p => MONTHS[p.month - 1] || 'At other times'], ['Around the world', p => !p.wish && !p.hall && abroad(p), stateOf]];
+  const WHEN = { weekly: p => p.often === 'weekly', monthly: p => !!p.often && p.often !== 'seldom', away: p => p.kind !== 'hall' };
   function rows(of) {
     const ul = make('ul'); for (const p of of) { const b = make('button', 'maprow'); b.type = 'button'; b.dataset.place = p.id; b.innerHTML = mark(p); const t = make('span'); t.append(make('b', '', p.name), make('small', '', p.town + (p.when ? ' · ' + p.when : ''))); b.append(t); if (me.been.includes(p.id)) b.append(make('i', 'mapbeen', 'visited')); b.onclick = () => choose(p.id); const li = make('li'); li.append(b); ul.append(li); } return ul;
   }
