@@ -43,8 +43,8 @@ figure that doesn't start on a phrase boundary (8-beat calls start an 8-beat phr
 
 ### How long moves take
 A move that can go different distances takes time in proportion (Ryan: "if the standard movement takes 8 beats to go
-one full revolution, then a half revolution should take 4"). `PACE` in the engine holds the beats for once round, or for
-the whole of it; `beatsFor` multiplies by how far the move goes. The checks, the ratings, the card reader and the editor
+one full revolution, then a half revolution should take 4"). Each figure's file says the beats for once round, or for
+the whole of it (`beats: { onceRound: … }`, gathered in `PACE`); `beatsFor` multiplies by how far the move goes. The checks, the ratings, the card reader and the editor
 all use it.
 
 The chart gives one number for each move and mostly doesn't say how far, so it was read with 376 shared dances. An
@@ -129,7 +129,7 @@ Moves are grouped by what they do to the dancers' positions. Each category has a
 | 7 | Weaves | Dancers thread past each other along a figure-eight path |
 | 8 | Travel and progress | Couples move along the set or to new neighbors |
 
-The full list of moves in each category is the `POOL` list in `src/app/editor/pool.js`. Moves that aren't animated yet can still be
+Each figure's category is the `family` in its file (`src/figures/`), and the order of the list is `POOL` in `src/app/editor/pool.js`. Moves that aren't animated yet can still be
 placed in a dance; dancers stand still during them and the checks show a caution.
 
 ## Figures

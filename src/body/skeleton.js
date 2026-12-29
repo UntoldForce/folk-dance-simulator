@@ -50,5 +50,5 @@ function poseBones(M, q) {
 
 // How high joined hands are held (metres), by figure; and the figures where somebody goes under them.
 const PALMS_UP = 1.27;   // (a ricochet: palms pressed together, fingers up, between the chest and the shoulders)
-const HOLD_UP = { ...Contra.byFigure(f => f.handsUp !== 'overhead' && f.handsUp), grandChain: 1.12, coupleRound: 1.12, wave: 1.24 };
-const HANDS_OVER = new Set([...Object.keys(Contra.byFigure(f => f.handsUp === 'overhead')), 'ripSnort', 'twirl']), EYES_ON = new Set([...Object.keys(Contra.byFigure(f => f.eyesOn)), 'coupleRound']);
+const HOLD_UP = { ...Contra.byFigure(f => f.handsUp !== 'overhead' && f.handsUp), wave: 1.24 };
+const HANDS_OVER = Contra.figuresThat(f => f.handsUp === 'overhead'), EYES_ON = Contra.figuresThat(f => f.eyesOn);

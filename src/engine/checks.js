@@ -5,8 +5,7 @@
   // along a long line, …); the people a move names are the ones who dance it (partners with partners, the neighbor
   // the dance means, the shadow); nobody is left without anyone to dance a move with; and nobody has to run, spin or
   // jump faster than a person can. One note per move and kind of problem, naming a dancer and the beat.
-  const NO_HANDS = new Set([...Object.keys(byFigure(f => f.hands === 'none')), 'siding', 'sharpSiding',
-    'honour', 'heyThreeSide', 'grandSquare', 'peek', 'roundTwo', 'circularHey', 'splitRing', 'face']);
+  const NO_HANDS = figuresThat(f => f.hands === 'none');
   const NUM_WORD = { '2nd': 2, second: 2, '3rd': 3, third: 3 };
   const ROLE_HANDS = new Set(['swing', 'californiaTwirl', 'courtesyTurn']);   // (moves whose hands differ by role)
   // The hands a move is danced with, for one dancer of it (by role), as { R, L }: { kind: 'hand', theirs } for a hand

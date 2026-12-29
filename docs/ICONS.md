@@ -6,7 +6,7 @@ Claude.
 
 ![Every move's picture](pictures/moves.jpg)
 
-**In a hurry?** Read [What a picture says](#what-a-picture-says), copy the closest line in `SIGNS` in `src/app/editor/pictures.js`, then run
+**In a hurry?** Read [What a picture says](#what-a-picture-says), copy the closest `picture` in `src/figures/` into your move's file, then run
 `node tools/move-pictures.js "Your move"` and look at the result.
 
 ---
@@ -112,37 +112,29 @@ the move on its side. **Any move that's usually 2 beats should be wide**, and mo
 
 ## The code
 
-It's all in `src/app/editor/pictures.js`.
+Each move's picture is in its figure's file, in `src/figures/`. The rest is in `src/app/editor/pictures.js`.
 
 | Name | What it is |
 |---|---|
-| `SIGNS` | The table: one line for each move, by its name in the move list (`POOL`) |
+| `SIGNS` | Every move's picture, by name, made from the files |
+| `PICTURE_TOOLS` | The helpers a file's `draw` is handed (`pairOf`, `roundEach`…) |
 | `signMaker` | The drawing kit: `g.at`, `g.go`, `g.hands` and so on |
 | `signOf(move, settings)` | Makes the picture for a move as it's set up, and remembers it |
 | `wordsOf` | The words on a block: the name, and the details under it |
 | `PIC` | The sizes: line weights, the gap, dancers, the wide band |
 | CSS `.sign`, `.pict`, `--g1` to `--g4` | The colors |
 
-### A line in `SIGNS`
-
-```js
-'Allemande': ['hold hands, walk round', (g, m) => { … }, 'R', 'x'],
-//  name         a few words for           how to draw it   │    │
-//               the tooltip                                │    which way to mirror it for the other side
-//                                                          the side you drew
-```
-
-- **The name** must match the move's `label` in `POOL` exactly.
-- **The few words** say what the picture shows, under about 35 letters, in small letters.
-- **The drawing** gets the kit (`g`) and the move's settings (`m`: `m.who`, `m.side`, `m.amt`).
-- **The last two** are only for a move with a left and a right. `'x'` swaps left and right (turns, circles and stars);
-  `'y'` swaps top and bottom (passing by one shoulder or the other, crossing the set).
-
-**If the move has a file in `src/figures/`,** its picture is there, with the same four things under names. The drawing kit's helpers are handed to it:
+### A picture in a figure's file
 
 ```js
 picture: { words: 'hold hands, walk round', side: 'R', mirror: 'x', draw(g, { pairOf, roundEach }, m) { … } },
 ```
+
+- **`words`** say what the picture shows, under about 35 letters, in small letters. They're the tooltip.
+- **`draw`** gets the kit (`g`), the helpers it asks for, and the move's settings (`m`: `m.who`, `m.side`, `m.amount`).
+- **`side` and `mirror`** are only for a move with a left and a right: the side you drew, and how to turn it into the other. `'x'` swaps left and right (turns,
+  circles and stars); `'y'` swaps top and bottom (passing by one shoulder or the other, crossing the set).
+- **`like: 'Swing'`** in place of `draw` uses another figure's picture.
 
 ### The kit
 
@@ -226,7 +218,7 @@ Same tool, same loop. What the messages mean:
 |---|---|
 | *an arrow or a hand comes within 1.8 of a dancer* | The ends are trimmed for you, so this is the **middle** of an arrow passing too close. Bend the path away, or make that dancer smaller |
 | *goes off the board* | Move the last point in. A barb sticks out 12.5 to the side of the line |
-| *has no picture yet* | There's no line in `SIGNS` with exactly that name |
+| *has no picture yet* | No figure has exactly that `name`, or it has no `picture`. Did you build? |
 | The test: *every arrow goes the way its dancers go*, with a move's name | Watch the move in the editor. Is the arrow the wrong way round, in the wrong role's color, or missing the mirror setting? If the picture is right and the *dancing* is wrong, note it in [NOT-YET.md](NOT-YET.md) |
 | The test: *two dancers touch* | Move them apart. A nose needs room too |
 
@@ -252,7 +244,7 @@ Two things that go wrong quietly:
   whole line is always in the tooltip.
 - **No beat numbers on the blocks.** The ruler shows them.
 
-If a name doesn't fit, **shorten the name** (its `say` in `POOL`) before touching the sizes.
+If a name doesn't fit, **shorten the name** (its `say`, in its file) before touching the sizes.
 
 ---
 
@@ -283,7 +275,6 @@ Never write a color into a picture. Use the kit, and it will follow the theme an
 
 ## Checklist
 
-- [ ] The name in `SIGNS` matches the move's `label`
 - [ ] It shows one idea, and the few words say the same thing
 - [ ] Dancers are where they start, facing the way they start
 - [ ] Role colors only for that role; everyone together is `n`

@@ -83,7 +83,7 @@
     const t = String(text).toLowerCase().replace(/\bgentlespoons?\b/g, 'larks').replace(/\bladles?\b/g, 'robins');
     return DETAILS.filter(d => d.re.test(t) && !readings.some(k => k && k.fig && d.used(k))).map(d => d.name);
   }
-  const DIAG_FIGS = new Set([...Object.keys(byFigure(f => f.onDiagonal)), 'promenade']);
+  const DIAG_FIGS = figuresThat(f => f.onDiagonal);
   function parseFigure(text) {
     const own = madeIn(text); if (own) return own.read;
     // A long wave in the center (or middle) of the set: any line that says both (Ryan), or that has dancers walk in to

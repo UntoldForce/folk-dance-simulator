@@ -1,16 +1,7 @@
 // What it says. Lines for the move being danced (by the engine's name for it), about this dance, and about dancing in general.
 // Text from a dance (its title, its caller) may be a stranger's, so all of it is only ever put on the page as text.
-const PET_SAYS = {
-  ...Contra.byFigure(f => Array.isArray(f.pet) && f.pet),
-  promenade: ['Such an elegant stroll. I’d wear a tiny cape.', 'Off they go, like two very fancy ducks.', 'Two by two! Is there an ark?', 'I could watch you stroll all day. I might.'],
-  ripSnort: ['RIP! And SNORT! Best name. Best move. I will not be taking questions.', 'Under the arch, quick, before they put it down!', 'Hang on, everybody! It’s a train made of friends.'],
-  grandSquare: ['Walk, walk, walk, turn. I practiced on a bathroom tile.', 'Nobody turn at the end! …Somebody always turns at the end.'], birdie: ['Is that MY cage? No, no, go ahead.', 'The crow hops in! I’m told crows are very tidy.'],
-  oyster: ['Did you find an oyster? I found a sock.', 'Duck! No, the other kind of duck.'], peek: ['Peekaboo! I saw you.'], roundTwo: ['The rabbit is fine. The rabbit is having a lovely time.', 'Round and round the neighbors. So polite of them to stand still.'],
-  splitRing: ['Excuse me, coming through! Thank you! Bye!'], leadAway: ['Off for a little walk. Back in four beats.'],
-  siding: ['Side by side, have a look, and back. Hmm! Nice.'], honour: ['Such bowing! I bowed too. I’m just very low already.', 'I curtsied and fell over. Gracefully.'],
-  clap: ['Clap clap! I helped.', 'That’s applause that got into the dance.'],
-};
-const PET_SAME = { ...Contra.byFigure(f => typeof f.pet === 'string' && f.pet), grandChain: 'chain', grandRL: 'squareThrough', circularHey: 'hey', roundCouple: 'peek', leadThrough: 'leadAway', coupleRound: 'promenade', leadOut: 'leadAway', toBottom: 'outside', openChain: 'chain', dolphinHey: 'hey', forwardBack: 'longLines' };
+const PET_SAYS = Contra.byFigure(f => Array.isArray(f.pet) && f.pet);
+const PET_SAME = Contra.byFigure(f => typeof f.pet === 'string' && f.pet);
 const PET_ANY = ['I’d ask you to dance, but I’m mostly round.', 'Is there a snack break? Asking for a me.', 'Good dancers know the moves. Great dancers smile when they miss one.', 'I like your cursor. It has a good sense of direction.', 'Drink some water! Dancers, and you too.', 'New dancers are the best dancers. They’re about to have so much fun.',
   'If I had a partner, I’d put a heart on the dance card.', 'I’m learning to call. Ahem. “Everybody… be adorable.”', 'Thank the band! Thank the caller! Thank the egg!', 'Every person here started out not knowing any of this.', 'Do you come here often? I live here.', 'I’ve been practicing my twirl. *twirls* Did you see?',
   'I wrote your name on my dance card. Twice. In crayon.', 'Boop! That was you. You booped me.', 'I saved you a spot. It’s right here next to me.', 'I have three thoughts and they’re all about dancing. One is about cheese.', 'I counted all the feet. It’s an even number. Phew.', 'I’m clapping for everybody. My clap is very small. Listen. …See?',

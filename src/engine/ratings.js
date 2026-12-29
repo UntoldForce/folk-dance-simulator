@@ -8,24 +8,12 @@
   //
   // How hard each move is for a crowd, on the dancers' experience scale (0: nobody needs telling; 0.5: a usual evening's
   // dancers manage; 1: experts). Checked against which moves beginners' programmes leave out (docs/RATINGS.md).
-  const MOVE_SKILL = {
-    ...byFigure(f => f.difficulty),
-    forwardBack: 0, clap: 0, honour: 0, upDouble: 0,
-    fallBack: 0.05, promenade: 0.25,
-    cue: 0.1,
-    siding: 0.2,
-    grandRL: 0.4, nextSquare: 0.4, sharpSiding: 0.4,
-    castAcross: 0.5,
-    heyThreeSide: 0.6, openChain: 0.6, holeInWall: 0.6,
-    leadOut: 0.2, face: 0.05, peek: 0.2, leadAway: 0.25, oyster: 0.3, leadThrough: 0.35, toBottom: 0.35, coupleRound: 0.4, birdie: 0.4, splitRing: 0.4, grandChain: 0.4, roundCouple: 0.45, roundTwo: 0.5, circularHey: 0.6, ripSnort: 0.6, grandSquare: 0.6,
-    doubleFigureEight: 0.75, chevron: 0.75,
-    crossoverMirrorHey: 0.85, dolphinHey: 0.9,
-  };
+  const MOVE_SKILL = { ...byFigure(f => f.difficulty), cue: 0.1 };
   // Named moves, by the card's words (they compile to the moves they're made of).
   const NAMED_SKILL = [[/\begg\s*beater\b/i, 0.8, 'the eggbeater'], [/\brevolving door\b/i, 0.55, 'the revolving door'], [/\brang[- ]?tang\b/i, 0.55, 'the rang tang']];
   // Moves that gather people in again: hands joined, somebody to steer you. How much of the crowd's muddle each clears
   // up in 8 beats (0–1).
-  const GATHERS = { ...byFigure(f => f.gathers), forwardBack: 0.65, promenade: 0.55 };
+  const GATHERS = byFigure(f => f.gathers);
   const FIND_WHO = /\bshadows?\b|\bsame[- ]role\b|\bsrn\d?\b|\bcorners?\b|\b(?:2nd|3rd|second|third) neighbou?rs?\b|\bN[3-9]\b/i;
   const UNEVEN = /\bmirror|\bhandy hand|\bsplit|\bassist|\bdiagonal|\bwhile\b|\bmeanwhile\b|\bothers?\b/i;
   const NEW_WHO = /\b(?:next|new|2nd|second|3rd|third) neighbou?rs?\b|\bN[2-9]\b/i;

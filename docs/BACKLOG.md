@@ -3,6 +3,16 @@
 Things noticed and agreed worth doing, not yet scheduled. Newest at the top. When one is picked up, move it into
 `DESIGN.md` with the decisions made.
 
+## Two English figures that are read as something else
+Found in December 2026, while giving every figure a file of its own; older than that. The simulator can dance both, but the words for them, even the
+ones its own editor writes, are read as a different figure, because an earlier rule in `src/engine/read-moves.js` matches first:
+
+- "Ones crossover mirror hey" is danced as an ordinary hey for three (the rule for "mirror hey" comes first).
+- "Double figure eight, 2s cross up as 1s cast down" is danced as a cast off by the ones (the rule for "1s cast down" comes first).
+
+Putting them right changes how they dance, so someone who knows the figures should watch them afterwards. Then take them out of `MISREAD` in
+`tests/figure-files.js`, which fails until that's done, and record the dancing again (`node tests/recording.js --save`).
+
 ## Chorus Jig: hands in the casting (A2)
 Nicole, December 2026: "The hand holding for the casting in A2 isn't quite right." The ones go down the center and
 cast off around the twos; who takes whose hand, and when they let go, needs checking against how the dance is

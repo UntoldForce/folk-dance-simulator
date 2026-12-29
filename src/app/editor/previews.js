@@ -1,45 +1,6 @@
 // ----- Move previews: one hands-four dancing just this move, on a loop -----
 // What each move is, in plain words (our own descriptions; see docs/FIGURES.md).
-const DESCRIPTIONS = {
-  ...Contra.byName(f => f.about),
-  'Forward and back': 'In a square, the named couples (or everyone) walk four steps into the middle and four steps back.',
-  'Promenade': 'In a square, partners side by side, lark on the inside, walk counter-clockwise around the square to the lark\'s home place, then wheel to face in.',
-  'Grand right and left': 'In a square, face your partner and pull by right, then the next by left, and so on, larks going counter-clockwise and robins clockwise. Half way you meet your partner on the far side; all the way brings you home.',
-  'Next square': 'In a grid square, the named couples pass through the middle of their square and carry on into the same place in the next square. A couple with no square beyond them turns as a couple to face back in.',
-  'Rip and snort': 'In a square, everyone joins hands. One couple leads down the middle and under an arch made by the couple opposite, pulling the line after them. Then they let go of each other: the lark goes left, the robin right, and each draws half the line round the outside until everyone is home. The arching couple turn under their own arms to finish. Name another couple to have them lead: “Couple 3 rip and snort”.',
-  'Split the ring': 'In a square, one couple goes down the middle and between the couple opposite. They part, lark to the left and robin to the right, and walk round the outside to home.',
-  'Grand square': 'In a square, everyone walks the edges of a small square, four beats to a side, turning a quarter at each corner. The heads start forward while the sides back away from their partners. After 16 beats everyone is home, and then you do it all in reverse. Half stops after the first 16.',
-  'Four robins chain': 'In a square, all four robins star by the right in the middle, half way round to the lark opposite (or three quarters, to the one after), who turns them with a courtesy turn.',
-  'Weave the ring': 'A grand right and left without hands: larks go counter-clockwise and robins clockwise, passing right shoulders, then left, and so on until you meet your partner on the far side.',
-  'Lead to the right': 'In a square, the named couples walk round to face the couple on their right, ready to dance with them. “On to the next” goes on to the couple after; “heads go home” brings them back.',
-  'Promenade the outside': 'In a square, the named couples promenade counter-clockwise round behind the others, half way to the opposite place. It can go three quarters, or all the way home.',
-  'Take a little peek': 'In a square, a couple facing another separates, and the two of them lean round behind the others to look at each other. Then they come back to the middle. Usually a swing follows.',
-  'Around that couple': 'In a square, a couple facing another separates, goes round outside them, meets behind, and comes back between them. “Through that couple” goes between first, then back round the outside.',
-  'Lady round the lady': 'In a square, a couple facing another goes between them and round the robin, the visiting robin leading. The robin then goes on round the lark alone, while the visiting lark waits: “lady round the lady, and the gent also; lady round the gent, and the gent don\'t go”.',
-  'Chase the rabbit': 'In a square, a couple facing another weaves round the two of them, the lark chasing the robin round the other robin. Then the robin chases the lark round the other lark.',
-  'Dive for the oyster': 'In a square, two couples join hands in a ring. The visiting couple ducks a little way under the others\' arch and backs out; then the others duck under theirs. No letting go.',
-  'Birdie in the cage': 'In a square, two couples are together. The visiting robin (the birdie) stands in the middle while the other three circle left round. Then “birdie hops out and the crow hops in”: the lark takes a turn inside.',
-  'Lead out and back': 'English: the two on each side take near hands, turn their backs on the set, walk out toward the wall, turn in toward each other, and lead back.',
-  'Lead through and cast back': 'English: the active couple takes hands and leads between the other two, then parts and casts back round them on the outside to place.',
-  'Fall back and come forward': 'English: both lines walk backward away from each other, four steps, and come forward again to place.',
-  'Cast to the bottom': 'English, in a longer set: the active couple turns out and walks down the outside of the set, past everyone, to last place. The others move up.',
-  'Dance-round': 'English: partners take a ballroom hold and waltz (or skip) round the other couple, each couple turning clockwise as they travel counter-clockwise.',
-  'Half promenade': 'English: partners meet in the middle, take hands, and walk round counter-clockwise with the other couple to change places with them.',
-  'Hole in the wall cross': 'Walk toward each other; just before you would bump, sidle around each other face to face in a half circle, then back away into each other\'s place.',
-  'Chevron': 'English: one pair of corners (usually first corners) cross diagonally by the named shoulder; the other pair cast round the outside of their own side into the crossers\' places while the crossers back straight across into theirs. In a proper set, the couples end progressed.',
-  'Siding': 'Walk toward the other dancer and a little to your left so your right shoulders come side by side in the middle (left siding is the mirror image), then fall back home. Often done right, then left.',
-  'Sharp siding': 'Cecil Sharp\'s version: cross to each other\'s places passing left shoulders, turning to keep facing each other, then come back along the same track.',
-  'Up a double': 'Holding hands with your partner, face up the hall, take four steps up (or three and a close), then four back to place.',
-  'Fall back': 'Facing the middle of the set, walk backward away from it, often holding your neighbor\'s hand.',
-  'Honour': 'Bow or curtsey to the named dancer. Shown as facing them with a small dip toward them.',
-  'Clap': 'Clap in time to the music. Dancers stay where they are.',
-  'Half open ladies chain': 'English: the robins meet in the middle and pull by right, going on to the far side. Each lark walks a small counter-clockwise loop along the side, away from home and back, and halfway round takes the arriving robin by the left hand to turn them half. Larks end home; robins end diagonally across from where they started.',
-  'Dolphin hey': 'English: a hey for three across the set in which the active couple travel together as one unit, robin leading toward the robins\' side and lark leading back; at each end they turn around, so the lead changes. The other couple weave at the ends. Starts with the active couple in the middle of a line across.',
-  'Crossover mirror hey': 'English, in a three-couple set: the first couple cross over at the very start, then each side heys for three, the two heys mirror images of each other. The first couple end crossed over.',
-  'Hey for three on the side': 'English: one dancer (usually the first lark) crosses between the two dancers on the other side, passing the lower one by the right, and the three weave a figure eight along that side; the crosser loops back home at the end. The partner opposite waits.',
-  'Cast across': 'English: the leaders (usually the robins), holding inside hands, lead across between the two dancers opposite, part, and cast back round the outside of them to their own places.',
-  'Double figure eight': 'English: both couples dance a full figure eight at once, out of step: the twos cross up through the middle while the ones cast down around the outside (or the other way round), following the same track. Everyone ends at home.',
-};
+const DESCRIPTIONS = Contra.byName(f => f.about);
 // Moves animated from a description with some guesswork: worth checking by eye.
 // Moves still simplified or not yet seen by a dancer (after the October 2026 review against The Caller's Box glossary
 // and the English tutorial's animations; see docs/REVIEW.md).
