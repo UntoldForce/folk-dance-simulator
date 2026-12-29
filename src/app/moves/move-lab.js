@@ -47,7 +47,7 @@ const moveLab = (() => {
   }
   const openMine = id => { const m = moveBox.get(id); if (m) start(m, 'mine'); };
   // A basic move: worked out by the simulator, then written down as nodes. (Balances, sets and swings have steps of their own, so those are written down as well.)
-  const upTo = (k, h) => (HANDS_OVER.test(k.fig) && h.b != null ? 1.8 : HOLD_UP[k.fig] || null), ownSteps = k => /^(balance|balanceRing|balanceWave|set|swing)$/.test(k.fig);
+  const upTo = (k, h) => (HANDS_OVER.has(k.fig) && h.b != null ? 1.8 : HOLD_UP[k.fig] || null), ownSteps = k => /^(balance|balanceRing|balanceWave|set|swing)$/.test(k.fig);
   function openBasic(label, m) {
     const def = POOL.find(d => d.label === label && !d.made); if (!def) return; const mods = { ...def.d, ...(m || {}) }, beats = usualFor(def, mods), pv = previewOf(def, mods, beats); if (!pv) return;
     const c = pv.c, last = c.calls[c.calls.length - 1], ks = c.calls.filter(q => q.src === last.src && q.pass === last.pass && q.t1 > q.t0), k = { ...ks[0], t1: last.t1, holds: ks.flatMap(q => q.holds || []) }, ids = Contra.tracers(c, k), sig = Contra.sayOf(ks[0]), fix = moveBox.fix(sig);

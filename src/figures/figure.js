@@ -11,30 +11,39 @@
   //
   // How it's danced (`dancers`: where each one is; `move`: what the line of the dance says; `around`: the set, and everyone's sizes)
   //   group       'pair' or 'four': how many dance it together
+  //   anyNumber   true: a 'four' that any number can dance (a circle, long lines)
+  //   keepsFacing true: they start it facing whichever way they already are
   //   path        (dancers, move, around) => a path for each dancer, from u = 0 to 1 (docs/ADDING-A-MOVE.md, step 2)
-  //   hands       (dancers, move, around) => who holds whose hand, from when to when (see engine/holding.js); or 'none'
+  //   hands       (dancers, move, around) => who holds whose hand, from when to when (see engine/holding.js); or 'none',
+  //               if the Checks should say so when somebody is still holding one; or left out, if it could be either
   //   handsNamed  (move, lark) => the hands the words ask for, for the Checks
-  //   handsUp     how high joined hands are held in 3D, in metres, if it isn't at the waist (1)
+  //   handsUp     how high joined hands are held in 3D, in metres, if it isn't at the waist (1); or 'overhead', if somebody goes under them
   //   handsCross  true: an arm across the body is part of it
   //   eyesOn      true: they look at each other
   //   onDiagonal  true: it can be danced "on the left diagonal"
   //   leadIn      what comes first when it can't start from long lines (see SETUP in engine/how-long.js)
-  //   how         the hold and the footwork, in a sentence or two
+  //   how         the hold and the footwork, in a sentence or two, for Step by step
   //
   // How long, and how hard
-  //   beats       a number, if it always goes the same distance; { onceRound: n } if it depends how far; or (move) => a number
+  //   beats       a number, if it always goes the same distance; { onceRound: n } if it depends how far; or (move) => a number;
+  //               or left out, if nobody has said: then `editor` has to say what to start with
+  //   beatsFrom   where that number comes from, if it isn't the ContraLab chart (the Checks name it)
   //   difficulty  0 needs no telling, 0.5 a usual evening's dancers manage, 1 is for experts (docs/RATINGS.md)
+  //   gathers     how well it brings lost dancers back in, from 0 to 1, if it does (hands joined, somebody to steer you)
   //
   // In the editor
-  //   choices     { who, side, amount }: what can be chosen (who: 'anyPair', or a list)
-  //   usual       { who, side, amount }: how it starts out
-  //   editor      { family, say, recognize, english, beats }: its family (1 to 9), how it's written in a dance, how to know that
-  //               wording again, true if it's English, and its beats only if the editor starts it with different ones from `beats`
+  //   choices     { who, side, amount, … }: what can be chosen (who: 'anyPair', or a list; `direction` and `ricochet` have one user each)
+  //   usual       { who, side, amount, … }: how it starts out
+  //   editor      { family, say, recognize, english, beats, setup }: its family (1 to 9), how it's written in a dance, how to know that
+  //               wording again, true if it's English, its beats only if the editor starts it with different ones from `beats`, and what
+  //               comes first in its little preview, if that isn't `leadIn`. `say` is the words, with {who}, {side} and {amount}
+  //               filled in, or (m, tools) => the words (`SAY_TOOLS` in app/editor/pool.js)
   //   picture     { words, draw: (g, tools, m) => …, side, mirror }, or `like`, the name of the figure drawn the same (docs/ICONS.md)
   //   lesson      { steps, end, tip }: the steps for Learn (app/learn/lessons.js)
   //   pet         lines for the pet; or the code of a figure whose lines it borrows
   //
-  // A version is nearly the same figure under another name: it says only what's different, and has the rest from the main one.
+  // A version is nearly the same figure under another name: it says only what's different, and has the rest from the main one
+  // (null: the main one has this, and it doesn't).
   //   versions    { 'Its name': { code, … } } (with no code of its own, it's danced as the main one, and only the page tells them apart)
   //
   // `node tests/figure-files.js` checks that nothing's missing or misspelled.

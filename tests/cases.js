@@ -12,7 +12,7 @@ const FIGS = [
   [8, 'Square through 2'], [16, 'Square through 4'], [8, 'Robins give and take'], [8, 'Half hey, robins pass right to start'], [8, 'Half hey, robins pass left to start'], [8, 'Half hey, larks pass left to start'], [8, 'Half hey, larks pass right to start'], [16, 'Hey for four, robins pass left to start'],
   [16, 'Hey for four, larks pass left to start'], [8, 'Ones half figure eight'], [16, 'Ones figure eight'], [8, 'Slice left'], [4, 'Shift left'], [8, 'Zig left zag right'], [8, 'Zig right zag left'], [16, 'Zipper 2'],
   [2, 'Veer right'], [8, 'Ones lead down the center'], [8, 'Down the hall in a line of four'], [8, 'Up the hall in a line of four'], [8, 'In short lines, go forward and back'], [4, 'Short wavy lines'],
-  [4, 'Ones cast off'], [4, 'Ones cast down'],
+  [4, 'Ones cast off'], [4, 'Ones cast down'], [4, 'Neighbor box the gnat'], [4, 'Neighbor balance (RH)'], [8, 'As couples do-si-do'],
   // English country dance figures
   [8, 'Partner side right'], [8, 'Neighbor siding left'], [8, 'Partner sharp siding'], [8, 'Up a double and back'], [4, 'Fall back'],
   [2, 'Honour your partner'], [2, 'Clap'], [2, 'Robins adjust a little forward'], [2, 'Larks adjust a step to the left'], [2, 'Everyone adjust a step back'], [2, 'Ones adjust a little to the right'], [4, 'Neighbor hole in the wall cross'], [8, 'Partner turn by the right hand 1'],
@@ -36,6 +36,7 @@ const LEADINS = [
   ['Duple Minor - Improper', '(8) Down the hall in a line of four', 4, 'Dixie twirl'],
   ['Duple Minor - Improper', '(8) Down the hall in a line of four', 2, 'Turn alone'],
   ['Duple Minor - Improper', '(4) Form a wave of four (NR, WL)', 4, 'Balance the wave'],
+  ['Duple Minor - Improper', '(4) Circle left 2 places', 4, 'Return'],
   ['Duple Minor - Improper', '(4) Form a wave of four (NR, WL)', 6, 'Trade the wave'],
   ['Duple Minor - Improper', '(4) Form a wave of four (NR, WL)', 4, 'Slide right'],
   ['Duple Minor - Improper', '(4) Form a wave of four (NR, WL)', 4, 'Walk forward on right diagonal'],

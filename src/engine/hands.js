@@ -3,60 +3,6 @@
   const HOLDS = {
     ...byFigure(f => typeof f.hands === 'function' && f.hands),
     made: (ps, call, ctx) => madeHolds(ps, call, ctx),   // (see the moves people make)
-    balance: (ps, call) => (call.hand ? sameHand(call.hand, 0, 1)(ps) : []),
-    pullBy: (ps, call) => sameHand(call.hand, 0, 0.6)(ps),
-    boxTheGnat: sameHand('R', 0, 1),
-    swatTheFlea: sameHand('L', 0, 1),
-    // Swing (ballroom hold): his left hand holds her right out to the side, his right arm goes round to her left shoulder
-    // blade, her left hand rests on his right shoulder (`frame`: held as in a ballroom; see handGeometry).
-    // (Held from when they've come together, 15% of the way in, as the swing plan has it, until they open out.)
-    swing: (ps, call, ctx) => { const [l, r] = larkFirst(ctx); return ballroom(l, r); },
-    californiaTwirl: (ps, call, ctx) => { const [l, r] = larkFirst(ctx); return [hold(l, 'R', r, 'L')]; },
-    starThrough: (ps, call, ctx) => { const [l, r] = larkFirst(ctx); return [hold(l, 'R', r, 'L', 0, 0.8)]; },
-    // Courtesy turn: left hands joined in front, the lark's right hand at the small of her back.
-    courtesyTurn: (ps, call, ctx) => { const [l, r] = larkFirst(ctx); return [hold(l, 'L', r, 'L'), hold(l, 'R', r, 'back')]; },
-    turnAsCouple: () => [hold(0, 'near', 1, 'near')],
-    butterflyWhirl: () => [hold(0, 'near', 1, 'near')],
-    gate: () => [hold(0, 'near', 1, 'near')],
-    rollAway: () => [hold(0, 'near', 1, 'near', 0, 0.9)],
-    halfSashay: () => [hold(0, 'near', 1, 'near', 0, 0.9)],
-    poussette: (ps, call) => whoSets(call.who === 'neighbors' ? 'neighbors' : 'partners', { L1: 0, R1: 1, L2: 2, R2: 3 })
-      .flatMap(([i, j]) => [hold(i, 'R', j, 'L'), hold(i, 'L', j, 'R')]),
-    coupleDosido: (ps, call) => whoSets(call.who === 'neighbors' ? 'neighbors' : 'partners', { L1: 0, R1: 1, L2: 2, R2: 3 })
-      .map(([i, j]) => hold(i, 'near', j, 'near')),
-    // Long lines: hands along each side, with whoever is beside you (across hands-fours too: see linesAcross).
-    // (In a circle, a circle mixer's ring or a Sicilian circle's inner and outer rings, each ring holds hands all round:
-    // Nicole's step-by-step checks found a circle mixer's ring split in two between partners.)
-    longLines: (ps, call, ctx) => ctx.sq && ps.length > 4 ? ringsHolds(ps) : [-1, 1].flatMap(side => { const on = ps.map((d, i) => i).filter(i => Math.sign(ps[i].x - ctx.cx) === side).sort((i, j) => ps[i].y - ps[j].y);
-      return on.slice(1).filter((j, k) => Math.abs(ps[j].y - ps[on[k]].y) < 1.6 * ctx.p.neighborGap).map((j, k) => hold(on[k], 'near', j, 'near')); }),
-    shortLines: (ps, call) => lineHolds(ps, shortLineFacing(ps, call), call.fb ? 0.25 : 0.6, 1),
-    circle: ps => ringHolds(ps, 0.08, 0.92),
-    balanceRing: ps => ringHolds(ps, 0, 1),
-    star: (ps, call) => ps.map((d, i) => ({ a: i, ah: call.side === 'L' ? 'L' : 'R', center: true, u0: 0.1, u1: 0.9 })),
-    facingStar: (ps, call, ctx) => { const st = facingStarSetup(ps, call, ctx);
-      return [...ps.map((d, i) => ({ a: i, ah: st.center(i), center: true, u0: 0.1, u1: 0.9 })), ...st.pairs.map(([i, j]) => hold(i, st.free(i), j, st.free(j), 0.15, 0.85))]; },
-    starPromenade: (ps, call, ctx) => { const { role, hand } = starPromenadeWho(call), other = hand === 'R' ? 'L' : 'R', mates = starPromenadeMates(ps, call, ctx);
-      return ps.flatMap((d, i) => { const mate = mates[i];
-        if (roleAt(ctx, i) !== role) return [];
-        // (The hand in the middle, and near arms round each other's backs.)
-        return [{ a: i, ah: hand, center: true, u0: 0.15, u1: 1 }, ...(mate >= 0 ? [hold(i, other, mate, 'back', 0.15, 1), hold(mate, hand, i, 'back', 0.15, 1)] : [])]; }); },
-    // Chain: the travellers take hands passing in the middle, then courtesy turn with the one across.
-    chain: (ps, call, ctx) => {
-      const mover = call.who === 'larks' ? 'L' : 'R', hand = mover === 'R' ? 'R' : 'L', movers = ps.map((d, i) => i).filter(i => roleAt(ctx, i) === mover);
-      const out = movers.length === 2 ? [hold(movers[0], hand, movers[1], hand, 0.15, 0.35)] : [];
-      for (const m of movers) {
-        const t = ps.map((d, i) => i).find(i => roleAt(ctx, i) !== mover && Math.sign(ps[i].x - ctx.cx) !== Math.sign(ps[m].x - ctx.cx));
-        if (t != null) {
-          // (A larks chain mirrors it: right hands joined, the robin's left hand at the lark's back.)
-          out.push(hold(t, mover === 'R' ? 'L' : 'R', m, mover === 'R' ? 'L' : 'R', 0.5, 1), hold(t, mover === 'R' ? 'R' : 'L', m, 'back', 0.5, 1)); }
-      }
-      return out;
-    },
-    // Right and left through: courtesy turn with the one who crossed beside you.
-    rightLeftThrough: (ps, call, ctx) => ps.map((d, i) => i).filter(i => roleAt(ctx, i) === 'L').flatMap(l => {
-      const r = ps.map((d, i) => i).find(i => roleAt(ctx, i) === 'R' && Math.sign(ps[i].x - ctx.cx) === Math.sign(ps[l].x - ctx.cx));
-      return r == null ? [] : [hold(l, 'L', r, 'L', 0.5, 1), hold(l, 'R', r, 'back', 0.5, 1)];
-    }),
     openChain: (ps, call, ctx) => {
       const mover = call.who === 'larks' ? 'L' : 'R', h = mover === 'R' ? 'R' : 'L', g = mover === 'R' ? 'L' : 'R', movers = ps.map((d, i) => i).filter(i => roleAt(ctx, i) === mover);
       if (movers.length !== 2) return [];
@@ -67,73 +13,10 @@
       }
       return out;
     },
-    contraCorners: (ps, call, ctx) => cornersPlan(ps, call, ctx).holds,
-    swingThrough: (ps, call, ctx) => waveHolds('swingThrough', 0.9)(ps, call, ctx),
-    // The wave down the middle: the two in the middle of each hands-four hold hands.
-    // (Within the hands-four here; the line is joined across hands-fours where the dance is put together.)
-    // A ricochet: the two press palms, like a high ten, as they bounce off each other (`palm`: nobody is held; the 3D view and the words say so).
-    hey: (ps, call, ctx) => (call.ricochet ? heyPlan(ps, call, ctx).touches || [] : []).flatMap(q => [hold(q.i, 'R', q.j, 'L', q.u, q.v), hold(q.i, 'L', q.j, 'R', q.u, q.v)]).map(h => ({ ...h, palm: true })),
-    centerWave: (ps, call, ctx) => middleLine(FIGURES.centerWave.plan(ps, call, ctx).map(f => f(1)), ctx.cx).map(([i, j]) => hold(i, 'near', j, 'near', 0.7, 1)),
-    // Arch and dive: each couple holds inside hands (the arch is the archers' joined hands).
-    archDive: (ps, call, ctx) => [['1'], ['2']].flatMap(([n]) => { const cp = [0, 1, 2, 3].filter(i => (ctx.keys[i] || '')[1] === n); return cp.length === 2 ? [hold(cp[0], 'near', cp[1], 'near')] : []; }),
-    // Square through (and rights and lefts): a hand with each one met, right then left..., as in a pull by.
-    squareThrough: (ps, call, ctx) => {
-      const n = Math.max(1, Math.round(call.turns || 2)), fns = FIGURES.squareThrough.plan(ps, call, ctx), out = [];
-      const w = ctx.sq && ps.every(d => Math.abs(d.x) > 1) ? 0.25 : 0, U = u => w + (1 - w) * u;
-      for (let k = 0; k < n; k++) {
-        const u = U((k + 0.5) / n), h = k % 2 ? 'L' : 'R', seen = new Set();
-        ps.forEach((d, i) => { const j = nearestAt(fns, i, u, () => true), key = [i, j].sort().join();
-          if (j != null && !seen.has(key)) { seen.add(key); out.push(hold(i, h, j, h, U((k + (k ? 0.2 : 0)) / n), U((k + 0.6) / n))); } });   // after turning to face them
-      }
-      return out;
-    },
-    // Give and take: the takers take two hands with the one opposite and pull them back across.
-    giveAndTake: (ps, call, ctx) => {
-      const taker = call.who === 'larks' ? 'L' : 'R', fns = FIGURES.giveAndTake.plan(ps, call, ctx);
-      return ps.flatMap((d, i) => { if (roleAt(ctx, i) !== taker) return [];
-        const j = nearestAt(fns, i, 0.5, j => roleAt(ctx, j) !== taker);
-        return j == null ? [] : [hold(i, 'R', j, 'L', 0.4, 0.95), hold(i, 'L', j, 'R', 0.4, 0.95)]; });
-    },
-    // Flutterwheel: the leaders join right hands in the middle, then each takes the one they bring across on her left arm.
-    flutterwheel: (ps, call, ctx) => {
-      const lead = call.reverse ? 'L' : 'R', fns = FIGURES.flutterwheel.plan(ps, call, ctx), leads = ps.map((d, i) => i).filter(i => roleAt(ctx, i) === lead), out = [];
-      if (leads.length === 2) out.push(hold(leads[0], lead === 'R' ? 'R' : 'L', leads[1], lead === 'R' ? 'R' : 'L', 0.12, 0.5));
-      for (const i of leads) { const j = nearestAt(fns, i, 0.6, j => roleAt(ctx, j) !== lead); if (j != null) out.push(hold(i, lead === 'R' ? 'L' : 'R', j, lead === 'R' ? 'R' : 'L', 0.5, 0.95)); }
-      return out;
-    },
-    // Slice: hands along each side, as in long lines.
-    slice: (ps, call, ctx) => HOLDS.longLines(ps, call, ctx),
     // Forward and back: a whole ring holds hands all round; couples (heads, sides) hold inside hands.
     forwardBack: (ps, call, ctx) => (ps.length > 4 ? ringHolds(ps, 0, 1) : partnerPairs(ctx).map(([l, r]) => hold(l, 'near', r, 'near'))),
-    // Waves: hands with the dancers beside you in the wave, once you're in it (or throughout a balance).
-    formWave: (ps, call, ctx) => waveHolds('formWave', 0.7)(ps, call, ctx),
-    passOcean: (ps, call, ctx) => waveHolds('passOcean', 0.75)(ps, call, ctx),
-    tradeWave: (ps, call, ctx) => waveHolds('tradeWave', 0.85)(ps, call, ctx),
-    slideWave: (ps, call, ctx) => waveHolds('slideWave', 0.85)(ps, call, ctx),
-    circulate: (ps, call, ctx) => waveHolds('circulate', 0.85)(ps, call, ctx),
-    walkDodge: (ps, call, ctx) => waveHolds('walkDodge', 0.85)(ps, call, ctx),
-    scootBack: (ps, call, ctx) => waveHolds('scootBack', 0.9)(ps, call, ctx),
-    spinTop: (ps, call, ctx) => waveHolds('spinTop', 0.9)(ps, call, ctx),
-    balanceWave: ps => waveNeighbours(ps).map(([i, j]) => hold(i, 'near', j, 'near')),
-    promenadeAcross: (ps, call, ctx) => promenadePairs(ps, ctx, call.who).flatMap(([l, r]) => [hold(l, 'R', r, 'R', 0.05, 1), hold(l, 'L', r, 'L', 0.05, 1)]),
-    promenadeAround: (ps, call, ctx) => ctx.sq ? HOLDS.promenade(ps, call, ctx) : promenadePairs(ps, ctx, call.who).flatMap(([l, r]) => [hold(l, 'R', r, 'R', 0.15, 0.85), hold(l, 'L', r, 'L', 0.15, 0.85)]),
-    dixieTwirl: ps => lineHolds(ps, ps[0].a != null ? ps[0].a : -Math.PI / 2, 0, 1),
     castAcross: (ps, call, ctx) => { const lead = call.who === 'larks' ? 'L' : 'R', two = ps.map((d, i) => i).filter(i => roleAt(ctx, i) === lead);
       return two.length === 2 ? [hold(two[0], 'near', two[1], 'near', 0.08, 0.4)] : []; },
-    castOff: (ps, call, ctx) => {
-      const act = call.who === 'twos' ? '2' : '1', of = k => ps.map((d, i) => i).filter(i => (ctx.keys[i] || '')[1] === k), a = of(act), o = of(act === '1' ? '2' : '1'), out = [];
-      if (call.long && a.length === 2) out.push(hold(a[0], 'near', a[1], 'near', 0.15, 0.3));
-      if (ctx.english && o.length === 2) out.push(hold(o[0], 'near', o[1], 'near', 0.3, 0.75));
-      return out;
-    },
-    leadDown: (ps, call, ctx) => { const act = call.who === 'twos' ? '2' : '1', two = ps.map((d, i) => i).filter(i => (ctx.keys[i] || '')[1] === act);
-      return two.length === 2 ? (call.back ? [hold(two[0], 'near', two[1], 'near', 0.1, 0.47), hold(two[0], 'near', two[1], 'near', 0.55, 0.9)] : [hold(two[0], 'near', two[1], 'near', 0.15, 1)]) : []; },
-    // Threading the needle, the ends let go as they go under; the centers keep their arch.
-    // (Hands with whoever is beside you in the line as it forms: the same order as the line itself.)
-    downHall: (ps, call, ctx) => { const o = hallOrder(ps, ctx), u1 = call.thread ? 0.62 : 1;
-      return o.slice(1).map((j, k) => hold(o[k], 'R', j, 'L', 0.15, call.thread && k === 1 ? 1 : u1)); },
-    // Up the hall: hands again once everyone has turned to face up.
-    upHall: ps => lineHolds(ps, Math.PI / 2, 0.12, 0.75),
     upDouble: (ps, call, ctx) => partnerPairs(ctx).map(([l, r]) => hold(l, 'near', r, 'near')),
     // Promenade: the skating hold, right hands and left hands joined.
     promenade: (ps, call, ctx) => !ctx.sq ? HOLDS.promenadeAcross(ps, call, ctx) : call.star ? promenadePairs(ps, ctx, call.who).flatMap(([l, r]) => [{ a: l, ah: 'L', center: true, u0: 0.2, u1: 0.8 }, hold(l, 'R', r, 'back', 0.2, 0.8), hold(r, 'L', l, 'back', 0.2, 0.8)]) : promenadePairs(ps, ctx, call.who).flatMap(([l, r]) => [hold(l, 'R', r, 'R', 0.15, 0.85), hold(l, 'L', r, 'L', 0.15, 0.85)]),
@@ -150,7 +33,6 @@
     oyster: ps => ringHolds(ps, 0, 1),
     birdie: (ps, call, ctx) => { const v = visitSpots(ps, ctx), B = (v.act.find(a => a[1] > 0) || [])[0], C = (v.act.find(a => a[1] < 0) || [])[0], [a, b] = v.oth.map(q => q[0]); if (B == null || C == null) return [];
       return [hold(a, 'near', b, 'near', 0.04, 0.98), ...[[C, 0.1, 0.48], [B, 0.55, 0.88]].flatMap(([m, u0, u1]) => [hold(m, 'near', a, 'near', u0, u1), hold(m, 'near', b, 'near', u0, u1)])]; },
-    basket: ps => ringHolds(ps, 0.12, 0.88),
     leadAway: (ps, call, ctx) => [-1, 1].flatMap(s => { const on = ps.map((d, i) => i).filter(i => (Math.sign(ps[i].x - ctx.cx) || 1) === s).sort((i, j) => ps[i].y - ps[j].y); return on.length < 2 ? [] : call.oneWay ? [hold(on[0], 'near', on[1], 'near', 0.2, 1)] : [hold(on[0], 'near', on[1], 'near', 0.12, 0.46), hold(on[0], 'near', on[1], 'near', 0.6, 0.97)]; }),
     leadThrough: (ps, call, ctx) => { const a = [0, 1, 2, 3].filter(i => ctx.keys[i][1] === (call.who === 'twos' ? '2' : '1')); return [hold(a[0], 'near', a[1], 'near', 0.12, 0.4)]; },
     toBottom: (ps, call, ctx) => { const a = ps.map((d, i) => i).filter(i => ctx.keys[i][1] === String(call.couple || 1)); return call.inside && a.length === 2 ? [hold(a[0], 'near', a[1], 'near', 0.12, 0.75)] : []; },
@@ -178,7 +60,7 @@
   const FRAME_OUT = 0.3, BLADE = 0.1;   // a ballroom hold: how far out to the side the joined hands are, and how far round her back his other hand is
   const MIN_HOLD = 1;   // beats: the shortest a hand is held (taking hold and letting go included)
   // Holds where crossing an arm in front of or behind the body is part of the figure.
-  const CROSSED_ON_PURPOSE = new Set(['downHall', 'swing', 'courtesyTurn', 'promenade', 'promenadeAcross', 'promenadeAround', 'dixieTwirl', 'boxTheGnat', 'swatTheFlea', 'californiaTwirl', 'starThrough', 'chain', 'rightLeftThrough', 'poussette', ...Object.keys(byFigure(f => f.handsCross))]);
+  const CROSSED_ON_PURPOSE = new Set(['promenade', ...Object.keys(byFigure(f => f.handsCross))]);
   function shoulder(p, h) { const s = h === 'R' ? 1 : -1; return { x: p.x + s * SHOULDER * Math.sin(p.a), y: p.y - s * SHOULDER * Math.cos(p.a) }; }
   function nearHand(p, q) { return dist(shoulder(p, 'R'), q) < dist(shoulder(p, 'L'), q) ? 'R' : 'L'; }
   function handGeometry(ids, holds, poseOf, t) {

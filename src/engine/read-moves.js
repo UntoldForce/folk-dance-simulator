@@ -83,7 +83,7 @@
     const t = String(text).toLowerCase().replace(/\bgentlespoons?\b/g, 'larks').replace(/\bladles?\b/g, 'robins');
     return DETAILS.filter(d => d.re.test(t) && !readings.some(k => k && k.fig && d.used(k))).map(d => d.name);
   }
-  const DIAG_FIGS = new Set([...Object.keys(byFigure(f => f.onDiagonal)), 'chain', 'rightLeftThrough', 'pullBy', 'swing', 'hey', 'circle', 'balance', 'balanceWave', 'dosido', 'shoulderRound', 'passThrough', 'star', 'boxTheGnat', 'seesaw', 'promenade', 'promenadeAcross']);
+  const DIAG_FIGS = new Set([...Object.keys(byFigure(f => f.onDiagonal)), 'promenade']);
   function parseFigure(text) {
     const own = madeIn(text); if (own) return own.read;
     // A long wave in the center (or middle) of the set: any line that says both (Ryan), or that has dancers walk in to
@@ -488,7 +488,6 @@
     if (/cast (off|down|up)/.test(t)) return { fig: 'castOff', who: who === 'twos' ? 'twos' : 'ones', long: /long cast/.test(t) };
     return { fig: null, who };
   }
-
 
   // A line can hold more than one figure ("Neighbors balance & swing", "Circle left 3/4 and pass through"). Split it
   // where "&", "and", "then" or ";" joins two parts that each read as a figure, give the later ones the same

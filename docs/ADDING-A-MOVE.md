@@ -6,8 +6,8 @@ name for something the simulator already dances may need only steps 1, 3, 6 and 
 Everything is in `src/`; the checklist says which file. Line numbers change, so search for the names in `code letters`. After each change run
 `node tools/build.js`, which puts the page, `index.html`, together again. Never change `index.html` itself.
 
-> **Figures are moving into files of their own.** Everything about the allemande is in one file, `src/figures/allemande.js`, and so are the
-> arm turn, two-hand turn, hand turn and Bentley allemande. The rest follow, a family at a time. **Give a new move a file too:** copy the closest
+> **Figures are moving into files of their own.** Everything about the allemande is in one file, `src/figures/allemande.js`, and each of the
+> other contra figures has one too. The English and square figures follow. **Give a new move a file too:** copy the closest
 > one in `src/figures/`, add it to the list in `src/index.html`, and fill it in. `src/figures/figure.js` says what each line is, and
 > `node tests/figure-files.js` says what's missing. The steps below still explain each part; where one names a table (`HOLDS`, `LESSONS`…), write it in
 > the file instead. (A file has plainer names: `move` for `call`, `around` for `ctx`, `dancers` for `ps`, `path` for `plan`; and in the editor's part, `family` for `cat`,
@@ -137,7 +137,7 @@ And its lesson for the Learn page, in `LESSONS`: the steps, each with the beat i
 above the list. `node tests/learn-browser.js` checks that every hand you mention is one the simulator uses.
 
 **In 3D** a new move works by itself. Only if its hands are held somewhere other than waist height does its figure need a line in
-`HOLD_UP` (the height in metres), or a place in `HANDS_OVER` if somebody turns under them. `node tests/view3d-browser.js` checks it.
+`HOLD_UP` (the height in metres), or a place in `HANDS_OVER` if somebody turns under them (in a file: `handsUp`, the height or `'overhead'`). `node tests/view3d-browser.js` checks it.
 
 ## 7. Draw it: `SIGNS`
 
