@@ -1,4 +1,8 @@
 // ---------- Dance editor: four part rows, a pool of moves, and figure settings ----------
+// What's being worked on: `sel`, the move of the dance that's open ({ part, index }); `adding`, a new move being set up ({ def, m, beats }); `held`, the
+// new move that's put aside while one of the dance's own is open; `addTo`, the part new moves go in; `preview`, the little dance on the move's card;
+// `added`, what it says when a move has just gone in; `shownAt`, when the card last opened.
+const editor = { sel: null, adding: null, held: null, addTo: null, preview: null, added: null, shownAt: 0 };
 const PART_NAMES = ['A1', 'A2', 'B1', 'B2'], PART_NAMES_2 = [...PART_NAMES, 'C1', 'C2', 'D1', 'D2', ...PART_NAMES.map(n => '2' + n)];   // (written out for two times through the tune: 2A1 to 2B2)
 // Role names: the dance is shown (and new figures written) with the chosen pair of names.
 const ROLE_SETS = { larks: ['Larks', 'Robins', 'Lark', 'Robin'], gents: ['Gents', 'Ladies', 'Gent', 'Lady'], men: ['Men', 'Women', 'Man', 'Woman'] };

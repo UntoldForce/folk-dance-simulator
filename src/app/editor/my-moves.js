@@ -25,7 +25,7 @@ const moveBox = (() => {
     if (typeof renderPool === 'function' && $('pool').children.length) renderPool();
   }
   const put = async q => { try { if (navigator.storage && navigator.storage.persist && !/firefox/i.test(navigator.userAgent)) navigator.storage.persist().catch(() => {}); } catch (e) { /* not here */ } try { await req('readwrite', st => st.put(q)); kept = true; } catch (e) { kept = false; } return kept; };
-  const ready = () => loading || (loading = req('readonly', st => st.getAll()).then(list => { for (const x of list) if (!(x && x.move && moves.has(x.move.id))) take(x); }).catch(() => { kept = false; }).then(() => { if (moves.size || fixes.size) { tell(); if (state.doc && fixes.size) build(); } }));
+  const ready = () => loading || (loading = req('readonly', st => st.getAll()).then(list => { for (const x of list) if (!(x && x.move && moves.has(x.move.id))) take(x); }).catch(() => { kept = false; }).then(() => { if (moves.size || fixes.size) { tell(); if (floorDance.written && fixes.size) runText(); } }));
   return { ready, all, tell, get: id => moves.get(id) && moves.get(id).move, fix: sig => fixes.get(sig), fixes: () => [...fixes.values()], raw: () => [...moves.values(), ...fixes.values()],
     put(m) { const q = { id: m.id, move: m, updated: Date.now() }; moves.set(m.id, q); tell(); return put(q); },
     putFix(sig, label, move) { const f = { id: 'fix:' + sig, sig, label, m: move.from ? move.from.m : {}, move, updated: Date.now() }; fixes.set(sig, f); tell(); return put(f); },

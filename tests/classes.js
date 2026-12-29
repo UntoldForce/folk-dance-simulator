@@ -1,8 +1,9 @@
-// Checks the two classes the app keeps itself in, without a browser: Settings (src/app/settings/settings.js) and Player (src/app/player.js).
+// Checks the three classes the app keeps itself in, without a browser: Settings (src/app/settings/settings.js), Player (src/app/player.js) and
+// FloorDance (src/app/floor-dance.js).
 // Run: node tests/classes.js
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-const { Settings, Player } = new Function(html.match(/<script id="classes">([\s\S]*?)<\/script>/)[1] + '\nreturn { Settings, Player };')();
+const { Settings, Player, FloorDance } = new Function(html.match(/<script id="classes">([\s\S]*?)<\/script>/)[1] + '\nreturn { Settings, Player, FloorDance };')();
 let failures = 0; const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if (!ok) failures++; };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), near = (a, b, e = 1e-6) => Math.abs(a - b) <= e, throws = fn => { try { fn(); return false; } catch (e) { return true; } };
 
@@ -60,4 +61,22 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), near = (a, b, e 
   q = at({ count: 4 }); q.p.play(0); q.p.seek(20); check(q.p.lead === 0 && q.p.beat === 20, 'moving on skips the count'); q.p.pause(); q.p.play(100); check(q.p.lead === 0, 'and there’s none from the middle');
   q = at({ count: 4 }); q.p.play(0); q.p.pause(); check(q.p.lead === 0 && !q.p.playing, 'pausing during the count ends it');
 }
+// ----- The dance on the floor -----
+{
+  // (A made-up engine: the words are the couples who dance, and the first of them.)
+  const f = new FloorDance({ read: text => ({ text: text.trim(), dance: { title: text.trim(), formation: 'improper', progression: 1 } }),
+    dance: d => { if (d.title === 'bad') throw new Error('no'); d.formation = 'becketCCW'; return { dancers: [...d.title].map(c => ({ id: 'L' + c, couple: c })), total: 64 }; } });
+  const heard = []; for (const w of ['dance', 'follow', 'rated']) f.on(w, () => heard.push(`${w} ${f.run} ${f.couple} ${f.dancer} ${f.ratings === undefined ? 'soon' : f.ratings && f.ratings.flow}`));
+  f.read(' abc ');
+  check(f.text === 'abc' && f.written.title === 'abc' && f.danced.dancers.length === 3 && same(heard.splice(0), ['dance 1 null null soon']), 'a dance is read, tidied and worked out, and whoever asked is told once it’s all in place');
+  check(f.said.formation === 'improper' && f.written.formation === 'becketCCW', 'what the card said is kept, beside what the dancing showed');
+  f.follow('b', 'Lb'); f.follow('c'); check(same(heard.splice(0), ['follow 1 b Lb soon', 'follow 1 c null soon']), 'one place says who’s followed: a couple, and which of them if one was chosen');
+  f.rate(1, { level: 2, ratings: { flow: 4 } }); check(f.level === 2 && same(heard.splice(0), ['rated 1 c null 4']), 'the ratings come later');
+  f.follow('c', 'Lc'); f.read('bc'); check(f.couple === 'c' && f.dancer === 'Lc' && f.ratings === undefined, 'changing the dance keeps who’s followed, and its ratings are worked out again');
+  heard.length = 0; f.rate(1, { level: 5, ratings: { flow: 1 } }); check(f.ratings === undefined && !heard.length, 'ratings for the dance as it was are thrown away');
+  f.rate(2, { level: null }); check(f.level === null && f.ratings === null, 'a dance that can’t be rated says so');
+  f.read('ab'); check(f.couple === null && f.dancer === null, 'a couple who aren’t in the new dance aren’t followed any more');
+  check(throws(() => f.read('bad')) && throws(() => { f.couple = 'a'; }) && throws(() => { f.dancer = 'La'; }), 'a dance that can’t be worked out says so, and there’s one way to follow somebody');
+}
+
 console.log(failures ? `\n${failures} failed` : '\nAll passed'); process.exit(failures ? 1 : 0);

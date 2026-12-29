@@ -3,11 +3,12 @@ function ensureParts(d) {
   d.parts.sort((a, b) => PART_NAMES_2.indexOf(a.name) - PART_NAMES_2.indexOf(b.name));
 }
 
+floorDance.on('dance', renderRows);
 function renderRows() {
-  const rows = $('rows'), d = state.doc, c = state.c;
+  const rows = $('rows'), d = floorDance.written, c = floorDance.danced;
   rows.innerHTML = '';
   let flat = 0;
-  const to = state.sel ? null : d.parts[state.addTo], room = to && to.calls.reduce((n, k) => n + k.beats, 0) < 16;
+  const to = editor.sel ? null : d.parts[editor.addTo], room = to && to.calls.reduce((n, k) => n + k.beats, 0) < 16;
   $('poolNow').hidden = !room; $('poolNow').textContent = room ? `Adding to ${to.name}: choose a move below.` : '';
   d.parts.forEach((part, pi) => {
     const beats = part.calls.reduce((s, k) => s + k.beats, 0), scale = Math.max(16, beats);
@@ -22,7 +23,7 @@ function renderRows() {
       // (A block with several figures in it is danced as several steps; it's flagged if any step is.)
       const src = flat++, compiled = c.calls.find(q => q.pass === 0 && q.src === src && q.flagged) || c.calls.find(q => q.pass === 0 && q.src === src), b = document.createElement('div');
       const move = moveOf(k);
-      b.className = `fblk cat${move ? move.cat : 0}` + (k.fig ? '' : ' soon') + (compiled && compiled.flagged && k.fig ? ' flag' : '') + (state.sel && state.sel.part === pi && state.sel.index === ci ? ' sel' : '');
+      b.className = `fblk cat${move ? move.cat : 0}` + (k.fig ? '' : ' soon') + (compiled && compiled.flagged && k.fig ? ' flag' : '') + (editor.sel && editor.sel.part === pi && editor.sel.index === ci ? ' sel' : '');
       b.dataset.part = pi; b.dataset.index = ci; b.dataset.flat = src;
       b.style.left = `calc(${(at / scale) * 100}% + 1px)`; b.style.width = `calc(${(k.beats / scale) * 100}% - 2px)`;
       b.title = `${roleWords(k.text)} (${k.beats} beats)`;
@@ -44,10 +45,10 @@ function renderRows() {
       at += k.beats;
     });
     if (beats < 16) {
-      const slot = document.createElement('button'); slot.type = 'button'; slot.className = 'slot' + (state.addTo === pi && !state.sel ? ' on' : ''); slot.style.left = `calc(${(beats / 16) * 100}% + 1px)`; slot.style.width = `calc(${((16 - beats) / 16) * 100}% - 2px)`;
+      const slot = document.createElement('button'); slot.type = 'button'; slot.className = 'slot' + (editor.addTo === pi && !editor.sel ? ' on' : ''); slot.style.left = `calc(${(beats / 16) * 100}% + 1px)`; slot.style.width = `calc(${((16 - beats) / 16) * 100}% - 2px)`;
       slot.textContent = beats > 9 ? '＋' : `＋ ${16 - beats} beats to fill`; slot.title = `Add a move to ${part.name}: ${16 - beats} beats to fill`; slot.setAttribute('aria-label', slot.title);
       slot.addEventListener('pointerdown', e => e.stopPropagation());
-      slot.onclick = () => { state.addTo = pi; state.sel = null; renderRows(); if (STACKED.matches) $('poolSearch').closest('.searchrow').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'center' }); };
+      slot.onclick = () => { editor.addTo = pi; editor.sel = null; renderRows(); if (STACKED.matches) $('poolSearch').closest('.searchrow').scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'center' }); };
       track.appendChild(slot);
     }
     const cur = document.createElement('div'); cur.className = 'pcursor'; cur.hidden = true; track.appendChild(cur);

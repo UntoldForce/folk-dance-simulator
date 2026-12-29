@@ -99,8 +99,7 @@ function setupCardImport() {
     if (!await leaving()) return;
     $('cardText').value = text;
     // (Read from a card, it isn't kept anywhere yet: leaving it asks first.)
-    state.cardId = null; freshDance('');
-    $('danceText').value = text; state.sel = null; build(); commit(true);
+    openDance(text, { base: '' });
     showStar();
     if (!unread.length) { status(''); $('cardBox').close(); return; }
     status(unread.length ? `Loaded. The simulator can't do ${unread.length === 1 ? 'one move' : unread.length + ' moves'} yet; they stand still there: ${unread.join('; ')}.` : 'Loaded. Press play to watch it, or switch to the Editor to change it.');

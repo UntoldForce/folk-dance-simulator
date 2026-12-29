@@ -1,5 +1,5 @@
 // ----- The move builder: set up a new move, or change the selected one -----
-// state.build holds the move being set up: { def, m (modifiers), beats } for a new move.
+// editor.adding holds the move being set up: { def, m (modifiers), beats } for a new move.
 function dial(def, m) {
   // How far the move goes: an arc from the top around a ring, in the direction it turns.
   if (!def.amount || def.amount === 'hands' || def.amount === 'steps') return '';
@@ -22,29 +22,29 @@ const spinIcon = s => (s > 0 ? '↺' : s < 0 ? '↻' : '');
 const bPrevCanvas = Object.assign(document.createElement('canvas'), { id: 'bPrev' });
 // (Which move card has Custom… open for who, before anything is typed: "new" or the move's place in the dance.)
 let whoCustomOpen = null;
-const builderKey = () => (state.sel ? `${state.sel.part}.${state.sel.index}` : 'new');
+const builderKey = () => (editor.sel ? `${editor.sel.part}.${editor.sel.index}` : 'new');
 function renderBuilder() {
-  const box = $('builder'), sel = state.sel, k = sel && state.doc.parts[sel.part] && state.doc.parts[sel.part].calls[sel.index];
+  const box = $('builder'), sel = editor.sel, k = sel && floorDance.written.parts[sel.part] && floorDance.written.parts[sel.part].calls[sel.index];
   let def, m, beats, editing = !!k;
   // (Figures danced at the same time, "… || Men shift left", are changed as their line of text.)
   // (So is a move with parts, "Revolving door" with its parts under it: its name, and its parts one to a line.)
   if (k) { def = k.with || k.subs ? null : moveOf(k); beats = k.beats; m = def ? readMods(def, k) : null; }
-  else if (state.build) ({ def, m, beats } = state.build);
+  else if (editor.adding) ({ def, m, beats } = editor.adding);
   const wasHidden = box.hidden;
-  box.hidden = !k && !state.build;
-  if (wasHidden && !box.hidden) state.cardShownAt = performance.now();
+  box.hidden = !k && !editor.adding;
+  if (wasHidden && !box.hidden) editor.shownAt = performance.now();
   const phone = cardIsSheet();
   $('cardScrim').hidden = box.hidden || !phone;
   document.querySelectorAll('#pool .chip').forEach(c => c.classList.toggle('cur', !box.hidden && !!def && c.dataset.label === def.label));
   if (box.hidden) return;
-  const cat = def ? def.cat : 0, partName = k ? state.doc.parts[sel.part].name : '';
+  const cat = def ? def.cat : 0, partName = k ? floorDance.written.parts[sel.part].name : '';
   // (‹ › flip to the move before or after this one in the list, without closing the card.)
   let html = `<div class="bhandle" id="bHandle" aria-hidden="true"></div><div class="bhead cat${cat}">${def ? signOf(def, m).svg : icon(cat)}<strong>${def ? def.label : k && k.subs ? 'A move with parts' : k && k.with ? 'At the same time' : 'Unknown figure'}</strong>${k ? `<span class="small">in ${partName}</span>` : ''}
     ${!k && def ? '<span class="bnav"><button type="button" id="bPrevMove" aria-label="Previous move in the list" title="Previous move">‹</button><button type="button" id="bNextMove" aria-label="Next move in the list" title="Next move">›</button></span>' : ''}
     ${def ? '<button type="button" class="bexplore" id="bExplore" title="A closer look at this move">⤢ Explore</button>' : ''}<button type="button" class="bclose" id="bClose" aria-label="Close">✕</button></div>
     <div class="bsub" id="bLine"></div>`;
-  state.preview = def ? previewOf(def, m, beats) : null;
-  if (state.preview) html += `<div class="bpreview" id="bPrevBox"></div>`;
+  editor.preview = def ? previewOf(def, m, beats) : null;
+  if (editor.preview) html += `<div class="bpreview" id="bPrevBox"></div>`;
   if (def && !def.fig) html += `<p class="soonnote">Not animated yet: dancers stand still during it.</p>`;
   if (def) {
     html += `<div class="bgrid">`;
@@ -57,7 +57,7 @@ function renderBuilder() {
     else if (def.who) {
       // Many choices: the everyday ones (partners, neighbors) as buttons, everyone else in a menu beside them.
       // (The 3s only in a triple minor; the rest in groups, Nicole: "Ones" could be the 1s or neighbor 1.)
-      const big = ['partners', 'neighbors'].filter(w => def.who.includes(w)), triple = /^triple/.test(state.doc.formation || '');
+      const big = ['partners', 'neighbors'].filter(w => def.who.includes(w)), triple = /^triple/.test(floorDance.written.formation || '');
       const other = def.who.filter(w => !big.includes(w) && (w !== 'threes' || triple || m.who === 'threes')), sel = !(big.includes(m.who) && !customWho);
       const opt = w => `<option value="${w}"${m.who === w && !customWho ? ' selected' : ''}>${whoName(w)}</option>`, grouped = new Set(WHO_GROUPS.flatMap(g => g[1]));
       const groups = WHO_GROUPS.map(([name, ws]) => [name, ws.filter(w => other.includes(w))]).filter(g => g[1].length);
@@ -86,17 +86,17 @@ function renderBuilder() {
     html += `</div>`;
   }
   html += `<div class="bgrid"><span class="blabel">Beats</span><div class="stepper"><button type="button" id="bLess" aria-label="One beat fewer">−</button><input id="bBeats" type="number" inputmode="numeric" min="1" max="64" step="1" value="${beats}" aria-label="Beats"><button type="button" id="bMore" aria-label="One beat more">+</button></div></div>`;
-  const into = state.addTo != null && state.doc.parts[state.addTo] ? state.addTo : playingPart();
+  const into = editor.addTo != null && floorDance.written.parts[editor.addTo] ? editor.addTo : playingPart();
   // A move in the dance can be changed into another (Nicole: "a better way to edit existing moves, especially for moves
   // that don't import cleanly"), keeping its beats; and replaced with a move set up beforehand, its settings and all.
-  const held = editing && state.held;
+  const held = editing && editor.held;
   if (editing) html += `<div class="bgrid"><label for="bChange">Change to</label><select id="bChange"><option value="">${def ? 'Another move…' : 'Choose a move…'}</option>${CATEGORIES.map(c => {
     const ds = POOL.filter(d => d.cat === c.id); return ds.length ? `<optgroup label="${c.name}">${ds.map(d => `<option value="${POOL.indexOf(d)}">${d.label}</option>`).join('')}</optgroup>` : ''; }).join('')}</select></div>`;
   if (held) html += `<div class="bheld" role="status">Set up: <b>(${held.beats}) ${sayMove(held.def, held.m).replace(/</g, '&lt;')}</b><button type="button" class="primary" id="bReplace">Replace this move with it</button></div>`;
   html += editing ? `<div class="bactions"><button type="button" id="bRemove">Remove</button><button type="button"${held ? '' : ' class="primary"'} id="bDone">Done</button></div>`
-    : `<div class="bactions"><span class="bdrag" id="bDrag" title="Drag into a part">⠿ Drag into a part</span><select id="bPart" aria-label="Part to add it to">${state.doc.parts.map((p, i) => `<option value="${i}"${i === into ? ' selected' : ''}>${p.name}</option>`).join('')}</select><button type="button" class="primary" id="bAdd">Add to ${state.doc.parts[into] ? state.doc.parts[into].name : ''}</button></div>
-       ${state.added ? `<div class="bnote" role="status">${state.added}</div>` : ''}`;
-  state.added = null;
+    : `<div class="bactions"><span class="bdrag" id="bDrag" title="Drag into a part">⠿ Drag into a part</span><select id="bPart" aria-label="Part to add it to">${floorDance.written.parts.map((p, i) => `<option value="${i}"${i === into ? ' selected' : ''}>${p.name}</option>`).join('')}</select><button type="button" class="primary" id="bAdd">Add to ${floorDance.written.parts[into] ? floorDance.written.parts[into].name : ''}</button></div>
+       ${editor.added ? `<div class="bnote" role="status">${editor.added}</div>` : ''}`;
+  editor.added = null;
   box.innerHTML = html;
   if ($('bPrevBox')) { bPrevCanvas.setAttribute('aria-label', `Preview of ${def.label}`); $('bPrevBox').appendChild(bPrevCanvas); }
   box.querySelector('.bhead').className = `bhead cat${cat}`;
@@ -106,9 +106,9 @@ function renderBuilder() {
   const apply = (nm, nb) => {
     if (editing) {
       const placed = def ? newCall(def, nm, nb) : { ...k, beats: nb };
-      state.doc.parts[sel.part].calls[sel.index] = placed;
+      floorDance.written.parts[sel.part].calls[sel.index] = placed;
       commit(true);
-    } else { state.build = { def, m: nm, beats: nb }; renderBuilder(); }
+    } else { editor.adding = { def, m: nm, beats: nb }; renderBuilder(); }
   };
   if ($('bWho')) $('bWho').onchange = e => {
     if (e.target.value === 'custom') { whoCustomOpen = builderKey(); renderBuilder(); const w = $('bWhoText'); if (w) { w.focus(); w.select(); } return; }
@@ -147,12 +147,12 @@ function renderBuilder() {
   $('bClose').onclick = closeCard;
   if ($('bPrevMove')) { $('bPrevMove').onclick = () => flipMove(def, -1); $('bNextMove').onclick = () => flipMove(def, 1); }
   if ($('bDone')) $('bDone').onclick = closeCard;
-  if ($('bPart')) $('bPart').onchange = e => { state.addTo = +e.target.value; $('bAdd').textContent = `Add to ${state.doc.parts[state.addTo].name}`; };
+  if ($('bPart')) $('bPart').onchange = e => { editor.addTo = +e.target.value; $('bAdd').textContent = `Add to ${floorDance.written.parts[editor.addTo].name}`; };
   dragToClose($('bHandle'), box);
   if ($('bExplore')) $('bExplore').onclick = () => openExplorer(def, m, beats);
   // (Removing a move, or closing its card, brings back the one being set up.)
-  if (editing) $('bRemove').onclick = () => { state.doc.parts[sel.part].calls.splice(sel.index, 1); state.sel = null; if (state.held) { state.build = state.held; state.held = null; } commit(true); };
-  if ($('bReplace')) $('bReplace').onclick = () => { const h = state.held; state.doc.parts[sel.part].calls[sel.index] = newCall(h.def, h.m, h.beats); state.held = null; commit(true); };
+  if (editing) $('bRemove').onclick = () => { floorDance.written.parts[sel.part].calls.splice(sel.index, 1); editor.sel = null; if (editor.held) { editor.adding = editor.held; editor.held = null; } commit(true); };
+  if ($('bReplace')) $('bReplace').onclick = () => { const h = editor.held; floorDance.written.parts[sel.part].calls[sel.index] = newCall(h.def, h.m, h.beats); editor.held = null; commit(true); };
   if ($('bChange')) $('bChange').onchange = e => {
     const nd = POOL[+e.target.value]; if (!nd) return;
     // (Keeping who dances it, and the hand or way round, where the new move takes them.)
@@ -160,7 +160,7 @@ function renderBuilder() {
     if (m && nd.who && nd.who.includes(m.who)) nm.who = m.who;
     if (m && m.who === 'custom' && nd.who && typeof nd.say === 'string' && /^\{who\}\s/.test(nd.say)) { nm.who = 'custom'; nm.whoText = m.whoText; }
     if (m && nd.side && m.side && def && def.side === nd.side) nm.side = m.side;
-    state.doc.parts[sel.part].calls[sel.index] = newCall(nd, nm, beats); commit(true);
+    floorDance.written.parts[sel.part].calls[sel.index] = newCall(nd, nm, beats); commit(true);
   };
   else {
     $('bAdd').onclick = () => addMove(+$('bPart').value, newCall(def, m, beats), !phone);
@@ -169,29 +169,29 @@ function renderBuilder() {
 }
 
 function playingPart() {
-  const c = state.c, local = c.perPass ? dancePlayer.beat - passAt(dancePlayer.beat) * c.perPass : 0;
+  const c = floorDance.danced, local = c.perPass ? dancePlayer.beat - passAt(dancePlayer.beat) * c.perPass : 0;
   return Math.max(0, c.parts.findIndex(p => local >= p.t0 && local < p.t1));
 }
 // Add a move to the end of a part. On a computer the card stays open on the same move (to add more); on a phone
 // it closes, back to where you were in the list.
 function addMove(pi, k, keepOpen) {
-  const calls = state.doc.parts[pi].calls;
+  const calls = floorDance.written.parts[pi].calls;
   calls.push(k);
-  state.sel = null; state.addTo = pi;
-  if (keepOpen) state.added = `Added to ${state.doc.parts[pi].name} ✓`; else state.build = null;
+  editor.sel = null; editor.addTo = pi;
+  if (keepOpen) editor.added = `Added to ${floorDance.written.parts[pi].name} ✓`; else editor.adding = null;
   commit(true);
 }
 // The card is a sheet from the bottom wherever the whole page scrolls (phones, narrow windows).
 const SHEET = matchMedia('(max-width: 1000px), (max-height: 560px)');
 const cardIsSheet = () => SHEET.matches;
 SHEET.addEventListener('change', () => renderBuilder());
-function closeCard() { const back = state.sel && state.held; state.sel = null; state.build = back || null; state.held = null; renderRows(); }
+function closeCard() { const back = editor.sel && editor.held; editor.sel = null; editor.adding = back || null; editor.held = null; renderRows(); }
 // The move before or after this one in the list as it's shown (search included), skipping repeats.
 function flipMove(def, step) {
   const labels = [...new Set([...document.querySelectorAll('#pool .chip')].map(c => c.dataset.label))], i = labels.indexOf(def.label);
   const next = POOL.find(d => d.label === labels[(i + step + labels.length) % labels.length]);
   if (!next) return;
-  state.build = { def: next, m: { ...next.d }, beats: usualFor(next) };
+  editor.adding = { def: next, m: { ...next.d }, beats: usualFor(next) };
   renderBuilder();
   const chip = document.querySelector(`#pool .chip.cur`);
   if (chip && !cardIsSheet()) chip.scrollIntoView({ block: 'nearest' });

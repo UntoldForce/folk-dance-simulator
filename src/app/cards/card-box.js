@@ -173,10 +173,10 @@ const cardBox = (() => {
   // The card of the dance on the floor; writing on a dance that has none makes one (or finds the one that's already there).
   let making = null;
   const forFloor = () => {
-    const c = state.cardId && cards.find(x => x.id === state.cardId); if (c) return Promise.resolve(c);
+    const c = onCard.id && cards.find(x => x.id === onCard.id); if (c) return Promise.resolve(c);
     return making || (making = (async () => {
       await load(); const text = $('danceText').value; let k = cards.find(x => sameDance(x.text, text));
-      if (!k) k = await add(fromText(text)); state.cardId = k.id; showStar(); return k;
+      if (!k) k = await add(fromText(text)); onCard.id = k.id; showStar(); return k;
     })().finally(() => { making = null; }));
   };
   // The lines written on a card, remembered for each dance's text, so a box of hundreds of cards draws quickly.
@@ -282,9 +282,9 @@ const cardBox = (() => {
   // Save the dance on the floor: back onto its card if it came from the box, else as a new card.
   async function saveFloor(copy = false) {
     await load();
-    const text = $('danceText').value, c = !copy && state.cardId && cards.find(x => x.id === state.cardId);
+    const text = $('danceText').value, c = !copy && onCard.id && cards.find(x => x.id === onCard.id);
     if (c) { const n = fromText(text, { id: c.id }); Object.assign(c, { text: n.text, title: n.title, author: n.author, form: n.form, updated: Date.now() }); await store.put(c); lsSave(); return `Saved “${c.title}” on its card.`; }
-    const n = await add(fromText(text)); state.cardId = n.id;
+    const n = await add(fromText(text)); onCard.id = n.id;
     return `Added “${n.title}” to your card box.`;
   }
   async function importText(text) {

@@ -5,7 +5,7 @@ function startDrag(e, kind, info) {
   e.preventDefault();
   drag = { kind, ...info, x0: e.clientX, y0: e.clientY, moved: false };
   if (kind === 'resize') {
-    const k = state.doc.parts[info.part].calls[info.index], beats = state.doc.parts[info.part].calls.reduce((s, q) => s + q.beats, 0);
+    const k = floorDance.written.parts[info.part].calls[info.index], beats = floorDance.written.parts[info.part].calls.reduce((s, q) => s + q.beats, 0);
     drag.start = k.beats; drag.perBeat = info.track.getBoundingClientRect().width / Math.max(16, beats);
   }
   // Listen on the window: the rows are redrawn while resizing, so the block under the pointer gets replaced.
@@ -22,13 +22,13 @@ function onDragMove(e) {
   if (drag.kind === 'resize') {
     const step = e.shiftKey ? 1 : 2, raw = drag.start + dx / drag.perBeat;
     const beats = Math.max(step === 1 ? 1 : 2, Math.round(raw / step) * step);
-    const k = state.doc.parts[drag.part].calls[drag.index];
+    const k = floorDance.written.parts[drag.part].calls[drag.index];
     if (k.beats !== beats) { k.beats = beats; commit(false); }
     return;
   }
   if (!drag.ghost) {
     drag.ghost = document.createElement('div'); drag.ghost.className = 'ghost';
-    const k = drag.kind === 'pool' ? null : state.doc.parts[drag.part].calls[drag.index], def = k ? moveOf(k) : drag.def, sign = signOf(def, k && def ? readMods(def, k) : undefined);
+    const k = drag.kind === 'pool' ? null : floorDance.written.parts[drag.part].calls[drag.index], def = k ? moveOf(k) : drag.def, sign = signOf(def, k && def ? readMods(def, k) : undefined);
     drag.ghost.innerHTML = sign.svg; drag.ghost.className = `ghost art cat${def ? def.cat : 0}`;
     drag.ghost.append(k ? roleWords(k.text) : roleWords(def.label));
     document.body.appendChild(drag.ghost);
@@ -72,29 +72,29 @@ function onDragEnd(e) {
   window.removeEventListener('pointercancel', onDragEnd);
   if (d.ghost) d.ghost.remove();
   document.querySelectorAll('.dropmark').forEach(m => m.remove());
-  if (d.kind === 'resize') { if (d.moved) { state.sel = { part: d.part, index: d.index }; commit(true); } return; }
+  if (d.kind === 'resize') { if (d.moved) { editor.sel = { part: d.part, index: d.index }; commit(true); } return; }
   if (!d.moved) {
-    if (d.kind === 'pool') { if (d.el.id !== 'bDrag') { state.sel = null; state.held = null; state.build = { def: d.def, m: { ...d.def.d }, beats: usualFor(d.def) }; renderRows(); } }
+    if (d.kind === 'pool') { if (d.el.id !== 'bDrag') { editor.sel = null; editor.held = null; editor.adding = { def: d.def, m: { ...d.def.d }, beats: usualFor(d.def) }; renderRows(); } }
     // (A move being set up is kept while you look at one in the dance, to replace it with: Nicole.)
-    else { if (state.build) state.held = state.build; state.sel = { part: d.part, index: d.index }; state.build = null; seekToFigure(d.part, d.index); renderRows(); }
+    else { if (editor.adding) editor.held = editor.adding; editor.sel = { part: d.part, index: d.index }; editor.adding = null; seekToFigure(d.part, d.index); renderRows(); }
     return;
   }
   if (!d.target) { renderRows(); return; }
-  const parts = state.doc.parts;
+  const parts = floorDance.written.parts;
   let k, { part, index } = d.target;
-  if (d.kind === 'pool') { k = newCall(d.def, d.m || d.def.d, d.beats); state.build = null; state.held = null; }
+  if (d.kind === 'pool') { k = newCall(d.def, d.m || d.def.d, d.beats); editor.adding = null; editor.held = null; }
   else {
     k = parts[d.part].calls.splice(d.index, 1)[0];
     if (d.part === part && d.index < index) index--;
   }
   parts[part].calls.splice(index, 0, k);
-  state.sel = { part, index };
+  editor.sel = { part, index };
   commit(true);
 }
 
 
 function seekToFigure(pi, ci) {
-  const parts = state.doc.parts, c = state.c;
+  const parts = floorDance.written.parts, c = floorDance.danced;
   let t = 0;
   for (let p = 0; p < pi; p++) t += parts[p].calls.reduce((s, k) => s + k.beats, 0);
   for (let i = 0; i < ci; i++) t += parts[pi].calls[i].beats;

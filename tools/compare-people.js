@@ -9,6 +9,7 @@ const dances = Object.fromEntries(fs.readdirSync(path.join(__dirname, '..', 'dan
 // In the page: `cmpPut` sets the page up through its own controls, as a person would; `cmpShow` shows a dance and gives the picture on the floor.
 const kit = () => {
   let seed = 1; const real = Math.random; window.cmpSteady = f => { seed = 7; Math.random = () => (seed = seed * 16807 % 2147483647) / 2147483647; try { return f(); } finally { Math.random = real; } };
+  window.cmpNow = () => (typeof floorDance === 'undefined' ? { c: state.c, couple: state.highlight } : { c: floorDance.danced, couple: floorDance.couple });   // (`state`: how it was before step 7)
   window.cmpPut = q => { for (const [id, v] of Object.entries(q)) { const e = $(id), k = typeof v === 'boolean' ? 'checked' : 'value'; if (e[k] !== v) { e[k] = v; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')); } } };
   window.cmpPics = (...els) => els.map(e => ({ url: e.toDataURL(), flat: !!e.getContext('2d') }));
   window.cmpFloor = () => { if (!floor3.on) { draw(); return cmpPics(canvas); } floor3.show(true); draw(); return cmpPics(floor3.cv, floor3.cv.nextElementSibling); };
@@ -16,7 +17,7 @@ const kit = () => {
     setMode('watch'); setPlaying(false); if (dance !== window.cmpDance) { loadDance(dance); window.cmpDance = dance; setPlaying(false); }
     cmpPut({ gfx: 'standard', shine: 'usual', hall: 'plain', hallNight: false, hats: 'none', pet: false, fives: true, hands: true, feet: true, whoTags: false, trailLen: '3', ...set }); setLook(look);
     clothes.wear({ set: 'mix', lark: {}, robin: {}, one: {}, roles: false, ...wear }); if (floor3.on !== three) $('view3dBtn').click(); setZoom(1); if (!three && zoom > 1) setZoom(zoom);
-    if ((state.highlight || null) !== (follow == null ? null : state.c.dancers[follow].couple)) followDancer(follow == null ? null : state.c.dancers[follow]); if (three) { floor3.look(view || 'hall'); if (zoom !== 1) floor3.nearer(zoom); }
+    const now = cmpNow(); if ((now.couple || null) !== (follow == null ? null : now.c.dancers[follow].couple)) followDancer(follow == null ? null : now.c.dancers[follow]); if (three) { floor3.look(view || 'hall'); if (zoom !== 1) floor3.nearer(zoom); }
     seek(beat); for (let i = 0; i < 90 && folks.all().length && three; i++) { floor3.show(true); draw(); await new Promise(r => setTimeout(r, 12)); if (!folkQueue.size && i > 8) break; } return cmpFloor();
   };
 };
@@ -41,7 +42,7 @@ const D = dances, SHOTS = {
     const two = await open(), rows = [], names = ['swing', 'heads in the hall', 'high, in a hall', 'flat'];
     // (Turn about, so that whatever else the machine is doing slows both alike. The middle one of many goes: how long the page itself works on a picture, and how long until it's really drawn.)
     for (const n of names) { for (const q of two) { await q.evaluate(o => cmpShow(o), { ...SHOTS[n], dance: SHOTS[n].dance }); } const got = [[], []];
-      for (let i = 0; i < 5; i++) for (const k of i % 2 ? [1, 0] : [0, 1]) got[k].push(...await two[k].evaluate(() => { const gl = floor3.on && floor3.cv.getContext('webgl'), out = [], px = new Uint8Array(4); for (let j = 0; j < 7; j++) { seek((j * 9.17 + 5) % state.c.total); const a = performance.now(); draw(); const b = performance.now(); if (gl) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); out.push([b - a, performance.now() - a]); } return out; }));
+      for (let i = 0; i < 5; i++) for (const k of i % 2 ? [1, 0] : [0, 1]) got[k].push(...await two[k].evaluate(() => { const gl = floor3.on && floor3.cv.getContext('webgl'), out = [], px = new Uint8Array(4); for (let j = 0; j < 7; j++) { seek((j * 9.17 + 5) % cmpNow().c.total); const a = performance.now(); draw(); const b = performance.now(); if (gl) gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); out.push([b - a, performance.now() - a]); } return out; }));
       const mid = (v, j) => v.map(x => x[j]).sort((a, b) => a - b)[v.length >> 1].toFixed(1); rows.push(`${n.padEnd(20)} working it out ${mid(got[0], 0)} → ${mid(got[1], 0)} ms     drawn ${mid(got[0], 1)} → ${mid(got[1], 1)} ms`); }
     for (const r of rows) console.log(r); return s.end(() => 'timed, before → now');
   }

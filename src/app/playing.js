@@ -1,14 +1,12 @@
-// The player of the dance on the floor, and who listens to it: the Play buttons, and the band.
-const dancePlayer = new Player({ beatsPerSecond: () => bpsNow() * settings.speed, countIn, span: loopSpan,
-  soundClock: () => (music.ctx && music.ctx.state === 'running' && music.ctx.currentTime > 0 ? music.ctx.currentTime : null) });
-const seek = t => dancePlayer.seek(t), setPlaying = on => (on ? dancePlayer.play() : dancePlayer.pause());
+// ---------- Playing the dance on the floor ----------
+// Who listens to its player (core.js): the Play buttons, and the band.
 for (const what of ['play', 'pause']) dancePlayer.on(what, () => { for (const id of ['play', 'pbPlay']) $(id).textContent = dancePlayer.playing ? 'Pause' : 'Play'; });
 dancePlayer.on('play', count => { music.next = count ? -count : null; startAudio(); bandReady(); });
 for (const what of ['pause', 'seek']) dancePlayer.on(what, () => { music.next = null; floorBand.hush(); });
 dancePlayer.on('again', beats => { if (music.next !== null) music.next -= beats; });
 
 function updateReadout() {
-  const c = state.c;
+  const c = floorDance.danced;
   if (!c.calls.length) { $('where').textContent = 'No figures yet'; $('what').textContent = ''; return; }
   const tt = Math.min(dancePlayer.beat, c.total - 1e-6), p = passAt(tt), local = tt - p * c.perPass, perPassCalls = c.calls.length / c.passes.length;
   const i = Contra.callIndexAt(c, tt), k = c.calls[i];
@@ -20,8 +18,8 @@ function updateReadout() {
   $('pbWhere').textContent = `${part.name} · beat ${beat}`; $('pbWhat').textContent = roleWords(k.text);
   if (dancePlayer.lead > 0) { const n = Math.min(countIn(), Math.ceil(dancePlayer.lead - 1e-6)), t = `Get ready: ${n}`; $('where').textContent = $('pbWhere').textContent = t; }
   if (document.body.classList.contains('mode-call')) callerView.update();
-  $('passStrip').querySelectorAll('.pbox').forEach((el, j) => { el.classList.toggle('cur', j === p); if (j === p && state.passShown !== p) el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
-  state.passShown = p;
+  $('passStrip').querySelectorAll('.pbox').forEach((el, j) => { el.classList.toggle('cur', j === p); if (j === p && renderPasses.shown !== p) el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+  renderPasses.shown = p;
   for (const el of $('rows').querySelectorAll('.fblk')) el.classList.toggle('active', +el.dataset.flat === k.src);
   const pi = c.parts.indexOf(part);
   $('rows').querySelectorAll('.prow').forEach((row, j) => row.classList.toggle('current', j === pi));
@@ -31,10 +29,10 @@ function updateReadout() {
     if (j === pi) cur.style.left = `${((local - part.t0) / Math.max(16, beats)) * 100}%`;
   });
   const scale = Math.max(16, part.t1 - part.t0);
-  if (state.rulerScale !== scale) renderRuler(scale);
+  if (renderRuler.scale !== scale) renderRuler(scale);
   $('ruler').querySelector('.rhead').style.left = `${((local - part.t0) / scale) * 100}%`;
   for (const el of $('journey').children) el.classList.toggle('current', +el.dataset.p === p);
-  if (state.followPass !== p) { state.followPass = p; updateFollowNow(); }
+  if (updateFollowNow.pass !== p) { updateFollowNow.pass = p; updateFollowNow(); }
 }
 
 // Each frame asks for the next one first, and each part is drawn on its own: a mistake drawing one moment
@@ -63,9 +61,9 @@ function frame(now) {
 function frameSteps(now) {
   dancePlayer.tick(now);
   if (dancePlayer.playing && dancePlayer.total && settings.music) scheduleMusic(bpsNow() * settings.speed);
-  const pdt = Math.min(0.1, (now - (state.plast || now)) / 1000), pbps = tempoNow() / 60;
-  state.plast = now;
-  if (state.preview && !$('builder').hidden && $('bPrev')) { state.preview.clock += pdt * pbps * 0.75; guarded('the move preview', () => drawPreview($('bPrev'), state.preview, loopAt(state.preview))); }
+  const pdt = Math.min(0.1, (now - (frameSteps.last || now)) / 1000), pbps = tempoNow() / 60;
+  frameSteps.last = now;
+  if (editor.preview && !$('builder').hidden && $('bPrev')) { editor.preview.clock += pdt * pbps * 0.75; guarded('the move preview', () => drawPreview($('bPrev'), editor.preview, loopAt(editor.preview))); }
   guarded('the move explorer', () => stepExplorer(pdt, pbps)); guarded('the lesson', () => learn.tick(pdt, pbps)); guarded('the move editor', () => moveLab.tick(pdt, pbps));
   guarded('the background', () => skyTick(now));
   guarded('the pet', () => petTick(now));

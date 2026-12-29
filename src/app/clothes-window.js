@@ -5,7 +5,7 @@ const clothes = (() => {
   const clean = o => Object.fromEntries(PARTS.filter(k => o && OK[k].includes(o[k])).map(k => [k, o[k]]));
   const putOn = w => { if (CLOTHES_SETS.some(s => s[0] === w.set)) WARDROBE.set = w.set; WARDROBE.lark = clean(w.lark); WARDROBE.robin = clean(w.robin); WARDROBE.roles = w.roles === true; for (const [id, o] of Object.entries(w.one || {}).slice(0, 200)) if (/^[\d.]+[LR]$/.test(id)) WARDROBE.one[id] = clean(o); };
   try { putOn(JSON.parse(recall(KEY) || '{}')); } catch (e) { /* nothing kept, or not ours */ }
-  const on = m => document.body.classList.contains('mode-' + m), floor = () => (on('learn') ? learn.me.pv && learn.me.pv.c : on('moves') ? moveLab.ed.c : state.c) || state.c, find = id => floor().dancers.find(d => d.id === id);
+  const on = m => document.body.classList.contains('mode-' + m), floor = () => (on('learn') ? learn.me.pv && learn.me.pv.c : on('moves') ? moveLab.ed.c : floorDance.danced) || floorDance.danced, find = id => floor().dancers.find(d => d.id === id);
   const people = () => (me.who === 'all' ? floor().dancers : me.who === 'lark' || me.who === 'robin' ? floor().dancers.filter(d => d.role === me.who) : [find(me.who)].filter(Boolean));
   const homes = () => (me.who === 'all' ? [WARDROBE.lark, WARDROBE.robin] : WARDROBE[me.who] && me.who !== 'set' ? [WARDROBE[me.who]] : [WARDROBE.one[me.who] || (WARDROBE.one[me.who] = {})]);
   const inside = id => me.who === 'all' || id === me.who || (me.who === 'lark' && /L$/.test(id)) || (me.who === 'robin' && /R$/.test(id));

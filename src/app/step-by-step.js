@@ -7,27 +7,27 @@
 // which way they face and how they're moving, and every step of the move (Contra.describe). Refreshed when the move or
 // a step changes, and a few times a second as dancers turn and travel.
 const detailView = (() => {
-  let last = '', lastAt = 0;
+  let last = '', lastAt = 0, detailOpen = false;   // (`detailOpen`: the list of every step is open, on all four)
   const esc = s => nerdEsc(s), cap = s => String(s).replace(/^./, ch => ch.toUpperCase());
-  const opts = () => ({ name: id => dancerName(state.c, id), key: roleSet()[2] });
+  const opts = () => ({ name: id => dancerName(floorDance.danced, id), key: roleSet()[2] });
   // Who to describe at time t: the followed dancer, their partner, their neighbor now and the neighbor's partner.
   function crew(t) {
-    const c = state.c, me = focusDancer(); if (!me) return [];
+    const c = floorDance.danced, me = focusDancer(); if (!me) return [];
     const rel = Contra.relations(c, me, t), nb = rel.neighbors.find(n => n.n === 1 && !rel.out) || null;
     const ids = [me, rel.partner];
     if (nb) { const k = c.couples.find(q => q.id === nb.couple); ids.push(nb.id, nb.id === k.lark ? k.robin : k.lark); }
     return ids.map(id => ({ id, tag: id === me ? 'you' : id === rel.partner ? 'P' : nb && id === nb.id ? 'N1' : '' }));
   }
   function tick(force) {
-    const on = settings.detail && !!state.c && state.c.calls.length > 0;
+    const on = settings.detail && !!floorDance.danced && floorDance.danced.calls.length > 0;
     if ($('detailPanel').hidden === on) { $('detailPanel').hidden = !on; requestAnimationFrame(fitFloor); }
     if (!on) return;
     // (Nobody followed, as after tapping the followed dancer again: say how to choose someone, and leave it to them.)
-    if (!state.highlight) {
+    if (!floorDance.couple) {
       if (last !== 'nobody') { last = 'nobody'; $('dpTitle').textContent = 'Step by step:'; $('dpWhere').textContent = NOBODY_STEPS; $('dpHow').textContent = ''; $('dpCards').innerHTML = ''; }
       return;
     }
-    const c = state.c, t = Math.min(dancePlayer.beat, c.total - 1e-6), who = crew(t), o = opts();
+    const c = floorDance.danced, t = Math.min(dancePlayer.beat, c.total - 1e-6), who = crew(t), o = opts();
     const ds = who.map(w => ({ ...w, d: hallWords(Contra.describe(c, w.id, t, o)) })).filter(w => w.d);
     if (!ds.length) return;
     const key = ds.map(w => `${w.id}:${w.d.k}:${w.d.stepIndex}`).join() + o.key, now = performance.now();
@@ -41,8 +41,8 @@ const detailView = (() => {
       $('dpCards').innerHTML = ds.map(w => `<div class="dpcard" data-id="${w.id}">
         <div class="dpwho">${w.tag ? `<span class="chipw" style="background:${WHO_COLORS[w.tag]}">${w.tag}</span>` : ''}${esc(cap(w.d.name))}</div>
         <div class="dpstep"></div><dl></dl>
-        <details${state.detailOpen ? ' open' : ''}><summary>Every step of this move</summary><ol class="steplist">${w.d.steps.map((s, i) => `<li class="${i === w.d.stepIndex ? 'now' : ''}"><b>${esc(cap(s.beats))}:</b> ${esc(roleWords(s.text))}<br><span class="sh">Right hand ${esc(roleWords(s.R))} · left hand ${esc(roleWords(s.L))}${s.on.length ? ` · ${esc(roleWords(s.on.join('; ')))}` : ''} · ends facing ${esc(roleWords(s.facing))}</span></li>`).join('')}</ol></details></div>`).join('');
-      for (const dt of $('dpCards').querySelectorAll('details')) dt.addEventListener('toggle', () => { state.detailOpen = dt.open; for (const o2 of $('dpCards').querySelectorAll('details')) o2.open = dt.open; });
+        <details${detailOpen ? ' open' : ''}><summary>Every step of this move</summary><ol class="steplist">${w.d.steps.map((s, i) => `<li class="${i === w.d.stepIndex ? 'now' : ''}"><b>${esc(cap(s.beats))}:</b> ${esc(roleWords(s.text))}<br><span class="sh">Right hand ${esc(roleWords(s.R))} · left hand ${esc(roleWords(s.L))}${s.on.length ? ` · ${esc(roleWords(s.on.join('; ')))}` : ''} · ends facing ${esc(roleWords(s.facing))}</span></li>`).join('')}</ol></details></div>`).join('');
+      for (const dt of $('dpCards').querySelectorAll('details')) dt.addEventListener('toggle', () => { detailOpen = dt.open; for (const o2 of $('dpCards').querySelectorAll('details')) o2.open = dt.open; });
     }
     for (const w of ds) {
       const el = $('dpCards').querySelector(`[data-id="${CSS.escape(w.id)}"]`); if (!el) continue;

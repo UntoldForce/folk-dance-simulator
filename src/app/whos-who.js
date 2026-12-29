@@ -1,4 +1,4 @@
-const passAt = t => (state.c.perPass ? Math.min(state.c.passes.length - 1, Math.floor(Math.min(t, state.c.total - 1e-6) / state.c.perPass)) : 0);
+const passAt = t => (floorDance.danced.perPass ? Math.min(floorDance.danced.passes.length - 1, Math.floor(Math.min(t, floorDance.danced.total - 1e-6) / floorDance.danced.perPass)) : 0);
 
 // The followed couple's journey: who they meet each time through, and when they wait out at an end.
 // A dancer's 1st, 2nd, 3rd ... neighbors in a time through, from who they hold hands with in the moves that name them.
@@ -20,18 +20,18 @@ const nthWord = n => ['', '1st', '2nd', '3rd', '4th'][n];
 // (paler further on), shadow slate; the dancer themselves gets a "you" tag.
 const WHO_COLORS = { you: '#c2410c', P: '#7c3aed', N1: '#15803d', N2: '#4d9a6a', N3: '#7fb38f', S: '#475569' };
 function focusDancer() {
-  const c = state.c, k = state.highlight && c.couples.find(q => q.id === state.highlight); if (!k) return null;
-  return state.focusId === k.robin ? k.robin : k.lark;
+  const c = floorDance.danced, k = floorDance.couple && c.couples.find(q => q.id === floorDance.couple); if (!k) return null;
+  return floorDance.dancer === k.robin ? k.robin : k.lark;
 }
 function whoIsWho() {
-  if (!settings.whoTags || !state.highlight) return null;
+  if (!settings.whoTags || !floorDance.couple) return null;
   const id = focusDancer(); if (!id) return null;
-  return Contra.relations(state.c, id, dancePlayer.beat);
+  return Contra.relations(floorDance.danced, id, dancePlayer.beat);
 }
 // The followed couple's named neighbors this time through (or, with Who's who on, the followed dancer's partner,
 // neighbors and shadow): listed in the follow box, tagged on the floor.
 function followTags() {
-  const c = state.c, id = state.highlight; if (!id) return null;
+  const c = floorDance.danced, id = floorDance.couple; if (!id) return null;
   const rel = whoIsWho();
   if (rel) {
     const tags = [], rows = {}, add = (who, text) => { if (!who) return; rows[who] = (rows[who] || 0); tags.push({ id: who, text, color: WHO_COLORS[text] || WHO_COLORS.N3, row: rows[who]++ }); };
@@ -54,13 +54,13 @@ function followTags() {
 // The list in the follow box: which of the couple, and who's who for them now.
 function showWho(ft) {
   const on = !!(ft && ft.rel); $('whoBox').hidden = !on; if (!on) return;
-  const c = state.c, k = c.couples.find(q => q.id === state.highlight), rel = ft.rel, cap = s => s.replace(/^./, ch => ch.toUpperCase());
+  const c = floorDance.danced, k = c.couples.find(q => q.id === floorDance.couple), rel = ft.rel, cap = s => s.replace(/^./, ch => ch.toUpperCase());
   const pick = $('whoPick'), want = [k.lark, k.robin].map(x => `${x}|${x === rel.id}`).join();
   if (pick.dataset.k !== want) {
     pick.dataset.k = want; pick.innerHTML = '<span class="small muted">Who’s who for</span>';
     for (const x of [k.lark, k.robin]) {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = cap(dancerName(c, x)); b.setAttribute('aria-pressed', String(x === rel.id));
-      b.onclick = () => { state.focusId = x; showJourney(); draw(); }; pick.appendChild(b);
+      b.onclick = () => floorDance.follow(k.id, x); pick.appendChild(b);
     }
   }
   const row = (tag, label, who, note = '') => `<li><span class="chip" style="background:${WHO_COLORS[tag]}">${tag}</span><span class="wlab">${label}: </span>${who ? `<b>${nerdEsc(dancerName(c, who))}</b>` : '<span class="muted">none</span>'}${note ? ` <span class="muted wnote">${note}</span>` : ''}</li>`;
@@ -76,20 +76,23 @@ function showWho(ft) {
 const NOBODY_STEPS = 'Select a dancer on the floor to follow them and see more detailed information here.';   // (Nicole’s wording)
 // With Who's who just turned on and nobody followed, follow the couple at the top of the middle hands-four.
 function followMiddle() {
-  const c = state.c, line0 = c.couples.filter(k => k.line === 0).sort((a, b) => a.num - b.num); if (!line0.length) return;
+  const c = floorDance.danced, line0 = c.couples.filter(k => k.line === 0).sort((a, b) => a.num - b.num); if (!line0.length) return;
   const k = line0[Math.max(0, Math.floor((line0.length - 1) / 2))];
-  state.highlight = k.id; state.focusId = k.lark; floor2.camera.pan = null;
+  floor2.camera.pan = null; floorDance.follow(k.id, k.lark);
 }
+for (const what of ['dance', 'follow']) floorDance.on(what, showJourney);
+floorDance.on('follow', () => draw());
+let journey = null;   // (who the followed couple meets, each time through)
 function showJourney() {
-  const c = state.c, id = state.highlight;
+  const c = floorDance.danced, id = floorDance.couple;
   $('followBox').hidden = !id; $('followHint').hidden = !!id;
   if (!id) return;
   const couple = c.couples.find(k => k.id === id), lines = new Set(c.dancers.map(d => d.line)).size;
   $('followTitle').textContent = `Following couple ${couple.num}${lines > 1 ? ` in line ${couple.line + 1}` : ''}`;
-  state.journey = Contra.meetings(c, id);
+  journey = Contra.meetings(c, id);
   const ol = $('journey');
   ol.innerHTML = '';
-  state.journey.forEach((m, p) => {
+  journey.forEach((m, p) => {
     const li = document.createElement('li'); li.dataset.p = p; li.innerHTML = journeyText(m); ol.appendChild(li);
   });
   updateFollowNow();
@@ -97,8 +100,8 @@ function showJourney() {
 const journeyText = m => (m.place ? `In place ${m.place} <span class="muted">of the set</span>` : m.square ? `In square ${m.square} <span class="muted">as couple ${m.as}</span>`
   : m.with ? `With couple ${m.with} <span class="muted">as ${m.as}</span>` : `<span class="muted">Out at the ${m.out}: cross over and wait</span>`);
 function updateFollowNow() {
-  if (!state.highlight || !state.journey) return;
-  const p = passAt(dancePlayer.beat), m = state.journey[p], next = state.journey[p + 1];
+  if (!floorDance.couple || !journey) return;
+  const p = passAt(dancePlayer.beat), m = journey[p], next = journey[p + 1];
   const ft = followTags();
   $('followNbrs').textContent = ft && ft.lines.length ? ft.lines.join('\n') : ''; $('followNbrs').hidden = !(ft && ft.lines.length);
   showWho(ft);

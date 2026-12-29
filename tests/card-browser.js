@@ -22,10 +22,10 @@
   }));
 
   const q = await page(); await put(q);
-  check(await q.evaluate(() => cardBox.all().length === 0 && !state.cardId && $('cvCard').querySelector('.inotes').hidden), 'Looking at a dance in Call doesn’t make a card of it');
+  check(await q.evaluate(() => cardBox.all().length === 0 && !onCard.id && $('cvCard').querySelector('.inotes').hidden), 'Looking at a dance in Call doesn’t make a card of it');
   // Tapping a move goes to it, this time through.
-  await q.evaluate(() => { seek(state.c.perPass * 2 + 1); }); await line(q, 3).click(); await q.waitForTimeout(100);
-  check(await q.evaluate(() => Math.abs(dancePlayer.beat - (state.c.perPass * 2 + 20)) < 0.01 && $('cvWhere').textContent === 'Time 3 of 8'), 'Tapping a move goes to it, in the same time through');
+  await q.evaluate(() => { seek(floorDance.danced.perPass * 2 + 1); }); await line(q, 3).click(); await q.waitForTimeout(100);
+  check(await q.evaluate(() => Math.abs(dancePlayer.beat - (floorDance.danced.perPass * 2 + 20)) < 0.01 && $('cvWhere').textContent === 'Time 3 of 8'), 'Tapping a move goes to it, in the same time through');
   // Writing: the notes, a move in the caller's own words, and a note under it.
   await q.click('#cvWrite'); await q.locator('#cvCard .inotes textarea').pressSequentially('Good opener\nBouncy tune', { delay: 5 });
   await line(q, 1).locator('.itext').click(); await q.locator('.ipen input').nth(0).fill('Robins, left hand, once and a half'); await q.locator('.ipen input').nth(1).fill('to your partner'); await q.keyboard.press('Enter');
@@ -39,9 +39,9 @@
   let v = await q.evaluate(() => ({ next: $('cvNext').textContent, cue: $('cvCue').textContent, notes: $('cvCard').querySelector('.inotes span').textContent, foot: $('cvCard').querySelector('.cvfoot').textContent, boxes: $('cvCard').querySelectorAll('input, textarea').length, last: $('cvCard').querySelectorAll('.iline')[7].querySelector('.imark').textContent, other: $('cvCard').querySelectorAll('.iline')[5].querySelector('.imark').hidden }));
   check(v.next === 'A1: Robins, left hand, once and a half' && v.cue === 'to your partner' && /Good opener/.test(v.notes) && /★★★/.test(v.foot) && /Greenfield/.test(v.foot) && /wedding/.test(v.foot) && !v.boxes && v.last === 'new neighbors next' && v.other, 'Done: the card reads as it was written, the next call is in the caller’s words, and the same move in another part has no note');
   // The last time through.
-  check(await q.evaluate(() => { seek(state.c.total - 1); callerView.update(); return $('cvNext').textContent === 'The dance ends' && /^Last time/.test($('cvWhere').textContent); }), 'The last call of the last time says the dance ends');
+  check(await q.evaluate(() => { seek(floorDance.danced.total - 1); callerView.update(); return $('cvNext').textContent === 'The dance ends' && /^Last time/.test($('cvWhere').textContent); }), 'The last call of the last time says the dance ends');
   // What's written follows its move when the dance changes round it, and is never put on another move.
-  const after = async t => { await q.evaluate(t => { $('danceText').value = t; build(); }, t); await q.waitForTimeout(250); return q.evaluate(() => ({ marks: [...$('cvCard').querySelectorAll('.iline')].map(l => l.querySelector('.imark').textContent), left: $('cvCard').querySelector('.ileft').hidden ? '' : $('cvCard').querySelector('.ileft').textContent })); };
+  const after = async t => { await q.evaluate(t => { $('danceText').value = t; runText(); }, t); await q.waitForTimeout(250); return q.evaluate(() => ({ marks: [...$('cvCard').querySelectorAll('.iline')].map(l => l.querySelector('.imark').textContent), left: $('cvCard').querySelector('.ileft').hidden ? '' : $('cvCard').querySelector('.ileft').textContent })); };
   await q.evaluate(() => { settings.forNow('autoSave', false); });
   let a = await after(DANCE.replace('A1\n(8) In long', 'A1\n(0) Take hands\n(8) In long')); check(a.marks[2] === 'to your partner' && !a.left, `A note stays with its move when one is put in before it (${JSON.stringify(a.marks)})`);
   a = await after(DANCE.replace('Women allemande left 1 & 1/2', 'Women chain')); check(a.marks[1] === '' && /once and a half/.test(a.left) && /to your partner/.test(a.left), 'When the move itself changes, what was written is kept under the dance, not put on the new move');
@@ -50,7 +50,7 @@
   const back = await q.evaluate(async () => { const c = cardBox.all()[0], t = cardBox.toText(c), r = cardBox.fromText(t); return { t, same: JSON.stringify([r.notes, r.called, r.tags, r.difficulty, r.marks.map(m => [m.p, m.i, m.t, m.say, m.note]), r.text.trim().replace(/\n+/g, '\n')]) === JSON.stringify([c.notes, c.called, c.tags, c.difficulty, c.marks.map(m => [m.p, m.i, m.t, m.say, m.note]), c.text.trim().replace(/\n+/g, '\n')]) }; });
   check(back.same && /^Your words: A1\.2 \| Robins, left hand/m.test(back.t) && /^Move note: B2\.2 \| new neighbors next/m.test(back.t) && /^Called: \d{4}-\d\d-\d\d \| Greenfield/m.test(back.t), 'Saved as a file and read back, everything written is still there');
   check(await q.evaluate(async () => { const r = await cardBox.importText(cardBox.allText()); return r.added === 0 && r.same === 1; }), 'A backup brought back to where it came from makes no second card');
-  await q.evaluate(() => cardBox.show(state.cardId)); await q.waitForTimeout(250); await q.locator('#detailCard .itext').nth(2).click(); await q.locator('#detailCard .ipen input').nth(1).fill('<b>big</b> & bouncy'); await q.locator('#detailCard .ipen button').click();
+  await q.evaluate(() => cardBox.show(onCard.id)); await q.waitForTimeout(250); await q.locator('#detailCard .itext').nth(2).click(); await q.locator('#detailCard .ipen input').nth(1).fill('<b>big</b> & bouncy'); await q.locator('#detailCard .ipen button').click();
   v = await q.evaluate(() => ({ box: $('detailCard').querySelectorAll('.imark')[2].textContent, plain: !$('detailCard').querySelector('.imark b'), call: $('cvCard').querySelectorAll('.imark')[2].textContent, called: $('detailCalled').querySelectorAll('.calledrow').length }));
   check(v.box === '<b>big</b> & bouncy' && v.plain && v.call === v.box && v.called === 1, `The open card can be written on in the same way, and Call shows it (${JSON.stringify(v)})`);
   await q.click('#detailBack'); check(/Called .*Greenfield/.test(await q.textContent('#boxGrid .icard')) && await q.evaluate(() => { $('boxSearch').value = 'greenfield'; $('boxSearch').oninput(); const n = $('boxGrid').querySelectorAll('.icard').length; $('boxSearch').value = ''; return n; }) === 1, 'The small card says when it was called, and searching finds what’s written');

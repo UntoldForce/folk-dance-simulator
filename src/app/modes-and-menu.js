@@ -13,14 +13,14 @@ function setMode(m, remember = true) {
   if (!MODES[m]) m = 'watch';
   for (const [k, id] of Object.entries(MODES)) { document.body.classList.toggle('mode-' + k, k === m); $(id).setAttribute('aria-pressed', String(k === m)); }
   if (remember) store('contra.mode', m);
-  if (state.doc) callerView.enter(m === 'call');
+  if (floorDance.written) callerView.enter(m === 'call');
   if (m === 'learn') { if (dancePlayer.playing) setPlaying(false); if (typeof layoutReady !== 'undefined') learn.enter(); }
   if (m === 'music') maker.enter(); else maker.leave();
   if (typeof layoutReady !== 'undefined') { if (m === 'moves') { if (dancePlayer.playing) setPlaying(false); moveLab.enter(); } else moveLab.leave(); clothes.render(); }
   if (typeof layoutReady !== 'undefined') layoutFor(m);
   if (m !== 'edit' && STACKED.matches && remember) window.scrollTo(0, 0);   // back to the floor, or the card, from the editor below
   if (m === 'edit' && STACKED.matches && remember) requestAnimationFrame(() => document.querySelector('.side').scrollIntoView({ behavior: 'smooth', block: 'start' }));
-  requestAnimationFrame(() => { fitFloor(); if (state.c) draw(); });
+  requestAnimationFrame(() => { fitFloor(); if (floorDance.danced) draw(); });
 }
 const setEditing = on => setMode(on ? 'edit' : 'watch');
 for (const [k, id] of Object.entries(MODES)) $(id).onclick = () => setMode(k);
@@ -29,9 +29,10 @@ setMode(recall('contra.mode') || 'watch', false);
 // move in the part rows opens it even while the editor is folded away (watching). Elsewhere it sits in the editor.
 // (A tap that opens the card is followed by the phone's own click where the finger was, which can land on the card that
 // just slid up under it, on Explore, say: the card ignores clicks for a moment after it opens.)
-document.addEventListener('pointerdown', e => { state.lastDown = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
+let lastDown = null;
+document.addEventListener('pointerdown', e => { lastDown = { x: e.clientX, y: e.clientY, t: performance.now() }; }, true);
 $('builder').addEventListener('click', e => {
-  const d = state.lastDown, shown = state.cardShownAt || 0;
+  const d = lastDown, shown = editor.shownAt || 0;
   if (d && d.t < shown && performance.now() - shown < 600 && Math.hypot(e.clientX - d.x, e.clientY - d.y) < 24) { e.stopPropagation(); e.preventDefault(); }
 }, true);
 const builderHome = $('builder').parentNode, builderNext = $('builder').nextSibling;

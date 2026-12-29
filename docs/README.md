@@ -52,7 +52,7 @@ pasted one after another, so a name made in one can be used in the others. A new
 | **`src/render/`** | Drawing a scene: the floor from above (`2d/`), in 3D (`3d/`), and the words over both. Never touches the page | `2d/renderer.js`, `3d/renderer.js`, `lettering.js` |
 | **`src/app/`** | Everything you can press | `core.js`, `controls.js`, `buttons.js`, `start.js` |
 | · views | A dance on the page: a canvas or an element, its camera, its renderer, and dragging and tapping it. `draw.js` draws the floor's | `views/flat-view.js`, `views/view-3d.js`, `draw.js` |
-| · settings and playing | The one place each setting is kept, what settings there are, and their controls; what beat it's at | `settings/list.js`, `settings/settings.js`, `player.js`, `playing.js` |
+| · settings, the open dance, playing | The one place each setting is kept, what settings there are, and their controls; the dance on the floor and who's followed; what beat it's at | `settings/list.js`, `settings/settings.js`, `floor-dance.js`, `player.js`, `playing.js` |
 | · the editor | The rows, the move list, each move's picture and card | `editor/rows.js`, `editor/pool.js`, `editor/pictures.js`, `editor/builder.js` |
 | · cards | A caller's own dances, writing on them, reading a photo of one | `cards/card-box.js`, `cards/pen.js`, `cards/read-card.js` |
 | · Call, Learn, Music, Moves | The other pages | `call.js`, `learn/lessons.js`, `music/editor.js`, `moves/move-lab.js` |

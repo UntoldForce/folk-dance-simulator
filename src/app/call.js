@@ -1,6 +1,6 @@
 const callerView = (() => {
   let lines = [], last = '', stepsKey = '', noted = null, foot = null, pen = null, writing = false, size = 1;
-  const mk = cardPen.mk, panel = $('callerView'), card = () => (state.cardId && cardBox.cardOf(state.cardId)) || null;
+  const mk = cardPen.mk, panel = $('callerView'), card = () => (onCard.id && cardBox.cardOf(onCard.id)) || null;
   // A change to the card this dance is on (which is made, if it has none yet), kept as it's written.
   // (`own`: the list at the foot of the card is drawing itself again, so it's left alone.)
   let ownFoot = false;
@@ -25,12 +25,12 @@ const callerView = (() => {
   }
   const formName = key => { const o = $('formation').querySelector(`option[value="${key}"]`); return o ? o.textContent : key; };
   function build() {
-    const d = state.doc, el = $('cvCard'); el.innerHTML = ''; lines = [];
+    const d = floorDance.written, el = $('cvCard'); el.innerHTML = ''; lines = [];
     const head = document.createElement('header'); head.setAttribute('role', 'presentation');
     for (const [cls, t] of [['ititle', d.title || 'Untitled dance'], ['iform', formName(d.formation)], ['iby', d.author]]) if (t) head.append(mk('span', cls, roleWords(t)));
     const body = mk('div', 'ilines');
     // (Tapping a move goes to it, this time through; while writing, it opens the boxes to write in.)
-    pen = cardPen.draw(body, d.parts, { card, save, pen: () => writing, tap: l => { const per = state.c.perPass || 1; seek(Math.min(Math.floor(dancePlayer.beat / per), Math.max(0, (state.c.passes || []).length - 1)) * per + l.t0); } });
+    pen = cardPen.draw(body, d.parts, { card, save, pen: () => writing, tap: l => { const per = floorDance.danced.perPass || 1; seek(Math.min(Math.floor(dancePlayer.beat / per), Math.max(0, (floorDance.danced.passes || []).length - 1)) * per + l.t0); } });
     let t = 0; lines = pen.lines;
     for (const l of lines) {
       l.t0 = t; t += l.beats; l.t1 = t; l.part = l.p; l.text = l.words;
@@ -44,7 +44,7 @@ const callerView = (() => {
   }
   function setWriting(on, notes) {
     if (on === writing) return; writing = on; panel.classList.toggle('writing', on); $('cvWrite').lastChild.textContent = on ? 'Done' : 'Write'; $('cvWrite').classList.toggle('on', on); $('cvHint').hidden = !on;
-    if (!state.doc) return; build(); const box = noted.querySelector('textarea'); if (box) { grow(box); if (notes) box.focus(); else $('cvCard').scrollTop = 0; }
+    if (!floorDance.written) return; build(); const box = noted.querySelector('textarea'); if (box) { grow(box); if (notes) box.focus(); else $('cvCard').scrollTop = 0; }
   }
   // The writing is as big as lets the whole dance show at once, if that's a size to read by; A− and A+ go from there.
   const SIZES = [0.7, 0.8, 0.9, 1, 1.15, 1.3, 1.5, 1.75, 2];
@@ -62,7 +62,7 @@ const callerView = (() => {
   if (window.ResizeObserver) { let was = ''; new ResizeObserver(() => { const el = $('cvCard'), now = el.offsetWidth + 'x' + el.offsetHeight; if (now !== was && !(writing && el.contains(document.activeElement))) { was = now; fit(); } }).observe($('cvCard')); }   // (not while someone is writing: a phone's keyboard changes the size)
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => fit());
   // Only the card, without the floor (for a laptop or tablet by the microphone); the play bar comes along.
-  function alone(on) { document.body.classList.toggle('card-only', on); $('cvAlone').setAttribute('aria-pressed', String(on)); $('cvAlone').title = on ? 'Show the floor again' : 'Only the card, without the floor'; store('contra.cvalone', on ? '1' : ''); requestAnimationFrame(() => { fitFloor(); if (state.c) draw(); }); }
+  function alone(on) { document.body.classList.toggle('card-only', on); $('cvAlone').setAttribute('aria-pressed', String(on)); $('cvAlone').title = on ? 'Show the floor again' : 'Only the card, without the floor'; store('contra.cvalone', on ? '1' : ''); requestAnimationFrame(() => { fitFloor(); if (floorDance.danced) draw(); }); }
   $('cvAlone').onclick = () => alone(!document.body.classList.contains('card-only'));
   // The screen stays on while the card is up: a phone that goes dark in the middle of a dance is no use to a caller.
   let lock = null, asking = false;
@@ -76,7 +76,7 @@ const callerView = (() => {
   document.addEventListener('visibilitychange', awake);
   const enter = on => { if (on) build(); else setWriting(false); awake(); };
   function update() {
-    const c = state.c; if (!c || !lines.length) return;
+    const c = floorDance.danced; if (!c || !lines.length) return;
     const per = c.perPass || 1, times = (c.passes || []).length, pass = Math.max(0, Math.min(Math.floor(dancePlayer.beat / per), times - 1)), local = dancePlayer.beat - pass * per;
     const i = Math.max(0, lines.findIndex(q => local >= q.t0 - 1e-6 && local < q.t1 - 1e-6)), cur = lines[i], again = i === lines.length - 1, over = again && pass === times - 1, nx = lines[(i + 1) % lines.length];
     const left = Math.max(0, Math.ceil(cur.t1 - local - 1e-6)), soon = left <= Math.min(4, Math.max(2, (cur.t1 - cur.t0) / 2));
@@ -97,7 +97,7 @@ const callerView = (() => {
   // danced is opened, the one before closed (unless opened by hand).
   function fillSteps(pass, cur) {
     if (!settings.detail || !lines.length || !lines[0].steps) return;
-    const c = state.c, me = focusDancer(), key = `${pass}|${me}|${roleSet()[2]}|${c.total}|${settings.hall}`;
+    const c = floorDance.danced, me = focusDancer(), key = `${pass}|${me}|${roleSet()[2]}|${c.total}|${settings.hall}`;
     if (key !== stepsKey) {
       stepsKey = key;
       if (!me) { for (const ln of lines) ln.steps.lastChild.innerHTML = `<p class="sh">${NOBODY_STEPS}</p>`; }
@@ -118,4 +118,4 @@ const callerView = (() => {
   if (recall('contra.cvalone')) alone(true);
   return { refresh: paint, build, update, enter, alone, writing: () => writing };
 })();
-
+floorDance.on('dance', () => { if (document.body.classList.contains('mode-call')) setTimeout(() => callerView.build(), 0); });

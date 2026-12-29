@@ -34,7 +34,7 @@ $('journeyCanvas').addEventListener('pointerdown', journeyPointer);
 if (recall('contra.view') === 'journey') setTimelineView(true);
 // Jump to the start of the next time through where a couple goes out at an end or comes back in.
 $('nextEnd').onclick = () => {
-  const c = state.c, p = passAt(dancePlayer.beat), key = q => c.passes[q].outs.map(o => o.couple).sort().join();
+  const c = floorDance.danced, p = passAt(dancePlayer.beat), key = q => c.passes[q].outs.map(o => o.couple).sort().join();
   for (let q = p + 1; q < c.passes.length; q++) if (key(q) !== key(q - 1)) { seek(q * c.perPass); return; }
   for (let q = 1; q <= p; q++) if (key(q) !== key(q - 1)) { seek(q * c.perPass); return; }   // round to the first one
 };
@@ -56,4 +56,4 @@ $('refsDialog').onclick = e => { if (e.target === $('refsDialog')) $('refsDialog
 $('explorer').addEventListener('click', e => { if (e.target === $('explorer')) $('explorer').close(); });
 $('exPlay').onclick = () => { ex.playing = !ex.playing; $('exPlay').textContent = ex.playing ? 'Pause' : 'Play'; };
 $('exScrub').oninput = e => { if (!ex.pv) return; ex.playing = false; $('exPlay').textContent = 'Play'; ex.t = ex.pv.t0 + +e.target.value; };
-$('followClose').onclick = () => { state.highlight = null; state.focusId = null; showJourney(); draw(); };
+$('followClose').onclick = () => floorDance.follow(null);

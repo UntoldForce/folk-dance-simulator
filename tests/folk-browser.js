@@ -4,7 +4,7 @@
   const q = await page(), ev = (f, a) => q.evaluate(f, a), wait = ms => q.waitForTimeout(ms);
   // Until somebody makes one, nothing about the floor is different.
   await ev(() => { settings.forNow('view3d', true); show3D(); settings.forNow('hats', 'none'); setPlaying(false); seek(20); draw(); });
-  check(await ev(() => folks.all().length === 0 && folks.primary() === null && state.c.dancers.every(d => !folks.of(d) && !wearing(d).folk) && !WARDROBE.folk), 'With no dancers made, everyone is an ordinary dancer');
+  check(await ev(() => folks.all().length === 0 && folks.primary() === null && floorDance.danced.dancers.every(d => !folks.of(d) && !wearing(d).folk) && !WARDROBE.folk), 'With no dancers made, everyone is an ordinary dancer');
 
   // The window, from the menu.
   await ev(() => { openMenu('dancers'); $('menuFolk').click(); }); await wait(300);
@@ -34,7 +34,7 @@
   check(await ev(() => ['top', 'middle', 'bottom'].every(w => { folks.choose({ where: w }); const a = folks.place(folks.primary().id), b = folks.place(folks.partner().id); return a && b && a.couple === b.couple && a.role !== b.role; })), 'Primary and Favorite Partner begin as partners: top, middle and bottom');
   check(await ev(() => !$('folkHome').querySelector('b b') && $('folkHome').textContent.includes('<b>Ash</b>')), 'A name is only ever words');
   check(await ev(async () => { $('folkClose').click(); for (let i = 0; i < 80; i++) { floor3.key = ''; draw(); await new Promise(r => setTimeout(r, 15)); if (!folkQueue.size && i > 8) break; } const gl = floor3.cv.getContext('webgl'); return folkBodies.has(folks.primary().look) && gl.getError() === 0 && !floor3.renderer.plain; }), 'and are drawn in the dance');
-  const forms = await ev(() => [...$('formation').options].map(o => o.value).map(f => { $('formation').value = f; $('formation').dispatchEvent(new Event('change')); build(); const a = folks.place(folks.primary().id), b = folks.place(folks.partner().id); draw(); return a && b && a.couple === b.couple ? '' : f; }).filter(Boolean)); check(!forms.length, `in every formation ${forms.join(', ')}`);
+  const forms = await ev(() => [...$('formation').options].map(o => o.value).map(f => { $('formation').value = f; $('formation').dispatchEvent(new Event('change')); runText(); const a = folks.place(folks.primary().id), b = folks.place(folks.partner().id); draw(); return a && b && a.couple === b.couple ? '' : f; }).filter(Boolean)); check(!forms.length, `in every formation ${forms.join(', ')}`);
   check(await ev(() => { for (const v of ['hall', 'caller', 'above', 'eyes']) { floor3.look(v); draw(); } settings.forNow('hats', 'santa'); draw(); settings.forNow('hats', 'none'); floor3.look('hall'); settings.forNow('view3d', false); show3D(); draw(); settings.forNow('view3d', true); show3D(); return true; }), 'from every place to watch from, in holiday hats, and on the flat floor');
   check(await ev(() => { $('clothesBtn').click(); clothes.pick(folks.place(folks.primary().id).id); const on = $('clothesDialog').classList.contains('isfolk') && /Edit Wren/.test($('clFolk').textContent); $('clothesClose').click(); return on; }), 'In Clothes, one of yours says so, with a way to edit them');
 
@@ -53,7 +53,7 @@
   check(await ev(async () => { $('folkClose').click(); await $('backupOpen').onclick(); const s = $('bkFolkSays').textContent, b = { ...folks.kept() }; for (const d of folks.all()) folks.drop(d.id); const r = folks.wear(b); $('backupDialog').close(); return /4/.test(s) && r.added === 4 && folks.primary() && folks.primary().name === 'Wren'; }), 'and a backup brings back everyone, and who’s the Primary');
 
   // More dancers than places; and a hall full of them.
-  check(await ev(() => { const n = state.c.dancers.length; folks.add(Array.from({ length: n + 6 }, (_, i) => ({ id: Folk.newId(), name: 'D' + i, look: Folk.random() }))); const on = state.c.dancers.filter(d => folks.of(d)).length; studio.show(); const says = $('folkHome').textContent; $('folkClose').click(); return on === n && /sitting out/.test(says); }), 'With more dancers than places, every place is one of yours and the rest sit out');
+  check(await ev(() => { const n = floorDance.danced.dancers.length; folks.add(Array.from({ length: n + 6 }, (_, i) => ({ id: Folk.newId(), name: 'D' + i, look: Folk.random() }))); const on = floorDance.danced.dancers.filter(d => folks.of(d)).length; studio.show(); const says = $('folkHome').textContent; $('folkClose').click(); return on === n && /sitting out/.test(says); }), 'With more dancers than places, every place is one of yours and the rest sit out');
 
   // On a phone: nothing sideways, things big enough to tap, and the picture in sight.
   if (devices) { const c = await page(devices['iPhone 13']); await c.evaluate(() => { studio.show(); document.querySelector('#folkHome .fpic').click(); }); await c.waitForTimeout(500);

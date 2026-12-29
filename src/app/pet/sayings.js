@@ -40,15 +40,15 @@ const PET_FRACTAL = ['Up, down, up, down… on average I’m 2.5-dimensional. I�
 const PET_EGGY = { up: ['(from inside the egg) Hey! It got roomier in here!', '(from inside the egg) Ooh. n + 1 dimensions, and I haven’t even hatched.'], down: ['(from inside the egg) Who squished my egg?', '(from inside the egg) Flat egg. So… an omelette?'] };
 const PET_SOLID = ['Want to see my tail? I only found out about it recently.', 'I practiced this twirl in two dimensions. It was just blinking.', 'In 3D I can turn my back on you. I won’t, though.', 'I’m topologically a sphere. Emotionally, a donut.', 'Every twirl is a rotation matrix with feelings.'];
 function petLines() {
-  const c = state.c, out = [];
+  const c = floorDance.danced, out = [];
   if (!c || !c.calls.length) return ['An empty floor. It’s full of possibilities!', 'No dance yet! I could make one up. Step one: snacks.'];
-  const k = c.calls[Contra.callIndexAt(c, Math.min(dancePlayer.beat, c.total - 1e-6))], per = c.calls.length / c.passes.length, once = c.calls.slice(0, per), title = (state.doc && state.doc.title || '').trim();
+  const k = c.calls[Contra.callIndexAt(c, Math.min(dancePlayer.beat, c.total - 1e-6))], per = c.calls.length / c.passes.length, once = c.calls.slice(0, per), title = (floorDance.written && floorDance.written.title || '').trim();
   const by = (PET_SAYS[k.fig] || PET_SAYS[PET_SAME[k.fig]] || []); out.push(...by, ...by);   // (twice: mostly about what's happening now)
   const nx = c.calls[c.calls.indexOf(k) + 1]; if (nx && nx.fig === 'swing' && k.fig !== 'swing') out.push('Ooh, ooh, a swing is coming!');
   const n = once.filter(q => q.fig === 'swing').length; if (n > 1) out.push(`${n} swings every time through! Hold on to your ${settings.hats === 'none' ? 'socks' : 'hats'}.`);
   if (once.some(q => /^hey/.test(q.fig)) && k.fig !== 'hey') out.push('This one has a hey in it. I wait for it every time.');
   if (title && title.length < 60) out.push(`“${title}” is my favorite dance. This week. So far.`, `Who named this one “${title}”? I want to shake their hand. If I had one.`);
-  const r = state.ratings; if (r && r.difficulty) out.push(r.difficulty.stars <= 2 ? 'This is a lovely one for new dancers. Bring a friend!' : r.difficulty.stars >= 4 ? 'This one’s a brain-tickler. You’ve got this!' : 'Not too easy, not too hard. Just right, says I.');
+  const r = floorDance.ratings; if (r && r.difficulty) out.push(r.difficulty.stars <= 2 ? 'This is a lovely one for new dancers. Bring a friend!' : r.difficulty.stars >= 4 ? 'This one’s a brain-tickler. You’ve got this!' : 'Not too easy, not too hard. Just right, says I.');
   if (r && r.flow && r.flow.stars >= 4) out.push('So smooth! It flows like warm gravy.');
   if (r && r.speed && r.speed.stars >= 4) out.push('So many steps! I’m sweating and I don’t even have legs. Much.');
   if (c.passes[passAt(dancePlayer.beat)].outs.length) out.push('Hi, waiting couple! You’ll be back in soon. Want to be friends?');

@@ -1,7 +1,7 @@
 // ----- 3D on the floor and in Learn: one setting (☰ Menu › Dance floor), and a button on each -----
-var floor3 = new View3D(canvas.parentElement, { before: $('nerds'), keep: 'contra.view3d.from', night: () => { settings.set('hallNight', !settings.hallNight); }, onLevel: () => gfxSay(), onPick: id => (clothes.pick(id) ? null : followDancer(id && state.c.dancers.find(d => d.id === id))),
+var floor3 = new View3D(canvas.parentElement, { before: $('nerds'), keep: 'contra.view3d.from', night: () => { settings.set('hallNight', !settings.hallNight); }, onLevel: () => gfxSay(), onPick: id => (clothes.pick(id) ? null : followDancer(id && floorDance.danced.dancers.find(d => d.id === id))),
   // (Through someone's eyes: somebody has to be followed.)
-  onView: v => { if (v === 'eyes' && state.c && !state.highlight && floor3 && floor3.on) followDancer(state.c.dancers[Math.floor(state.c.dancers.length / 2)]); } });
+  onView: v => { if (v === 'eyes' && floorDance.danced && !floorDance.couple && floor3 && floor3.on) followDancer(floorDance.danced.dancers[Math.floor(floorDance.danced.dancers.length / 2)]); } });
 // If the graphics aren't ready (a page opened in the background, or a busy device), it's flat for now and tries again: a few times by itself,
 // and whenever the page is looked at again.
 const late3D = { note: $('view3dNote').textContent, title: $('view3dBtn').title, tries: 0, timer: 0, want: false };

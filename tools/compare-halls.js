@@ -12,7 +12,7 @@ const path = require('path'), was = process.argv[2] || 'origin/main', out = proc
   // One hall from one place, by day or by night: the picture. (`figures` is what `people` was called before step 5.)
   const shot = (hall, night, view) => q => q.evaluate(([hall, night, view]) => {
     for (const [id, v] of [['hall', hall], ['hallNight', night]]) { const e = $(id), k = typeof v === 'boolean' ? 'checked' : 'value'; if (e[k] !== v) { e[k] = v; e.dispatchEvent(new Event('change')); } }
-    floor3.look(view); floor3.show(true); floor3.draw(state.c, 20, { hall, night, figures: [], people: [], focusId: state.focusId }); return floor3.cv.toDataURL();
+    floor3.look(view); floor3.show(true); floor3.draw(typeof floorDance === 'undefined' ? state.c : floorDance.danced, 20, { hall, night, figures: [], people: [], focusId: null }); return floor3.cv.toDataURL();
   }, [hall, night, view]);
   const pairs = await Promise.all([open(), open()]), had = new Map(pairs[0].halls[0]), has = new Map(pairs[0].halls[1]);   // (two pairs, to share the halls between them)
   for (const id of had.keys()) if (!has.has(id)) s.bad.push(`${id}: it isn’t there any more`);

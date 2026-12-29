@@ -47,8 +47,8 @@ settings.on('view3d', () => {
 // It can't keep still for its favorite moves, and now and then for no reason at all.
 const PET_LOVES = { swing: 'twirl', petronella: 'jump', californiaTwirl: 'twirl', starThrough: 'twirl', ripSnort: 'cartwheel', dosido: 'pirouette', boxTheGnat: 'jump', balanceRing: 'flip', rollAway: 'cartwheel' };
 function petCheer() {
-  if (!pet3.on || !dancePlayer.playing || !pet.me.out) { pet.call = null; return; } const i = Contra.callIndexAt(state.c, Math.min(dancePlayer.beat, state.c.total - 1e-6)); if (i === pet.call) return;
-  const first = pet.call == null; pet.call = i; const k = state.c.calls[i]; if (first || !k || pet3.tricks.length) return; const love = PET_LOVES[k.fig]; if (love && Math.random() < 0.75) pet3.happy(love, k.fig === 'swing' && k.t1 - k.t0 > 7 ? 2 : 1); else if (Math.random() < 0.12) pet3.happy();
+  if (!pet3.on || !dancePlayer.playing || !pet.me.out) { pet.call = null; return; } const i = Contra.callIndexAt(floorDance.danced, Math.min(dancePlayer.beat, floorDance.danced.total - 1e-6)); if (i === pet.call) return;
+  const first = pet.call == null; pet.call = i; const k = floorDance.danced.calls[i]; if (first || !k || pet3.tricks.length) return; const love = PET_LOVES[k.fig]; if (love && Math.random() < 0.75) pet3.happy(love, k.fig === 'swing' && k.t1 - k.t0 > 7 ? 2 : 1); else if (Math.random() < 0.12) pet3.happy();
 }
 if (window.ResizeObserver) new ResizeObserver(() => $('petBox').parentElement.classList.toggle('squat', $('petBox').parentElement.clientHeight < 300)).observe($('petBox').parentElement);   // (a low floor: the buttons at the side stand in two columns)
 settings.on(['pet', 'hats'], petShow);
@@ -60,9 +60,9 @@ function petTick(now) {
   if (now - pet.seen > 60) {
     pet.seen = now; let at = now - pet.mouseAt < 6000 ? pet.mouse : null;
     const b = $('petBtn').getBoundingClientRect(); if (!b.width) return;
-    if (!at && state.c.dancers.length) {
-      if (now - pet.starAt > 7000 || !state.c.dancers.some(d => d.id === pet.star)) { pet.star = pick(state.c.dancers).id; pet.starAt = now; }
-      const id = state.focusId || pet.star, s = floor3.on && (floor3.spots || []).find(q => q.id === id), f = (s ? floor3.cv : canvas).getBoundingClientRect(); if (s) at = [f.left + s.x, f.top + s.y]; else { const p = Contra.poseAt(state.c, id, dancePlayer.beat), v = floorPlace(); at = [f.left + v.X(p.x), f.top + v.Y(p.y)]; }
+    if (!at && floorDance.danced.dancers.length) {
+      if (now - pet.starAt > 7000 || !floorDance.danced.dancers.some(d => d.id === pet.star)) { pet.star = pick(floorDance.danced.dancers).id; pet.starAt = now; }
+      const id = floorDance.dancer || pet.star, s = floor3.on && (floor3.spots || []).find(q => q.id === id), f = (s ? floor3.cv : canvas).getBoundingClientRect(); if (s) at = [f.left + s.x, f.top + s.y]; else { const p = Contra.poseAt(floorDance.danced, id, dancePlayer.beat), v = floorPlace(); at = [f.left + v.X(p.x), f.top + v.Y(p.y)]; }
     }
     const dx = at ? at[0] - (b.left + b.width / 2) : 0, dy = at ? at[1] - (b.top + b.height * 0.55) : 0, d = Math.hypot(dx, dy) || 1, r = Math.min(1, d / 60) * 3.9; pet.to = [dx / d * r, dy / d * r];
   }

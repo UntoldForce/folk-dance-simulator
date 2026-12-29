@@ -70,8 +70,8 @@ function sharedBar(text) {
   $('sharedSave').hidden = !text; $('sharedBack').hidden = !(text && shared.before); $('sharedTour').hidden = !!recall('contra.toured');
   $('sharedBar').hidden = false;
 }
-const onFloor = () => ({ text: $('danceText').value, card: state.cardId, base: state.base });
-const putOnFloor = (text, card, base) => { state.cardId = card; freshDance(base); $('danceText').value = text; state.sel = null; seek(0); build(); commit(true); showStar(); };
+const onFloor = () => ({ text: $('danceText').value, card: onCard.id, base: onCard.base });
+const putOnFloor = (text, card, base) => { seek(0); openDance(text, { card, base }); };
 // (Changes to the dance on the floor that aren't saved anywhere are asked about first, as when choosing another dance.)
 async function openShared(first) {
   const s = sharedIn(); if (!s) return;

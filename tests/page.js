@@ -13,7 +13,7 @@ module.exports = async () => {
     const ctx = await b.newContext(opts); if (!first) await ctx.addInitScript(() => { try { localStorage.setItem('contra.3dfirst', 'yes'); if (localStorage.getItem('contra.set.view3d') == null) localStorage.setItem('contra.set.view3d', 'off'); } catch (e) {} });
     const q = await ctx.newPage(); q.setDefaultTimeout(8000); q.setDefaultNavigationTimeout(30000);
     q.on('pageerror', e => errs.push(e.message));
-    await q.goto(url + (first ? '' : '?notour')); await q.waitForFunction(() => window.Contra !== undefined || typeof state !== 'undefined'); await q.waitForTimeout(500);
+    await q.goto(url + (first ? '' : '?notour')); await q.waitForFunction(() => window.Contra !== undefined || typeof floorDance !== 'undefined'); await q.waitForTimeout(500);
     // Drag from the middle of something by so many pixels.
     q.pull = async (sel, dx, dy, at) => {
       const r = await q.locator(sel).first().boundingBox(), x = r.x + (at ? at[0] : r.width / 2), y = r.y + (at ? at[1] : r.height / 2);
