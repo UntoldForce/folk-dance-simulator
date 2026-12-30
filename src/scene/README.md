@@ -25,6 +25,7 @@ Anything else in here is the folder's own business. (`node tests/front-doors.js`
 - `sceneAt`, `flatSceneAt`: the scene at a moment, in 3D and from above
 - `Camera`, `FlatCamera`, `V3_VIEWS`: where it's seen from
 - `HALLS`, `hallPlace`, `hallDark`, `danceAcross`: the halls; where one is round the dancers; whether it's night there; whether the lines run across it
+- `hallTakes`: whether a hall has room for so many
 - `roomLight`, `lampsOn`, `lightUp`, `ROOM_LIGHT`: the light
 - `settingMarks`: when the hands-fours change
 - `progressBeats`, `gunSound`: when the ship's guns go off, and how one sounds

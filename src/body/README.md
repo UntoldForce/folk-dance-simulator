@@ -22,7 +22,7 @@ Anything else in here is the folder's own business. (`node tests/front-doors.js`
 
 - `peopleAt`, `posed`, `dressed`: everybody at a moment; with their bones; and their clothes on
 - `dressedCrowd`, `WEAR`, `BODY_ROW`: a crowd, ready to be drawn all at once; and what's where in its tables
-- `poseBones`, `hipsOver`, `BONES`: one person's bones; how high their hips ride; how many bones there are
+- `poseBones`, `hipsOver`, `BONES`, `BONE`: one person's bones; how high their hips ride; how many bones there are, and which is which
 - `bodyMesh`, `POINT`: the body to draw, and how many numbers each point of it has
 - `HOLD_UP`, `HANDS_OVER`: how high hands are held, by figure; and the figures where somebody goes under
 - `KINDS`, `SLEEVES`, `PATTERNS`, `EXTRAS`, `WEAR_COLORS`, `CLOTHES_SETS`, `DRAPE`: what there is to wear

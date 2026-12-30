@@ -11,6 +11,11 @@
     const F = FORMATIONS[dance.formation] || FORMATIONS.improper, n = opts.lines || 2; if (n < 2 || F.grid || opts.copies === false || !COPY_KINDS.has(F.kind)) return 0;
     return opts.copies || n * layoutFloor(1, opts.sets || 3, { ...DEFAULTS, ...(opts.params || {}) }, F).dancers.length > COPY_OVER ? n : 0;
   }
+  // How much floor a dance takes, without dancing it: { dancers, x and y (how far across the hall and along it, in metres, from the first place to the last, with room at the ends for couples waiting out), kind, copies (whether its lines are copied from one) }.
+  function floorPlan(dance, opts = {}) {
+    const F = FORMATIONS[dance.formation] || FORMATIONS.improper, sets = opts.sets || 3, round = F.kind === 'sicilian', { dancers, start } = layoutFloor(round ? 1 : opts.lines || 2, round ? Math.max(SICILIAN_MIN, sets) : sets, DEFAULTS, F), p = Object.values(start), wide = q => Math.max(...p.map(z => z[q])) - Math.min(...p.map(z => z[q]));
+    return { dancers: dancers.length, x: wide('x'), y: wide('y') + (/longways|becket|triple/.test(F.kind) ? 2 : 0), kind: F.kind, copies: !F.grid && COPY_KINDS.has(F.kind) };
+  }
   // Something worked out for a line, moved to another: names changed (`to`), and places moved across by dx.
   function movedAcross(v, to, dx, k) {
     if (typeof v === 'string') return to.get(v) || v; if (typeof v === 'function') return u => movedAcross(v(u), to, dx, k); if (!v || typeof v !== 'object' || v instanceof Map) return v;
@@ -31,11 +36,13 @@
     const xs = lines.map(l => l.dx), b = one.bounds, c = { ...one, dancers: each(one.dancers), couples: lines.flatMap(l => one.couples.map(k => l.move({ id: k.id, line: 0, num: k.num, role: k.role, lark: k.lark, robin: k.robin, waits: k.waits }))), start: all(one.start), final: all(one.final), segs, calls, passes, puzzled: each(one.puzzled),
       bounds: { ...b, minX: b.minX + Math.min(...xs), maxX: b.maxX + Math.max(...xs) } };
     delete c.feet; delete c.sway; delete c.flow;
-    for (const [name, value] of Object.entries({ one, from, copyMoves: lines, lastFeet: { t: NaN, of: {} } })) Object.defineProperty(c, name, { value });
+    for (const [name, value] of Object.entries({ one, from, copyMoves: lines, lastFeet: { t: NaN, of: {} }, lastPose: { t: NaN, of: null } })) Object.defineProperty(c, name, { value });
     return c;
   }
   // Where a copy is, from where the dancer it's a copy of is.
   const across = (p, dx) => (p ? { ...p, x: p.x + dx } : p), copyOf = (c, id, read) => { const f = c.from[id]; return across(read(c.one, f.id), f.dx); };
+  // (Where the first line is at the last moment anybody asked about is kept: whoever draws the others will ask for the same again.)
+  const copyPose = (c, id, t) => { const f = c.from[id], m = c.lastPose; if (m.t !== t) { m.t = t; m.of = new Map(); } let p = m.of.get(f.id); if (!p) m.of.set(f.id, p = poseAt(c.one, f.id, t)); return { ...p, x: p.x + f.dx }; };
   const copyFeet = (c, id, t) => { const f = c.from[id], m = c.lastFeet; if (m.t !== t) { m.t = t; m.of = {}; } const q = m.of[f.id] || (m.of[f.id] = feetAt(c.one, f.id, t)); return { ...q, L: across(q.L, f.dx), R: across(q.R, f.dx) }; };
   const copySteps = (c, id, until) => { const f = c.from[id], st = stepsOf(c.one, f.id, until), go = q => ({ ...q, a: across(q.a, f.dx), b: across(q.b, f.dx), ...(q.kick ? { kick: across(q.kick, f.dx) } : {}) }); return { ...st, start: { L: across(st.start.L, f.dx), R: across(st.start.R, f.dx) }, L: st.L.map(go), R: st.R.map(go) }; };
   const copyHands = (c, t, o) => { const H = handsAt(c.one, t, o); return Object.assign({}, ...c.copyMoves.map(l => l.move(H))); };

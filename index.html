@@ -567,7 +567,7 @@ label.opt { cursor: pointer; } .opt.wide { flex-direction: column; align-items: 
 .opt > input[type=checkbox]::after { content: ""; position: absolute; top: 3px; left: 3px; width: 15px; height: 15px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
 .opt > input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); } .opt > input[type=checkbox]:checked::after { transform: translateX(18px); background: var(--accent-ink); }
 .opt > input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.menupages .hint { margin: 8px 0; } .menupages .more { padding: 6px 0; font-size: 13.5px; } .menupages .more summary { cursor: pointer; color: var(--accent); min-height: 24px; } .menupages section > button { align-self: flex-start; margin: 4px 0 8px; }
+.menupages .hint { margin: 8px 0; } #howMany.squeeze { color: var(--warn); font-weight: 600; } #howMany.toomany { color: var(--ink); font-weight: 600; border-left: 3px solid var(--bad); padding-left: 10px; } .menupages .more { padding: 6px 0; font-size: 13.5px; } .menupages .more summary { cursor: pointer; color: var(--accent); min-height: 24px; } .menupages section > button { align-self: flex-start; margin: 4px 0 8px; }
 .menuback { display: none; }
 /* Learn (Ryan, December 2026): the moves on the left, the one you're learning in the middle, its lesson on the right. On a
    narrow screen the lesson goes under the floor; on a phone the list comes first and the lesson opens in its place. */
@@ -1481,13 +1481,15 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
     <section data-for="floor" aria-label="Dance floor">
       <label class="opt" for="view3d"><span class="otext"><b>3D view</b><small id="view3dNote">See the dance in 3D, with people dancing it. Drag to look round it, and tap a dancer to follow them</small></span><input id="view3d" type="checkbox"></label>
       <label class="opt" for="hall"><span class="otext"><b>Dance hall</b><small id="hallNote">The room round the dancers in the 3D view</small></span><select id="hall"><option value="plain">Plain floor</option></select></label>
+      <label class="opt" for="hallSize" id="hallSizeRow"><span class="otext"><b>Size of the hall</b><small id="hallHolds"></small></span><select id="hallSize"><option value="grow">Grows with the dance</option><option value="real">Stays its real size</option></select></label>
       <label class="opt" for="hallNight" id="hallNightRow" hidden><span class="otext"><b>At night</b><small>Lit by its strings of small lights, with the dark all round. There’s a button for it on the floor too</small></span><input id="hallNight" type="checkbox"></label>
       <label class="opt" for="gfx"><span class="otext"><b>Graphics</b><small id="gfxNote">Automatic picks what this device can draw smoothly</small></span><select id="gfx"><option value="auto">Automatic</option><option value="simple">Simple</option><option value="standard">Standard</option><option value="high">High</option><option value="best">Best</option></select></label>
       <label class="opt" for="shine"><span class="otext"><b>Floor shine</b><small>How much of the hall and the dancers shows in the floor, in 3D</small></span><select id="shine"><option value="matte">Matte</option><option value="usual">As it is</option><option value="polished">Just polished</option></select></label>
       <label class="opt" for="hallAbout" id="hallAboutRow" hidden><span class="otext"><b>About this hall</b><small>Its story, and the dances that are held there</small></span><button type="button" id="hallAbout">Read about it</button></label>
       <label class="opt" for="mapOpen"><span class="otext"><b>Dance map</b><small>Dances and halls of North America and beyond, and the halls you can dance in here</small></span><button type="button" id="mapOpen" data-go="mapBtn">Open the map</button></label>
-      <label class="opt" for="lines"><span class="otext"><b>Lines</b><small>Side by side in the hall</small></span><select id="lines"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
-      <label class="opt" for="sets"><span class="otext"><b>Hands-fours in each line</b></span><select id="sets"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label>
+      <label class="opt" for="lines"><span class="otext"><b>Lines</b><small>Side by side in the hall</small></span><select id="lines"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option></select></label>
+      <label class="opt" for="sets"><span class="otext"><b>Hands-fours in each line</b></span><select id="sets"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option><option>18</option><option>19</option><option>20</option><option>21</option><option>22</option><option>23</option><option>24</option><option>25</option></select></label>
+      <p class="hint" id="howMany" role="status"></p>
       <label class="opt" for="passes"><span class="otext"><b>Times through</b><small>How many times the dance is danced</small></span><input id="passes" type="number" min="1" max="30" step="1"></label>
       <label class="opt" for="fours"><span class="otext"><b>Show the hands-fours</b><small>A faint shade round each group dancing together</small></span><input id="fours" type="checkbox"></label>
       <label class="opt" for="trailLen"><span class="otext"><b>Trail</b><small>Where the followed couple has just been: <span id="trailVal">3 beats</span></small></span><input id="trailLen" type="range" min="0" max="8" step="0.5"></label>
@@ -12588,6 +12590,11 @@ const Contra = (() => {
     const F = FORMATIONS[dance.formation] || FORMATIONS.improper, n = opts.lines || 2; if (n < 2 || F.grid || opts.copies === false || !COPY_KINDS.has(F.kind)) return 0;
     return opts.copies || n * layoutFloor(1, opts.sets || 3, { ...DEFAULTS, ...(opts.params || {}) }, F).dancers.length > COPY_OVER ? n : 0;
   }
+  // How much floor a dance takes, without dancing it: { dancers, x and y (how far across the hall and along it, in metres, from the first place to the last, with room at the ends for couples waiting out), kind, copies (whether its lines are copied from one) }.
+  function floorPlan(dance, opts = {}) {
+    const F = FORMATIONS[dance.formation] || FORMATIONS.improper, sets = opts.sets || 3, round = F.kind === 'sicilian', { dancers, start } = layoutFloor(round ? 1 : opts.lines || 2, round ? Math.max(SICILIAN_MIN, sets) : sets, DEFAULTS, F), p = Object.values(start), wide = q => Math.max(...p.map(z => z[q])) - Math.min(...p.map(z => z[q]));
+    return { dancers: dancers.length, x: wide('x'), y: wide('y') + (/longways|becket|triple/.test(F.kind) ? 2 : 0), kind: F.kind, copies: !F.grid && COPY_KINDS.has(F.kind) };
+  }
   // Something worked out for a line, moved to another: names changed (`to`), and places moved across by dx.
   function movedAcross(v, to, dx, k) {
     if (typeof v === 'string') return to.get(v) || v; if (typeof v === 'function') return u => movedAcross(v(u), to, dx, k); if (!v || typeof v !== 'object' || v instanceof Map) return v;
@@ -12608,11 +12615,13 @@ const Contra = (() => {
     const xs = lines.map(l => l.dx), b = one.bounds, c = { ...one, dancers: each(one.dancers), couples: lines.flatMap(l => one.couples.map(k => l.move({ id: k.id, line: 0, num: k.num, role: k.role, lark: k.lark, robin: k.robin, waits: k.waits }))), start: all(one.start), final: all(one.final), segs, calls, passes, puzzled: each(one.puzzled),
       bounds: { ...b, minX: b.minX + Math.min(...xs), maxX: b.maxX + Math.max(...xs) } };
     delete c.feet; delete c.sway; delete c.flow;
-    for (const [name, value] of Object.entries({ one, from, copyMoves: lines, lastFeet: { t: NaN, of: {} } })) Object.defineProperty(c, name, { value });
+    for (const [name, value] of Object.entries({ one, from, copyMoves: lines, lastFeet: { t: NaN, of: {} }, lastPose: { t: NaN, of: null } })) Object.defineProperty(c, name, { value });
     return c;
   }
   // Where a copy is, from where the dancer it's a copy of is.
   const across = (p, dx) => (p ? { ...p, x: p.x + dx } : p), copyOf = (c, id, read) => { const f = c.from[id]; return across(read(c.one, f.id), f.dx); };
+  // (Where the first line is at the last moment anybody asked about is kept: whoever draws the others will ask for the same again.)
+  const copyPose = (c, id, t) => { const f = c.from[id], m = c.lastPose; if (m.t !== t) { m.t = t; m.of = new Map(); } let p = m.of.get(f.id); if (!p) m.of.set(f.id, p = poseAt(c.one, f.id, t)); return { ...p, x: p.x + f.dx }; };
   const copyFeet = (c, id, t) => { const f = c.from[id], m = c.lastFeet; if (m.t !== t) { m.t = t; m.of = {}; } const q = m.of[f.id] || (m.of[f.id] = feetAt(c.one, f.id, t)); return { ...q, L: across(q.L, f.dx), R: across(q.R, f.dx) }; };
   const copySteps = (c, id, until) => { const f = c.from[id], st = stepsOf(c.one, f.id, until), go = q => ({ ...q, a: across(q.a, f.dx), b: across(q.b, f.dx), ...(q.kick ? { kick: across(q.kick, f.dx) } : {}) }); return { ...st, start: { L: across(st.start.L, f.dx), R: across(st.start.R, f.dx) }, L: st.L.map(go), R: st.R.map(go) }; };
   const copyHands = (c, t, o) => { const H = handsAt(c.one, t, o); return Object.assign({}, ...c.copyMoves.map(l => l.move(H))); };
@@ -13435,7 +13444,7 @@ const Contra = (() => {
     return segAt(c, null, id, callIndexAt(c, t), t);
   }
   function poseAt(c, id, t) {
-    if (c.one) return copyOf(c, id, (one, q) => poseAt(one, q, t));
+    if (c.one) return copyPose(c, id, t);
     if (!c.calls.length) return c.start[id];
     t = Math.max(0, Math.min(c.total, t));
     const i = callIndexAt(c, t), fl = flowOf(c), k = fl && (fl.outs[i] && t < c.calls[i].t0 + OPEN.b ? i : fl.outs[i + 1] && t > c.calls[i + 1].t0 - OPEN.a ? i + 1 : 0);
@@ -13969,7 +13978,7 @@ const Contra = (() => {
   // Several dances in one piece of text, one after another, separated by a line of ===== (or more).
   const splitDances = text => text.split(/^\s*={5,}\s*$/m).map(t => t.trim()).filter(Boolean);
 
-  return { DEFAULTS, FORMATIONS, figures: FIGURE_FILES, byFigure, byName, figuresThat, FIGURE_INFO, beatsFor, usualBeats, SETUP, LEVEL_NAMES, progressionLevel, parseDance, parseFigure, tidyMove, packMove, unpackMove, solveMove, stageMove, moveProblems, traceMove, tracers, writtenSteps, sayOf, useMine, handLimit, footLimit, useMoves, madeIn, madeOf, sayMade, moveName, MOVE_KEYS, MOVE_WHO, MOVE_MAX, LIMBS, fromCard, expandShorthand, serialize, callText, packDance, unpackDance, qrCode, SHARE_WORDS, compile, poseAt, planAt, handsAt, feetAt, swayAt, stepsOf, highFives, callIndexAt, meetings, relations, progressesIn, rate, rateDance, rateMeasures, handClash, MOVE_SKILL, STAR_AT, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
+  return { DEFAULTS, FORMATIONS, figures: FIGURE_FILES, byFigure, byName, figuresThat, FIGURE_INFO, beatsFor, usualBeats, SETUP, LEVEL_NAMES, progressionLevel, parseDance, parseFigure, tidyMove, packMove, unpackMove, solveMove, stageMove, moveProblems, traceMove, tracers, writtenSteps, sayOf, useMine, handLimit, footLimit, useMoves, madeIn, madeOf, sayMade, moveName, MOVE_KEYS, MOVE_WHO, MOVE_MAX, LIMBS, fromCard, expandShorthand, serialize, callText, packDance, unpackDance, qrCode, SHARE_WORDS, compile, floorPlan, poseAt, planAt, handsAt, feetAt, swayAt, stepsOf, highFives, callIndexAt, meetings, relations, progressesIn, rate, rateDance, rateMeasures, handClash, MOVE_SKILL, STAR_AT, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
 })();
 </script>
 
@@ -16612,6 +16621,46 @@ function readTokens() {
   for (const k of ['floor', 'ink', 'muted', 'rule', 'accent', 'lark', 'robin', 'panel', 'warn', 'bad']) tokens[k] = cs.getPropertyValue('--' + k).trim();
   for (const k of ['lark', 'robin']) { const a = rgb(tokens[k]), b = rgb(tokens.ink); tokens[k + 'Shoe'] = `rgb(${a.map((v, i) => Math.round(v * 0.5 + b[i] * 0.5)).join(',')})`; }   // (their shoes: the role's colour, nearer the ink's)
 }
+// ---------- How many fit ----------
+// How many lines and hands-fours there are on the floor, how many the hall is comfortable with, and what to say about it (Ryan: "a 'comfortable' number of dancers based on the hall's dimensions, and
+// a warning that the hall can't accommodate more"). Halls grow round a bigger dance, unless `hallSize` is 'real': then only as many dance as the real room has floor for.
+// What a hall takes is worked out from its own measurements (`hallTakes`, scene/halls/) and how much floor a dance needs (`Contra.floorPlan`).
+const howMany = (() => {
+  const MOST = 1200, WHOLE = 240, found = new Map(); let now = null, was = ''; const real = () => settings.hallSize === 'real' && !!HALLS[settings.hall];   // (WHOLE: for a dance whose lines can't be copied from one)
+  const plan = (dance, lines, sets) => { const p = Contra.floorPlan(dance, { lines, sets }); return { ...p, lines, sets, takes: hallTakes(settings.hall, p), over: p.dancers > (p.copies ? MOST : WHOLE) }; };
+  // The most of this kind of dance that the hall takes: with room to spare ('roomy'), or at all ('tight' too).
+  function most(dance, tight) {
+    const key = [settings.hall, dance.formation, tight].join(); if (found.has(key)) return found.get(key); let best = null;
+    for (const lines of SETTINGS.lines.among) { let any = false; for (const sets of SETTINGS.sets.among) { const p = plan(dance, lines, sets); if (p.takes === 'no' || p.takes === 'tight' && !tight) break; any = true; if (!best || p.dancers > best.dancers) best = p; } if (!any) break; }
+    found.set(key, best); return best;
+  }
+  // What's asked for, less whatever doesn't fit: lines first, if they're too wide, then hands-fours.
+  function onFloor(dance) {
+    let { lines, sets } = settings, p = plan(dance, lines, sets); const no = () => p.over || real() && p.takes === 'no';
+    while (no() && lines > 1) { const q = plan(dance, lines, 1); if (!(real() && q.takes === 'no' || q.over)) break; p = plan(dance, --lines, sets); }
+    while (no() && sets > 1) p = plan(dance, lines, --sets);
+    return p;
+  }
+  // Dances it with as many as fit: { lines, sets } goes to `compile`. (Now and then a dance spreads further at the ends than most: then with one hands-four less in each line.)
+  function dance(written, compile) {
+    let p = onFloor(written), c = compile(p); const fits = () => { const b = c.bounds; return !real() || hallTakes(settings.hall, { x: b.maxX - b.minX, y: b.maxY - b.minY, dancers: c.dancers.length, kind: c.kind }) !== 'no'; };
+    while (p.takes !== 'no' && !fits() && p.sets > 1) c = compile(p = plan(written, p.lines, p.sets - 1)); now = p; was = [settings.hall, settings.hallSize].join(); return c;
+  }
+  // Whether another number would fit, now that the hall or its size has changed.
+  const changed = written => { const p = onFloor(written); return p.dancers !== now.dancers && !(was === [settings.hall, settings.hallSize].join()); };
+  const shape = (dance, p) => (/longways|becket|triple/.test(p.kind) ? `${p.lines} line${p.lines === 1 ? '' : 's'} of ${p.sets} hands-four${p.sets === 1 ? '' : 's'}` : '');
+  // { hall: what the hall is comfortable with, floor: how many are dancing, bad: 0 (fine), 1 (a squeeze) or 2 (it can't take them) }
+  function say(dance) {
+    const asked = plan(dance, settings.lines, settings.sets), cosy = most(dance, false), full = most(dance, true), n = p => p.dancers.toLocaleString('en-US'), of = p => { const s = shape(dance, p); return s ? ` (${s})` : ''; }, less = asked.dancers > now.dancers;
+    const out = { now, hall: !HALLS[settings.hall] ? '' : cosy ? `Comfortable for about ${n(cosy)} dancers${of(cosy)}` : full ? `A squeeze for this dance, even with ${n(full)} dancers` : 'Too small for this dance', floor: `${n(now)} dancers`, bad: 0 };
+    if (less && asked.over && (!real() || asked.takes !== 'no')) return { ...out, bad: 2, floor: `That would be ${n(asked)} dancers, more than can be shown at once. ${n(now)} are dancing.` };
+    if (less) return { ...out, bad: 2, floor: `This hall can’t take any more dancers. You asked for ${n(asked)}; ${n(now)} are dancing${of(now)}, and that fills it. For more, let the hall grow.` };
+    if (now.takes === 'no') return { ...out, bad: 2, floor: `${n(now)} dancers wouldn’t fit in the real hall${full ? `, which holds about ${n(full)}${of(full)}` : ''}. It’s drawn larger here.` };
+    if (now.takes === 'tight') return { ...out, bad: 1, floor: `${n(now)} dancers: they fit, but it’s a squeeze.` };
+    return out;
+  }
+  return { dance, changed, say, most };
+})();
 // ---------- The dance on the floor, and playing it ----------
 // (Made here, and nowhere else: floorDance and dancePlayer. What each can do is in floor-dance.js and player.js.)
 const canvas = $('floor');
@@ -16627,8 +16676,8 @@ const floorDance = new FloorDance({
     ensureParts(dance);
     return { text, dance };
   },
-  dance: dance => Contra.compile(dance, { lines: settings.lines, sets: settings.sets, passes: Math.max(1, Math.min(30, Math.round(settings.passes) || 8)),
-    params: { swingBeatsPerTurn: settings.swingRate, experience: settings.experience / 100, flow: settings.flow ? 1 : 0 } }),
+  dance: written => howMany.dance(written, ({ lines, sets }) => Contra.compile(written, { lines, sets, passes: Math.max(1, Math.min(30, Math.round(settings.passes) || 8)),
+    params: { swingBeatsPerTurn: settings.swingRate, experience: settings.experience / 100, flow: settings.flow ? 1 : 0 } })),
 });
 const dancePlayer = new Player({ beatsPerSecond: () => bpsNow() * settings.speed, countIn: () => countIn(), span: loopSpan,
   soundClock: () => (music.ctx && music.ctx.state === 'running' && music.ctx.currentTime > 0 ? music.ctx.currentTime : null) });
@@ -19619,10 +19668,11 @@ const floorBand = {
 // number. Each has a control on the page with the same id (controls.js puts them together), and is remembered on this device and backed up.
 // Never rename one: people have them saved.
 const holidays = d => d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 3);
+const upTo = n => Array.from({ length: n }, (_, i) => i + 1);   // (twelve lines of 25 hands-fours: 1,200 dancers)
 const SETTINGS = {
   // The floor and the dancers
-  lines: { start: () => (window.innerWidth < 640 ? 1 : 2), among: [1, 2, 3, 4, 5] },   // (on a phone, one line, so the dancers aren't tiny)
-  sets: { start: 3, among: [1, 2, 3, 4, 5, 6] },
+  lines: { start: () => (window.innerWidth < 640 ? 1 : 2), among: upTo(12) },   // (on a phone, one line, so the dancers aren't tiny)
+  sets: { start: 3, among: upTo(25) },
   passes: { start: 8, min: 1, max: 30, step: 1 },
   experience: { start: 100, min: 0, max: 100, step: 25 },
   flow: { start: true },
@@ -19635,6 +19685,7 @@ const SETTINGS = {
   view3d: { start: true },
   hall: { start: 'glenEcho', among: ['plain', ...PLACES.filter(p => p.hall).map(p => p.hall)] },   // (the first visit starts in the Spanish Ballroom)
   hallNight: { start: false },
+  hallSize: { start: 'grow', among: ['grow', 'real'] },   // (whether a hall grows round a big dance: app/floor/how-many.js)
   gfx: { start: 'auto', among: ['auto', 'simple', 'standard', 'high', 'best'] },
   shine: { start: 'usual', among: ['matte', 'usual', 'polished'] },
   // Playing, and the music
@@ -20320,7 +20371,7 @@ function draw() {
   const ft = floorDance.couple ? followTags() : null;
   if (ft && ft.rel) { const key = ft.tags.map(q => q.id + q.text).join() + (ft.rel.out || ''); if (key !== draw.who) { draw.who = key; showWho(ft); } }
   (floor3.on ? floor3 : floor2).draw(floorDance.danced, dancePlayer.beat, { trail: settings.trailLen, focus: floorDance.couple, focusId: floorDance.dancer, full: true, hands: settings.hands, puzzled: settings.puzzled, fours: settings.fours, fives: settings.fives, hats: settings.hats, tags: ft && ft.tags,
-    hall: settings.hall, night: settings.hallNight, playing: dancePlayer.playing, beatFor: 60 / (tempoNow() * settings.speed) });
+    hall: settings.hall, night: settings.hallNight, hallReal: settings.hallSize === 'real', playing: dancePlayer.playing, beatFor: 60 / (tempoNow() * settings.speed) });
   if (!floor3.on) $('zoomIn').disabled = floor2.camera.zoom >= floor2.scene.camera.room - 0.01;   // grey out ＋ once it can't make the dancers bigger
   if (!$('journeyView').hidden) drawJourney();
   detailView.tick();
@@ -22493,9 +22544,16 @@ function hallKit(W, L, H, hall) {
 const hallCache = new Map();
 // A hall as it is now. (`night`: whether it's to be after dark. If the hall has a `night` in HALLS, that goes over the rest.)
 const hallDark = (id, night) => !!(night && HALLS[id] && HALLS[id].night), hallAt = (id, night) => { const h = HALLS[id]; return hallDark(id, night) ? h.dark || (h.dark = { ...h, ...h.night }) : h; };
-// The room for a dance whose dancers take up `b`; side: they dance across it (see hallPlace).
-function hallRoom(id, b, side = false, night = false) {
-  const h = hallAt(id, night); if (!h) return null; const X = b.maxX - b.minX, Y = b.maxY - b.minY, W = Math.max(h.W, Math.ceil(h.beside ? 2 * X + 3.6 : (side ? Y : X) + 4)), L = Math.max(h.L, Math.ceil((side ? X : Y) + 7)), near = !!h.seats && (side ? Y : X) <= h.seats, key = [id, W, L, near, ...(h.air ? ['night'] : [])].join(); let r = hallCache.get(key);
+// Whether the real hall has floor for a dance `x` metres across and `y` along: 'roomy' (with a way round the dancers, and floor enough for each), 'tight', or 'no'.
+// There's no rule for this, only what organizers say: about 20 square feet a dancer (docs/HALLS.md, "How many fit"). ROOM_FOR: metres to spare at each side and at the foot, and square metres each.
+const ROOM_FOR = { roomy: { side: 1.5, foot: 1.1, each: 1.86 }, tight: { side: 0.9, foot: 0.7, each: 0 } };
+function hallTakes(id, { x, y, dancers, kind }) {
+  const h = HALLS[id]; if (!h) return 'roomy'; const [across, along] = danceAcross(h, { kind }) ? [y, x] : [x, y], W = h.W * (1 - 2 * (h.beside || 0)), L = h.L - h.apron;   // (beside a row of posts, there's only that side of the room, but nobody needs a way round next to them)
+  const fits = m => across + m.side + (h.beside ? ROOM_FOR.tight.side : m.side) <= W && along + (h.gap || 0.9) + m.foot <= L && dancers * m.each <= W * L; return fits(ROOM_FOR.roomy) ? 'roomy' : fits(ROOM_FOR.tight) ? 'tight' : 'no';
+}
+// The room for a dance whose dancers take up `b`; side: they dance across it (see hallPlace). It's longer or wider than the real one when they need it; `real`: only if they couldn't be in it at all.
+function hallRoom(id, b, side = false, night = false, real = false) {
+  const h = hallAt(id, night); if (!h) return null; const X = b.maxX - b.minX, Y = b.maxY - b.minY, W = Math.max(h.W, real ? ((side ? Y : X) + 0.9) / (1 - 2 * (h.beside || 0)) : Math.ceil(h.beside ? 2 * X + 3.6 : (side ? Y : X) + 4)), L = Math.max(h.L, real ? (side ? X : Y) + h.apron + (h.gap || 0.9) + 0.6 : Math.ceil((side ? X : Y) + 7)), near = !!h.seats && (side ? Y : X) <= h.seats, key = [id, W, L, near, ...(h.air ? ['night'] : [])].join(); let r = hallCache.get(key);
   if (!r) { const k = hallKit(W, L, h.H, h); k.near = near; h.build(k, h); r = { ...k.light(), key, h, W, L, H: h.H, fans: k.fans || [] }; if (hallCache.size > 3) hallCache.clear(); hallCache.set(key, r); }
   return r;
 }
@@ -22503,8 +22561,8 @@ function hallRoom(id, b, side = false, night = false) {
 // dancers' own, moved along. In a `sideways` hall (Pittsburgh) the lines run across, past the band, with the head of the set at its left as
 // you face it: the room is a quarter turn round, and the dancers dance just as they always do. (Squares and circles have no lines to turn:
 // couple 1 has its backs to the band there too.) at, back: from the room's x and y to the dancers', and the other way.
-function hallPlace(id, b, c, night = false) {
-  const h = hallAt(id, night); if (!h) return null; const side = danceAcross(h, c), r = hallRoom(id, b, side, night), midX = (b.minX + b.maxX) / 2, midY = (b.minY + b.maxY) / 2, off = (h.beside || 0) * r.W, gap = h.gap || 0.9, stage = (side ? b.maxX : b.maxY) + h.apron + gap;   // (stage: where its wall is)
+function hallPlace(id, b, c, night = false, real = false) {
+  const h = hallAt(id, night); if (!h) return null; const side = danceAcross(h, c), r = hallRoom(id, b, side, night, real), midX = (b.minX + b.maxX) / 2, midY = (b.minY + b.maxY) / 2, off = (h.beside || 0) * r.W, gap = h.gap || 0.9, stage = (side ? b.maxX : b.maxY) + h.apron + gap;   // (stage: where its wall is)
   return { ...r, room: r, side, turn: side ? -Math.PI / 2 : 0, deep: h.apron + gap + (side ? b.maxX - b.minX : b.maxY - b.minY), at: side ? (x, y) => [stage + y, midY - x] : (x, y) => [midX + x - off, stage + y], back: side ? (x, y) => [midY - y, x - stage] : (x, y) => [x - midX + off, y - stage] };
 }
 
@@ -24936,12 +24994,12 @@ function trailsAt(c, t, people, q, { ink, lark, robin }) {
 // ---------- The scene ----------
 // Everything that's in the picture at a moment, as plain data for a renderer: who's there, posed and dressed, in which hall, watched from where. Nothing here draws.
 //   sceneAt(c, t, q, camera, on): the dance `c` at beat `t`.
-//   q: what to show, as the app asks for it: hall, night, bounds, hats, fives, focus and focusId (who's followed), trail…; mine (as in flat-scene.js); people: somebody else's dancers, worked out already, and place: a camera's
+//   q: what to show, as the app asks for it: hall, night, hallReal (true: as big as it really is, and no bigger), bounds, hats, fives, focus and focusId (who's followed), trail…; mine (as in flat-scene.js); people: somebody else's dancers, worked out already, and place: a camera's
 //      place of theirs (Waltz Break! has both).
 //   on: the picture itself: size ({ w, h, dpr }: how big, and how many of the screen's own points to each), gap (thousandths of a second since the last one), colors (the page's, as '#…'), roles (everyone in their role's colour), stage (false for just the dancers), and crowds (whether the renderer can draw a crowd at once; `crowd` is what for it to draw then).
 // It gives all that and { c, t, q, view, bounds, hall, people, dancers, band, trails, camera }: `people` are bones and places, `dancers` and `band` what to draw for them, `camera` where it is now ({ eye, at, tan, asp, who }).
 function sceneAt(c, t, q, camera, { size, gap, colors, roles = false, stage = true, crowds = false }) {
-  const asp = size.w / size.h, bounds = q.bounds || c.bounds, room = stage && bounds.maxX - bounds.minX < 80, hall = room ? hallPlace(q.hall, bounds, c, q.night) : null, all = q.people || peopleAt(c, t, q), crowd = crowds && all.crowd, people = posed(all.crowd && !crowd ? all.map(f => f.alone()) : all);
+  const asp = size.w / size.h, bounds = q.bounds || c.bounds, room = stage && bounds.maxX - bounds.minX < 80, hall = room ? hallPlace(q.hall, bounds, c, q.night, q.hallReal) : null, all = q.people || peopleAt(c, t, q), crowd = crowds && all.crowd, people = posed(all.crowd && !crowd ? all.map(f => f.alone()) : all);
   const goal = q.place ? { ...q.place, asp } : camera.aim({ c, t, people, bounds, hall, focus: q.focus, focusId: q.focusId, asp }), at = camera.glide(goal, gap, !!q.place), eyes = camera.view === 'eyes', rgb1 = s => rgb(s).map(v => v / 255);
   // (A crowd is drawn all at once, but for dancers people make, and whoever's eyes we're looking through.)
   const how = { colors, hats: q.hats, roles, focus: eyes ? null : q.focus }, alone = crowd ? people.filter(f => f.look.folk || goal.who && goal.who.d.id === f.d.id) : people, dancers = dressed(crowd ? posed(alone.map(f => f.alone())) : people, how); if (goal.who) for (const k of dancers) k.hide = k.person.d.id === goal.who.d.id;   // (not your own face, from inside it)
@@ -24960,8 +25018,11 @@ function shapesTo(now, then, x) {
   const kx = x * x * (3 - 2 * x), nowKeys = new Set(now.map(sh => sh.key)), thenKeys = new Set(then.map(sh => sh.key));
   return [...now.map(sh => [sh, thenKeys.has(sh.key) ? 1 : 1 - kx]), ...then.filter(sh => !nowKeys.has(sh.key)).map(sh => [sh, kx])];
 }
+// (Many lines, danced once: what's worked out for one of them is there beside each of the others too.)
+const besides = (c, list, move) => c.copyMoves.flatMap(l => list.map(q => move(q, l.dx)));
 // The outlines at a moment: { alpha, shade, points: where its dancers are }.
 function foursAt(c, t) {
+  if (c.one) return besides(c, foursAt(c.one, t), (q, dx) => ({ ...q, points: q.points.map(p => ({ x: p.x + dx, y: p.y })) }));
   const ks = c.calls.map((k, i) => i).filter(i => c.calls[i].t1 > c.calls[i].t0 && c.calls[i].fours);
   let at = ks.length - 1; while (at > 0 && c.calls[ks[at]].t0 > t + 1e-6) at--;
   const k0 = ks[at], k1 = ks[at + 1], cur = k0 == null ? [] : fourShapes(c, k0);
@@ -24971,6 +25032,7 @@ function foursAt(c, t) {
 }
 // A label beside couples waiting out at the ends: it sits still beside where the couple waits, and changes with the hands-fours at each change of neighbors. { alpha, label, x, y }
 function outsAt(c, t) {
+  if (c.one) return besides(c, outsAt(c.one, t), (q, dx) => ({ ...q, x: q.x + dx }));
   const marks = settingMarks(c), mi = Math.max(0, marks.filter(m => m.T <= t + 1e-6).length - 1), mc = marks[mi], mn = marks[mi + 1], now = settingShapes(c, mc.p, mc.s);
   const shapes = mn && t > mn.T - mn.w ? shapesTo(now, settingShapes(c, mn.p, mn.s), Math.min(1, (t - (mn.T - mn.w)) / mn.w)) : now.map(sh => [sh, 1]);
   return shapes.filter(([sh, alpha]) => alpha > 0.01 && sh.label).map(([sh, alpha]) => ({ alpha, label: sh.label, x: sh.x, y: sh.y }));
@@ -25136,6 +25198,7 @@ function drawHat(g, x, y, r, a, lag, kind, own, num) {
 // ---------- The renderer for the flat floor ----------
 // Draws a scene (scene/flat-scene.js) on a canvas: `new Renderer2D(canvas).draw(scene)`. Renderer3D has the same method for its own scenes, so whoever shows the dance can swap one for the other.
 // It's told everything it needs. Nothing is looked up on the page or in the settings here.
+const MANY = 150;   // more dancers than this are drawn as small as they need to be to stay apart, and go without numbers and hats until there's room for them
 const HANDS_FOUR_PAD = 0.4;   // how far a hands-four's outline stands off its dancers (m)
 class Renderer2D {
   constructor(canvas) { this.canvas = canvas; }
@@ -25147,7 +25210,7 @@ class Renderer2D {
     if (q.full) this.setting(scene);
     this.trails(scene);
     // (With their feet showing, the body is drawn a little smaller, so the shoes show as they step.)
-    const feet = q.feet && v.s > 22, rad = Math.max(5, (feet ? 0.168 : 0.19) * v.s);
+    const feet = q.feet && v.s > 22, many = c.dancers.length > MANY, rad = Math.max(many ? 2 : 5, (feet ? 0.168 : 0.19) * v.s);
     if (feet) for (const d of c.dancers) drawFeet(g, v, Contra.feetAt(c, d.id, t), d.role === 'lark', focus && d.couple !== focus ? 0.35 : 1, Contra.poseAt(c, d.id, t), Contra.swayAt(c, d.id, t), colors);
     g.globalAlpha = 1;
     this.dancers(scene, rad, feet);
@@ -25183,8 +25246,9 @@ class Renderer2D {
     const span = q.trailFrom != null ? t - q.trailFrom : q.trail || 0;
     if (span > 0) {
       const step = span <= 4 ? 0.1 : 0.2, n = Math.ceil(span / step);
-      const maxW = Math.max(2.5, (focus ? 0.08 : 0.06) * v.s), base = focus ? 0.75 : 0.5;
+      const maxW = Math.max(c.dancers.length > MANY ? 0.8 : 2.5, (focus ? 0.08 : 0.06) * v.s), base = focus ? 0.75 : 0.5;
       g.lineCap = 'round';
+      if (c.one && !focus && !q.trailOf) return this.trailsOfMany(c, t, { n, step, maxW, base, from: q.trailFrom, colors, v });
       for (const d of c.dancers) {
         if (focus && d.couple !== focus || q.trailOf && d.id !== q.trailOf) continue;
         const ink = rgb(d.role === 'lark' ? colors.lark : colors.robin), floor = rgb(colors.floor);
@@ -25203,6 +25267,22 @@ class Renderer2D {
           }
           prev = pt;
         }
+      }
+    }
+  }
+
+  // The same for many lines, danced once: everybody's trail at the same age is one stroke.
+  trailsOfMany(c, t, { n, step, maxW, base, from, colors, v }) {
+    const g = this.g, floor = rgb(colors.floor);
+    for (const role of ['lark', 'robin']) {
+      const ink = rgb(colors[role]), who = c.one.dancers.filter(d => d.role === role); let was = null;
+      for (let k = n; k >= 0; k--) {
+        const tt = t - k * step; if (tt < 0 || from != null && tt < from - 1e-9) continue; const now = who.map(d => Contra.poseAt(c.one, d.id, tt));
+        if (was) {
+          const f = 1 - k / n; g.strokeStyle = `rgb(${ink.map((v, i) => Math.round(floor[i] + (v - floor[i]) * base * f)).join(',')})`; g.lineWidth = 0.5 + (maxW - 0.5) * f;
+          g.beginPath(); for (const { dx } of c.copyMoves) now.forEach((p, i) => { g.moveTo(v.X(was[i].x + dx), v.Y(was[i].y)); g.lineTo(v.X(p.x + dx), v.Y(p.y)); }); g.stroke();
+        }
+        was = now;
       }
     }
   }
@@ -25229,7 +25309,7 @@ class Renderer2D {
       // The dancer's number, on the dancer. (Meghan, December 2026: on a laptop screen, or zoomed in the browser, the
       // dancers are small and the numbers used to vanish. They stay down to quite small dancers, at a readable size,
       // outlined in the dancer's colour where they spill past it.)
-      if (rad >= 4.5) {
+      if (rad >= (c.dancers.length > MANY ? 7 : 4.5)) {
         const size = Math.max(9, Math.round(rad * 0.95));
         g.font = `600 ${size}px "JetBrains Mono", monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
         if (size > rad * 1.3) { g.strokeStyle = col; g.lineWidth = 3; g.lineJoin = 'round'; g.strokeText(String(d.num), x, y + 0.5); }
@@ -25246,10 +25326,15 @@ class Renderer2D {
   }
   hats({ c, t, q, colors, camera: v }, rad) {
     const g = this.g, focus = q.focus;
-    if (q.hats && q.hats !== 'none') for (const d of c.dancers) {
+    if (!q.hats || q.hats === 'none' || rad < 3.5) return; const few = c.dancers.length <= MANY || rad > 9, dpr = g.getTransform().a, kept = this.kept && this.kept.rad === rad * dpr ? this.kept : (this.kept = { rad: rad * dpr });
+    for (const d of c.dancers) {
       const p = Contra.poseAt(c, d.id, t), was = Contra.poseAt(c, d.id, Math.max(0, t - 0.4)), lag = Math.atan2(Math.sin(was.a - p.a), Math.cos(was.a - p.a));
       g.globalAlpha = focus && d.couple !== focus ? 0.35 : 1;
-      drawHat(g, v.X(p.x), v.Y(p.y), rad, p.a, Math.max(-1, Math.min(1, lag)), q.hats === 'mixed' ? (((d.num >> 1) + (d.role === 'lark' ? 0 : 1)) % 2 ? 'santa' : 'elf') : q.hats, d.role === 'lark' ? colors.lark : colors.robin, d.num);
+      const kind = q.hats === 'mixed' ? (((d.num >> 1) + (d.role === 'lark' ? 0 : 1)) % 2 ? 'santa' : 'elf') : q.hats, col = d.role === 'lark' ? colors.lark : colors.robin;
+      if (few) { drawHat(g, v.X(p.x), v.Y(p.y), rad, p.a, Math.max(-1, Math.min(1, lag)), kind, col, d.num); continue; }
+      // (Hundreds of small ones: each kind is drawn once, and then put on everybody's head.)
+      const key = [kind, col, d.num % 12].join(), size = Math.ceil(rad * 6), hat = kept[key] || (kept[key] = (() => { const h = document.createElement('canvas'); h.width = h.height = Math.ceil(size * dpr); const k = h.getContext('2d'); k.scale(dpr, dpr); drawHat(k, size / 2, size / 2, rad, 0, 0, kind, col, d.num); return h; })());
+      g.save(); g.translate(v.X(p.x), v.Y(p.y)); g.rotate(-p.a); g.drawImage(hat, -size / 2, -size / 2, size, size); g.restore();
     }
     g.globalAlpha = 1;
   }
@@ -25259,7 +25344,7 @@ class Renderer2D {
   // A dashed red line shows hands that can't reach.
   hands({ c, t, q, colors, camera: v }) {
     const g = this.g, words = this.words, focus = q.focus;
-    const H = Contra.handsAt(c, t, { fives: q.fives !== false }), armW = Math.max(1.5, 0.038 * v.s);
+    const H = Contra.handsAt(c, t, { fives: q.fives !== false }), armW = Math.max(c.dancers.length > MANY ? 0.7 : 1.5, 0.038 * v.s), edge = Math.min(2.5, armW * 1.7);
     g.lineCap = 'round';
     for (const d of c.dancers) {
       const dim = focus && d.couple !== focus ? 0.35 : 1, col = d.role === 'lark' ? colors.lark : colors.robin;
@@ -25269,7 +25354,7 @@ class Renderer2D {
         g.globalAlpha = dim;
         // A thin light edge keeps an arm visible where it crosses a dancer of the same colour.
         g.beginPath(); g.moveTo(v.X(k.sh.x), v.Y(k.sh.y)); if (k.elbow) { const m = q => (4 * k.elbow[q] - k.sh[q] - k[q]) / 2; g.quadraticCurveTo(v.X(m('x')), v.Y(m('y')), v.X(k.x), v.Y(k.y)); } else g.lineTo(v.X(k.x), v.Y(k.y));
-        g.strokeStyle = colors.floor; g.lineWidth = armW + 2.5; g.stroke();
+        g.strokeStyle = colors.floor; g.lineWidth = armW + edge; g.stroke();
         g.strokeStyle = col; g.lineWidth = armW; g.stroke();
         if (!k.held) continue;
         if (k.five) { words.slap(v.X(k.x), v.Y(k.y), k.five, v.s); continue; }
@@ -26918,6 +27003,11 @@ function followDancer(best) {
   floorDance.follow(on ? best.couple : null, on ? best.id : null);
 }
 
+// How many are dancing, under Lines and Hands-fours; and how many the hall is comfortable with, under its size.
+function sayHowMany() { const q = howMany.say(floorDance.written), el = $('howMany'); $('hallSizeRow').hidden = !HALLS[settings.hall]; $('hallHolds').textContent = q.hall; if (el.textContent !== q.floor) el.textContent = q.floor; el.classList.toggle('squeeze', q.bad === 1); el.classList.toggle('toomany', q.bad === 2); }
+floorDance.on('dance', sayHowMany);
+// (Another hall, or its size: danced again only if a different number fit.)
+settings.on(['hall', 'hallSize'], () => { if (!floorDance.danced) return; if (howMany.changed(floorDance.written)) runText(); else sayHowMany(); draw(); });
 // What dances the dance again, or only draws it again.
 settings.on(['lines', 'sets', 'passes', 'swingRate', 'flow', 'experience'], runText);
 settings.on(['puzzled', 'fours', 'hands'], () => draw());

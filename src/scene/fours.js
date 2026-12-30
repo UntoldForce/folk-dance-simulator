@@ -9,8 +9,11 @@ function shapesTo(now, then, x) {
   const kx = x * x * (3 - 2 * x), nowKeys = new Set(now.map(sh => sh.key)), thenKeys = new Set(then.map(sh => sh.key));
   return [...now.map(sh => [sh, thenKeys.has(sh.key) ? 1 : 1 - kx]), ...then.filter(sh => !nowKeys.has(sh.key)).map(sh => [sh, kx])];
 }
+// (Many lines, danced once: what's worked out for one of them is there beside each of the others too.)
+const besides = (c, list, move) => c.copyMoves.flatMap(l => list.map(q => move(q, l.dx)));
 // The outlines at a moment: { alpha, shade, points: where its dancers are }.
 function foursAt(c, t) {
+  if (c.one) return besides(c, foursAt(c.one, t), (q, dx) => ({ ...q, points: q.points.map(p => ({ x: p.x + dx, y: p.y })) }));
   const ks = c.calls.map((k, i) => i).filter(i => c.calls[i].t1 > c.calls[i].t0 && c.calls[i].fours);
   let at = ks.length - 1; while (at > 0 && c.calls[ks[at]].t0 > t + 1e-6) at--;
   const k0 = ks[at], k1 = ks[at + 1], cur = k0 == null ? [] : fourShapes(c, k0);
@@ -20,6 +23,7 @@ function foursAt(c, t) {
 }
 // A label beside couples waiting out at the ends: it sits still beside where the couple waits, and changes with the hands-fours at each change of neighbors. { alpha, label, x, y }
 function outsAt(c, t) {
+  if (c.one) return besides(c, outsAt(c.one, t), (q, dx) => ({ ...q, x: q.x + dx }));
   const marks = settingMarks(c), mi = Math.max(0, marks.filter(m => m.T <= t + 1e-6).length - 1), mc = marks[mi], mn = marks[mi + 1], now = settingShapes(c, mc.p, mc.s);
   const shapes = mn && t > mn.T - mn.w ? shapesTo(now, settingShapes(c, mn.p, mn.s), Math.min(1, (t - (mn.T - mn.w)) / mn.w)) : now.map(sh => [sh, 1]);
   return shapes.filter(([sh, alpha]) => alpha > 0.01 && sh.label).map(([sh, alpha]) => ({ alpha, label: sh.label, x: sh.x, y: sh.y }));
