@@ -1,6 +1,8 @@
 // Every place on the map: the famous ones, the rest of North America, then the rest of the world. What the map's card and the pet say about each is in NOTES, by the place's id.
+// A weekend with a `host` isn't a place: it's one of its host's `weekends`, through the year, with its own story and what the pet says about it.
 const PLACES = [], NOTES = {};
-for (const { dances, facts, pet, ...place } of [...FAMOUS_PLACES, ...MORE_PLACES, ...WORLD_PLACES]) { PLACES.push(place); NOTES[place.id] = { ...(dances && { dances }), ...(facts && { facts }), pet }; }
+for (const { dances, facts, pet, ...place } of [...FAMOUS_PLACES, ...MORE_PLACES, ...WORLD_PLACES].filter(p => !p.host)) { PLACES.push(place); NOTES[place.id] = { ...(dances && { dances }), ...(facts && { facts }), pet }; }
+for (const w of [...MORE_PLACES, ...WORLD_PLACES].filter(p => p.host).sort((a, b) => a.month - b.month)) { const p = PLACES.find(p => p.id === w.host); (p.weekends = p.weekends || []).push(w); }
 const NOTES_READ = 'December 2026';   // when they were gathered, which the card shows
 // How big a dance is, for whose name the map writes first (Ryan: Philadelphia, a large weekly dance, before Arden, a small monthly one): how often it
 // meets, a little more for a hall you can dance in here, and more again for a dance that goes by the name of a great city. `CITIES` are those.
