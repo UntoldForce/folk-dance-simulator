@@ -63,6 +63,7 @@
   // Every step one dancer takes in the dance: for each foot, when it lifts (t0), when it lands (t1), from (a) and to (b).
   // Worked out as far as it's asked for (`until`), so that changing a dance doesn't wait for steps nobody has seen yet.
   function stepsOf(c, id, until = Infinity) {
+    if (c.one) return copySteps(c, id, until);
     c.feet = c.feet || {}; const plan = c.feet[id] || (c.feet[id] = stepPlan(c, id));
     // (A little further than asked: a step in the air now lands up to a beat later.)
     // (Not everybody at the same moment, or the picture would hitch: each plans ahead from a different beat.)
@@ -168,6 +169,7 @@
   // tipped onto its toes, or its heel), `load` (how much of the weight it carries, 0 to 1), and `land`, the beat it was last put
   // down. Also `weight`: -1 all on the left foot, 1 all on the right.
   function feetAt(c, id, t) {
+    if (c.one) return copyFeet(c, id, t);
     const st = stepsOf(c, id, t), out = {}, p = poseAt(c, id, t), next = {};
     for (const k of ['L', 'R']) {
       const list = st[k]; let lo = 0, hi = list.length;   // the last step that has begun
@@ -211,6 +213,7 @@
   // the same from one pair of steps to the next, so that nobody drifts away from the dance.
   SWAY.k = (() => { const g = SWAY.grid, n = Math.round(3.5 * g), K = [], out = []; let sum = 0; for (let j = -n; j <= n; j++) sum += K[j + n] = Math.abs(j) <= 2.5 * g ? Math.exp(-SWAY.w * Math.abs(j) / g) : 0; for (let j = 0; j <= 2 * n; j++) { let box = 0; for (let k = -g; k <= g; k++) box += (K[j + k] || 0) * (Math.abs(k) === g ? 0.5 : 1) / (2 * g); out[j] = (K[j] - box) / sum; } return out; })();
   function swayAt(c, id, t) {
+    if (c.one) return swayAt(c.one, c.from[id].id, t);
     if (!c.calls.length) return { x: 0, y: 0 };
     c.sway = c.sway || {}; const g = SWAY.grid, m = c.sway[id] || (c.sway[id] = { q: new Map(), s: new Map() }), n = (SWAY.k.length - 1) / 2;
     // Where the weight rests, from where it should: in front of the dancer, and to the left.

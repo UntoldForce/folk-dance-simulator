@@ -13,6 +13,7 @@ From where a dancer is (`poseAt`, `feetAt`, `handsAt`) to a person with bones an
 | `moving.js` | Where everyone is, evened out |
 | `clothes.js` | What there is to wear, and who wears what |
 | `dressing.js` | Putting it on |
+| `crowd.js` | Hundreds of dancers: a few bodies, shared, and everyone's clothes as a table |
 | `people/` | The dancers people make: `choices.js` is what one is made of, and the rest is how they look |
 
 ## What others may use
@@ -20,6 +21,7 @@ From where a dancer is (`poseAt`, `feetAt`, `handsAt`) to a person with bones an
 Anything else in here is the folder's own business. (`node tests/front-doors.js` checks.)
 
 - `peopleAt`, `posed`, `dressed`: everybody at a moment; with their bones; and their clothes on
+- `dressedCrowd`, `WEAR`, `BODY_ROW`: a crowd, ready to be drawn all at once; and what's where in its tables
 - `poseBones`, `hipsOver`, `BONES`: one person's bones; how high their hips ride; how many bones there are
 - `bodyMesh`, `POINT`: the body to draw, and how many numbers each point of it has
 - `HOLD_UP`, `HANDS_OVER`: how high hands are held, by figure; and the figures where somebody goes under

@@ -50,12 +50,18 @@ function garments(L, role, M, f, hat = ['#000000', '#000000', false]) {
   const C = new Float32Array([skin, top, bottom, trim, shoe[0], hex(L.hair), [0.11, 0.09, 0.1], [skin[0] * 0.62, skin[1] * 0.36, skin[2] * 0.34], hex(lid[0]), hex(lid[1]), [0.55, 0.31, 0.16], [0.62, 0.64, 0.68], shoe[1], [0.95, 0.94, 0.92], [0.86, 0.66, 0.26], [0.9, 0.88, 0.83]].flat());
   const legs = L.legs && L.legs !== 'none' && (bare || /boots|bells/.test(L.legs)) ? [L.legs] : [], extra = [...(own ? [on] : on === 'none' ? [] : [on + L.cut]), ...(L.face && L.face !== 'none' ? [L.face] : []), ...['neck', 'over'].filter(k => L[k] && L[k] !== 'none').map(k => L[k] + b), ...legs];
   const arms = ['arms', L.sleeves], near = c => Math.hypot(...c.map((v, i) => v - trim[i])) < 0.42, thread = c => (near(c) ? (c[0] + c[1] + c[2] > 1.9 ? [0.5, 0.2, 0.3] : [0.95, 0.76, 0.32]) : trim),   // (threads that show up on the cloth)
-    out = { M, C, arms, threads: [...thread(top), ...thread(bottom)], pat: [pat(L.topPat), dress ? pat(L.topPat) : pat(L.bottomPat)], hair: 'hair' + L.cut + (own || holiday ? 'hat' : ''), parts: ['body', bare ? 'legs' : 'trousers', (drape ? 'in' : 'out') + b, ...(L.kind === 'shorts' ? ['shorts'] : []), ...(L.beard ? ['beard' + L.beard] : []), ...extra, ...arms] }; if (!drape || !M) return out;
+    out = { M, C, arms, threads: [...thread(top), ...thread(bottom)], pat: [pat(L.topPat), dress ? pat(L.topPat) : pat(L.bottomPat)], hair: 'hair' + L.cut + (own || holiday ? 'hat' : ''), parts: ['body', bare ? 'legs' : 'trousers', (drape ? 'in' : 'out') + b, ...(L.kind === 'shorts' ? ['shorts'] : []), ...(L.beard ? ['beard' + L.beard] : []), ...extra, ...arms] }, weave = drape && [Math.round(2 * Math.PI * (0.15 + 0.6 * drape[0] * Math.sin(drape[1])) / 0.1), drape[0] / 0.1], cut = drape && [drape[0], drape[1], L.kind === 'kilt' ? 1 : 0];
+  if (M === null && drape) out.skirt = { color: bottom, cut, weave, fly: drape[2] };   // (a crowd's: only what it is, not how it hangs just now)
+  if (!drape || !M) return out;
   // The skirt works in the hips' own directions: where the knees and ankles are, and where the hem is being drawn to.
-  const k = f.s * f.girth, into = b => { const v = [0, 1, 2].map(r => M[b * 12 + r * 4 + 3] - M[r * 4 + 3]); return [0, 1, 2].map(n => (v[0] * M[n] + v[1] * M[4 + n] + v[2] * M[8 + n]) / (n < 2 ? k * k : f.s * f.s)); }, h = f.hem || { x: 0, y: 0, twist: 0, fly: 0 }, w = f.a + f.hipTurn, c = Math.cos(w), s = Math.sin(w);
-  out.skirt = { color: bottom, cut: [drape[0], drape[1], L.kind === 'kilt' ? 1 : 0], weave: [Math.round(2 * Math.PI * (0.15 + 0.6 * drape[0] * Math.sin(drape[1])) / 0.1), drape[0] / 0.1], hem: [(h.x * c + h.y * s) / k, (-h.x * s + h.y * c) / k, h.twist, h.fly * drape[2]], legs: [BONE.L.shin, BONE.L.foot, BONE.R.shin, BONE.R.foot].flatMap(into) };
+  const h = hanging(M, f); out.skirt = { color: bottom, cut, weave, hem: [h.hem[0], h.hem[1], h.hem[2], h.hem[3] * drape[2]], legs: h.legs };
   if (L.kind === 'kilt') out.sporran = hung(M, out.skirt);
   return out;
+}
+// How a skirt hangs from somebody's hips just now, whatever kind it is: `hem`, where it's drawn to, how far it's twisted and how much it flies; `legs`, where the knees and ankles are inside it.
+function hanging(M, f) {
+  const k = f.s * f.girth, into = b => { const v = [0, 1, 2].map(r => M[b * 12 + r * 4 + 3] - M[r * 4 + 3]); return [0, 1, 2].map(n => (v[0] * M[n] + v[1] * M[4 + n] + v[2] * M[8 + n]) / (n < 2 ? k * k : f.s * f.s)); }, h = f.hem || { x: 0, y: 0, twist: 0, fly: 0 }, w = f.a + f.hipTurn, c = Math.cos(w), s = Math.sin(w);
+  return { hem: [(h.x * c + h.y * s) / k, (-h.x * s + h.y * c) / k, h.twist, h.fly], legs: [BONE.L.shin, BONE.L.foot, BONE.R.shin, BONE.R.foot].flatMap(into) };
 }
 // Where a sporran hangs: on the front of the kilt, wherever the cloth is (the same sums as `SHADERS.cloth`, down the middle of the front).
 function hung(M, { cut, hem, legs }) {

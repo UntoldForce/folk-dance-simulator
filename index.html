@@ -10806,7 +10806,7 @@ const Contra = (() => {
   const RESCUE_SPEED = 1.8;   // m per beat: nine in ten of the shared dances that already progress never go faster
   const rescueMemo = new Map();
   const crossesDiagonally = dance => dance.parts.some(q => q.calls.some(k => k.diag && (k.fig === 'rightLeftThrough' || (k.fig === 'hey' && k.turns === 0.5))));
-  const compile = (dance, opts = {}) => withMoves(dance.made, () => compileDance(dance, opts));
+  const compile = (dance, opts = {}) => withMoves(dance.made, () => { const n = linesToCopy(dance, opts); return n ? copyLines(compileDance(dance, { ...opts, lines: 1 }), n, dance, opts) : compileDance(dance, opts); });
   const packs = new WeakMap(), packOf = m => { let s = packs.get(m); if (!s) packs.set(m, s = packMove(m)); return s; };
   function compileDance(dance, opts = {}) {
     // Whole couples crossing the set on a diagonal ("left diagonal right and left through", "left diagonal half hey", in a
@@ -12575,6 +12575,47 @@ const Contra = (() => {
     return result;
   }
 
+  // ---------- Many lines, danced once ----------
+  // A big hall (Ryan: up to 1000 dancers, as at Dance Flurry). Every line of a contra does the same thing at the same time, so for a lot of
+  // dancers one line is worked out and the others are copies of it, each standing in its own place across the hall. Working out each of ten
+  // long lines took ten times as long, and more. A copy is a compiled dance like any other: everyone in it has a name, a place and
+  // hands, and whoever reads it needn't know.
+  //   c.one: the line that was worked out (a compiled dance itself); c.from: whose copy each dancer is, { '3.7L': { id: '0.7L', dx: 9 } }.
+  // Small dances are worked out in full, as they always were. So are the ones whose lines dance with each other (a grid) and a Sicilian circle.
+  const COPY_OVER = 60, COPY_KINDS = new Set(['longways', 'becket', 'triple', 'set', 'tempest', 'f4f', 'square']);
+  // How many lines to copy for this dance: 0, if it's to be worked out in full. (`opts.copies`: true or false to say so.)
+  function linesToCopy(dance, opts) {
+    const F = FORMATIONS[dance.formation] || FORMATIONS.improper, n = opts.lines || 2; if (n < 2 || F.grid || opts.copies === false || !COPY_KINDS.has(F.kind)) return 0;
+    return opts.copies || n * layoutFloor(1, opts.sets || 3, { ...DEFAULTS, ...(opts.params || {}) }, F).dancers.length > COPY_OVER ? n : 0;
+  }
+  // Something worked out for a line, moved to another: names changed (`to`), and places moved across by dx.
+  function movedAcross(v, to, dx, k) {
+    if (typeof v === 'string') return to.get(v) || v; if (typeof v === 'function') return u => movedAcross(v(u), to, dx, k); if (!v || typeof v !== 'object' || v instanceof Map) return v;
+    if (Array.isArray(v)) return v.map(q => movedAcross(q, to, dx, k)); const out = {};
+    for (const n in v) out[to.get(n) || n] = n === 'line' ? k : typeof v[n] === 'number' ? (n === 'cx' || n === 'x' && typeof v.y === 'number' ? v[n] + dx : v[n]) : movedAcross(v[n], to, dx, k);
+    return out;
+  }
+  function copyLines(one, n, dance, opts) {
+    const F = FORMATIONS[dance.formation] || FORMATIONS.improper, L = layoutFloor(n, opts.sets || 3, one.P, F).lines, one0 = layoutFloor(1, opts.sets || 3, one.P, F).lines[0].cx, from = {};
+    const lines = L.map(({ cx }, k) => { const dx = cx - one0, name = id => k + id.slice(id.indexOf('.')), to = new Map([...one.dancers, ...one.couples].map(q => [q.id, name(q.id)])); for (const d of one.dancers) from[to.get(d.id)] = { id: d.id, dx, line: k }; return { k, dx, to, move: v => movedAcross(v, to, dx, k) }; });
+    const each = list => lines.flatMap(l => l.move(list || [])), all = o => Object.assign({}, ...lines.map(l => l.move(o)));
+    // (Worked out when somebody first asks: hardly anybody does.)
+    const later = (o, name, make) => { let v; Object.defineProperty(o, name, { enumerable: true, configurable: true, get: () => (v === undefined ? (v = make()) : v), set: q => { v = q; } }); };
+    const segs = {}; for (const l of lines) for (const d of one.dancers) later(segs, l.to.get(d.id), () => one.segs[d.id].map(s => ({ ...s, f: l.move(s.f) })));
+    const calls = one.calls.map(k => { const q = { ...k }; for (const name of ['holds', 'together', 'fours']) if (k[name]) later(q, name, () => each(k[name])); delete q.fives; return q; });
+    const stage = s => { const q = { ...s }; for (const name of ['groups', 'outs']) if (s[name]) later(q, name, () => each(s[name])); return q; };
+    const passes = one.passes.map(p => { const q = stage(p); if (p.stages) q.stages = p.stages.map(stage); if (p.want) later(q, 'want', () => all(p.want)); if (p.check) q.check = { ...p.check, good: p.check.good * n, total: p.check.total * n, off: each(p.check.off) }; return q; });
+    const xs = lines.map(l => l.dx), b = one.bounds, c = { ...one, dancers: each(one.dancers), couples: lines.flatMap(l => one.couples.map(k => l.move({ id: k.id, line: 0, num: k.num, role: k.role, lark: k.lark, robin: k.robin, waits: k.waits }))), start: all(one.start), final: all(one.final), segs, calls, passes, puzzled: each(one.puzzled),
+      bounds: { ...b, minX: b.minX + Math.min(...xs), maxX: b.maxX + Math.max(...xs) } };
+    delete c.feet; delete c.sway; delete c.flow;
+    for (const [name, value] of Object.entries({ one, from, copyMoves: lines, lastFeet: { t: NaN, of: {} } })) Object.defineProperty(c, name, { value });
+    return c;
+  }
+  // Where a copy is, from where the dancer it's a copy of is.
+  const across = (p, dx) => (p ? { ...p, x: p.x + dx } : p), copyOf = (c, id, read) => { const f = c.from[id]; return across(read(c.one, f.id), f.dx); };
+  const copyFeet = (c, id, t) => { const f = c.from[id], m = c.lastFeet; if (m.t !== t) { m.t = t; m.of = {}; } const q = m.of[f.id] || (m.of[f.id] = feetAt(c.one, f.id, t)); return { ...q, L: across(q.L, f.dx), R: across(q.R, f.dx) }; };
+  const copySteps = (c, id, until) => { const f = c.from[id], st = stepsOf(c.one, f.id, until), go = q => ({ ...q, a: across(q.a, f.dx), b: across(q.b, f.dx), ...(q.kick ? { kick: across(q.kick, f.dx) } : {}) }); return { ...st, start: { L: across(st.start.L, f.dx), R: across(st.start.R, f.dx) }, L: st.L.map(go), R: st.R.map(go) }; };
+  const copyHands = (c, t, o) => { const H = handsAt(c.one, t, o); return Object.assign({}, ...c.copyMoves.map(l => l.move(H))); };
   // After each time through: is everyone where the progression should have put them, facing the same way
   // (couples who were out: where their new role stands, facing in)?
   // Only where each dancer stands counts, within PLACE_TOLERANCE (a third of a place along the line): by the end of
@@ -12840,6 +12881,7 @@ const Contra = (() => {
 
   // Every dancer's hands at time t (see handGeometry).
   function handsAt(c, t, o) {
+    if (c.one) return copyHands(c, t, o);
     if (!c.calls.length) return handGeometry(c.dancers.map(d => d.id), [], id => c.start[id], t);
     const i = callIndexAt(c, Math.max(0, Math.min(c.total, t))), k = c.calls[i];
     // (A ricochet's hands meet when the dancers do: the hey is drawn a little early or late to carry through from the move before, and they go with it.)
@@ -12925,6 +12967,7 @@ const Contra = (() => {
   // Every step one dancer takes in the dance: for each foot, when it lifts (t0), when it lands (t1), from (a) and to (b).
   // Worked out as far as it's asked for (`until`), so that changing a dance doesn't wait for steps nobody has seen yet.
   function stepsOf(c, id, until = Infinity) {
+    if (c.one) return copySteps(c, id, until);
     c.feet = c.feet || {}; const plan = c.feet[id] || (c.feet[id] = stepPlan(c, id));
     // (A little further than asked: a step in the air now lands up to a beat later.)
     // (Not everybody at the same moment, or the picture would hitch: each plans ahead from a different beat.)
@@ -13030,6 +13073,7 @@ const Contra = (() => {
   // tipped onto its toes, or its heel), `load` (how much of the weight it carries, 0 to 1), and `land`, the beat it was last put
   // down. Also `weight`: -1 all on the left foot, 1 all on the right.
   function feetAt(c, id, t) {
+    if (c.one) return copyFeet(c, id, t);
     const st = stepsOf(c, id, t), out = {}, p = poseAt(c, id, t), next = {};
     for (const k of ['L', 'R']) {
       const list = st[k]; let lo = 0, hi = list.length;   // the last step that has begun
@@ -13073,6 +13117,7 @@ const Contra = (() => {
   // the same from one pair of steps to the next, so that nobody drifts away from the dance.
   SWAY.k = (() => { const g = SWAY.grid, n = Math.round(3.5 * g), K = [], out = []; let sum = 0; for (let j = -n; j <= n; j++) sum += K[j + n] = Math.abs(j) <= 2.5 * g ? Math.exp(-SWAY.w * Math.abs(j) / g) : 0; for (let j = 0; j <= 2 * n; j++) { let box = 0; for (let k = -g; k <= g; k++) box += (K[j + k] || 0) * (Math.abs(k) === g ? 0.5 : 1) / (2 * g); out[j] = (K[j] - box) / sum; } return out; })();
   function swayAt(c, id, t) {
+    if (c.one) return swayAt(c.one, c.from[id].id, t);
     if (!c.calls.length) return { x: 0, y: 0 };
     c.sway = c.sway || {}; const g = SWAY.grid, m = c.sway[id] || (c.sway[id] = { q: new Map(), s: new Map() }), n = (SWAY.k.length - 1) / 2;
     // Where the weight rests, from where it should: in front of the dancer, and to the left.
@@ -13094,6 +13139,7 @@ const Contra = (() => {
   // it's first drawn.
   const FIVE_UP = 1.1, FIVE_DOWN = 0.8, FIVE_NEAR = 1.1, GOES_FORWARD = new Set(['longLines', 'shortLines', 'forwardBack']);
   function highFives(c, i) {
+    if (c.one) return c.copyMoves.flatMap(l => l.move(highFives(c.one, i)));
     const k = c.calls[i]; if (!k || !GOES_FORWARD.has(k.fig) || k.t1 - k.t0 < 2) return [];
     if (k.fives) return k.fives;
     const ids = c.dancers.map(d => d.id), start = Object.fromEntries(ids.map(id => [id, planAt(c, id, k.t0 + 1e-6)])), out = [], met = new Set();
@@ -13383,11 +13429,13 @@ const Contra = (() => {
   // Where the plan has a dancer: each move on its own, without the flow from one move into the next (see flowOf).
   // The checks of who dances with whom, and where, read this; what's drawn is poseAt.
   function planAt(c, id, t) {
+    if (c.one) return copyOf(c, id, (one, q) => planAt(one, q, t));
     if (!c.calls.length) return c.start[id];
     t = Math.max(0, Math.min(c.total, t));
     return segAt(c, null, id, callIndexAt(c, t), t);
   }
   function poseAt(c, id, t) {
+    if (c.one) return copyOf(c, id, (one, q) => poseAt(one, q, t));
     if (!c.calls.length) return c.start[id];
     t = Math.max(0, Math.min(c.total, t));
     const i = callIndexAt(c, t), fl = flowOf(c), k = fl && (fl.outs[i] && t < c.calls[i].t0 + OPEN.b ? i : fl.outs[i + 1] && t > c.calls[i + 1].t0 - OPEN.a ? i + 1 : 0);
@@ -21461,12 +21509,18 @@ function garments(L, role, M, f, hat = ['#000000', '#000000', false]) {
   const C = new Float32Array([skin, top, bottom, trim, shoe[0], hex(L.hair), [0.11, 0.09, 0.1], [skin[0] * 0.62, skin[1] * 0.36, skin[2] * 0.34], hex(lid[0]), hex(lid[1]), [0.55, 0.31, 0.16], [0.62, 0.64, 0.68], shoe[1], [0.95, 0.94, 0.92], [0.86, 0.66, 0.26], [0.9, 0.88, 0.83]].flat());
   const legs = L.legs && L.legs !== 'none' && (bare || /boots|bells/.test(L.legs)) ? [L.legs] : [], extra = [...(own ? [on] : on === 'none' ? [] : [on + L.cut]), ...(L.face && L.face !== 'none' ? [L.face] : []), ...['neck', 'over'].filter(k => L[k] && L[k] !== 'none').map(k => L[k] + b), ...legs];
   const arms = ['arms', L.sleeves], near = c => Math.hypot(...c.map((v, i) => v - trim[i])) < 0.42, thread = c => (near(c) ? (c[0] + c[1] + c[2] > 1.9 ? [0.5, 0.2, 0.3] : [0.95, 0.76, 0.32]) : trim),   // (threads that show up on the cloth)
-    out = { M, C, arms, threads: [...thread(top), ...thread(bottom)], pat: [pat(L.topPat), dress ? pat(L.topPat) : pat(L.bottomPat)], hair: 'hair' + L.cut + (own || holiday ? 'hat' : ''), parts: ['body', bare ? 'legs' : 'trousers', (drape ? 'in' : 'out') + b, ...(L.kind === 'shorts' ? ['shorts'] : []), ...(L.beard ? ['beard' + L.beard] : []), ...extra, ...arms] }; if (!drape || !M) return out;
+    out = { M, C, arms, threads: [...thread(top), ...thread(bottom)], pat: [pat(L.topPat), dress ? pat(L.topPat) : pat(L.bottomPat)], hair: 'hair' + L.cut + (own || holiday ? 'hat' : ''), parts: ['body', bare ? 'legs' : 'trousers', (drape ? 'in' : 'out') + b, ...(L.kind === 'shorts' ? ['shorts'] : []), ...(L.beard ? ['beard' + L.beard] : []), ...extra, ...arms] }, weave = drape && [Math.round(2 * Math.PI * (0.15 + 0.6 * drape[0] * Math.sin(drape[1])) / 0.1), drape[0] / 0.1], cut = drape && [drape[0], drape[1], L.kind === 'kilt' ? 1 : 0];
+  if (M === null && drape) out.skirt = { color: bottom, cut, weave, fly: drape[2] };   // (a crowd's: only what it is, not how it hangs just now)
+  if (!drape || !M) return out;
   // The skirt works in the hips' own directions: where the knees and ankles are, and where the hem is being drawn to.
-  const k = f.s * f.girth, into = b => { const v = [0, 1, 2].map(r => M[b * 12 + r * 4 + 3] - M[r * 4 + 3]); return [0, 1, 2].map(n => (v[0] * M[n] + v[1] * M[4 + n] + v[2] * M[8 + n]) / (n < 2 ? k * k : f.s * f.s)); }, h = f.hem || { x: 0, y: 0, twist: 0, fly: 0 }, w = f.a + f.hipTurn, c = Math.cos(w), s = Math.sin(w);
-  out.skirt = { color: bottom, cut: [drape[0], drape[1], L.kind === 'kilt' ? 1 : 0], weave: [Math.round(2 * Math.PI * (0.15 + 0.6 * drape[0] * Math.sin(drape[1])) / 0.1), drape[0] / 0.1], hem: [(h.x * c + h.y * s) / k, (-h.x * s + h.y * c) / k, h.twist, h.fly * drape[2]], legs: [BONE.L.shin, BONE.L.foot, BONE.R.shin, BONE.R.foot].flatMap(into) };
+  const h = hanging(M, f); out.skirt = { color: bottom, cut, weave, hem: [h.hem[0], h.hem[1], h.hem[2], h.hem[3] * drape[2]], legs: h.legs };
   if (L.kind === 'kilt') out.sporran = hung(M, out.skirt);
   return out;
+}
+// How a skirt hangs from somebody's hips just now, whatever kind it is: `hem`, where it's drawn to, how far it's twisted and how much it flies; `legs`, where the knees and ankles are inside it.
+function hanging(M, f) {
+  const k = f.s * f.girth, into = b => { const v = [0, 1, 2].map(r => M[b * 12 + r * 4 + 3] - M[r * 4 + 3]); return [0, 1, 2].map(n => (v[0] * M[n] + v[1] * M[4 + n] + v[2] * M[8 + n]) / (n < 2 ? k * k : f.s * f.s)); }, h = f.hem || { x: 0, y: 0, twist: 0, fly: 0 }, w = f.a + f.hipTurn, c = Math.cos(w), s = Math.sin(w);
+  return { hem: [(h.x * c + h.y * s) / k, (-h.x * s + h.y * c) / k, h.twist, h.fly], legs: [BONE.L.shin, BONE.L.foot, BONE.R.shin, BONE.R.foot].flatMap(into) };
 }
 // Where a sporran hangs: on the front of the kilt, wherever the cloth is (the same sums as `SHADERS.cloth`, down the middle of the front).
 function hung(M, { cut, hem, legs }) {
@@ -21489,7 +21543,8 @@ function hipsOver(x, y, a, s, feet) {
 }
 // What each dancer is doing at a moment, as one row of numbers (the names are in CH). The hands are where they are in the hall: held, or at the side.
 const CH = { x: 0, y: 1, a: 2, leanX: 3, leanY: 4, gaze: 5, hz: 6, hip: 7, swing: 8, sway: 9, L: 10, R: 15, palm: 20, n: 22 };   // (each hand: x, y, z, how far it has gone out, and whether it's a high five; `palm`, two numbers: which way flat hands press, and how far they're up)
-function rowsAt(c, t, o, sizes, skirts) {
+// (`cast`: whom to work it out for, each { id, s, skirt }: everybody in the dance, once each; or for a crowd, some of them again at another size.)
+function rowsAt(c, t, o, sizes, cast) {
   const T = Math.max(0, Math.min(c.total, t)), at = u => Math.max(0, Math.min(c.total, u)), H = Contra.handsAt(c, T, { fives: o.fives !== false }), call = c.calls.length ? c.calls[Contra.callIndexAt(c, Math.min(T, Math.max(0, c.total - 1e-6)))] : { fig: '' }, fig = call.fig || '', P = {};
   for (const d of c.dancers) P[d.id] = Contra.poseAt(c, d.id, T);
   const far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y), raised = {};
@@ -21500,19 +21555,19 @@ function rowsAt(c, t, o, sizes, skirts) {
     if (HANDS_OVER.has(fig)) up = Math.max(up, 1 - ease3((Math.min(far(k, A), far(k, B)) - 0.26) / 0.4));
     return (raised[key] = up); };
   // (No higher than both can reach.)
-  const up1 = (id, k) => { const s = sizes[id], r = 0.62 * s, w = Math.hypot(k.x - k.sh.x, k.y - k.sh.y) + 0.03; return 1.27 * s + Math.sqrt(Math.max(0, r * r - w * w)); };
-  const top = (id, k) => { const o = ['L', 'R'].map(z => H[k.with][z]).filter(z => z.with === id).map(z => up1(k.with, z)); return Math.min(up1(id, k), ...o); };
+  const up1 = (id, k, s = sizes[id]) => { const r = 0.62 * s, w = Math.hypot(k.x - k.sh.x, k.y - k.sh.y) + 0.03; return 1.27 * s + Math.sqrt(Math.max(0, r * r - w * w)); };
+  const top = (id, k, s) => { const o = ['L', 'R'].map(z => H[k.with][z]).filter(z => z.with === id).map(z => up1(k.with, z)); return Math.min(up1(id, k, s), ...o); };
   // (Arms hang a little wider over a skirt, so the hands rest on it and not in it.)
-  return c.dancers.map(d => {
-    const p = P[d.id], s = sizes[d.id], a = p.a || 0, b = Contra.poseAt(c, d.id, at(T - 0.2)), f = Contra.poseAt(c, d.id, at(T + 0.2)), v = [(f.x - b.x) / 0.4, (f.y - b.y) / 0.4], feet = Contra.feetAt(c, d.id, T), give = Contra.swayAt(c, d.id, T), R = new Float64Array(CH.n), ca = Math.cos(a), sa = Math.sin(a);
+  return cast.map(d => {
+    const p = P[d.id], s = d.s, a = p.a || 0, b = Contra.poseAt(c, d.id, at(T - 0.2)), f = Contra.poseAt(c, d.id, at(T + 0.2)), v = [(f.x - b.x) / 0.4, (f.y - b.y) / 0.4], feet = Contra.feetAt(c, d.id, T), give = Contra.swayAt(c, d.id, T), R = new Float64Array(CH.n), ca = Math.cos(a), sa = Math.sin(a);
     const swing = Math.max(-0.2, Math.min(0.2, ((feet.R.x - feet.L.x) * ca + (feet.R.y - feet.L.y) * sa) * 0.45)), hz = hipsOver(p.x + give.x, p.y + give.y, a, s, feet), quick = [(f.x - 2 * p.x + b.x) / 0.04, (f.y - 2 * p.y + b.y) / 0.04];
     let gaze = 0, lean = [v[0] * 0.03 + 0.09 * Math.tanh(quick[0] * 0.7), v[1] * 0.03 + 0.09 * Math.tanh(quick[1] * 0.7)];   // (into a bend, forward to set off, back to stop)
     for (const [h, side] of [['L', 1], ['R', -1]]) {
-      const k = H[d.id][h], m = CH[h], w = k.reach || 0, out = (skirts[d.id] ? 0.3 : 0.247) * s, on = (0.05 + side * swing) * s; let rest = [p.x - sa * side * out + ca * on, p.y + ca * side * out + sa * on, hz - 0.09 * s];
+      const k = H[d.id][h], m = CH[h], w = k.reach || 0, out = (d.skirt ? 0.3 : 0.247) * s, on = (0.05 + side * swing) * s; let rest = [p.x - sa * side * out + ca * on, p.y + ca * side * out + sa * on, hz - 0.09 * s];
       // (A free hand somebody has sent somewhere, in a made move.)
       if (k.free) rest = [lerp3(rest[0], k.free.x, k.free.w), lerp3(rest[1], k.free.y, k.free.w), lerp3(rest[2], k.free.z * s, k.free.w)];
       let to = rest;
-      if (w) { let z = k.five ? 1.58 : k.touch ? (fig === 'swing' && h === 'L' ? 1.33 : 1.13) : k.palm ? PALMS_UP : k.z || HOLD_UP[fig] || 1; if (k.with && !k.touch && !k.five && !k.palm) z = Math.max(Math.min(z, 1), Math.min(lerp3(z, 1.73, lift(d.id, k)), top(d.id, k)));
+      if (w) { let z = k.five ? 1.58 : k.touch ? (fig === 'swing' && h === 'L' ? 1.33 : 1.13) : k.palm ? PALMS_UP : k.z || HOLD_UP[fig] || 1; if (k.with && !k.touch && !k.five && !k.palm) z = Math.max(Math.min(z, 1), Math.min(lerp3(z, 1.73, lift(d.id, k)), top(d.id, k, s)));
         // (Where the hold is, once the hand has got there: `reach` says how far on its way it is.)
         const t2 = k.to || k, dx = t2.x - k.sh.x, dy = t2.y - k.sh.y, l = Math.hypot(dx, dy) || 1, r = Math.min(l, 0.62); to = [k.sh.x + dx / l * r, k.sh.y + dy / l * r, z];
         // (A hand on somebody's back lies on it, not in it: out to the outside of their body.)
@@ -21539,10 +21594,10 @@ const GRID = 8, KEPT = 128, WIDE = new Float64Array(CH.n).fill(0.55); WIDE[CH.x]
 const motions = new WeakMap();
 const SWISH = (() => { const lag = [], spin = [], w0 = 4.4, z = 0.3, w = w0 * Math.sqrt(1 - z * z); for (let k = 0; k <= 26; k++) { const t = k / GRID; lag.push(Math.exp(-z * w0 * t) * Math.sin(w * t)); spin.push(t * Math.exp(-t / 0.3)); } return Object.fromEntries(Object.entries({ lag, spin }).map(([n, v]) => { const s = v.reduce((a, b) => a + b, 0); return [n, v.map(q => q / s)]; })); })();
 function motionOf(c, o) {
-  let m = motions.get(c); if (m && m.fives === (o.fives !== false) && m.v === WARDROBE.v) return m;
-  const sizes = Object.fromEntries(c.dancers.flatMap(d => { const w = wearing(d); return [[d.id, w.s], ['round ' + d.id, w.round || 1]]; })), skirts = Object.fromEntries(c.dancers.map(d => [d.id, !!DRAPE[wearing(d).kind]])), raw = new Map(), full = new Map();
+  let m = motions.get(c); if (m && m.fives === (o.fives !== false) && m.v === WARDROBE.v && m.more === (o.more || '')) return m;
+  const sizes = Object.fromEntries(c.dancers.flatMap(d => { const w = wearing(d); return [[d.id, w.s], ['round ' + d.id, w.round || 1]]; })), cast = [...c.dancers.map(d => ({ id: d.id, s: sizes[d.id], skirt: o.crowd || !!DRAPE[wearing(d).kind] })), ...(o.extra || [])], raw = new Map(), full = new Map();
   const keep = (map, j, make) => { let v = map.get(j); if (!v) { v = make(); map.set(j, v); if (map.size > KEPT) map.delete(map.keys().next().value); } return v; };
-  const rawAt = j => keep(raw, j, () => rowsAt(c, j / GRID, o, sizes, skirts));
+  const rawAt = j => keep(raw, j, () => rowsAt(c, j / GRID, o, sizes, cast));
   // A hand on its way from one hold to another, less than a beat apart: straight across, moving along with the dancer.
   const rows = j => keep(full, j, () => { const now = rawAt(j); return now.map((R, i) => { let out = R;
     for (const h of [CH.L, CH.R]) { if (R[h + 3] > 0.97) continue; let b = 0, f = 0; for (let k = 1; k <= 6 && !(b && f); k++) { if (!b && rawAt(j - k)[i][h + 3] > 0.97) b = k; if (!f && rawAt(j + k)[i][h + 3] > 0.97) f = k; } if (!b || !f || b + f > 8) continue;
@@ -21551,25 +21606,28 @@ function motionOf(c, o) {
   // Everyone's row at time t; or only some parts of it (`only`), for how fast somebody turns.
   const kernel = {}, all = [...Array(CH.n).keys()], at = (t, only = all) => { const x = t * GRID, wide = Math.max(...only.map(n => WIDE[n])) * GRID, j0 = Math.ceil(x - wide + 1e-9), near = []; for (let j = j0; j < x + wide; j++) near.push(rows(j));
     for (const n of only) { const w = WIDE[n] * GRID; if (kernel[w] && kernel[w].x === x && kernel[w].j0 === j0) continue; let sum = 0; const W = new Float64Array(near.length); for (let k = 0; k < W.length; k++) { const u = (j0 + k - x) / w, v = Math.abs(u) < 1 ? 1 - u * u : 0; sum += W[k] = v * v * v; } for (let k = 0; k < W.length; k++) W[k] /= sum; kernel[w] = { x, j0, W }; }
-    return c.dancers.map((_, i) => { const out = new Float64Array(CH.n); for (const n of only) { const { W } = kernel[WIDE[n] * GRID]; let v = 0;
+    return cast.map((_, i) => { const out = new Float64Array(CH.n); for (const n of only) { const { W } = kernel[WIDE[n] * GRID]; let v = 0;
       if (n === CH.a) { let a = near[0][i][n], was = a; for (let k = 0; k < W.length; k++) { const b = near[k][i][n]; a += turn3(b - was); was = b; v += W[k] * a; } } else for (let k = 0; k < W.length; k++) v += W[k] * near[k][i][n];
       out[n] = v; } return out; }); };
   // Skirts: the hem is a weight on the end of the cloth, so it follows where the hips have been. It trails behind when they set off or
   // turn, swishes past when they stop (SWISH.lag), and flies out by how fast they've been spinning (SWISH.spin).
-  const paths = new Map(), hems = new Map(), path = j => keep(paths, j, () => { const t = Math.max(0, Math.min(c.total, j / GRID)); return c.dancers.map(d => Contra.poseAt(c, d.id, t)); });
-  const hemAt = j => keep(hems, j, () => { const P = SWISH.lag.map((_, k) => path(j - k)); return c.dancers.map((_, i) => { let x = 0, y = 0, a = 0, spin = 0, back = 0; for (let k = 0; k < P.length; k++) { const p = P[k][i], step = k ? turn3((P[k - 1][i].a || 0) - (p.a || 0)) : 0; back -= step; x += SWISH.lag[k] * p.x; y += SWISH.lag[k] * p.y; a += SWISH.lag[k] * back; spin += SWISH.spin[k] * (step * GRID) ** 2; } return [x, y, (P[0][i].a || 0) + a, spin]; }); });
+  const paths = new Map(), hems = new Map(), path = j => keep(paths, j, () => { const t = Math.max(0, Math.min(c.total, j / GRID)); return cast.map(d => Contra.poseAt(c, d.id, t)); });
+  const hemAt = j => keep(hems, j, () => { const P = SWISH.lag.map((_, k) => path(j - k)); return cast.map((_, i) => { let x = 0, y = 0, a = 0, spin = 0, back = 0; for (let k = 0; k < P.length; k++) { const p = P[k][i], step = k ? turn3((P[k - 1][i].a || 0) - (p.a || 0)) : 0; back -= step; x += SWISH.lag[k] * p.x; y += SWISH.lag[k] * p.y; a += SWISH.lag[k] * back; spin += SWISH.spin[k] * (step * GRID) ** 2; } return [x, y, (P[0][i].a || 0) + a, spin]; }); });
   const hem = (t, i, x, y, a) => { const u = t * GRID, j = Math.floor(u), f = u - j, W = [(1 - f) ** 3 / 6, (3 * f ** 3 - 6 * f * f + 4) / 6, (-3 * f ** 3 + 3 * f * f + 3 * f + 1) / 6, f ** 3 / 6], out = [0, 0, 0, 0];
     W.forEach((w, k) => { const q = hemAt(j - 1 + k)[i]; out[0] += w * (q[0] - x); out[1] += w * (q[1] - y); out[2] += w * turn3(q[2] - a); out[3] += w * q[3]; }); const l = Math.hypot(out[0], out[1]) || 1, m = 0.24 * Math.tanh(l / 0.24) / l; return { x: out[0] * m, y: out[1] * m, twist: 0.9 * Math.tanh(out[2] / 0.9), fly: Math.atan(0.17 * out[3]) }; };
-  m = { at, hem, sizes, v: WARDROBE.v, fives: o.fives !== false }; motions.set(c, m); return m;
+  m = { at, hem, sizes, cast, more: o.more || '', v: WARDROBE.v, fives: o.fives !== false }; motions.set(c, m); return m;
 }
 
 // Everybody at time t: a person for each dancer, as plain numbers. (`peopleAt`, then `poseBones` for their bones and `dressed` for their clothes.)
 function peopleAt(c, t, o = {}) {
+  if (c.one) return crowdAt(c, t, o);   // (many lines, danced once: crowd.js)
   const T = Math.max(0, Math.min(c.total, t)), M = motionOf(c, o), now = M.at(T);
-  return c.dancers.map((d, i) => {
-    const R = now[i], lark = d.role === 'lark', look = wearing(d), hand = h => ({ x: R[h], y: R[h + 1], z: R[h + 2], w: Math.min(1, R[h + 3]), five: R[h + 4] });
-    return { d, i, lark, look, feet: Contra.feetAt(c, d.id, T), hands: { L: hand(CH.L), R: hand(CH.R) }, x: R[CH.x], y: R[CH.y], a: R[CH.a], s: look.s, girth: look.girth, lean: [R[CH.leanX], R[CH.leanY]], gaze: R[CH.gaze], swing: R[CH.swing], hz: R[CH.hz], hipTurn: R[CH.hip], sway: R[CH.sway], palm: [R[CH.palm], R[CH.palm + 1]], hem: DRAPE[look.kind] ? M.hem(T, i, R[CH.x], R[CH.y], R[CH.a]) : null };
-  });
+  return c.dancers.map((d, i) => { const look = wearing(d); return personAt(c, T, d, i, now[i], look, DRAPE[look.kind] ? M : null); });
+}
+// One of them, from their row of numbers. (`M`: whose skirts to swing, if they've one.)
+function personAt(c, T, d, i, R, look, M) {
+    const lark = d.role === 'lark', hand = h => ({ x: R[h], y: R[h + 1], z: R[h + 2], w: Math.min(1, R[h + 3]), five: R[h + 4] });
+    return { d, i, lark, look, feet: Contra.feetAt(c, d.id, T), hands: { L: hand(CH.L), R: hand(CH.R) }, x: R[CH.x], y: R[CH.y], a: R[CH.a], s: look.s, girth: look.girth, lean: [R[CH.leanX], R[CH.leanY]], gaze: R[CH.gaze], swing: R[CH.swing], hz: R[CH.hz], hipTurn: R[CH.hip], sway: R[CH.sway], palm: [R[CH.palm], R[CH.palm + 1]], hem: M ? M.hem(T, i, R[CH.x], R[CH.y], R[CH.a]) : null };
 }
 
 // ----- Posed and dressed -----
@@ -21578,15 +21636,69 @@ function peopleAt(c, t, o = {}) {
 // It's all plain data: nothing here knows how it will be drawn. A saved dancer has `own` as well (their clothes as they chose them), for whoever draws them; the rest stands in until they can be.
 const HOLIDAY_HATS = { santa: () => ['#d8232f', '#ffffff'], elf: () => ['#1f9a4c', '#d8232f'], party: d => [['#8a5cf0', '#f0569b', '#2fb0d8', '#f2a52b'][d.num % 4], '#ffd24a'] };
 const holidayHat = (person, hats) => (!hats || hats === 'none' || person.look.chosen ? null : hats !== 'mixed' ? hats : ((person.d.num >> 1) + (person.lark ? 0 : 1)) % 2 ? 'santa' : 'elf');
-const posed = people => people.map(f => { const M = f.M || new Float32Array(BONES * 12), hd = poseBones(M, f); return { ...f, M, hd }; });
-function dressed(people, { colors, hats, roles, focus }) {
-  return people.map(f => {
-    const L = f.look, kind = holidayHat(f, hats), hat = kind ? [...HOLIDAY_HATS[kind](f.d), true] : undefined, role = f.lark ? colors.lark : colors.robin;
-    return { ...garments(roles ? inRole(L, role) : L, role, f.M, f, hat), ...(roles && L.folk ? { own: garments(L, role, f.M, f, hat) } : null), person: f, role, hat: !!kind, more: kind ? ['hat'] : [], dim: focus && f.d.couple !== focus ? 0.45 : 0 };
-  });
+const posed = people => people.crowd ? people : people.map(f => { const M = f.M || new Float32Array(BONES * 12), hd = poseBones(M, f); return { ...f, M, hd }; });
+// What one of them wears, ready to draw. (`M`: their bones; or null for what they wear however they stand, which is all a crowd needs.)
+function garmentsOf(f, { colors, hats, roles, focus }, M) {
+  const L = f.look, kind = holidayHat(f, hats), hat = kind ? [...HOLIDAY_HATS[kind](f.d), true] : undefined, role = f.lark ? colors.lark : colors.robin;
+  return { ...garments(roles ? inRole(L, role) : L, role, M, f, hat), ...(roles && L.folk ? { own: garments(L, role, M, f, hat) } : null), person: f, role, hat: !!kind, more: kind ? ['hat'] : [], dim: focus && f.d.couple !== focus ? 0.45 : 0 };
 }
+const dressed = (people, how) => people.map(f => garmentsOf(f, how, f.M));
 // The sporrans, each hung in front of its kilt, as things to draw of their own.
 const sporransOf = cast => cast.filter(k => k.sporran).map(k => ({ ...k, folk: null, M: k.sporran, parts: ['sporran'], arms: [], more: [], hair: null, skirt: null }));
+// ---------- A crowd ----------
+// Up to a thousand dancers (Ryan: "large events such as Dance Flurry"). In a dance with many lines, every line does what the first one does (engine/copies.js), so only the first line's bodies are
+// worked out, and everybody else is one of those bodies in another place, in clothes of their own. A thousand dancers in ten lines are about as much work as a hundred.
+// `peopleAt` gives a crowd as it gives anybody: a person for each dancer. But each here is only a name, their clothes, and `b`, whose body they have; the rest is read from that body when somebody asks.
+// They're as tall as the one whose body they have. A dancer somebody made (`Folk`) always has a body of their own, for they must look as they were made.
+class CrowdDancer {
+  constructor(d, i, look, b, dx, all) { Object.assign(this, { d, i, look, b, dx, all, lark: d.role === 'lark' }); }
+  get body() { return this.all.now[this.b]; }
+  get x() { return this.body.x + this.dx; } get y() { return this.body.y; }
+  get hd() { const h = this.body.hd; return { x: h.x + this.dx, y: h.y, z: h.z }; }
+  get M() { const M = Float32Array.from(this.body.M); for (let b = 3; b < M.length; b += 12) M[b] += this.dx; return M; }
+  get hands() { const { L, R } = this.body.hands; return { L: { ...L, x: L.x + this.dx }, R: { ...R, x: R.x + this.dx } }; }
+  get feet() { const f = this.body.feet, go = q => ({ ...q, x: q.x + this.dx }); return { ...f, L: go(f.L), R: go(f.R) }; }
+  // The same as a plain person, for whoever draws them by themselves.
+  alone() { const { d, i, look, lark } = this; return { ...this.body, d, i, look, lark, x: this.x, hd: this.hd, M: this.M, hands: this.hands, feet: this.feet }; }
+}
+for (const n of ['a', 's', 'girth', 'lean', 'gaze', 'swing', 'hz', 'hipTurn', 'sway', 'palm', 'hem']) Object.defineProperty(CrowdDancer.prototype, n, { get() { return this.body[n]; } });
+
+// Who's in it, and whose body each has: worked out when the dance or somebody's clothes change.
+const crowds = new WeakMap();
+function crowdOf(c) {
+  let m = crowds.get(c); if (m && m.v === WARDROBE.v) return m; const one = c.one, at = new Map(one.dancers.map((d, i) => [d.id, i])), sizes = one.dancers.map(d => wearing(d)), extra = [], makers = []; m = { v: WARDROBE.v, now: [], extra };
+  m.people = c.dancers.map((d, i) => { const { id, dx } = c.from[d.id], look = wearing(d); let b = at.get(id); if (look.folk) { extra.push({ id, s: look.s, skirt: !!DRAPE[look.kind] }); makers.push({ d: one.dancers[b], look }); b = one.dancers.length + extra.length - 1; }
+    return new CrowdDancer(d, i, look.folk ? look : { ...look, s: sizes[b].s, girth: sizes[b].girth }, b, dx, m); });
+  m.people.crowd = m; m.bodies = [...one.dancers.map((d, i) => ({ d, look: sizes[i] })), ...makers]; m.skirted = m.bodies.map(() => false); for (const f of m.people) if (DRAPE[f.look.kind]) m.skirted[f.b] = true;
+  m.more = extra.map(q => q.id + q.s + q.skirt).join() || 'crowd'; crowds.set(c, m); return m;
+}
+function crowdAt(c, t, o) {
+  const m = crowdOf(c), one = c.one, T = Math.max(0, Math.min(one.total, t)), M = motionOf(one, { ...o, crowd: true, extra: m.extra, more: m.more }), rows = M.at(T);
+  m.now = m.bodies.map(({ d, look }, i) => { const f = personAt(one, T, d, i, rows[i], look, m.skirted[i] ? M : null); f.M = m.now[i] ? m.now[i].M : new Float32Array(BONES * 12); f.hd = poseBones(f.M, f); return f; });
+  return m.people;
+}
+
+// What to draw for a crowd, for a renderer that can draw many at once, as two tables of numbers (four to a place).
+//   wear: a row for each dancer, changed only when something about them does: [whose body, how far across, how faint, -], [the patterns on top and below, -, -], [thread 1], [thread 2],
+//     16 colours (CLOTH), the skirt's colour, its cut (and how much it flies), its weave.
+//   bodies: a row for each body, new every picture: its bones (BONES × 3), the knees and ankles (4), and how a skirt hangs from it. After those, a row for each kilt's sporran.
+//   parts: who wears each part of the body mesh; skirts: who has one.
+const WEAR = { body: 0, pat: 1, thread: 2, color: 4, skirt: 20, cut: 21, weave: 22, n: 23 }, BODY_ROW = { legs: BONES * 3, hem: BONES * 3 + 4, n: BONES * 3 + 5 };
+// `how`: as for `dressed`; alone: those who'll be drawn by themselves.
+function dressedCrowd(people, how, alone) {
+  const m = people.crowd, key = [how.colors.lark, how.colors.robin, how.hats, !!how.roles, how.focus, alone.map(f => f.d.id)].join('|'); let k = m.worn;
+  if (!k || k.key !== key) {
+    const out = new Set(alone), wear = new Float32Array(people.length * WEAR.n * 4), parts = {}, skirts = [], hung = new Map(), B = m.bodies.length;
+    people.forEach((f, i) => {
+      const L = f.look, g = garmentsOf(f, how, null), at = i * WEAR.n * 4, put = (n, v) => wear.set(v, at + n * 4); put(WEAR.body, [f.b, f.dx, g.dim, 0]); put(WEAR.pat, g.pat); put(WEAR.thread, g.threads.slice(0, 3)); put(WEAR.thread + 1, g.threads.slice(3)); for (let n = 0; n < 16; n++) put(WEAR.color + n, g.C.subarray(n * 3, n * 3 + 3));
+      if (out.has(f)) return; for (const n of [...g.parts, ...(g.hair ? [g.hair] : []), ...g.more]) (parts[n] = parts[n] || []).push(i);
+      if (g.skirt) { put(WEAR.skirt, g.skirt.color); put(WEAR.cut, [...g.skirt.cut, g.skirt.fly]); put(WEAR.weave, g.skirt.weave); skirts.push(i); } if (L.kind === 'kilt') { hung.set(f.b, hung.get(f.b) ?? B + hung.size); put(WEAR.body, [f.b, f.dx, g.dim, hung.get(f.b)]); (parts.sporran = parts.sporran || []).push(i); } });
+    k = m.worn = { key, wear, parts, skirts, hung, rows: B + hung.size, bodies: new Float32Array((B + hung.size) * BODY_ROW.n * 4), people };
+  }
+  m.now.forEach((f, i) => { const at = i * BODY_ROW.n * 4; k.bodies.set(f.M, at); if (!m.skirted[i]) return; const { hem, legs } = hanging(f.M, f); for (let n = 0; n < 4; n++) k.bodies.set(legs.slice(n * 3, n * 3 + 3), at + (BODY_ROW.legs + n) * 4); k.bodies.set(hem, at + BODY_ROW.hem * 4);
+    if (k.hung.has(i)) k.bodies.set(hung(f.M, { cut: [...DRAPE.kilt.slice(0, 2), 1], hem: [hem[0], hem[1], hem[2], hem[3] * DRAPE.kilt[2]], legs }), k.hung.get(i) * BODY_ROW.n * 4); });
+  return k;
+}
 // ---------- Dancers people make ----------
 // `Folk` (its own script) knows what they can be made of. Here they're drawn: `folkBody(look)` makes one body for one saved dancer, from what they've
 // chosen, on the same 13 bones as everybody else, in the same style (docs/DESIGN.md, "Dancers people make"). It's a mesh of its own (the shared one
@@ -24826,13 +24938,16 @@ function trailsAt(c, t, people, q, { ink, lark, robin }) {
 //   sceneAt(c, t, q, camera, on): the dance `c` at beat `t`.
 //   q: what to show, as the app asks for it: hall, night, bounds, hats, fives, focus and focusId (who's followed), trail…; mine (as in flat-scene.js); people: somebody else's dancers, worked out already, and place: a camera's
 //      place of theirs (Waltz Break! has both).
-//   on: the picture itself: size ({ w, h, dpr }: how big, and how many of the screen's own points to each), gap (thousandths of a second since the last one), colors (the page's, as '#…'), roles (everyone in their role's colour), and stage (false for just the dancers).
+//   on: the picture itself: size ({ w, h, dpr }: how big, and how many of the screen's own points to each), gap (thousandths of a second since the last one), colors (the page's, as '#…'), roles (everyone in their role's colour), stage (false for just the dancers), and crowds (whether the renderer can draw a crowd at once; `crowd` is what for it to draw then).
 // It gives all that and { c, t, q, view, bounds, hall, people, dancers, band, trails, camera }: `people` are bones and places, `dancers` and `band` what to draw for them, `camera` where it is now ({ eye, at, tan, asp, who }).
-function sceneAt(c, t, q, camera, { size, gap, colors, roles = false, stage = true }) {
-  const asp = size.w / size.h, bounds = q.bounds || c.bounds, room = stage && bounds.maxX - bounds.minX < 40, hall = room ? hallPlace(q.hall, bounds, c, q.night) : null, people = posed(q.people || peopleAt(c, t, q));
+function sceneAt(c, t, q, camera, { size, gap, colors, roles = false, stage = true, crowds = false }) {
+  const asp = size.w / size.h, bounds = q.bounds || c.bounds, room = stage && bounds.maxX - bounds.minX < 80, hall = room ? hallPlace(q.hall, bounds, c, q.night) : null, all = q.people || peopleAt(c, t, q), crowd = crowds && all.crowd, people = posed(all.crowd && !crowd ? all.map(f => f.alone()) : all);
   const goal = q.place ? { ...q.place, asp } : camera.aim({ c, t, people, bounds, hall, focus: q.focus, focusId: q.focusId, asp }), at = camera.glide(goal, gap, !!q.place), eyes = camera.view === 'eyes', rgb1 = s => rgb(s).map(v => v / 255);
-  const dancers = dressed(people, { colors, hats: q.hats, roles, focus: eyes ? null : q.focus }); if (goal.who) for (const k of dancers) k.hide = k.person.d.id === goal.who.d.id;   // (not your own face, from inside it)
-  return { c, t, q, size, gap, colors, roles, view: camera.view, bounds, stage: room, hall, people, dancers, band: room ? bandAt(bounds, t, bandStage(hall), camera.view !== 'caller') : [], trails: trailsAt(c, t, people, q, { ink: rgb1(colors.ink), lark: rgb1(colors.lark), robin: rgb1(colors.robin) }), camera: at };
+  // (A crowd is drawn all at once, but for dancers people make, and whoever's eyes we're looking through.)
+  const how = { colors, hats: q.hats, roles, focus: eyes ? null : q.focus }, alone = crowd ? people.filter(f => f.look.folk || goal.who && goal.who.d.id === f.d.id) : people, dancers = dressed(crowd ? posed(alone.map(f => f.alone())) : people, how); if (goal.who) for (const k of dancers) k.hide = k.person.d.id === goal.who.d.id;   // (not your own face, from inside it)
+  // (In a crowd, with nobody followed, the trails of one line are drawn again beside each of the others.)
+  const inks = { ink: rgb1(colors.ink), lark: rgb1(colors.lark), robin: rgb1(colors.robin) }, every = crowd && !q.focus && !q.trailOf, trailed = every ? { trails: trailsAt(c.one, t, people.crowd.now.slice(0, c.one.dancers.length), q, inks), trailsAt: c.copyMoves.map(l => l.dx) } : { trails: trailsAt(c, t, people, q, inks) };
+  return { c, t, q, size, gap, colors, roles, view: camera.view, bounds, stage: room, hall, people, dancers, band: room ? bandAt(bounds, t, bandStage(hall), camera.view !== 'caller') : [], ...trailed, camera: at, crowd: crowd ? dressedCrowd(people, how, alone) : null };
 }
 // ---------- The temporary hands-fours ----------
 // For each figure, the dancers it has dancing together (Contra.compile's `fours`: the hands-four, or the four they make visiting the 2nd or 3rd neighbors, on a diagonal, in a wave across
@@ -25441,6 +25556,88 @@ function fineKit(gl, compile, quad) {
     me.home(W, H); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); me.over('add', near.tex, u => gl.uniform1f(u.much, much)); if (far) me.over('add', far.tex, u => gl.uniform1f(u.much, much * 0.9)); gl.disable(gl.BLEND); };
   return me; }
 
+// ---------- Drawing a crowd ----------
+// For up to a thousand dancers. One at a time, each takes some thirty instructions to the graphics card, and thirty thousand for every picture is too many for any computer. So a crowd (body/crowd.js)
+// goes to the card as tables: what everybody wears, the bodies they have, and the lights on them. Then "this sleeve, for these four hundred" is one instruction.
+// Also: nobody's drawn who isn't in the picture, and people further off are drawn from a simpler shape, as are shadows and reflections.
+// The shaders are everybody's (SHADERS) with a few lines swapped, so that a crowd looks as its dancers would by themselves. (tests/crowd-browser.js draws the same dancers both ways and compares them.)
+const CROWD = { near: 190, mid: 70, coarse: [0, 0.026, 0.05], cloth: [36, 18, 18] };   // (taller than `near` points on the screen: the whole shape; than `mid`: the next one. `coarse`: how close, in metres, two corners of a shape are to be taken as one.)
+const crowdShaders = () => {
+  const swap = (s, list) => { for (const [a, b] of list) { if (!s.includes(a)) throw Error('A crowd can’t be drawn: ‘' + a.slice(0, 40) + '’ isn’t in SHADERS any more'); s = s.split(a).join(b); } return s; };
+  // (Every number the shaders were handed for one dancer, they look up instead: `who` is their row in the table of clothes, and in the table of bodies.)
+  const tables = `uniform highp sampler2D wearing; uniform highp sampler2D bodies; uniform vec4 size; uniform vec2 fall0; attribute vec2 who; varying vec3 thr; varying float faint; varying float mine; varying float deep; vec2 fall; float dx;
+vec4 worn(float n) { return texture2D(wearing, (vec2(n, who.x) + 0.5) / size.xy); } vec4 bone(float n) { return texture2D(bodies, (vec2(n, who.y) + 0.5) / size.zw); }
+#ifdef LIGHTS
+uniform highp sampler2D lit; uniform vec3 litSize; vec4 shone(float n) { return texture2D(lit, (vec2(float(LIGHTS) + n, who.x) + 0.5) / litSize.xy); }
+#endif
+void lookUp() { vec4 w = worn(${WEAR.body}.0); dx = w.y; faint = w.z; mine = who.x; fall = fall0; deep = 0.0;
+#ifdef LIGHTS
+  if (mode.x > 1.5) { float n = litSize.z; vec4 f = shone(n < 1.5 ? 1.0 : 2.0), d = shone(3.0); fall = n < 0.5 || n > 1.5 && n < 2.5 ? f.xy : f.zw; deep = n < 0.5 ? d.x : n < 1.5 ? d.y : n < 2.5 ? d.z : d.w; }
+#endif
+}
+`;
+  const body = swap(SHADERS.body[0], [['uniform vec4 B[45];', ''], ['uniform vec3 C[16];', ''], ['uniform vec2 fall;', ''], ['uniform vec2 pat;', 'vec2 pat;'], ['vec3 by(', tables + 'vec3 by('],
+    ['int i = int(b * 3.0 + 0.5); return vec3(dot(B[i], v), dot(B[i + 1], v), dot(B[i + 2], v));', 'float i = floor(b * 3.0 + 0.5); return vec3(dot(bone(i), v) + dx * v.w, dot(bone(i + 1.0), v), dot(bone(i + 2.0), v));'],
+    ['void main() { wp =', `void main() { lookUp(); pat = worn(${WEAR.pat}.0).xy; wp =`], ['C[int(m.w + 0.5)]', `worn(${WEAR.color}.0 + floor(m.w + 0.5)).rgb`], ['on = m.w < 1.5 ? 1.0 : 0.0;', `on = m.w < 1.5 ? 1.0 : 0.0; thr = worn(${WEAR.thread}.0 + 1.0 - on).rgb;`]]);
+  const cloth = swap(SHADERS.cloth[0], [['uniform vec4 B[3];', 'vec4 B[3];'], ['uniform vec3 C;', 'vec3 C;'], ['uniform vec2 fall;', ''], ['uniform vec3 cut;', 'vec3 cut;'], ['uniform vec4 hem;', 'vec4 hem;'], ['uniform vec3 leg[4];', 'vec3 leg[4];'], ['uniform vec2 weave;', 'vec2 weave;'], ['uniform float pat;', 'float pat;'], ['vec3 round1(', tables + 'vec3 round1('],
+    ['void main() { vec3 p =', `void main() { lookUp(); B[0] = bone(0.0); B[0].w += dx; B[1] = bone(1.0); B[2] = bone(2.0); C = worn(${WEAR.skirt}.0).rgb; vec4 k = worn(${WEAR.cut}.0); cut = k.xyz; hem = bone(${BODY_ROW.hem}.0); hem.w *= k.w; weave = worn(${WEAR.weave}.0).xy; pat = worn(${WEAR.pat}.0).y; thr = worn(${WEAR.thread + 1}.0).rgb; ${[0, 1, 2, 3].map(n => `leg[${n}] = bone(${BODY_ROW.legs + n}.0).xyz;`).join(' ')} vec3 p =`]]);
+  const light = swap(SHADERS.body[1], [['uniform vec3 T[2];', 'varying vec3 thr; varying float faint; varying float mine; varying float deep;'], ['on > 0.5 ? T[0] : T[1]', 'thr'], ['fade.a)', 'faint)'], ['vec4(mode2.y * mix(', 'vec4(deep * mix('],
+    ['uniform vec4 L[LIGHTS]; uniform vec4 around;', 'uniform highp sampler2D lit; uniform vec3 litSize; vec4 shone(float n) { return texture2D(lit, (vec2(n, floor(mine + 0.5)) + 0.5) / litSize.xy); }'], ['{ vec3 w = vec3(wp.xy, abs(wp.z)),', '{ vec4 around = shone(float(LIGHTS)); vec3 w = vec3(wp.xy, abs(wp.z)),'], ['vec3 d = L[i].xyz - w;', 'vec4 lamp1 = shone(float(i)); vec3 d = lamp1.xyz - w;'], ['L[i].w', 'lamp1.w']]);
+  return { body: [body, light], cloth: [cloth, light] };
+};
+// The body's parts again with fewer faces: corners within `size` of each other, on the same bone, in the same colour and facing much the same way, are taken as one, and faces with nothing left of them go.
+// It uses the same points, so it's only another list of corners. (Eyes, badges and other small things are kept nearly whole, or they'd vanish.)
+function plainerBody({ v, i, parts }, size) {
+  if (!size) return { i, parts }; const out = [], got = {}, F = POINT;
+  for (const n in parts) {
+    const [from, count] = parts[n], start = out.length, at = new Map(), first = new Map(), least = Infinity, near = /glasses|shades|beads|bowtie|bow$|fiddle/.test(n) ? size * 0.35 : size;
+    const of = k => { let b = first.get(k); if (b != null) return b; const a = k * F, r = x => Math.round(v[a + x] / near), nx = v[a + 3], ny = v[a + 4], nz = v[a + 5], x = Math.abs(nx), y = Math.abs(ny), z = Math.abs(nz), face = x > y && x > z ? (nx > 0 ? 0 : 1) : y > z ? (ny > 0 ? 2 : 3) : nz > 0 ? 4 : 5, key = [r(0), r(1), r(2), v[a + 6], v[a + 9], face].join(); b = at.get(key); if (b == null) at.set(key, b = k); first.set(k, b); return b; };
+    for (let k = from; k < from + count; k += 3) { const a = of(i[k]), b = of(i[k + 1]), d = of(i[k + 2]); if (a !== b && b !== d && a !== d) out.push(a, b, d); } got[n] = [start, out.length - start];
+  }
+  return { i: new Uint16Array(out), parts: got };
+}
+
+// One for each picture. `able(gl)`: whether this device can (nearly all can; if not, everybody's drawn one at a time).
+class CrowdKit {
+  static able(gl) { return !!(gl.getExtension('ANGLE_instanced_arrays') && gl.getExtension('OES_texture_float') && gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 3 && gl.getParameter(gl.MAX_VARYING_VECTORS) >= 8 && gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision > 0); }
+  constructor(gl, compile, points) {
+    Object.assign(this, { gl, compile, points, many: gl.getExtension('ANGLE_instanced_arrays'), programs: {}, tables: {}, list: gl.createBuffer() }); const mesh = bodyMesh(), buf = (kind, data) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, data, gl.STATIC_DRAW); return b; };
+    this.shapes = CROWD.coarse.map(size => { const q = plainerBody(mesh, size); return { i: buf(gl.ELEMENT_ARRAY_BUFFER, q.i), parts: q.parts }; }); this.cloths = CROWD.cloth.map(n => { const q = clothMesh(n); return { v: buf(gl.ARRAY_BUFFER, q.v), i: buf(gl.ELEMENT_ARRAY_BUFFER, q.i), n: q.i.length }; });
+  }
+  shaders(lights) { return this.programs[lights] || (this.programs[lights] = (s => { const more = lights ? `#define LIGHTS ${lights}\n` : ''; return { body: this.compile(s.body, more), cloth: this.compile(s.cloth, more) }; })(crowdShaders())); }
+  // A table for the card: four numbers to a place.
+  table(name, unit, w, h, data) {
+    const { gl } = this, T = this.tables[name] || (this.tables[name] = { tex: gl.createTexture() }); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, T.tex); if (data === T.data && !data.fresh) { gl.activeTexture(gl.TEXTURE0); return unit; }
+    if (T.w !== w || T.h !== h) { for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.FLOAT, data); T.w = w; T.h = h; }
+    else gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, w, h, gl.RGBA, gl.FLOAT, data); T.data = data; data.fresh = false; gl.activeTexture(gl.TEXTURE0); return unit;
+  }
+  // A picture's worth: who's in it, how far off, and the lights on them. (`crowd`: as dressedCrowd gives it; VP, A: the camera; tall: how many points tall the picture is; `light`: for High and Best, { n, up(cast) }.)
+  begin(crowd, { VP, A, tall, light }) {
+    const { people } = crowd, N = people.length, tier = new Int8Array(N), R = 2.6, a = 1 / (A.tan * A.asp), b = 1 / A.tan, side = R * Math.hypot(1, a), up = R * Math.hypot(1, b); this.crowd = crowd; this.tier = tier; this.seen = 0;
+    const X = this.X = this.X && this.X.length === N ? this.X : new Float32Array(N), Y = this.Y = this.Y && this.Y.length === N ? this.Y : new Float32Array(N), bodies = people.crowd.now;
+    for (let i = 0; i < N; i++) { const f = people[i], q = bodies[f.b], x = X[i] = q.x + f.dx, y = Y[i] = q.y, w = VP[3] * x + VP[7] * y + VP[15], h = VP[0] * x + VP[4] * y + VP[12], v = VP[1] * x + VP[5] * y + VP[13]; if (w < -R || Math.abs(h) > w + side || Math.abs(v) > w + up) { tier[i] = -1; continue; }
+      const size = tall * 0.85 / (A.tan * Math.max(0.5, w)); tier[i] = size > CROWD.near ? 0 : size > CROWD.mid ? 1 : 2; this.seen++; }
+    // Everybody who wears each part, the nearest first: [part, [where they start in the list, how many], for each distance].
+    let total = crowd.skirts.length; for (const n in crowd.parts) total += crowd.parts[n].length; const list = this.sheet = this.sheet && this.sheet.length >= total * 2 ? this.sheet : new Float32Array(total * 2); let at = 0;
+    const sorted = (ids, row) => [0, 1, 2].map(k => { const from = at; for (const i of ids) if (tier[i] === k) { list[at * 2] = i; list[at * 2 + 1] = row ? crowd.hung.get(people[i].b) : people[i].b; at++; } return [from, at - from]; });
+    this.parts = Object.entries(crowd.parts).map(([n, ids]) => [n, sorted(ids, n === 'sporran')]); this.skirts = sorted(crowd.skirts);
+    const { gl } = this; gl.bindBuffer(gl.ARRAY_BUFFER, this.list); gl.bufferData(gl.ARRAY_BUFFER, list.subarray(0, at * 2), gl.DYNAMIC_DRAW); crowd.bodies.fresh = true; this.lights = light ? light.n : 0; if (light) this.lightsOn(light, N);
+  }
+  // The lights on each of them. (Worked out again only for whoever has moved a hand's width since: the light in a room changes slowly from place to place.)
+  lightsOn({ n, up, key }, N) {
+    const w = n + 4, { X, Y, tier } = this; let L = this.lit; if (!L || L.key !== key || L.n !== n || L.N !== N) L = this.lit = { key, n, N, x: new Float32Array(N).fill(1e9), y: new Float32Array(N), data: new Float32Array(w * N * 4) };
+    const todo = []; for (let i = 0; i < N; i++) if (tier[i] >= 0 && Math.abs(X[i] - L.x[i]) + Math.abs(Y[i] - L.y[i]) > 0.1) { L.x[i] = X[i]; L.y[i] = Y[i]; todo.push({ i, M: { 3: X[i], 7: Y[i] } }); } if (!todo.length) return; up(todo); L.data.fresh = true;
+    for (const { i, lit } of todo) { const at = i * w * 4; L.data.set(lit.L, at); L.data.set(lit.around, at + n * 4); L.data.set(lit.falls.flat(), at + n * 4 + 4); L.data.set(lit.dark, at + n * 4 + 12); }
+  }
+  // Everybody, in one of the passes: their shadows, their reflections, or themselves. `use` readies a shader and its points, `set` gives it what's the same for everybody (both are the renderer's).
+  draw({ use, set, fall, plainer, ground, t, n = 0 }) {
+    const { gl, many, crowd, lights } = this, P = this.shaders(lights), N = crowd.people.length, tables = p => { gl.uniform1i(p.u.wearing, this.table('wear', 6, WEAR.n, N, crowd.wear)); gl.uniform1i(p.u.bodies, this.table('bodies', 7, BODY_ROW.n, crowd.rows, crowd.bodies)); gl.uniform4f(p.u.size, WEAR.n, N, BODY_ROW.n, crowd.rows); gl.uniform2fv(p.u.fall0, fall); gl.uniform4f(p.u.fade, ...ground, 0); if (lights) { gl.uniform1i(p.u.lit, this.table('lit', 5, lights + 4, N, this.lit.data)); gl.uniform3f(p.u.litSize, lights + 4, N, n); } many.vertexAttribDivisorANGLE(p.a.who, 1); };
+    const some = (p, [from, count], corners) => { gl.bindBuffer(gl.ARRAY_BUFFER, this.list); gl.vertexAttribPointer(p.a.who, 2, gl.FLOAT, false, 8, from * 8); many.drawElementsInstancedANGLE(gl.TRIANGLES, corners[1], gl.UNSIGNED_SHORT, corners[0] * 2, count); }, done = p => { many.vertexAttribDivisorANGLE(p.a.who, 0); for (const k in p.a) gl.disableVertexAttribArray(p.a[k]); };
+    use(P.body, this.points, this.shapes[0].i, POINT * 4, [['p', 3, 0], ['n', 3, 12], ['m', 4, 24], ['q', 3, 40], ['s', 1, 52]]); set(P.body); tables(P.body);
+    for (let k = 0; k < 3; k++) { const shape = this.shapes[Math.min(2, k + plainer)]; gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, shape.i); for (const [name, by] of this.parts) if (by[k][1] && shape.parts[name][1]) some(P.body, by[k], shape.parts[name]); } done(P.body);
+    for (let k = 0; k < 3; k++) { if (!this.skirts[k][1]) continue; const q = this.cloths[Math.min(2, k + plainer)]; use(P.cloth, q.v, q.i, 16, [['g', 4, 0]]); set(P.cloth); tables(P.cloth); gl.uniform1f(P.cloth.u.t, t % 100); some(P.cloth, this.skirts[k], [0, q.n]); done(P.cloth); }
+  }
+}
 // ---------- The renderer for the 3D view ----------
 // Draws a scene (scene/scene.js) with WebGL: `new Renderer3D(canvas, letters).draw(scene)`, where `letters` is a second canvas, over the first, for numbers and words. Renderer2D has the same method.
 // It's told everything it needs: what's in the picture by the scene, and how to draw it by `choose`. Nothing is looked up on the page or in the settings here. What it finds out, whoever made it can read:
@@ -25460,6 +25657,8 @@ class Renderer3D {
   // `gap` thousandths of a second since the last picture. On a slow machine, the reflections and the finest detail go first.
   pace(gap) { const au = this.auto; if (gap < 400) this.slow = this.slow * 0.96 + (gap > (this.level() > 1 ? 30 : 42) ? 0.04 : 0); if (this.slow > 0.75 && this.chosen < 0) { if (au.at > 1) { au.top = --au.at; this.slow = 0; au.n = 0; } else this.low = true; } }
   get started() { return !!this.G; }
+  // Whether it can draw a crowd at once (crowd.js). If it can't, everybody's drawn one at a time.
+  get crowds() { return !!this.G && !this.apart && CrowdKit.able(this.gl); }
   get ready() { return !!this.G && !this.gl.isContextLost(); }
   // Something a hall draws for itself (the ship), made the first time.
   sceneOf(f) { const G = this.G; return G.scene && G.scene.of === f ? G.scene : (G.scene = Object.assign(f(this.gl, this.compile), { of: f })); }
@@ -25482,7 +25681,7 @@ class Renderer3D {
     const { c, t, q, gap, size: { w, h }, colors, hall, bounds: b, stage, people, camera: A, view: view1 } = scene, lv = GFX.levels[this.level()], low = lv.id === 'simple', auto = this.chosen < 0, au = this.auto;
     const dpr = Math.max(lv.least || 0, Math.min(lv.dpr, scene.size.dpr)), W = Math.round(w * dpr), Hh = Math.round(h * dpr); if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; }
     const timed = auto && !au.still && stage && gap < 400 && au.at < 4 && (au.n = (au.n || 0) + 1) > 3 && au.n < 24 && au.n % 3 === 1, sync = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); if (timed) sync(); const begun = performance.now();
-    const ship = hall && hall.h.scene && this.sceneOf(hall.h.scene), fine = lv.fine && stage && !ship && this.able(lv) ? lv : null, VP = me.VP = Camera.matrix(A, hall && hall.h.far || 90), hex = s => rgb(s).map(v => v / 255), floor = hex(colors.floor), dark = !hall && floor[0] + floor[1] + floor[2] < 1.2, ground = hall ? hall.h.floor : floor;
+    const ship = hall && hall.h.scene && this.sceneOf(hall.h.scene), fine = lv.fine && stage && !ship && this.able(lv) ? lv : null, VP = me.VP = Camera.matrix(A, Math.max(hall && hall.h.far || 90, b.maxX - b.minX + b.maxY - b.minY > 45 ? Math.hypot(...A.eye.map((v, i) => v - A.at[i])) + 75 : 0)), hex = s => rgb(s).map(v => v / 255), floor = hex(colors.floor), dark = !hall && floor[0] + floor[1] + floor[2] < 1.2, ground = hall ? hall.h.floor : floor;
     const pr = (p, z) => { const x = [0, 1, 2, 3].map(i => VP[i] * p.x + VP[4 + i] * p.y + VP[8 + i] * z + VP[12 + i]); return x[3] < 0.1 ? null : [(x[0] / x[3] + 1) / 2 * w, (1 - x[1] / x[3]) / 2 * h, x[3]]; };
     gl.viewport(0, 0, W, Hh); gl.colorMask(true, true, true, true); gl.clearColor(...(hall && hall.h.sky || floor), 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT); gl.colorMask(true, true, true, false); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.depthFunc(gl.LESS);
     const afloat = ship && { VP, A, hall, still, view: view1, low, b, H: Hh, W, t, c, playing: q.playing, beatFor: q.beatFor }; me.afloat = afloat; if (ship) { if (!still && gap < 400) me.sea = (me.sea || 0) + gap / 1000; afloat.now = me.sea || 0; ship.rock(afloat); }
@@ -25492,6 +25691,7 @@ class Renderer3D {
       return mine ? { ...k, ...k.own, folk: mine, parts: [], arms: [], hair: null, skirt: null, more: mine.hatted ? ['hat'] : [] } : k; }), ...scene.band]; cast.push(...sporransOf(cast));
     const light = fine && hall && roomLight(hall.room), nightly = !!(hall && hall.h.air), lampLook = lampsOn(hall, light);
     if (fine) lightUp(cast, fine.lights, hall, light, lampLook);
+    let crowd = null; if (scene.crowd) try { crowd = G.crowd || (G.crowd = new CrowdKit(gl, this.compile, G.v)); crowd.shaders(fine ? fine.lights : 0); crowd.begin(scene.crowd, { VP, A, tall: Hh, light: fine && { n: fine.lights, key: hall ? hall.key : 'plain', up: list => lightUp(list, fine.lights, hall, light, lampLook) } }); } catch (e) { this.apart = true; console.error('The crowd could not be drawn at once:', e); return this.onPictures(); }
     const P = fine ? G.lit[fine.id].body : G.body, Q2 = fine ? G.lit[fine.id].cloth : G.cloth, use = (p, v, ix, size, list) => { gl.useProgram(p.p); gl.bindBuffer(gl.ARRAY_BUFFER, v); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ix); for (const n in p.a) { gl.enableVertexAttribArray(p.a[n]); } for (const [n, k, at] of list) gl.vertexAttribPointer(p.a[n], k, gl.FLOAT, false, size, at); gl.uniformMatrix4fv(p.u.VP, false, view); gl.uniform3fv(p.u.eye, A.eye); gl.uniform1f(p.u.px, 2 * A.tan / Hh); }; let view = VP;
     const lamps = fine && (p => { gl.uniform3fv(p.u.warm, lampLook.warm); gl.uniform3fv(p.u.cool, lampLook.cool); });
     // (soft: the shadows for High and Best, from light number `soft.n`, into a picture of the floor)
@@ -25500,7 +25700,7 @@ class Renderer3D {
       for (const k of cast) { if (skip(k)) continue; if (each) each(P, k); gl.uniform4fv(P.u.B, k.M); gl.uniform3fv(P.u.C, k.C); gl.uniform3fv(P.u.T, k.threads); gl.uniform2fv(P.u.pat, k.pat); gl.uniform4f(P.u.fade, ...ground, k.dim); for (const n of only(k) ? k.arms : [...k.parts, ...(k.hair ? [k.hair] : []), ...k.more]) gl.drawElements(gl.TRIANGLES, G.parts[n][1], gl.UNSIGNED_SHORT, G.parts[n][0] * 2); }
       for (const n in P.a) gl.disableVertexAttribArray(P.a[n]); use(Q2, G.cv, G.ci, 16, [['g', 4, 0]]); set(Q2); gl.uniform1f(Q2.u.t, t % 100);
       for (const k of cast) { const s = k.skirt; if (!s || skip(k) || only(k)) continue; if (each) each(Q2, k); gl.uniform4fv(Q2.u.B, k.M.subarray(0, 12)); gl.uniform3fv(Q2.u.C, s.color); gl.uniform3fv(Q2.u.T, k.threads); gl.uniform1f(Q2.u.pat, k.pat[1]); gl.uniform2fv(Q2.u.weave, s.weave); gl.uniform3fv(Q2.u.cut, s.cut); gl.uniform4fv(Q2.u.hem, s.hem); gl.uniform3fv(Q2.u.leg, s.legs); gl.uniform4f(Q2.u.fade, ...ground, k.dim); gl.drawElements(gl.TRIANGLES, G.cn, gl.UNSIGNED_SHORT, 0); }
-      for (const n in Q2.a) gl.disableVertexAttribArray(Q2.a[n]); if (gpu) gpu.draw(cast, { VP: view, soft: !!soft, lamps, each, eye: A.eye, px: 2 * A.tan / Hh, shadow, mirror, dark: dark ? 0.42 : 0.24, ground, t, hall: hall && hall.h }); };
+      for (const n in Q2.a) gl.disableVertexAttribArray(Q2.a[n]); if (crowd) crowd.draw({ use, set, fall: hall && hall.h.fall || [0.42, 0.3], plainer: soft ? 2 : shadow || mirror ? 1 : 0, ground, t, n: soft ? soft.n : 0 }); if (gpu) gpu.draw(cast, { VP: view, soft: !!soft, lamps, each, eye: A.eye, px: 2 * A.tan / Hh, shadow, mirror, dark: dark ? 0.42 : 0.24, ground, t, hall: hall && hall.h }); };
     const shiny = !low && view1 !== 'above' && !ship && shine > 0;
     // The hall: every wall you're on the inside of, and the ceiling if you're under it.
     const [ex, ey] = hall ? hall.back(A.eye[0], A.eye[1]) : [0, 0], side = hall && hall.W / 2 - (hall.h.aisle && A.eye[2] > hall.h.aisle[0] - 0.1 ? hall.h.aisle[2] : 0), shown = hall ? ['N', 'S', 'E', 'W', 'C', 'deck'].filter(n => ({ N: ey < 0, S: ey > -hall.L, E: ex < side, W: ex > -side, C: A.eye[2] < (hall.h.under ? hall.h.under(ex, hall, ey) : hall.H) - 0.05 })[n] !== false) : []; me.walls = shown.join(' ');
@@ -25530,7 +25730,7 @@ class Renderer3D {
     function boards(more) { const Q = more ? G.fine.P('floor') : G.floor, m = 5, wood = hall ? hall.h.floor : [0.56, 0.38, 0.23].map((v, i) => lerp3(v * (dark ? 0.55 : 1.35), floor[i], dark ? 0.35 : 0.25)); gl.useProgram(Q.p); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); gl.depthFunc(gl.ALWAYS); gl.bindBuffer(gl.ARRAY_BUFFER, G.quad);
       gl.enableVertexAttribArray(Q.a.p); gl.vertexAttribPointer(Q.a.p, 2, gl.FLOAT, false, 0, 0); gl.uniformMatrix4fv(Q.u.VP, false, VP); gl.uniform1f(Q.u.across, hall && hall.h.rings ? (hall.h.rings === true ? 99 : 2 + hall.h.rings) : hall && hall.side ? 1 : 0); if (hall) { const p = hall.at(-hall.W / 2, -hall.L), z = hall.at(hall.W / 2, 0), [x0, x1] = [p[0], z[0]].sort((m, n) => m - n), [y0, y1] = [p[1], z[1]].sort((m, n) => m - n); gl.uniform4f(Q.u.box, x0, y0, x1, y1); gl.uniform4f(Q.u.set, x0 + 3, y0 + 3, x1 - 3, y1 - 3); } else { gl.uniform4f(Q.u.box, b.minX - m, b.minY - m, b.maxX + m, b.maxY + m + 2); gl.uniform4f(Q.u.set, b.minX - 1, b.minY - 1, b.maxX + 1, b.maxY + 1); } gl.uniform2f(Q.u.plank, hall ? 0.1 : 0.14, hall ? 1 : 0); gl.uniform3fv(Q.u.wood, wood); gl.uniform3fv(Q.u.back, hall ? [0.74, 0.72, 0.7] : floor); gl.uniform1f(Q.u.gloss, shiny ? Math.min(1, (hall ? hall.h.gloss || 0.8 : 0.86) - (shine > 1 ? 0.18 : 0)) : 1); if (more) more(Q.u); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.depthFunc(gl.LESS); }
     if (ship) { ship.draw(afloat); gl.enable(gl.BLEND); } else { boards(fine && glossy); if (hall) { gl.disable(gl.BLEND); room(1); gl.enable(gl.BLEND); } }
-    if (scene.trails.length) this.ribbons(scene.trails, VP);
+    if (scene.trails.length) for (const dx of scene.trailsAt || [0]) this.ribbons(scene.trails, dx ? VP.map((v, i) => (i > 11 ? v + dx * VP[i - 12] : v)) : VP, dx !== (scene.trailsAt || [0])[0]);
     // (Each spot of floor is darkened once, however many arms and legs shade it.)
     if (!fine) { gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.EQUAL, 0, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.INCR); all(true, false); gl.disable(gl.STENCIL_TEST); } gl.disable(gl.BLEND); all(false, false); if (ship) ship.after(afloat); else if (hall && hall.sparks) sparks(1);
     if (lv.fine && stage && !me.plainer && (hall || dark)) G.fine.glow(W, Hh, nightly ? 0.7 : ship ? 0.86 : 0.93, nightly ? 0.55 : ship ? 0.35 : 0.22, lv.glow > 1);
@@ -25553,8 +25753,8 @@ class Renderer3D {
   // What High and Best need, made the first time. If this device can't, it's Standard from then on.
   able(l) { const G = this.G, compile = this.compile; if (!G.lit[l.id]) try { const n = `#define LIGHTS ${l.lights}\n`; for (const p of ['floor', 'room', 'blur', 'bright', 'add']) G.fine.P(p); G.lit[l.id] = { body: compile(SHADERS.body, n), cloth: compile(SHADERS.cloth, n) }; } catch (e) { console.error('The finer picture could not be drawn:', e); this.plainer = true; return false; } return true; }
   // Trails and rings on the floor (trailsAt).
-  ribbons(out, VP) {
-    const { gl, G } = this, Q = G.flat; gl.useProgram(Q.p); gl.bindBuffer(gl.ARRAY_BUFFER, G.strip); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(Q.a.p); gl.enableVertexAttribArray(Q.a.c); gl.vertexAttribPointer(Q.a.p, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(Q.a.c, 4, gl.FLOAT, false, 28, 12);
+  ribbons(out, VP, again = false) {
+    const { gl, G } = this, Q = G.flat; gl.useProgram(Q.p); gl.bindBuffer(gl.ARRAY_BUFFER, G.strip); if (!again) gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(out), gl.DYNAMIC_DRAW); gl.enableVertexAttribArray(Q.a.p); gl.enableVertexAttribArray(Q.a.c); gl.vertexAttribPointer(Q.a.p, 3, gl.FLOAT, false, 28, 0); gl.vertexAttribPointer(Q.a.c, 4, gl.FLOAT, false, 28, 12);
     gl.uniformMatrix4fv(Q.u.VP, false, VP); gl.depthMask(false); gl.drawArrays(gl.TRIANGLE_STRIP, 0, out.length / 7); gl.depthMask(true);
   }
 }
@@ -25650,7 +25850,7 @@ class View3D {
     // (Nothing has changed since the last picture: leave it. Somebody else's dancers may have moved without our knowing.)
     const box = this.el.getBoundingClientRect(), size = { w: Math.max(2, box.width), h: Math.max(2, box.height), dpr: window.devicePixelRatio || 1 }, mine = folks.mine();
     const key = [t, size.w, size.h, size.dpr, level, settings.shine, WARDROBE.v, this.pictures, camera.view, camera.yaw, camera.tip, camera.zoom, q.people ? now : JSON.stringify(q), JSON.stringify(tokens)].join('|'); if (key === this.key && this.c === c && camera.settled) return; this.key = key; this.c = c;
-    renderer.draw(sceneAt(c, t, { mine, ...q }, camera, { size, gap, colors: tokens, roles: o.roles || WARDROBE.roles, stage: o.stage !== false }));
+    renderer.draw(sceneAt(c, t, { mine, ...q }, camera, { size, gap, colors: tokens, roles: o.roles || WARDROBE.roles, stage: o.stage !== false, crowds: renderer.crowds }));
   }
 
   // By hand: drag to go round it; the wheel, or two fingers, to come closer; tap a dancer to follow them. And from the keyboard, with the picture selected: the arrows go round it, ＋ and − come closer.
