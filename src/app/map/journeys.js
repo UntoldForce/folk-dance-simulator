@@ -171,7 +171,7 @@ const journeys = (() => {
   // How big the pet is drawn: on the road, or standing at a place. Setting off, it grows from the one to the other.
   const sizeNow = (road, rest) => { const still = rest * danceMap.petSize(); return trip ? mix(still, trip.size * road, ease(clamp(trip.s / 0.35))) : still; };
   const latlon = u => { const [lat, lon] = danceMap.backTo(u); return { lat, lon }; };
-  function land(b) { const r = RIDES[trip.ride], cut = trip.s < trip.long - 0.05, R = trip.last; trip = null; el.dataset.ride = ''; if (cut) danceMap.glide({ ...latlon(b.u), R }, 350); danceMap.stale = true; dress(); if (r && !cut && danceMap.petHere()) say(!pet.me.out ? pick(EGG_SAYS) : Math.random() < 0.6 ? fresh(NOTES[b.id].pet) : pick(r.says)); }
+  function land(b) { const r = RIDES[trip.ride], cut = trip.s < trip.long - 0.05, R = trip.last; trip = null; el.dataset.ride = ''; if (cut) danceMap.glide({ ...latlon(b.u), R }, 350); danceMap.stale = true; dress(); if (r && !cut && danceMap.petHere()) say(!pet.me.out ? pick(EGG_SAYS) : Math.random() < 0.6 ? fresh((danceMap.weekend ? danceMap.weekends[danceMap.weekend] : NOTES[b.id]).pet) : pick(r.says)); }
   const EGG_SAYS = ['(from inside the egg) Are we there yet?', '(from inside the egg) I felt every bump. I liked it.', '(from inside the egg) Is that a fiddle? Somebody describe it to me.', '(from inside the egg) Which way up am I?', 'The egg wobbles happily.'];
   // Whose colors to use: with no pet, the car goes by itself, and a balloon still needs its stripes.
   let spare = null; const rider = () => pet.me || (spare = spare || newEgg());

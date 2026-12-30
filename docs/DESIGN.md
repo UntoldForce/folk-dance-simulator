@@ -2026,8 +2026,14 @@ opened the menu, and Ryan took it away because the map is more fun. The menu sti
 - **A globe, not a flat map**: each place is a direction from the Earth's middle, turned and looked at from far away (`danceMap.spot`). Alaska isn't
   stretched, and it turns under a finger. The land is only drawn again when it moves.
 - **Gold star**: a hall you can dance in here. Nothing else is a star: a hall on the list to build (docs/HALLS.md) had an open one, which confused people (Ryan). It has the same dot or diamond as any other place, and its card says how hard it would be.
-  **Dot**: a place to dance. **Diamond**: a festival, weekend or camp. Shapes, not only colours. Pins that would overlap become one with a number;
+  **Dot**: a place to dance. **Diamond**: a festival, weekend or camp. A **small diamond beside** a star or a dot: a dance weekend is held there too. The key over the list says so. Shapes, not only colours. Pins that would overlap become one with a number;
   tapping it goes closer. Everything on the map is in the list beside it as well, for keyboards and screen readers.
+- **A weekend at a place that's on the map isn't another place** (Ryan, build 126: "ContraCopia and Philadelphia are listed as separate locations, even though both take place at the same place, and only the Philadelphia dance has a star"). A weekend, festival or camp session in the same hall, on the
+  same grounds or a few minutes' walk away has a `host` and no town or pin of its own (`more-places.js` says how). `places.js` gives each host its `weekends`: 57 of them, at 36 places (ten at Pinewoods). The host has the small diamond, on the map and in the list, and its card has each weekend as a line to open, with its dates, story and
+  website. The list still has the weekends by month, each saying where it is, and the search still finds them; choosing one goes to its host's card with that weekend open under the name (`danceMap.weekend`), and the pet talks about it. One abroad is only on its host's card. A visit saved for a weekend that had a pin counts for its host (`homeOf`). Two places in one
+  building fail the test.
+- **What's written about a place has to make sense by itself** (Ryan, build 126: "When a band once couldn't cover the rent, a Grange member told them, 'Don't worry about it tonight', which makes no sense"). Every line about every place was read again then. A fact is read alone, by a stranger: who, what and why it matters are in it, and "it" and "that" don't lean on the line before. If the story takes
+  more room, give it the room, or leave it out. A joke can be silly, but what it's about has to be on the card, or known to anybody. And the pet is a bunny, a cat, a bear, a dragon, a chick or a sprout, so it doesn't bark (the test listens).
 - **Facts from strangers' calendars go out of date**, so a card gives a day only when it's settled, links to the place's own site, and says to check.
 - **What's on each hall's card** (Ryan: "list as many of them as possible"): `NOTES` has the dances held there (when, what, a few words), true stories
   about the place, and the pet's lines. The card says when they were gathered (`NOTES_READ`). The search looks through them, so "tango" finds the halls with
@@ -2040,9 +2046,9 @@ opened the menu, and Ryan took it away because the map is more fun. The menu sti
   to Paris. `EARTH.names` has the countries as well, marked `*`, for they're always written whole.
 - **Finding one among hundreds**: **All, Weekly, Monthly or more, Weekends** over the list (`danceMap.when`, from `often` and `month`), and the globe shows only what the list does
   (`danceMap.shown`), when you search as well. The dances are under their state or province (`stateOf`), and the weekends under the month they begin. A row says when, and a card has the address.
-  Tapping a pin whose places never come apart (ten camps at Pinewoods) lists them (`danceMap.bunch`).
+  Tapping a pin whose places never come apart (two halls round the corner from each other) lists them (`danceMap.bunch`).
 - **Every place can be chosen on the map** (Ryan: Brooklyn couldn't be, so close to Manhattan). The map goes five times closer than it did (`RMAX`). Places that are still on top of each other
-  there, in one building or a few streets apart, hang in a fan round their spot, each on a thread (`knots`, `fanOf`, from `FAN` in). The test taps its way to every place from the whole map:
+  there, a few streets apart, hang in a fan round their spot, each on a thread (`knots`, `fanOf`, from `FAN` in). The test taps its way to every place from the whole map:
   three taps at most, four on a phone. Choosing one that's already in view close up keeps the map as close as it is (`stay`).
 - **The biggest dance's name comes first** (Ryan: Arden, small and monthly, stood where Philadelphia, large and weekly, should). `sizeOf`: how often it meets, a little more for a hall you can
   dance in here, and more for a dance that goes by a great city's name (`CITIES`). The biggest gives a shared pin its place and its name, names are written biggest first, and the biggest are

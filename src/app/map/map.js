@@ -7,8 +7,10 @@ const danceMap = (() => {
   const D = Math.PI / 180, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = p => p * p * (3 - 2 * p);
   const unit = (lat, lon) => [Math.cos(lat * D) * Math.sin(lon * D), Math.sin(lat * D), Math.cos(lat * D) * Math.cos(lon * D)], back = p => [Math.asin(clamp(p[1], -1, 1)) / D, Math.atan2(p[0], p[2]) / D];
   const place = Object.fromEntries(PLACES.map((p, n) => [p.id, { ...p, n, u: unit(...p.at), size: sizeOf(p) }])), all = Object.values(place);
+  // The dance weekends held at places that are on the map already. They aren't places of their own: each opens its host's card. `homeOf`: the place anything by that id is at.
+  const weekends = Object.fromEntries(all.flatMap(p => (p.weekends || []).map(w => [w.id, w]))), homeOf = id => (Object.hasOwn(place, id) ? id : Object.hasOwn(weekends, id) ? weekends[id].host : null);
   const el = $('mapDialog'), cv = $('mapCanvas'), g = cv.getContext('2d'), RMAX = 80000, FAN = 9000, GAP = 27;
-  const me = { view: { lat: 41, lon: -92, R: 0 }, at: null, been: [], picked: null, stale: true, fly: null, trail: null, pins: [], place, when: '', shown: null, bunch: null };
+  const me = { view: { lat: 41, lon: -92, R: 0 }, at: null, been: [], picked: null, stale: true, fly: null, trail: null, pins: [], place, when: '', shown: null, bunch: null, weekend: null };
   let W = 0, H = 0, land = null, raf = 0, drag = null, spin = null, last = 0, tones = null;
 
   // The packed land: numbers as letters, each point as a step from the one before.
@@ -75,6 +77,7 @@ const danceMap = (() => {
     for (const p of of) { let k = { of: [p], u: p.u, r: 0 }; for (let o; (o = out.find(o => apart(o.u, k.u) < room(o, k)));) { out.splice(out.indexOf(o), 1); const all = [...o.of, ...k.of]; k = { of: all, u: mid(all), r: fanOf(all.length).r }; } out.push(k); }
     return out.map(k => k.of.sort((a, b) => a.n - b.n));
   }
+  const hosts = p => p.kind === 'hall' && !!p.weekends, diamond = (x, y, k) => { g.beginPath(); g.moveTo(x, y - k); g.lineTo(x + k, y); g.lineTo(x, y + k); g.lineTo(x - k, y); g.closePath(); };
   function pins(c, T, R) {
     const going = me.fly && me.fly.ride, out = []; let here = all.filter(seen).map(p => ({ p, ...spot(p.u, T) })).filter(q => q.z > 0.05 && q.x > -30 && q.x < W + 30 && q.y > -30 && q.y < H + 30).sort((a, b) => first(a.p, b.p));
     if (!going && R >= FAN) {
@@ -84,7 +87,9 @@ const danceMap = (() => {
     }
     // Places too close to tell apart share one pin, the biggest one's, with how many more there are. A small map has room for fewer names, unless there are only a few places on it.
     const small = R < 700, reach = small ? 32 : 25; for (const q of here) { const near = !going && out.find(o => !o.from && Math.hypot(o.x - q.x, o.y - q.y) < reach); if (near) near.also.push(q.p); else out.push({ ...q, also: [] }); }
-    me.pins = out; taken = out.map(({ p, x, y }) => { const r = (p.hall ? 10 : p.kind === 'hall' ? 7 : 8) * (small ? 0.85 : 1); return [x - r, y - r, x + r, y + r]; }); const font = getComputedStyle(document.body).fontFamily;
+    // A dance that also hosts a weekend has a small diamond beside its pin, the shape a weekend has on this map. `wide`: how far the pin reaches to the right with it.
+    for (const q of out) { const on = q.p.id === me.picked; q.hosts = !going && hosts(q.p); q.dx = (q.p.hall ? 13 : 10.5) * (small ? 0.82 : 1) * (on ? 1.35 : 1); q.dk = (small ? 4.6 : 6) * (on ? 1.2 : 1); q.wide = q.hosts ? q.dx + q.dk : 0; }
+    me.pins = out; taken = out.map(({ p, x, y, wide }) => { const r = (p.hall ? 10 : p.kind === 'hall' ? 7 : 8) * (small ? 0.85 : 1); return [x - r, y - r, x + Math.max(r, wide), y + r]; }); const font = getComputedStyle(document.body).fontFamily;
     const pet = !going && spotOfPet(T); if (pet) { const k = me.petSize(); taken.push([pet.x - 28 * k, pet.y - 60 * k, pet.x + 28 * k, pet.y + 4]); }
     g.strokeStyle = g.fillStyle = c.ink; g.lineWidth = 1.2; for (const q of out) if (q.from) { g.globalAlpha = 0.55; g.beginPath(); g.moveTo(q.from.x, q.from.y); g.lineTo(q.x, q.y); g.stroke(); g.globalAlpha = 1; g.beginPath(); g.arc(q.from.x, q.from.y, 2.4, 0, 7); g.fill(); }
     for (const q of [...out].reverse()) {
@@ -92,7 +97,8 @@ const danceMap = (() => {
       if (on) { g.fillStyle = c.accent; g.globalAlpha = 0.28; g.beginPath(); g.arc(x, y, r + 9, 0, 7); g.fill(); g.globalAlpha = 1; }
       g.lineWidth = 1.6;
       if (p.hall) { starAt(x, y, r * 1.28); g.fillStyle = c.star; g.strokeStyle = c.starInk; g.fill(); g.stroke(); }
-      else { g.beginPath(); if (p.kind === 'hall') g.arc(x, y, r * 0.66, 0, 7); else { const k = r * 0.9; g.moveTo(x, y - k); g.lineTo(x + k, y); g.lineTo(x, y + k); g.lineTo(x - k, y); g.closePath(); } g.fillStyle = c.accent; g.strokeStyle = c.panel; g.fill(); g.stroke(); }
+      else { if (p.kind === 'hall') { g.beginPath(); g.arc(x, y, r * 0.66, 0, 7); } else diamond(x, y, r * 0.9); g.fillStyle = c.accent; g.strokeStyle = c.panel; g.fill(); g.stroke(); }
+      if (q.hosts) { diamond(x + q.dx, y, q.dk); g.fillStyle = c.accent; g.strokeStyle = c.panel; g.fill(); g.stroke(); }
     }
     g.textBaseline = 'middle'; g.lineJoin = 'round';
     const say = (t, x, y, col, halo) => { g.lineWidth = 3.4; g.strokeStyle = halo; g.strokeText(t, x, y); g.fillStyle = col; g.fillText(t, x, y); };
@@ -102,11 +108,11 @@ const danceMap = (() => {
     const turn = q => (q.p.id === me.picked ? 0 : q.p.size >= 5 ? 1 : q.from ? 2 : 3); me.named = []; for (const q of [...out].sort((a, b) => turn(a) - turn(b))) {
       const { p, x, y } = q, on = p.id === me.picked, n = q.also.length, big = p.size >= 5, box = (l, u, w, h) => [l, u, l + w, u + h], best = list => list.reduce((a, b) => (over(b) < over(a) - 1 ? b : a));
       if (going ? on : on || !small || p.size >= 4 || out.length < 12) {
-        g.font = `${on || big ? 700 : 600} ${on ? 14 : small ? 11.5 : big ? 13.5 : 12.5}px ${font}`; const w = g.measureText(p.short).width + 4, r = small ? 9 : 12, right = [x + r, y], left = [x - r - w, y], under = [x - w / 2, y + r + 7], above = [x - w / 2, y - r - 8];
-        const ways = (q.side < 0 ? [left, under] : q.side > 0 ? [right, under] : q.from ? [under, right, left] : [right, left, under, above, [x + r - 3, y + 8], [x + r - 3, y - 8], [x - r - w + 3, y + 8], [x - r - w + 3, y - 8]]).map(([l, m]) => box(l, m - 8, w, 16)), b = ways.find(free) || (on || big || q.from ? best(ways) : null);
+        g.font = `${on || big ? 700 : 600} ${on ? 14 : small ? 11.5 : big ? 13.5 : 12.5}px ${font}`; const w = g.measureText(p.short).width + 4, r = small ? 9 : 12, out = Math.max(r, q.wide + 3), right = [x + out, y], left = [x - r - w, y], under = [x - w / 2, y + r + 7], above = [x - w / 2, y - r - 8];
+        const ways = (q.side < 0 ? [left, under] : q.side > 0 ? [right, under] : q.from ? [under, right, left] : [right, left, under, above, [x + out - 3, y + 8], [x + out - 3, y - 8], [x - r - w + 3, y + 8], [x - r - w + 3, y - 8]]).map(([l, m]) => box(l, m - 8, w, 16)), b = ways.find(free) || (on || big || q.from ? best(ways) : null);
         if (b && (free(b) || on || over(b) < (p.size >= 6 || q.from ? 300 : 150))) { taken.push(b); g.textAlign = 'left'; say(p.short, b[0] + 2, b[1] + 8.5, c.ink, c.panel); me.named.push(p.id); }
       }
-      if (n) { const t = '+' + n, h = small ? 14 : 16, gold = !p.hall && q.also.some(o => o.hall); g.font = `700 ${small ? 10 : 11}px ${font}`; const w = Math.max(h + 2, g.measureText(t).width + (small ? 7 : 9)), b = best([[x + 5, y - h - 3], [x + 5, y + 4], [x - 5 - w, y - h - 3], [x - 5 - w, y + 4], [x + 11, y - h / 2], [x - 11 - w, y - h / 2]].map(([l, u]) => box(l, u, w, h))); g.fillStyle = gold ? c.star : c.ink; g.beginPath(); g.roundRect(b[0], b[1], w, h, h / 2); g.fill(); g.fillStyle = gold ? c.starInk : c.panel; g.textAlign = 'center'; g.fillText(t, b[0] + w / 2, b[1] + h / 2 + 0.4); taken.push(b); }
+      if (n) { const t = '+' + n, h = small ? 14 : 16, gold = !p.hall && q.also.some(o => o.hall); g.font = `700 ${small ? 10 : 11}px ${font}`; const w = Math.max(h + 2, g.measureText(t).width + (small ? 7 : 9)), b = best([[x + 5, y - h - 3], [x + 5, y + 4], [x - 5 - w, y - h - 3], [x - 5 - w, y + 4], [x + Math.max(11, q.wide + 2), y - h / 2], [x - 11 - w, y - h / 2]].map(([l, u]) => box(l, u, w, h))); g.fillStyle = gold ? c.star : c.ink; g.beginPath(); g.roundRect(b[0], b[1], w, h, h / 2); g.fill(); g.fillStyle = gold ? c.starInk : c.panel; g.textAlign = 'center'; g.fillText(t, b[0] + w / 2, b[1] + h / 2 + 0.4); taken.push(b); }
     }
     if (!going) { g.textAlign = 'center'; for (const s of me.states || []) { g.font = `600 ${R > 2600 ? 13 : 11}px ${font}`; const w = g.measureText(s.text).width / 2 + 4; if (!free([s.x - w, s.y - 8, s.x + w, s.y + 8])) continue; g.globalAlpha = 0.8; g.fillStyle = c.muted; g.fillText(s.text, s.x, s.y); g.globalAlpha = 1; } }
   }
@@ -132,9 +138,9 @@ const danceMap = (() => {
   function tap(x, y) {
     if (me.fly && me.fly.ride) { me.finish(); return; }
     const q = nearest(x, y); if (!q) return; if (!q.also.length) { choose(q.p.id); return; }
-    // Several places: go closer, till they come apart. Those that never will (ten camps in one wood) hang in a fan, and are listed as well.
+    // Several places: go closer, till they come apart. Those that never will (two halls round the corner from each other) hang in a fan, and are listed as well.
     const of = [q.p, ...q.also], ks = knots(of); if (me.view.R < RMAX * 0.98 && ks.length > 1) { glide(fit(of)); return; }
-    me.bunch = of.map(p => p.id); me.picked = null; me.trail = null; me.stale = true; card(); list(); $('mapSide').scrollTop = 0; glide(roomFor(ks[0]), 700);
+    me.bunch = of.map(p => p.id); me.picked = me.weekend = null; me.trail = null; me.stale = true; card(); list(); $('mapSide').scrollTop = 0; glide(roomFor(ks[0]), 700);
   }
   const fingers = new Map(); let pinch = 0;
   cv.addEventListener('pointerdown', e => { if (e.button) return; cv.setPointerCapture(e.pointerId); fingers.set(e.pointerId, [e.offsetX, e.offsetY]); if (me.fly && !me.fly.ride) me.fly = null; spin = null; drag = { x: e.offsetX, y: e.offsetY, x0: e.offsetX, y0: e.offsetY, moved: false, vx: 0, vy: 0, t: performance.now() }; pinch = 0; });
@@ -150,23 +156,30 @@ const danceMap = (() => {
   $('mapIn').onclick = () => glide({ ...me.view, R: me.view.R * 1.9 }, 300); $('mapOut').onclick = () => glide({ ...me.view, R: me.view.R / 1.9 }, 300); $('mapHome').onclick = () => glide(home());
 
   // ---- The list, and a place's card ----
-  const mark = p => `<svg class="mapmark" viewBox="0 0 20 20" aria-hidden="true">${p.hall ? `<path d="M10 1.800l2.500 5.300 5.800.7-4.300 4 1.100 5.800L10 14.700l-5.100 2.900L6 11.800l-4.300-4 5.800-.7z" fill="#ffc93c" stroke="#4a3300" stroke-width="1.500" stroke-linejoin="round"/>` : p.kind === 'hall' ? '<circle cx="10" cy="10" r="4.500" fill="var(--accent)"/>' : '<path d="M10 4l6 6-6 6-6-6z" fill="var(--accent)"/>'}</svg>`;
+  const GEM = 'M10 4l6 6-6 6-6-6z', gem = `<svg class="mapmark" viewBox="0 0 20 20" aria-hidden="true"><path d="${GEM}" fill="var(--accent)"/></svg>`;
+  const mark = p => `<svg class="mapmark" viewBox="0 0 20 20" aria-hidden="true">${p.hall ? `<path d="M10 1.800l2.500 5.300 5.800.7-4.300 4 1.100 5.800L10 14.700l-5.100 2.900L6 11.800l-4.300-4 5.800-.7z" fill="#ffc93c" stroke="#4a3300" stroke-width="1.500" stroke-linejoin="round"/>` : p.kind === 'hall' ? '<circle cx="10" cy="10" r="4.500" fill="var(--accent)"/>' : `<path d="${GEM}" fill="var(--accent)"/>`}</svg>`;
+  // What the marks mean, over the list.
+  $('mapKey').innerHTML = [[{ hall: 1 }, 'Dance here'], [{ kind: 'hall' }, 'Regular dance'], [{}, 'Weekend or camp']].map(([p, t]) => `<span>${mark(p)}${t}</span>`).join('');
   const make = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const MONTHS = 'January,February,March,April,May,June,July,August,September,October,November,December'.split(','), byName = (a, b) => a.short.localeCompare(b.short);
   // The long groups have headings of their own: a state or province for the dances, the month they begin for the weekends, and the country for all of those abroad.
-  const GROUPS = [['Dance here in the simulator', p => p.hall], ['Halls we’d like to build', p => p.wish && !p.hall], ['More places to dance', p => !p.wish && !p.hall && p.kind === 'hall' && !abroad(p), stateOf], ['Festivals, weekends and camps', p => !p.wish && !p.hall && p.kind !== 'hall' && !abroad(p), p => MONTHS[p.month - 1] || 'At other times'], ['Around the world', p => !p.wish && !p.hall && abroad(p), stateOf]];
-  const WHEN = { weekly: p => p.often === 'weekly', monthly: p => !!p.often && p.often !== 'seldom', away: p => p.kind !== 'hall' };
+  // (A weekend with a host is under its month too, and says where it is. One abroad is only on its host's card. A hall is under its own heading, but not when only weekends are asked for.)
+  const GROUPS = [['Dance here in the simulator', p => p.hall], ['Halls we’d like to build', p => p.wish && !p.hall], ['More places to dance', p => !p.wish && !p.hall && p.kind === 'hall' && !abroad(p), stateOf], ['Festivals, weekends and camps', p => p.host || (!p.wish && !p.hall && p.kind !== 'hall' && !abroad(p) && p.month), p => MONTHS[p.month - 1] || 'At other times'], ['Around the world', p => !p.host && !p.wish && !p.hall && abroad(p), stateOf]];
+  const WHEN = { weekly: p => p.often === 'weekly', monthly: p => !!p.often && p.often !== 'seldom', away: p => p.kind !== 'hall' || !!p.weekends };
   function rows(of) {
-    const ul = make('ul'); for (const p of of) { const b = make('button', 'maprow'); b.type = 'button'; b.dataset.place = p.id; b.innerHTML = mark(p); const t = make('span'); t.append(make('b', '', p.name), make('small', '', p.town + (p.when ? ' · ' + p.when : ''))); b.append(t); if (me.been.includes(p.id)) b.append(make('i', 'mapbeen', 'visited')); b.onclick = () => choose(p.id); const li = make('li'); li.append(b); ul.append(li); } return ul;
+    const ul = make('ul'); for (const p of of) { const b = make('button', 'maprow'); b.type = 'button'; b.dataset.place = p.id; const at = p.host && place[p.host]; b.innerHTML = at ? gem : mark(p); const t = make('span'), name = make('b', '', p.name); if (hosts(p)) { name.append(' '); name.insertAdjacentHTML('beforeend', gem); name.lastChild.classList.add('mapgem'); } t.append(name, make('small', '', at ? `${p.when} · ${at.address && at.kind === 'hall' ? '' : at.name + ', '}${at.town}` : p.town + (p.when ? ' · ' + p.when : ''))); b.append(t); if (me.been.includes(p.id)) b.append(make('i', 'mapbeen', 'visited')); b.onclick = () => choose(p.id); const li = make('li'); li.append(b); ul.append(li); } return ul;
   }
   function list() {
-    const box = $('mapList'), find = $('mapFind').value.trim().toLowerCase(), hit = p => (!me.when || WHEN[me.when](p)) && (!find || [p.name, p.short, p.town, p.when, p.about, ...(NOTES[p.id].dances || []).flat(), ...(NOTES[p.id].facts || [])].join(' ').toLowerCase().includes(find)), of = all.filter(hit); box.replaceChildren();
+    const box = $('mapList'), find = $('mapFind').value.trim().toLowerCase(), words = p => [p.name, p.short, p.town, p.when, p.about, ...(p.facts || [])], has = list => !find || list.join(' ').toLowerCase().includes(find);
+    // A place is found by its weekends too: ContraCopia finds the Irish Center.
+    const own = p => [...words(p), ...(NOTES[p.id].dances || []).flat(), ...(NOTES[p.id].facts || [])], hit = p => (!me.when || WHEN[me.when](p)) && has([...own(p), ...(p.weekends || []).flatMap(words)]), of = all.filter(hit); box.replaceChildren();
+    const away = me.when === 'away', held = me.when && !away ? [] : of.filter(p => !abroad(p)).flatMap(p => (p.weekends || []).filter(w => has([...words(w), p.name, p.short, p.town]))), rowsOf = [...of.filter(p => !(away && p.kind === 'hall' && !abroad(p))), ...held];
     // The globe shows the same places as the list.
     me.shown = of.length < all.length ? new Set(of.map(p => p.id)) : null; me.stale = true; for (const b of $('mapWhen').children) b.setAttribute('aria-pressed', b.dataset.when === me.when);
     const title = (tag, text, n) => { const h = make(tag, '', text + ' '); h.append(make('i', '', String(n))); return h; };
     if (me.bunch) { const b = make('button', 'linkish', '‹ All places'); b.type = 'button'; b.id = 'mapEverywhere'; b.onclick = () => { me.bunch = null; list(); $('mapFind').focus({ preventScroll: true }); }; box.append(b, title('h3', 'Close together here', me.bunch.length), rows(me.bunch.map(id => place[id]).sort(byName))); }
     else for (const [name, is, by] of GROUPS) {
-      const some = of.filter(is); if (!some.length) continue; box.append(title('h3', name, some.length)); if (!by) { box.append(rows(some)); continue; }
+      const some = rowsOf.filter(is); if (!some.length) continue; box.append(title('h3', name, some.length)); if (!by) { box.append(rows(some)); continue; }
       const parts = new Map(); for (const p of [...some].sort(byName)) { const k = by(p); parts.set(k, [...(parts.get(k) || []), p]); } const order = k => (MONTHS.includes(k) ? String.fromCharCode(65 + MONTHS.indexOf(k)) : k);
       for (const k of [...parts.keys()].sort((a, b) => order(a).localeCompare(order(b)))) box.append(title('h4', k, parts.get(k).length), rows(parts.get(k)));
     }
@@ -176,8 +189,8 @@ const danceMap = (() => {
   const HARD = ['', 'Simple to build', 'Some work to build', 'Hard to build'];
   function card() {
     const p = place[me.picked], box = $('mapCard'); $('mapSide').classList.toggle('oncard', !!p); box.hidden = !p; if (!p) return; box.replaceChildren();
-    const back = make('button', 'linkish', me.bunch ? `‹ ${me.bunch.length} places close together` : '‹ All places'); back.type = 'button'; back.id = 'mapBack'; back.onclick = () => { me.finish(); me.picked = null; me.stale = true; card(); list(); $('mapFind').focus({ preventScroll: true }); };
-    const h = make('h3', '', p.name); h.id = 'mapName'; h.tabIndex = -1; box.append(back, h, make('p', 'maptown', p.town + (p.when ? ' · ' + p.when : '')), ...(p.address ? [make('p', 'maptown', p.address)] : []), make('p', '', p.about));
+    const back = make('button', 'linkish', me.bunch ? `‹ ${me.bunch.length} places close together` : '‹ All places'); back.type = 'button'; back.id = 'mapBack'; back.onclick = () => { me.finish(); me.picked = me.weekend = null; me.stale = true; card(); list(); $('mapFind').focus({ preventScroll: true }); };
+    const h = make('h3', '', p.name), story = make('p', '', p.about); h.id = 'mapName'; h.tabIndex = -1; box.append(back, h, make('p', 'maptown', p.town + (p.when ? ' · ' + p.when : '')), ...(p.address ? [make('p', 'maptown', p.address)] : []), story);
     if (p.hall) { const s = make('p', 'mapstate'); s.innerHTML = mark(p); s.append(make('span', '', p.imagined ? 'You can dance here, but only in the simulator.' : 'You can dance here in the simulator.')); box.append(s); }
     else if (p.wish) { const s = make('div', 'mapstate'), t = make('span'); t.append(make('b', '', 'On our list. ' + HARD[p.wish[0]] + '. '), p.wish[1]); s.append(t); box.append(s); }
     const row = make('div', 'row'), go = (text, act, cls) => { const b = make('button', cls, text); b.type = 'button'; b.onclick = act; row.append(b); return b; };
@@ -185,6 +198,14 @@ const danceMap = (() => {
     const a = make('a', 'btnlink', 'Their website'); a.href = p.web; a.target = '_blank'; a.rel = 'noopener'; row.append(a);
     if (!calm.matches) { const b = go(me.from && me.from !== p.id ? 'Travel again' : 'Travel here', () => again()); b.id = 'mapAgain'; b.title = 'Go once more, some other way'; }
     box.append(row); const { dances, facts } = NOTES[p.id];
+    // The weekends held here, each opened by a press. One by itself is open. The one that was asked for is open too, and comes first, right under the place's name.
+    if (p.weekends) {
+      const asked = p.weekends.find(w => w.id === me.weekend), all = asked ? [asked, ...p.weekends.filter(w => w !== asked)] : p.weekends, div = make('div', 'mapweekends'), part = [make('h4', '', p.kind === 'camp' ? 'Weekends and weeks here' : all.length > 1 ? 'Dance weekends here' : 'A dance weekend here'), div]; if (asked) story.before(...part); else box.append(...part);
+      for (const w of all) {
+        const d = make('details'), s = make('summary'), t = make('span'), link = make('a', 'btnlink', 'Its website'); d.dataset.weekend = w.id; d.open = w === asked || all.length === 1; link.href = w.web; link.target = '_blank'; link.rel = 'noopener';
+        s.innerHTML = gem; t.append(make('b', '', w.name), make('small', '', w.when)); s.append(t); d.append(s, make('p', '', w.about)); if (w.where) d.append(make('p', 'small', w.where + '.')); if (w.facts) { const ul = make('ul', 'mapfacts'); for (const f of w.facts) ul.append(make('li', '', f)); d.append(ul); } d.append(link); div.append(d);
+      }
+    }
     if (dances) { const ul = make('ul', 'mapdances'); for (const [when, what, more] of dances) { const li = make('li'); li.append(make('small', '', when), make('b', '', what)); if (more) li.append(make('span', '', more)); ul.append(li); } box.append(make('h4', '', p.imagined ? 'What’s really held aboard' : 'The dances'), ul); }
     if (facts) { const ul = make('ul', 'mapfacts'); for (const t of facts) ul.append(make('li', '', t)); box.append(make('h4', '', 'Did you know?'), ul); }
     box.append(make('p', 'small', (dances ? `Gathered in ${NOTES_READ}. ` : '') + (p.imagined ? 'No contra dance is held here: we imagined it. Her real sailing days are on her own website.' : 'Dances move and change. Check with the organizers before you travel.'))); $('mapSide').scrollTop = 0;
@@ -195,7 +216,7 @@ const danceMap = (() => {
   const stay = p => { const q = spot(p.u), v = me.view.R; return v > 6000 && q.z > 0 && q.x > 0 && q.x < W && q.y > 0 && q.y < H ? v : 0; };
   const near = p => { const [lat, lon] = p.at; return { lat, lon, R: stay(p) || clamp(me.view.R, 2600, 6000) }; };
   function choose(id) {
-    const p = place[id]; if (!p) return; me.finish(); const from = me.at; me.picked = id; me.trail = null; me.stale = true;
+    const p = place[homeOf(id)]; if (!p) return; me.finish(); const from = me.at; me.weekend = p.id === id ? null : id; id = me.picked = p.id; me.trail = null; me.stale = true;
     const goes = from !== id; if (goes) { me.from = from; me.at = id; if (!me.been.includes(from)) me.been.push(from); if (!me.been.includes(id)) me.been.push(id); keep(); }
     card(); list(); if (goes && !calm.matches && el.open && journeys.go(place[from], p)) return; glide(near(p), 900);
   }
@@ -217,15 +238,15 @@ const danceMap = (() => {
   }
   me.open = () => {
     for (const d of DRAWERS) if ($(d).open) $(d).close(); me.bunch = null;
-    if (!me.at) { let k = null; try { k = JSON.parse(recall('contra.map')); } catch (e) { /* a fresh start */ } const here = all.find(p => p.hall && p.hall === settings.hall) || place.glenEcho; me.at = k && Object.hasOwn(place, k.at) ? k.at : here.id; me.been = k && Array.isArray(k.been) ? [...new Set(k.been.filter(i => typeof i === 'string' && Object.hasOwn(place, i)))] : []; }
+    if (!me.at) { let k = null; try { k = JSON.parse(recall('contra.map')); } catch (e) { /* a fresh start */ } const here = all.find(p => p.hall && p.hall === settings.hall) || place.glenEcho; me.at = (k && homeOf(k.at)) || here.id; me.been = k && Array.isArray(k.been) ? [...new Set(k.been.map(i => (typeof i === 'string' ? homeOf(i) : null)).filter(Boolean))] : []; }
     if (!el.open) { if (el.showModal) el.showModal(); else el.show(); } tones = null; me.stale = true; W = H = 0; size(); card(); list(); journeys.wake(); if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
     if (!PHONE.matches) $(me.picked ? 'mapName' : 'mapFind').focus({ preventScroll: true });
   };
   // A hall's card, without going anywhere: "About this hall" in the menu.
-  me.about = id => { me.open(); me.picked = id; me.trail = null; me.stale = true; card(); glide(near(place[id]), 700); if (!PHONE.matches) $('mapName').focus({ preventScroll: true }); };
+  me.about = id => { me.open(); me.picked = id; me.weekend = null; me.trail = null; me.stale = true; card(); glide(near(place[id]), 700); if (!PHONE.matches) $('mapName').focus({ preventScroll: true }); };
   el.addEventListener('close', () => { if (el.open) return; me.finish(); journeys.sleep(); fingers.clear(); drag = spin = null; });
   $('mapClose').onclick = () => el.close(); $('mapBtn').onclick = me.open; $('mapFind').addEventListener('input', () => { me.bunch = null; list(); });
   for (const b of $('mapWhen').children) b.onclick = () => { me.when = b.dataset.when; me.bunch = null; list(); $('mapSide').scrollTop = 0; };
-  Object.assign(me, { tap, draw, stay, sizeOf, spot, spotOfPet, turned, unit, backTo: back, km, apart, set, glide, near, choose, petHere, card, list, smallest, tones: () => tones, RMAX }); return me;
+  Object.assign(me, { weekends, tap, draw, stay, sizeOf, spot, spotOfPet, turned, unit, backTo: back, km, apart, set, glide, near, choose, petHere, card, list, smallest, tones: () => tones, RMAX }); return me;
 })();
 
