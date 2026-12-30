@@ -8,7 +8,6 @@
       !dance.parts.some(pt => pt.calls.some(k => k.fig === 'swing' || /\b(?:gentlespoons?|ladles?)\b/i.test(k.text || ''))));
     // A Sicilian circle is one big ring of at least 12 couples (Ryan, on Nicole's advice: two small circles of six
     // don't happen in a real hall, and long lines need a big ring). The Lines setting doesn't apply.
-    const SICILIAN_MIN = 6;   // hands-fours: 12 couples
     const { dancers, start, couples, lines } = F.kind === 'sicilian'
       ? layoutFloor(1, Math.max(SICILIAN_MIN, opts.sets || 3), P, F)
       : layoutFloor(opts.lines || 2, opts.sets || 3, P, F);

@@ -321,7 +321,7 @@ fewer ripples and no reflections (`low`), as it gets less of everything.
 - `halls.js` there explains every fact a hall can have; `kit.js` has the tools it's built with; `furniture.js` has a bench and a chair for any of them.
 - **Measuring.** x goes across the room from its middle, y down it from the stage's wall (0) to the far end (−L), z up; all in metres.
   `k.on('E')` gives you a wall to put things on: `a` along it from its middle, z up from the floor, `out` from it into the room.
-- **It grows.** A room is at least its true size, and longer or wider only when the dance needs it, so place things from `W` and `L`
+- **It grows,** unless ☰ Menu › Dance floor › Size of the hall says it stays its real size (“How many fit”, below). A room is at least its true size, and longer or wider only when the dance needs it, so place things from `W` and `L`
   and repeat bays (see how both halls count their windows), never at a fixed place that could end up in a corner.
 - **Open on your side.** Things are made in groups, one for each wall, the ceiling and the stage. Any wall between you and the dancers
   isn't drawn, nor the ceiling from above, like a doll's house. So put a thing in the group of the wall it stands against.
@@ -332,6 +332,22 @@ fewer ripples and no reflections (`low`), as it gets less of everything.
 - **Curved ceilings**: `k.face` makes a face through any corners; `under` in `HALLS` says how high the ceiling is at x (see `vaultOf`). Things painted
   on the floor go in the group `lines`.
 - The hall never changes the dance. The set stands near the stage, as at a real dance, and the band is on the hall's own stage.
+
+## How many fit
+
+Ryan, December 2026: "add a measurement for a comfortable number of dancers based on the hall's dimensions", warn when there are too many, and let people choose whether a hall grows.
+
+- **Comfortable** is worked out from the hall's own facts (its size, the stage, which way the lines run), so a new hall has its number by itself. It's the most dancers for which all of these are true (`ROOM_FOR.roomy`
+  in `src/scene/halls/kit.js`): 1.5 m between the outside lines and the walls, 1.1 m at the foot, and 1.86 m² (20 square feet) of floor for each dancer, with room at both ends for couples waiting out.
+- **Full** is the most that go in at all (`tight`): 0.9 m at the sides and 0.7 m at the foot. Between the two it's "a squeeze".
+- It depends on the dance: squares and Tempests take more floor than a contra. The number in the menu is for the dance that's open.
+- **Where the numbers come from.** There is no official rule for contra dances. These are rules of thumb: organizers' own advice on
+  [how to build a dance night safely](https://www.ticketfairy.com/blog/contra-ceili-and-squares-how-to-build-dance-nights-safely), callers comparing halls
+  ([one](https://www.mail-archive.com/callers@lists.sharedweight.net/msg05197.html), [two](https://www.mail-archive.com/callers@lists.sharedweight.net/msg09645.html)), and
+  [an old discussion on rec.folk-dancing](https://groups.google.com/g/rec.folk-dancing/c/0U8lAq6vnEQ). Real dances are often fuller than comfortable.
+  **It isn't a legal limit**: that's on the sign by the hall's door, and counts people sitting down too.
+- **When it stays its real size**, as many lines and hands-fours dance as fit, the numbers asked for are kept, and the menu says so (`howMany` in `src/app/floor/how-many.js`). `tests/crowd-browser.js` checks every
+  hall: that it keeps its size to the centimeter, and that everybody's inside.
 
 ## Adding one
 

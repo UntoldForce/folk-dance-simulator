@@ -24,15 +24,15 @@ const howMany = (() => {
     while (p.takes !== 'no' && !fits() && p.sets > 1) c = compile(p = plan(written, p.lines, p.sets - 1)); now = p; was = [settings.hall, settings.hallSize].join(); return c;
   }
   // Whether another number would fit, now that the hall or its size has changed.
-  const changed = written => { const p = onFloor(written); return p.dancers !== now.dancers && !(was === [settings.hall, settings.hallSize].join()); };
+  const changed = written => { const p = onFloor(written); return was !== [settings.hall, settings.hallSize].join() && (p.lines !== now.lines || p.sets !== now.sets); };
   const shape = (dance, p) => (/longways|becket|triple/.test(p.kind) ? `${p.lines} line${p.lines === 1 ? '' : 's'} of ${p.sets} hands-four${p.sets === 1 ? '' : 's'}` : '');
   // { hall: what the hall is comfortable with, floor: how many are dancing, bad: 0 (fine), 1 (a squeeze) or 2 (it can't take them) }
   function say(dance) {
     const asked = plan(dance, settings.lines, settings.sets), cosy = most(dance, false), full = most(dance, true), n = p => p.dancers.toLocaleString('en-US'), of = p => { const s = shape(dance, p); return s ? ` (${s})` : ''; }, less = asked.dancers > now.dancers;
     const out = { now, hall: !HALLS[settings.hall] ? '' : cosy ? `Comfortable for about ${n(cosy)} dancers${of(cosy)}` : full ? `A squeeze for this dance, even with ${n(full)} dancers` : 'Too small for this dance', floor: `${n(now)} dancers`, bad: 0 };
     if (less && asked.over && (!real() || asked.takes !== 'no')) return { ...out, bad: 2, floor: `That would be ${n(asked)} dancers, more than can be shown at once. ${n(now)} are dancing.` };
-    if (less) return { ...out, bad: 2, floor: `This hall can’t take any more dancers. You asked for ${n(asked)}; ${n(now)} are dancing${of(now)}, and that fills it. For more, let the hall grow.` };
     if (now.takes === 'no') return { ...out, bad: 2, floor: `${n(now)} dancers wouldn’t fit in the real hall${full ? `, which holds about ${n(full)}${of(full)}` : ''}. It’s drawn larger here.` };
+    if (less) return { ...out, bad: 2, floor: `This hall can’t take any more dancers. You asked for ${n(asked)}; ${n(now)} are dancing${of(now)}, and that fills it. For more, let the hall grow.` };
     if (now.takes === 'tight') return { ...out, bad: 1, floor: `${n(now)} dancers: they fit, but it’s a squeeze.` };
     return out;
   }

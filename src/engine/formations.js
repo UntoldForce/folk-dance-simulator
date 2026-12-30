@@ -13,6 +13,7 @@
   // kind 'longways' with `grid`: several contra lines side by side; couples may travel from one line to the next.
   // kind 'square': four couples facing the center, numbered counter-clockwise from couple 1 (backs to the band).
   //   `grid` packs squares edge to edge so couples can travel from one square to the next.
+  const SICILIAN_MIN = 6;   // the fewest hands-fours in a Sicilian circle: 12 couples
   const FORMATIONS = {
     improper: { kind: 'longways', name: 'Duple Minor - Improper', ones: 1, twos: -1, twosAt: -1 },
     proper: { kind: 'longways', name: 'Duple Minor - Proper', ones: -1, twos: -1, twosAt: -1 },
