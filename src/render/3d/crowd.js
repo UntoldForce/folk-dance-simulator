@@ -3,7 +3,7 @@
 // goes to the card as tables: what everybody wears, the bodies they have, and the lights on them. Then "this sleeve, for these four hundred" is one instruction.
 // Also: nobody's drawn who isn't in the picture, and people further off are drawn from a simpler shape, as are shadows and reflections.
 // The shaders are everybody's (SHADERS) with a few lines swapped, so that a crowd looks as its dancers would by themselves. (tests/crowd-browser.js draws the same dancers both ways and compares them.)
-const CROWD = { near: 190, mid: 70, coarse: [0, 0.026, 0.05], cloth: [36, 18, 18] };   // (taller than `near` points on the screen: the whole shape; than `mid`: the next one. `coarse`: how close, in metres, two corners of a shape are to be taken as one.)
+const CROWD = { tall: [190, 100, 52], coarse: [0, 0.026, 0.05, 0.085], cloth: [[36], [18], [18, [0, 0.16, 0.38, 0.65, 0.93, 1]], [12, [0, 0.16, 0.55, 1]]] };   // (`tall`: a dancer taller than the first of these, in points on the screen, has their whole shape; than the second, the next one… `coarse`: how close, in metres, two corners of each shape are to be taken as one; `cloth`: how many ways round a skirt, and where across.)
 const crowdShaders = () => {
   const swap = (s, list) => { for (const [a, b] of list) { if (!s.includes(a)) throw Error('A crowd can’t be drawn: ‘' + a.slice(0, 40) + '’ isn’t in SHADERS any more'); s = s.split(a).join(b); } return s; };
   // (Every number the shaders were handed for one dancer, they look up instead: `who` is their row in the table of clothes, and in the table of bodies.)
@@ -28,12 +28,12 @@ void lookUp() { vec4 w = worn(${WEAR.body}.0); dx = w.y; faint = w.z; mine = who
   return { body: [body, light], cloth: [cloth, light] };
 };
 // The body's parts again with fewer faces: corners within `size` of each other, on the same bone, in the same colour and facing much the same way, are taken as one, and faces with nothing left of them go.
-// It uses the same points, so it's only another list of corners. (Eyes, badges and other small things are kept nearly whole, or they'd vanish.)
+// It uses the same points, so it's only another list of corners. (Heads are kept finer, or they'd show through their hair, and so are small things, which would vanish.)
 function plainerBody({ v, i, parts }, size) {
   if (!size) return { i, parts }; const out = [], got = {}, F = POINT;
   for (const n in parts) {
-    const [from, count] = parts[n], start = out.length, at = new Map(), first = new Map(), least = Infinity, near = /glasses|shades|beads|bowtie|bow$|fiddle/.test(n) ? size * 0.35 : size;
-    const of = k => { let b = first.get(k); if (b != null) return b; const a = k * F, r = x => Math.round(v[a + x] / near), nx = v[a + 3], ny = v[a + 4], nz = v[a + 5], x = Math.abs(nx), y = Math.abs(ny), z = Math.abs(nz), face = x > y && x > z ? (nx > 0 ? 0 : 1) : y > z ? (ny > 0 ? 2 : 3) : nz > 0 ? 4 : 5, key = [r(0), r(1), r(2), v[a + 6], v[a + 9], face].join(); b = at.get(key); if (b == null) at.set(key, b = k); first.set(k, b); return b; };
+    const [from, count] = parts[n], start = out.length, at = new Map(), first = new Map(), small = /glasses|shades|beads|bowtie/.test(n);
+    const of = k => { let b = first.get(k); if (b != null) return b; const a = k * F, near = size * (small ? 0.35 : v[a + 6] === BONE.head ? 0.5 : 1), r = x => Math.round(v[a + x] / near), nx = v[a + 3], ny = v[a + 4], nz = v[a + 5], x = Math.abs(nx), y = Math.abs(ny), z = Math.abs(nz), face = x > y && x > z ? (nx > 0 ? 0 : 1) : y > z ? (ny > 0 ? 2 : 3) : nz > 0 ? 4 : 5, key = [r(0), r(1), r(2), v[a + 6], v[a + 9], face].join(); b = at.get(key); if (b == null) at.set(key, b = k); first.set(k, b); return b; };
     for (let k = from; k < from + count; k += 3) { const a = of(i[k]), b = of(i[k + 1]), d = of(i[k + 2]); if (a !== b && b !== d && a !== d) out.push(a, b, d); } got[n] = [start, out.length - start];
   }
   return { i: new Uint16Array(out), parts: got };
@@ -44,7 +44,7 @@ class CrowdKit {
   static able(gl) { return !!(gl.getExtension('ANGLE_instanced_arrays') && gl.getExtension('OES_texture_float') && gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 3 && gl.getParameter(gl.MAX_VARYING_VECTORS) >= 8 && gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision > 0); }
   constructor(gl, compile, points) {
     Object.assign(this, { gl, compile, points, many: gl.getExtension('ANGLE_instanced_arrays'), programs: {}, tables: {}, list: gl.createBuffer() }); const mesh = bodyMesh(), buf = (kind, data) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, data, gl.STATIC_DRAW); return b; };
-    this.shapes = CROWD.coarse.map(size => { const q = plainerBody(mesh, size); return { i: buf(gl.ELEMENT_ARRAY_BUFFER, q.i), parts: q.parts }; }); this.cloths = CROWD.cloth.map(n => { const q = clothMesh(n); return { v: buf(gl.ARRAY_BUFFER, q.v), i: buf(gl.ELEMENT_ARRAY_BUFFER, q.i), n: q.i.length }; });
+    this.shapes = CROWD.coarse.map(size => { const q = plainerBody(mesh, size); return { i: buf(gl.ELEMENT_ARRAY_BUFFER, q.i), parts: q.parts }; }); this.cloths = CROWD.cloth.map(n => { const q = clothMesh(...n); return { v: buf(gl.ARRAY_BUFFER, q.v), i: buf(gl.ELEMENT_ARRAY_BUFFER, q.i), n: q.i.length }; });
   }
   shaders(lights) { return this.programs[lights] || (this.programs[lights] = (s => { const more = lights ? `#define LIGHTS ${lights}\n` : ''; return { body: this.compile(s.body, more), cloth: this.compile(s.cloth, more) }; })(crowdShaders())); }
   // A table for the card: four numbers to a place.
@@ -58,10 +58,10 @@ class CrowdKit {
     const { people } = crowd, N = people.length, tier = new Int8Array(N), R = 2.6, a = 1 / (A.tan * A.asp), b = 1 / A.tan, side = R * Math.hypot(1, a), up = R * Math.hypot(1, b); this.crowd = crowd; this.tier = tier; this.seen = 0;
     const X = this.X = this.X && this.X.length === N ? this.X : new Float32Array(N), Y = this.Y = this.Y && this.Y.length === N ? this.Y : new Float32Array(N), bodies = people.crowd.now;
     for (let i = 0; i < N; i++) { const f = people[i], q = bodies[f.b], x = X[i] = q.x + f.dx, y = Y[i] = q.y, w = VP[3] * x + VP[7] * y + VP[15], h = VP[0] * x + VP[4] * y + VP[12], v = VP[1] * x + VP[5] * y + VP[13]; if (w < -R || Math.abs(h) > w + side || Math.abs(v) > w + up) { tier[i] = -1; continue; }
-      const size = tall * 0.85 / (A.tan * Math.max(0.5, w)); tier[i] = size > CROWD.near ? 0 : size > CROWD.mid ? 1 : 2; this.seen++; }
+      const size = tall * 0.85 / (A.tan * Math.max(0.5, w)); const k = CROWD.tall.findIndex(v => size > v); tier[i] = k < 0 ? CROWD.tall.length : k; this.seen++; }
     // Everybody who wears each part, the nearest first: [part, [where they start in the list, how many], for each distance].
     let total = crowd.skirts.length; for (const n in crowd.parts) total += crowd.parts[n].length; const list = this.sheet = this.sheet && this.sheet.length >= total * 2 ? this.sheet : new Float32Array(total * 2); let at = 0;
-    const sorted = (ids, row) => [0, 1, 2].map(k => { const from = at; for (const i of ids) if (tier[i] === k) { list[at * 2] = i; list[at * 2 + 1] = row ? crowd.hung.get(people[i].b) : people[i].b; at++; } return [from, at - from]; });
+    const sorted = (ids, row) => CROWD.coarse.map((_, k) => k).map(k => { const from = at; for (const i of ids) if (tier[i] === k) { list[at * 2] = i; list[at * 2 + 1] = row ? crowd.hung.get(people[i].b) : people[i].b; at++; } return [from, at - from]; });
     this.parts = Object.entries(crowd.parts).map(([n, ids]) => [n, sorted(ids, n === 'sporran')]); this.skirts = sorted(crowd.skirts);
     const { gl } = this; gl.bindBuffer(gl.ARRAY_BUFFER, this.list); gl.bufferData(gl.ARRAY_BUFFER, list.subarray(0, at * 2), gl.DYNAMIC_DRAW); crowd.bodies.fresh = true; this.lights = light ? light.n : 0; if (light) this.lightsOn(light, N);
   }
@@ -76,7 +76,7 @@ class CrowdKit {
     const { gl, many, crowd, lights } = this, P = this.shaders(lights), N = crowd.people.length, tables = p => { gl.uniform1i(p.u.wearing, this.table('wear', 6, WEAR.n, N, crowd.wear)); gl.uniform1i(p.u.bodies, this.table('bodies', 7, BODY_ROW.n, crowd.rows, crowd.bodies)); gl.uniform4f(p.u.size, WEAR.n, N, BODY_ROW.n, crowd.rows); gl.uniform2fv(p.u.fall0, fall); gl.uniform4f(p.u.fade, ...ground, 0); if (lights) { gl.uniform1i(p.u.lit, this.table('lit', 5, lights + 4, N, this.lit.data)); gl.uniform3f(p.u.litSize, lights + 4, N, n); } many.vertexAttribDivisorANGLE(p.a.who, 1); };
     const some = (p, [from, count], corners) => { gl.bindBuffer(gl.ARRAY_BUFFER, this.list); gl.vertexAttribPointer(p.a.who, 2, gl.FLOAT, false, 8, from * 8); many.drawElementsInstancedANGLE(gl.TRIANGLES, corners[1], gl.UNSIGNED_SHORT, corners[0] * 2, count); }, done = p => { many.vertexAttribDivisorANGLE(p.a.who, 0); for (const k in p.a) gl.disableVertexAttribArray(p.a[k]); };
     use(P.body, this.points, this.shapes[0].i, POINT * 4, [['p', 3, 0], ['n', 3, 12], ['m', 4, 24], ['q', 3, 40], ['s', 1, 52]]); set(P.body); tables(P.body);
-    for (let k = 0; k < 3; k++) { const shape = this.shapes[Math.min(2, k + plainer)]; gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, shape.i); for (const [name, by] of this.parts) if (by[k][1] && shape.parts[name][1]) some(P.body, by[k], shape.parts[name]); } done(P.body);
-    for (let k = 0; k < 3; k++) { if (!this.skirts[k][1]) continue; const q = this.cloths[Math.min(2, k + plainer)]; use(P.cloth, q.v, q.i, 16, [['g', 4, 0]]); set(P.cloth); tables(P.cloth); gl.uniform1f(P.cloth.u.t, t % 100); some(P.cloth, this.skirts[k], [0, q.n]); done(P.cloth); }
+    const last = CROWD.coarse.length - 1; for (let k = 0; k <= last; k++) { const shape = this.shapes[Math.min(last, k + plainer)]; gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, shape.i); for (const [name, by] of this.parts) if (by[k][1] && shape.parts[name][1]) some(P.body, by[k], shape.parts[name]); } done(P.body);
+    for (let k = 0; k <= last; k++) { if (!this.skirts[k][1]) continue; const q = this.cloths[Math.min(last, k + plainer)]; use(P.cloth, q.v, q.i, 16, [['g', 4, 0]]); set(P.cloth); tables(P.cloth); gl.uniform1f(P.cloth.u.t, t % 100); some(P.cloth, this.skirts[k], [0, q.n]); done(P.cloth); }
   }
 }
