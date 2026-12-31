@@ -35,7 +35,7 @@
     const passes = one.passes.map(p => { const q = stage(p); if (p.stages) q.stages = p.stages.map(stage); if (p.want) later(q, 'want', () => all(p.want)); if (p.check) q.check = { ...p.check, good: p.check.good * n, total: p.check.total * n, off: each(p.check.off) }; return q; });
     const xs = lines.map(l => l.dx), b = one.bounds, c = { ...one, dancers: each(one.dancers), couples: lines.flatMap(l => one.couples.map(k => l.move({ id: k.id, line: 0, num: k.num, role: k.role, lark: k.lark, robin: k.robin, waits: k.waits }))), start: all(one.start), final: all(one.final), segs, calls, passes, puzzled: each(one.puzzled),
       bounds: { ...b, minX: b.minX + Math.min(...xs), maxX: b.maxX + Math.max(...xs) } };
-    delete c.feet; delete c.sway; delete c.flow;
+    delete c.feet; delete c.sway; delete c.flow; delete c.paced;
     for (const [name, value] of Object.entries({ one, from, copyMoves: lines, lastFeet: { t: NaN, of: {} }, lastPose: { t: NaN, of: null } })) Object.defineProperty(c, name, { value });
     return c;
   }

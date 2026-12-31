@@ -42,7 +42,7 @@ pasted one after another, so names are shared; what may be used from where is up
 | · reading | From a dance's words to moves, callers' shorthand, and back to words | `read-moves.js`, `read-dance.js`, `cards.js`, `writing.js` |
 | · links, and moves people make | A dance packed into a web address; a move as nodes on paths | `share-links.js`, `made-moves.js`, `move-tools.js` (changing one) |
 | · the floor | Where dancers start, who dances with whom, and progression | `formations.js`, `floor.js`, `compile.js` |
-| · where they are | `planAt`: each move by itself. `poseAt`: flowing from one to the next, as drawn. Hands and feet at any moment | `flow.js`, `hands-at.js`, `feet.js` |
+| · where they are | `planAt`: each move by itself. `poseAt`: flowing from one to the next, as drawn. Hands and feet at any moment | `flow.js`, `human-pace.js`, `hands-at.js`, `feet.js` |
 | · about a dance | Do the moves make sense? How to do each. Difficulty, Flow and Speed | `checks.js`, `steps.js`, `ratings.js` |
 | **`src/dances/`** | The dances that come with the page | `samples.js`, `examples.js` |
 | **`src/music/`** | Tunes, bands, tunes as plain facts and MIDI files, sheet music. Never touches the page | `tunes.js`, `bands.js`, `score.js`, `sheet.js` |

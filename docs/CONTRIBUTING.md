@@ -39,6 +39,7 @@ node tests/run.js                 # the dances work
 node tests/figures.js             # every move on its own
 node tests/figure-files.js        # nothing missing from a figure's file
 node tests/collisions.js          # nobody bumps
+node tests/human-pace.js          # nobody turns faster than a person can
 node tests/front-doors.js         # the code keeps to its folders
 node tests/editor-browser.js 1    # the page, first half
 node tests/editor-browser.js 2    # the page, second half
