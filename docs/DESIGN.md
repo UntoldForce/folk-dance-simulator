@@ -2007,7 +2007,7 @@ for each dancer, everybody's at once, and dragging one put a kink in the line. T
 - **Few points, and only the chosen dancer's** (`fewerNodes`): within 5 cm of the path it had. Where somebody faces the way they're going it says so, instead of an angle at every point, so they still do when the path is changed. A hey for four went from 22 points to 7.
 - **Dragging bends the path** (`pullMove`): what's within two beats either side goes along, less the further off it is. *Moves only that*, *Bends a lot* and *Moves it all* are the other choices (`ed.reach`). The glow on the line shows how much.
 - **Draw** (`drawMove`): a line drawn by hand, smoothed, with as few points as keep to it.
-- **Move as one** (`ties`, `keepTogether`): who goes with whom, how (right behind, at the left, at the right, facing), how close and when. Dragging either moves the one in front, and the other is laid out again. *Right behind* walks where the other walked.
+- **Move as one** (`ties`, `keepTogether`): who goes with whom, how (right behind, at the left, at the right, facing), how close and when. Dragging either moves the one in front, and the other is laid out again. *Right behind* walks where the other walked. Where that path turns back on itself they keep their distance and step round the turn, or they'd be walked into. A point a beat, and more only where the bend needs it.
   The points are really in the move, so it dances the same anywhere that has never heard of ties; a tie is only kept so it can be edited again. In a link it comes after everything else (a flag of 8), which earlier versions ignore.
 - **Hands by dragging** (`takeHands`): a hand onto a hand holds it, and away lets go. The buttons change the hold there is, for as long as it lasted, rather than adding another on top: one button makes one hand both.
 - **Words**: *points*, not nodes, on the page. Exact numbers are folded away.
@@ -2016,6 +2016,7 @@ for each dancer, everybody's at once, and dragging one put a kink in the line. T
 Ryan: "Moves page didn't work on smaller iPhone screens." It opened, but the floor began so far down that only a strip of it showed, Play and the beats were off the screen, and a finger on the floor couldn't scroll to them.
 - **The first screen has the whole tool**: the name, what to change and whose, the floor, Play and the beats, from the first iPhone SE up. The floor takes what's left (`--tall`, set in `fitFloor`). Who dances it, saving,
   and snapping are under the beats (`#mvMore`; `settleIn` moves them there and back). Held sideways, the floor stays on the left and the rest goes by on the right.
+- **Nothing to drag is ever under a button**: the dancers are drawn below *Move* and *Draw* (`clear`), and on the shortest screens those and the hint are under the beats instead (`LOW`).
 - **Fingers**: one on the floor or the beats scrolls the page, unless it's on something to drag. Two come closer or go away. Back returns to the same place in the list.
 - **Fields are 16px there**, since an iPhone zooms in on anything smaller when it's tapped, and stays there. (The other pages have some smaller ones still.)
 - `tests/moves-browser.js` tries six small screens with made-up fingers. It's Chromium, not Safari: a real iPhone is still the judge.

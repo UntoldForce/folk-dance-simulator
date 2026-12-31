@@ -52,8 +52,8 @@ const moveLab = (() => {
   // On a phone there's the list, or a move. What's used less is moved under the beats there, so that the floor, Play and the beats are on the screen together.
   const SMALL = window.matchMedia('(max-width: 640px), (max-height: 480px)'), toTop = () => scrollTo(0, $('movesPage').getBoundingClientRect().top + scrollY - $('modeSeg').offsetHeight - 10); let listAt = 0;
   const settleIn = () => { const more = $('mvMore'), snap = $('mvSnap').closest('label'); if (SMALL.matches) more.append($('mvOpts'), $('mvMainActs'), snap, $('mvSpeed')); else { document.querySelector('.mvacts').append($('mvMainActs')); document.querySelector('.mvhead').after($('mvOpts')); document.querySelector('#mvMain .lctl').append(snap, $('mvSpeed')); } };
-  // (Held sideways the floor is too small to have anything over it.)
-  const LOW = window.matchMedia('(max-height: 480px) and (min-width: 500px)'), tools = () => (LOW.matches ? $('mvMore').prepend($('mvTools')) : $('mvFloor').append($('mvTools')));
+  // (On a short screen, and held sideways, the floor is too small to have anything over it.)
+  const LOW = window.matchMedia('(max-height: 480px)'), tools = () => (LOW.matches ? $('mvMore').prepend($('mvTools'), $('mvTip')) : $('mvFloor').append($('mvTools'), $('mvTip')));
   settleIn(); SMALL.addEventListener('change', settleIn); tools(); LOW.addEventListener('change', tools);
   function start(move, kind, o = {}) {
     tipUntil = 0; flush(); Object.assign(ed, { move, kind, def: null, m: null, sig: '', i: 0, node: null, key: null, step: null, hold: null, t: 0, undo: [], redo: [], tool: 'move', drawn: null, token: null, c: null, trace: null, bad: null, zoom: 1, note: '', saved: '' }, o); ed.first = Contra.packMove(move); fit(); ed.dirty = true; heads(); mark(); reveal();
@@ -120,7 +120,9 @@ const moveLab = (() => {
   const flat = new FlatView($('mvCanvas'), { pad: { l: 0.55, r: 0.55, t: 0.5, b: 0.5 } });
   function fit() { const b = Contra.stageMove(ed.move).bounds, w = Math.max(0, 1.2 - (b.maxX - b.minX)) / 2, h = Math.max(0, 1.2 - (b.maxY - b.minY)) / 2; ed.bounds = { minX: b.minX - w, maxX: b.maxX + w, minY: b.minY - h, maxY: b.maxY + h }; }
   const stage = () => ed.c || (ed.c = Object.assign(Contra.stageMove(ed.move), {}));
-  const shown = () => { const b = ed.bounds, k = 1 / ed.zoom; if (ed.zoom === 1) return b; const at = ed.node != null && ed.tab === 'path' ? me().path[ed.node] : S().people[ed.i].at(ed.t), w = (b.maxX - b.minX) / 2 * k, h = (b.maxY - b.minY) / 2 * k; ed.look = drag ? ed.look : { x: at.x, y: at.y }; return { minX: ed.look.x - w, maxX: ed.look.x + w, minY: ed.look.y - h, maxY: ed.look.y + h }; };
+  // (Everything stays clear of Move and Draw, which are over the top of the floor: a point under them can't be touched.)
+  const clear = () => { const b = ed.bounds; if (LOW.matches) return b; const r = $('mvFloor'), top = SMALL.matches ? 54 : 58, s = Math.min(r.clientWidth / (b.maxX - b.minX + 1.1), (r.clientHeight - top) / (b.maxY - b.minY + 1)); return s > 0 ? { ...b, maxY: b.maxY + top / s } : b; };
+  const shown = () => { const k = 1 / ed.zoom; if (ed.zoom === 1) return clear(); const b = ed.bounds; const at = ed.node != null && ed.tab === 'path' ? me().path[ed.node] : S().people[ed.i].at(ed.t), w = (b.maxX - b.minX) / 2 * k, h = (b.maxY - b.minY) / 2 * k; ed.look = drag ? ed.look : { x: at.x, y: at.y }; return { minX: ed.look.x - w, maxX: ed.look.x + w, minY: ed.look.y - h, maxY: ed.look.y + h }; };
   // Where a point in the hall is on the screen, and back again: `z` metres up. The same for both views.
   function geo() {
     const r = $('mvFloor').getBoundingClientRect(), w = r.width, h = r.height;

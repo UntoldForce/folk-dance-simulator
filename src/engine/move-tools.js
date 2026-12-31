@@ -23,11 +23,18 @@
   function besideOf(P, B, tie) {
     const N = Math.ceil(B * 20), S = [0]; let p = P.pos(0); const at = [p]; for (let k = 1; k <= N; k++) { const q = P.pos(B * k / N); S.push(S[k - 1] + dist(p, q)); at.push(q); p = q; }
     const first = at.find(q => dist(q, at[0]) > 0.05), out = first ? angleTo(at[0], first) : P.a(0), gap = tie.gap;
-    return t => {
-      if (tie.how !== 'behind') { const q = P.at(t), a = tie.how === 'left' ? q.a + Math.PI / 2 : tie.how === 'right' ? q.a - Math.PI / 2 : q.a; return { x: q.x + gap * Math.cos(a), y: q.y + gap * Math.sin(a), a: tie.how === 'facing' ? q.a + Math.PI : q.a }; }
+    if (tie.how !== 'behind') return t => { const q = P.at(t), a = tie.how === 'left' ? q.a + Math.PI / 2 : tie.how === 'right' ? q.a - Math.PI / 2 : q.a; return { x: q.x + gap * Math.cos(a), y: q.y + gap * Math.sin(a), a: tie.how === 'facing' ? q.a + Math.PI : q.a }; };
+    const trail = t => {
       const k = Math.min(N, Math.max(0, t / B * N)), j = Math.min(N - 1, Math.floor(k)), want = lerp(S[j], S[j + 1], k - j) - gap; if (want <= 0) return { x: at[0].x + want * Math.cos(out), y: at[0].y + want * Math.sin(out), a: out };
       let lo = 0, hi = N; while (hi - lo > 1) { const z = (lo + hi) >> 1; if (S[z] < want) lo = z; else hi = z; } const u = (lo + (want - S[lo]) / Math.max(1e-6, S[hi] - S[lo])) / N * B, g = wayGoing(P, u); return { ...P.pos(u), a: g == null ? P.a(u) : g };
     };
+    // Where a path doubles back on itself, where they walked is right where they are now: the one behind keeps their distance, and steps round the turn.
+    const least = gap * 0.85, walk = []; let w = trail(0);
+    for (let k = 0; k <= N; k++) {
+      const q = trail(B * k / N), l = at[k], far = dist(w, q), most = Math.max(0.09, k ? 1.6 * dist(at[k], at[k - 1]) : 0), go = far > most ? most / far : 1; w = { x: lerp(w.x, q.x, go), y: lerp(w.y, q.y, go), a: q.a };
+      const d = dist(w, l); if (d < least) { const a = d > 0.01 ? angleTo(l, w) : P.a(B * k / N) + Math.PI; w.x = l.x + least * Math.cos(a); w.y = l.y + least * Math.sin(a); } walk.push(w);
+    }
+    return t => { const k = Math.min(N, Math.max(0, t / B * N)), j = Math.min(N - 1, Math.floor(k)); return { x: lerp(walk[j].x, walk[j + 1].x, k - j), y: lerp(walk[j].y, walk[j + 1].y, k - j), a: walk[Math.round(k)].a }; };
   }
   function keepTogether(m) {
     for (const tie of m.ties || []) {
@@ -35,7 +42,10 @@
       const times = [t0]; for (let t = Math.floor(t0) + 1; t < t1 - 0.3; t++) if (t > t0 + 0.6 && t < t1 - 0.6 || t0 === 0 && t < t1 - 0.6 || t1 === B && t > t0 + 0.6) times.push(t); times.push(t1);
       // (Where they part, or come together, half a beat of it is written down as well, or getting there would pull at the path.)
       if (t0 > 0) times.splice(1, 0, t0 + 0.4); if (t1 < B) times.splice(-1, 0, t1 - 0.4);
-      let was = W.a(t0); const nodes = times.map(t => { const q = f(t), e = 0.05, p = f(Math.max(0, t - e)), r = f(Math.min(B, t + e)), w = Math.min(B, t + e) - Math.max(0, t - e); was += wrap(q.a - was); return { t, x: q.x, y: q.y, a: was, pin: true, vx: (r.x - p.x) / w, vy: (r.y - p.y) / w }; });
+      const lay = times => { let was = W.a(t0); const nodes = times.map(t => { const q = f(t), e = 0.05, p = f(Math.max(0, t - e)), r = f(Math.min(B, t + e)), w = Math.min(B, t + e) - Math.max(0, t - e); was += wrap(q.a - was); return { t, x: q.x, y: q.y, a: was, pin: true, vx: (r.x - p.x) / w, vy: (r.y - p.y) / w }; }); return { nodes, was }; };
+      // (A point a beat, and more where that isn't enough to keep to it.)
+      let { nodes, was } = lay(times);
+      for (let k = 0; k < 3; k++) { const Q = solveMove(tidyMove({ size: 1, beats: B, people: [{ path: [...(t0 > 0 ? [P[0]] : []), ...nodes, ...(t1 < B ? [P[P.length - 1]] : [])] }] })).people[0], more = times.slice(1).map((t, n) => (t + times[n]) / 2).filter((t, n) => times[n + 1] - times[n] > 0.45 && [-0.25, 0, 0.25].some(e => dist(Q.pos(t + e * (times[n + 1] - times[n])), f(t + e * (times[n + 1] - times[n]))) > 0.04)); if (!more.length || times.length + more.length > MOVE_MAX.nodes - 8) break; times.push(...more); times.sort((x, y) => x - y); ({ nodes, was } = lay(times)); }
       // What they did before and after stays, but for a moment either side, to get there. Facings after it are counted on from how far they've turned.
       const before = P.filter((q, n) => W.T[n] < t0 - 0.6 || n === 0 && t0 > 0), after = P.filter((q, n) => W.T[n] > t1 + 0.6 || n === P.length - 1 && t1 < B), on = after.find(q => q.a != null);
       if (on) { const by = Math.round((was - on.a) / TAU) * TAU; for (const q of after) if (q.a != null) q.a += by; }
