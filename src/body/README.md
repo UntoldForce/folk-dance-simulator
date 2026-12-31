@@ -10,6 +10,7 @@ From where a dancer is (`poseAt`, `feetAt`, `handsAt`) to a person with bones an
 | `mesh.js` | Everybody's body, and its parts |
 | `head.js` | The head, and haircuts |
 | `skeleton.js` | Bones, and how hands are held |
+| `clear.js` | Arms that go round people, not through them |
 | `moving.js` | Where everyone is, evened out |
 | `clothes.js` | What there is to wear, and who wears what |
 | `dressing.js` | Putting it on |

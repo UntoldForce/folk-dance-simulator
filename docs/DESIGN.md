@@ -2421,3 +2421,20 @@ stopping and starting that Smooth flow took away; (3) look over the finished mot
 - **Left alone**: the plan (`planAt`), so the checks, the ratings and who dances with whom; a move somebody made; everything, with Smooth flow off. Someone who's set the swing faster than usual gets the swing they asked for.
 - What's left are dances where somebody has to be somewhere they can't get to in time. That's for the dance's own fix, not for smoothing.
 - `tests/human-pace.js` holds every dance and move to it: 180° in a beat, 270° a beat at any moment, 6 m a beat each beat.
+
+## Arms that go round people (January 2027)
+Ryan and Nicole saw arms going through bodies and other arms. The engine works with where people's hands meet, and knows nothing about bodies or clothes; the 3D body then bent each arm by itself, without looking at who was in the way. Measured over every dance here,
+a sample of the shared ones and every move on its own: at 12 of every 100 moments an arm was more than 3 cm inside somebody, most often the dancer's own ribs (a left hand held across the body in a chain or a promenade), and up to 21 cm.
+
+**Options**: (1) look at what each dancer is wearing and go round that: dearer, different for every outfit, and wrong again with the next garment we add; (2) set the arms by hand in each move: over a hundred moves, and nothing for the joins between them;
+(3) one body shape for everybody, a little bigger than any outfit's top, that every arm keeps out of. We took the third (`src/body/clear.js`), so clothes stay out of it:
+- A hand that would be inside somebody goes to the outside. Joined hands go together, and never further than both can reach. A hand across your own body goes in front of it, never behind your back.
+- An elbow swings round, as a real one can while the hand stays put, just far enough for the arm to be clear of bodies, heads and other arms. In an allemande only a little, so palms stay flat together.
+- Worked out eight times a beat and evened out over half a beat either way (`motionOf`), so nothing jumps, and a moment always looks the same. It costs under a thousandth of a second a picture. In a big dance it's worked out for one line.
+- In a swing, the lark's arm goes round the robin's side sooner, so it doesn't cut the corner of their back; and the robin's hand lies on the lark's shoulder, not in it.
+- The dance is untouched, and so is the flat view: hands are drawn there where the engine has them.
+
+After: more than 3 cm inside somebody at 1.4 of every 100 moments, and 6 cm at 0.4 (it was 4.3). What's left is nearly all two people passing with a hand joined and less room between them than they're wide (a pull by leaves about 33 cm between their middles), where an arm has nowhere to go. More room there would
+be a change to the dancing, for Ryan and Nicole to decide.
+
+It also showed up a mistake in the dancing: promenading in a big circle, couples faced part of the way out of the ring instead of along it (right for a square's four couples, wrong for any other number). They face the way they walk now.
