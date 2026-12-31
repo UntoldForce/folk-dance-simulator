@@ -36,5 +36,6 @@
   await p.tap('#wzStop'); check((await state(p)).mode === 'pause', 'there’s a button to pause it'); await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(300); { const o = await fits(p, 'wzPaused'); check(!o.length, `and on its side (${o.join('; ')})`); }
   // Every hall, for a moment, and with less motion the camera keeps still.
   const m = await page({ viewport: { width: 900, height: 600 }, reducedMotion: 'reduce' }); for (const id of await m.evaluate(() => [...$('hall').options].map(o => o.value))) { await m.evaluate(async id => { waltz.kept.hall = id; await waltz.open(); }, id); await m.waitForTimeout(250); const a = await m.evaluate(() => waltz.camera(10, 0.1, 1.5, 0).eye.join()), b = await m.evaluate(() => waltz.camera(30, 0.1, 1.5, 0).eye.join()); check(a === b, `${id}: with less motion, the camera keeps still`); await m.evaluate(() => waltz.close()); }
+  { const p = await page(), alone = await p.evaluate(() => waltz.pieces().filter(t => !t.tracks && !waltz.songFor(t.id, '').layers.some(l => l > 0)).map(t => t.name)); check(!alone.length, `Somebody in the band joins in as you do well, in every waltz ${alone}`); }
   await done();
 })();
