@@ -2000,6 +2000,14 @@ the plane facing you. Everything that can be dragged can also be typed or chosen
 - **It saves itself**, except a basic move, which is only changed once you say **Dance it this way**.
 - A dance keeps the version it was given. Changing a move later doesn't change dances behind your back: **Update it in the dance** does it for the one on the floor.
 
+### On a phone (December 2026)
+Ryan: "Moves page didn't work on smaller iPhone screens." It opened, but the floor began so far down that only a strip of it showed, Play and the beats were off the screen, and a finger on the floor couldn't scroll to them.
+- **The first screen has the whole tool**: the name, what to change and whose, the floor, Play and the beats, from the first iPhone SE up. The floor takes what's left (`--tall`, set in `fitFloor`). Who dances it, saving,
+  and snapping are under the beats (`#mvMore`; `settleIn` moves them there and back). Held sideways, the floor stays on the left and the rest goes by on the right.
+- **Fingers**: one on the floor or the beats scrolls the page, unless it's on something to drag. Two come closer or go away. Back returns to the same place in the list.
+- **Fields are 16px there**, since an iPhone zooms in on anything smaller when it's tapped, and stays there. (The other pages have some smaller ones still.)
+- `tests/moves-browser.js` tries six small screens with made-up fingers. It's Chromium, not Safari: a real iPhone is still the judge.
+
 ## Starting in 3D, really (December 2026, Ryan)
 
 The preview opened flat for Ryan although 3D had been the standard since build 105. Two ways that could happen, both mended in build 107:
@@ -2025,9 +2033,15 @@ opened the menu, and Ryan took it away because the map is more fun. The menu sti
   halfway to Australia), so `fills` compares which way round it came out with which way it's stored (`way`) and turns it back. The map's test turns the globe to six such oceans.
 - **A globe, not a flat map**: each place is a direction from the Earth's middle, turned and looked at from far away (`danceMap.spot`). Alaska isn't
   stretched, and it turns under a finger. The land is only drawn again when it moves.
-- **Gold star**: a hall you can dance in here. **Open star**: on the list to build (docs/HALLS.md), and its card says how hard it would be.
-  **Dot**: a place to dance. **Diamond**: a festival, weekend or camp. Shapes, not only colours. Pins that would overlap become one with a number;
+- **Gold star**: a hall you can dance in here. Nothing else is a star: a hall on the list to build (docs/HALLS.md) had an open one, which confused people (Ryan). It has the same dot or diamond as any other place, and its card says how hard it would be.
+  **Dot**: a place to dance. **Diamond**: a festival, weekend or camp. A **small diamond beside** a star or a dot: a dance weekend is held there too. The key over the list says so. Shapes, not only colours. Pins that would overlap become one with a number;
   tapping it goes closer. Everything on the map is in the list beside it as well, for keyboards and screen readers.
+- **A weekend at a place that's on the map isn't another place** (Ryan, build 126: "ContraCopia and Philadelphia are listed as separate locations, even though both take place at the same place, and only the Philadelphia dance has a star"). A weekend, festival or camp session in the same hall, on the
+  same grounds or a few minutes' walk away has a `host` and no town or pin of its own (`more-places.js` says how). `places.js` gives each host its `weekends`: 57 of them, at 36 places (ten at Pinewoods). The host has the small diamond, on the map and in the list, and its card has each weekend as a line to open, with its dates, story and
+  website. The list still has the weekends by month, each saying where it is, and the search still finds them; choosing one goes to its host's card with that weekend open under the name (`danceMap.weekend`), and the pet talks about it. One abroad is only on its host's card. A visit saved for a weekend that had a pin counts for its host (`homeOf`). Two places in one
+  building fail the test.
+- **What's written about a place has to make sense by itself** (Ryan, build 126: "When a band once couldn't cover the rent, a Grange member told them, 'Don't worry about it tonight', which makes no sense"). Every line about every place was read again then. A fact is read alone, by a stranger: who, what and why it matters are in it, and "it" and "that" don't lean on the line before. If the story takes
+  more room, give it the room, or leave it out. A joke can be silly, but what it's about has to be on the card, or known to anybody. And the pet is a bunny, a cat, a bear, a dragon, a chick or a sprout, so it doesn't bark (the test listens).
 - **Facts from strangers' calendars go out of date**, so a card gives a day only when it's settled, links to the place's own site, and says to check.
 - **What's on each hall's card** (Ryan: "list as many of them as possible"): `NOTES` has the dances held there (when, what, a few words), true stories
   about the place, and the pet's lines. The card says when they were gathered (`NOTES_READ`). The search looks through them, so "tango" finds the halls with
@@ -2040,9 +2054,9 @@ opened the menu, and Ryan took it away because the map is more fun. The menu sti
   to Paris. `EARTH.names` has the countries as well, marked `*`, for they're always written whole.
 - **Finding one among hundreds**: **All, Weekly, Monthly or more, Weekends** over the list (`danceMap.when`, from `often` and `month`), and the globe shows only what the list does
   (`danceMap.shown`), when you search as well. The dances are under their state or province (`stateOf`), and the weekends under the month they begin. A row says when, and a card has the address.
-  Tapping a pin whose places never come apart (ten camps at Pinewoods) lists them (`danceMap.bunch`).
+  Tapping a pin whose places never come apart (two halls round the corner from each other) lists them (`danceMap.bunch`).
 - **Every place can be chosen on the map** (Ryan: Brooklyn couldn't be, so close to Manhattan). The map goes five times closer than it did (`RMAX`). Places that are still on top of each other
-  there, in one building or a few streets apart, hang in a fan round their spot, each on a thread (`knots`, `fanOf`, from `FAN` in). The test taps its way to every place from the whole map:
+  there, a few streets apart, hang in a fan round their spot, each on a thread (`knots`, `fanOf`, from `FAN` in). The test taps its way to every place from the whole map:
   three taps at most, four on a phone. Choosing one that's already in view close up keeps the map as close as it is (`stay`).
 - **The biggest dance's name comes first** (Ryan: Arden, small and monthly, stood where Philadelphia, large and weekly, should). `sizeOf`: how often it meets, a little more for a hall you can
   dance in here, and more for a dance that goes by a great city's name (`CITIES`). The biggest gives a shared pin its place and its name, names are written biggest first, and the biggest are
@@ -2334,3 +2348,19 @@ four allemandes one after another: the ones nearly stopped three times and stood
   with it beside somebody a good deal taller (`palmsAt`): any lower, and an arm this long can't come up steeply. It's the same in contra corners, scoot back, swing
   through, spin the top and the middle of a star promenade. Contra corners had the hands at the waist, and scoot back, swing through and spin the top didn't join hands to
   turn at all. Pull by, box the gnat, balances by one hand and the English hand turn keep the handshake, and an arm turn its own hold.
+
+## Big dances (December 2026)
+Ryan: "I would like to be able to render up to 1000 dancers at large events such as Dance Flurry." The most used to be 6 lines of 14; now it's 12 lines of 25, which is 1,200 dancers.
+- **One line is worked out, the others are copies** (`src/engine/copies.js`). In a contra every full line dances the same, so with more than 60 dancers the first line is worked out and each other is that line, moved
+  across. A thousand dancers are ready in about half a second instead of eleven. `planAt`, `poseAt`, `feetAt`, `handsAt` and the rest ask the line that was worked out (`c.one`, `c.from`), so nothing that uses a
+  dance needs to know. `tests/crowd.js` dances everything in `dances/` both ways: the same to a few millimeters. Two can differ, and are named there: a Four Facing Four, whose lines stand close enough to take a
+  hand from the wrong one, and a square with two hands exactly as near as each other.
+- **What can't be copied** (a grid, whose lines dance with each other; a Sicilian circle, which has only one) is worked out in full. A grid stops at 240 dancers.
+- **A crowd is drawn all at once** (`src/render/3d/crowd.js`, `src/body/crowd.js`). One at a time, 1,000 dancers would take some 26,000 instructions to the graphics card for each picture; now it's about 230. Each shape is
+  sent once, with a table of where everybody's bones are. Dancers further away have plainer shapes (`CROWD.tall`: how tall they are on the screen), and those out of sight aren't sent. A dancer in a copied line has
+  the height and build of the one they copy, and clothes and colors of their own. Dancers somebody made are still drawn one by one, exactly as made.
+- **Holds are the same in a crowd** (`armsRound` in `moving.js`): who somebody's arm goes round is worked out among the bodies of the line that was worked out, before their bones are.
+- **Small dances are drawn as before**: up to 60 dancers nothing here is used. A device that can't do it draws a crowd one at a time, as before, slowly.
+- **The flat floor**: dancers get as small as they need to be to stay apart, without numbers and hats until there's room (＋ comes closer). Trails are one stroke for everybody of an age and role.
+- **How many a hall holds, and whether it grows**: HALLS.md, "How many fit".
+- **Not known**: how fast it goes on a real graphics card. The computer it was made on has none, so only the page's own share was measured: some 12 ms a picture for 1,000 dancers.

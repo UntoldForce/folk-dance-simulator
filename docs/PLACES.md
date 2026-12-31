@@ -1,8 +1,10 @@
 # The places on the map, and where they were read
 
-Ryan, December 2026: "I would like to show every major dance weekend, definitely every weekly contra, and try to find all of the monthly or better contras." These are the 328 places in
+Ryan, December 2026: "I would like to show every major dance weekend, definitely every weekly contra, and try to find all of the monthly or better contras." These are the 328 dances in
 `MORE_PLACES` (`src/places/more-places.js`): 216 regular dances (14 weekly, 42 two or three times a month, 160 monthly) and 112 weekends, festivals and camps. The places
 that were there before, and the halls that are built, are in [HALLS.md](HALLS.md). The 50 across the oceans are [further down](#outside-north-america).
+
+**Dances and places.** Since build 126 a weekend held where there's a place already isn't a place of its own: it has a `host`, and is on that place's card. So the 328 here are 277 places, with 52 weekends at them or at the famous ones, and the 50 abroad are 46, with 5 weekends at Halsway Manor. (Camp Sealth and Halsway Manor are places for their weekends' sake.) The tables have them all, with where each was read.
 
 **How they were chosen.** On the map: a public hall, with a date in fall 2026 or later, and at least about eight dances a year (monthly, with summer off). For a weekend: a 2026 or 2027 edition of two days or more, with contra a main part.
 Three had only the organizers' undated word that they're running: Birmingham, North Little Rock and Indianapolis.

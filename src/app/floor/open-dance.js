@@ -13,8 +13,8 @@ const floorDance = new FloorDance({
     ensureParts(dance);
     return { text, dance };
   },
-  dance: dance => Contra.compile(dance, { lines: settings.lines, sets: settings.sets, passes: Math.max(1, Math.min(30, Math.round(settings.passes) || 8)),
-    params: { swingBeatsPerTurn: settings.swingRate, experience: settings.experience / 100, flow: settings.flow ? 1 : 0 } }),
+  dance: written => howMany.dance(written, ({ lines, sets }) => Contra.compile(written, { lines, sets, passes: Math.max(1, Math.min(30, Math.round(settings.passes) || 8)),
+    params: { swingBeatsPerTurn: settings.swingRate, experience: settings.experience / 100, flow: settings.flow ? 1 : 0 } })),
 });
 const dancePlayer = new Player({ beatsPerSecond: () => bpsNow() * settings.speed, countIn: () => countIn(), span: loopSpan,
   soundClock: () => (music.ctx && music.ctx.state === 'running' && music.ctx.currentTime > 0 ? music.ctx.currentTime : null) });

@@ -1,6 +1,7 @@
 // ---------- The renderer for the flat floor ----------
 // Draws a scene (scene/flat-scene.js) on a canvas: `new Renderer2D(canvas).draw(scene)`. Renderer3D has the same method for its own scenes, so whoever shows the dance can swap one for the other.
 // It's told everything it needs. Nothing is looked up on the page or in the settings here.
+const MANY = 150;   // more dancers than this are drawn as small as they need to be to stay apart, and go without numbers and hats until there's room for them
 const HANDS_FOUR_PAD = 0.4;   // how far a hands-four's outline stands off its dancers (m)
 class Renderer2D {
   constructor(canvas) { this.canvas = canvas; }
@@ -12,7 +13,7 @@ class Renderer2D {
     if (q.full) this.setting(scene);
     this.trails(scene);
     // (With their feet showing, the body is drawn a little smaller, so the shoes show as they step.)
-    const feet = q.feet && v.s > 22, rad = Math.max(5, (feet ? 0.168 : 0.19) * v.s);
+    const feet = q.feet && v.s > 22, many = c.dancers.length > MANY, rad = Math.max(many ? 2 : 5, (feet ? 0.168 : 0.19) * v.s);
     if (feet) for (const d of c.dancers) drawFeet(g, v, Contra.feetAt(c, d.id, t), d.role === 'lark', focus && d.couple !== focus ? 0.35 : 1, Contra.poseAt(c, d.id, t), Contra.swayAt(c, d.id, t), colors);
     g.globalAlpha = 1;
     this.dancers(scene, rad, feet);
@@ -48,8 +49,9 @@ class Renderer2D {
     const span = q.trailFrom != null ? t - q.trailFrom : q.trail || 0;
     if (span > 0) {
       const step = span <= 4 ? 0.1 : 0.2, n = Math.ceil(span / step);
-      const maxW = Math.max(2.5, (focus ? 0.08 : 0.06) * v.s), base = focus ? 0.75 : 0.5;
+      const maxW = Math.max(c.dancers.length > MANY ? 0.8 : 2.5, (focus ? 0.08 : 0.06) * v.s), base = focus ? 0.75 : 0.5;
       g.lineCap = 'round';
+      if (c.one && !focus && !q.trailOf) return this.trailsOfMany(c, t, { n, step, maxW, base, from: q.trailFrom, colors, v });
       for (const d of c.dancers) {
         if (focus && d.couple !== focus || q.trailOf && d.id !== q.trailOf) continue;
         const ink = rgb(d.role === 'lark' ? colors.lark : colors.robin), floor = rgb(colors.floor);
@@ -68,6 +70,22 @@ class Renderer2D {
           }
           prev = pt;
         }
+      }
+    }
+  }
+
+  // The same for many lines, danced once: everybody's trail at the same age is one stroke.
+  trailsOfMany(c, t, { n, step, maxW, base, from, colors, v }) {
+    const g = this.g, floor = rgb(colors.floor);
+    for (const role of ['lark', 'robin']) {
+      const ink = rgb(colors[role]), who = c.one.dancers.filter(d => d.role === role); let was = null;
+      for (let k = n; k >= 0; k--) {
+        const tt = t - k * step; if (tt < 0 || from != null && tt < from - 1e-9) continue; const now = who.map(d => Contra.poseAt(c.one, d.id, tt));
+        if (was) {
+          const f = 1 - k / n; g.strokeStyle = `rgb(${ink.map((v, i) => Math.round(floor[i] + (v - floor[i]) * base * f)).join(',')})`; g.lineWidth = 0.5 + (maxW - 0.5) * f;
+          g.beginPath(); for (const { dx } of c.copyMoves) now.forEach((p, i) => { g.moveTo(v.X(was[i].x + dx), v.Y(was[i].y)); g.lineTo(v.X(p.x + dx), v.Y(p.y)); }); g.stroke();
+        }
+        was = now;
       }
     }
   }
@@ -94,7 +112,7 @@ class Renderer2D {
       // The dancer's number, on the dancer. (Meghan, December 2026: on a laptop screen, or zoomed in the browser, the
       // dancers are small and the numbers used to vanish. They stay down to quite small dancers, at a readable size,
       // outlined in the dancer's colour where they spill past it.)
-      if (rad >= 4.5) {
+      if (rad >= (c.dancers.length > MANY ? 7 : 4.5)) {
         const size = Math.max(9, Math.round(rad * 0.95));
         g.font = `600 ${size}px "JetBrains Mono", monospace`; g.textAlign = 'center'; g.textBaseline = 'middle';
         if (size > rad * 1.3) { g.strokeStyle = col; g.lineWidth = 3; g.lineJoin = 'round'; g.strokeText(String(d.num), x, y + 0.5); }
@@ -111,10 +129,15 @@ class Renderer2D {
   }
   hats({ c, t, q, colors, camera: v }, rad) {
     const g = this.g, focus = q.focus;
-    if (q.hats && q.hats !== 'none') for (const d of c.dancers) {
+    if (!q.hats || q.hats === 'none' || rad < 3.5) return; const few = c.dancers.length <= MANY || rad > 9, dpr = g.getTransform().a, kept = this.kept && this.kept.rad === rad * dpr ? this.kept : (this.kept = { rad: rad * dpr });
+    for (const d of c.dancers) {
       const p = Contra.poseAt(c, d.id, t), was = Contra.poseAt(c, d.id, Math.max(0, t - 0.4)), lag = Math.atan2(Math.sin(was.a - p.a), Math.cos(was.a - p.a));
       g.globalAlpha = focus && d.couple !== focus ? 0.35 : 1;
-      drawHat(g, v.X(p.x), v.Y(p.y), rad, p.a, Math.max(-1, Math.min(1, lag)), q.hats === 'mixed' ? (((d.num >> 1) + (d.role === 'lark' ? 0 : 1)) % 2 ? 'santa' : 'elf') : q.hats, d.role === 'lark' ? colors.lark : colors.robin, d.num);
+      const kind = q.hats === 'mixed' ? (((d.num >> 1) + (d.role === 'lark' ? 0 : 1)) % 2 ? 'santa' : 'elf') : q.hats, col = d.role === 'lark' ? colors.lark : colors.robin;
+      if (few) { drawHat(g, v.X(p.x), v.Y(p.y), rad, p.a, Math.max(-1, Math.min(1, lag)), kind, col, d.num); continue; }
+      // (Hundreds of small ones: each kind is drawn once, and then put on everybody's head.)
+      const key = [kind, col, d.num % 12].join(), size = Math.ceil(rad * 6), hat = kept[key] || (kept[key] = (() => { const h = document.createElement('canvas'); h.width = h.height = Math.ceil(size * dpr); const k = h.getContext('2d'); k.scale(dpr, dpr); drawHat(k, size / 2, size / 2, rad, 0, 0, kind, col, d.num); return h; })());
+      g.save(); g.translate(v.X(p.x), v.Y(p.y)); g.rotate(-p.a); g.drawImage(hat, -size / 2, -size / 2, size, size); g.restore();
     }
     g.globalAlpha = 1;
   }
@@ -124,7 +147,7 @@ class Renderer2D {
   // A dashed red line shows hands that can't reach.
   hands({ c, t, q, colors, camera: v }) {
     const g = this.g, words = this.words, focus = q.focus;
-    const H = Contra.handsAt(c, t, { fives: q.fives !== false }), armW = Math.max(1.5, 0.038 * v.s);
+    const H = Contra.handsAt(c, t, { fives: q.fives !== false }), armW = Math.max(c.dancers.length > MANY ? 0.7 : 1.5, 0.038 * v.s), edge = Math.min(2.5, armW * 1.7);
     g.lineCap = g.lineJoin = 'round';
     for (const d of c.dancers) {
       const dim = focus && d.couple !== focus ? 0.35 : 1, col = d.role === 'lark' ? colors.lark : colors.robin;
@@ -134,7 +157,7 @@ class Renderer2D {
         g.globalAlpha = dim;
         // A thin light edge keeps an arm visible where it crosses a dancer of the same colour.
         g.beginPath(); g.moveTo(v.X(k.sh.x), v.Y(k.sh.y)); if (k.elbow) g.lineTo(v.X(k.elbow.x), v.Y(k.elbow.y)); g.lineTo(v.X(k.x), v.Y(k.y));
-        g.strokeStyle = colors.floor; g.lineWidth = armW + 2.5; g.stroke();
+        g.strokeStyle = colors.floor; g.lineWidth = armW + edge; g.stroke();
         g.strokeStyle = col; g.lineWidth = armW; g.stroke();
         if (!k.held) continue;
         if (k.five) { words.slap(v.X(k.x), v.Y(k.y), k.five, v.s); continue; }

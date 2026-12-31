@@ -8,6 +8,7 @@ The dance that's open, playing it, and drawing it.
 |---|---|
 | `floor-dance.js` | The class that keeps the open dance: as written, as danced, and who's followed |
 | `player.js` | The class that plays it: what beat it is |
+| `how-many.js` | How many dancers the hall is comfortable with, and how many are on the floor |
 | `open-dance.js` | Makes the two of them |
 | `playing.js` | The Play buttons, what it says is being danced, and every frame |
 | `times-through.js` | The strip of times through, and what repeats |
