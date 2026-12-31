@@ -21727,11 +21727,13 @@ function renderFormPicks() {
   const box = $('formPicks');
   box.innerHTML = FORM_PICKS.map(([group, list]) => `<div class="fpgroup"><span class="fplabel">${group}</span><div class="fpbtns">${list.map(([key, label]) =>
     `<button type="button" class="fpick" data-key="${key}" title="${label}: ${Contra.FORMATIONS[key].name}" aria-pressed="false"><span class="fpic"></span><span>${label}</span></button>`).join('')}</div></div>`).join('');
-  for (const b of box.querySelectorAll('.fpick')) b.onclick = () => { $('formation').value = b.dataset.key; $('formation').onchange({ target: $('formation') }); };
+  for (const b of box.querySelectorAll('.fpick')) b.onclick = () => { if (pickOf($('formation').value) === b.dataset.key) return; $('formation').value = b.dataset.key; $('formation').onchange({ target: $('formation') }); };
 }
 // (Each picture is a little dance worked out, so they're drawn when the box they're in is first opened, or the page has time to spare.)
 function drawFormPics() { for (const b of $('formPicks').querySelectorAll('.fpick')) { const q = b.querySelector('.fpic'); if (q) q.outerHTML = formationIcon(b.dataset.key); } }
-function markFormPick() { for (const b of $('formPicks').querySelectorAll('.fpick')) b.setAttribute('aria-pressed', String(b.dataset.key === $('formation').value)); }
+// (One picture for a Becket, whichever way it goes: the menu says which. Pressing the one that's lit changes nothing.)
+const pickOf = key => (key === 'becketCCW' ? 'becketCW' : key);
+function markFormPick() { for (const b of $('formPicks').querySelectorAll('.fpick')) b.setAttribute('aria-pressed', String(b.dataset.key === pickOf($('formation').value))); }
 renderFormPicks();
 // The pictures start folded away, to leave room for the moves; opening them is remembered.
 // Formation and progression fold away under one line saying what they are (closed unless opened last time).
@@ -21742,10 +21744,9 @@ function setupSummary() {
 }
 floorDance.on('dance', () => {
   const { said, written, danced } = floorDance, times = written.twice ? 2 : 1;   // (single, in each time through the tune)
-  $('formation').value = said.formation; markFormPick();
+  $('formation').value = written.formation; markFormPick();   // (as it's danced: a Becket that doesn't say which way can be found to go counter-clockwise)
   $('progression').value = String(Math.min(5, danced.stand ? written.progression : said.progression / times));   // (counted from the dancing, where the card doesn't say)
   setupSummary();
-  $('formation').value = written.formation;   // (a Becket that doesn't say which way can be found to go counter-clockwise)
 });
 $('setupBox').open = recall('contra.setupBox') === 'open';
 if ($('setupBox').open) drawFormPics(); else (window.requestIdleCallback || (f => setTimeout(f, 3000)))(drawFormPics);

@@ -3,12 +3,6 @@
 Things noticed and agreed worth doing, not yet scheduled. Newest at the top. When one is picked up, move it into
 `DESIGN.md` with the decisions made.
 
-## A Becket that turns out to go counter-clockwise: the editor's summary says clockwise
-Found in December 2026; older than that. When a card says only "Becket" and the dancing shows it must go counter-clockwise, the line that Formation folds under
-still says "Becket (clockwise)", and the Becket picture button is lit, while the menu below them rightly says counter-clockwise. The words are set from
-`floorDance.said` and the menu from `floorDance.written` (`src/app/editor/formation.js`). To see it: `dances/becket-in-the-kitchen.txt` with the "- CCW" taken off.
-To decide: the picture buttons have only one Becket, which sets clockwise. Should it be lit for both?
-
 ## Two English figures that are read as something else
 Found in December 2026, while giving every figure a file of its own; older than that. The simulator can dance both, but the words for them, even the
 ones its own editor writes, are read as a different figure, because an earlier rule in `src/engine/read-moves.js` matches first:
