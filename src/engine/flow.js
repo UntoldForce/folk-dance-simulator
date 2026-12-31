@@ -1,11 +1,13 @@
   // Where the plan has a dancer: each move on its own, without the flow from one move into the next (see flowOf).
   // The checks of who dances with whom, and where, read this; what's drawn is poseAt.
   function planAt(c, id, t) {
+    if (c.one) return copyOf(c, id, (one, q) => planAt(one, q, t));
     if (!c.calls.length) return c.start[id];
     t = Math.max(0, Math.min(c.total, t));
     return segAt(c, null, id, callIndexAt(c, t), t);
   }
   function poseAt(c, id, t) {
+    if (c.one) return copyPose(c, id, t);
     if (!c.calls.length) return c.start[id];
     t = Math.max(0, Math.min(c.total, t));
     const i = callIndexAt(c, t), fl = flowOf(c), k = fl && (fl.outs[i] && t < c.calls[i].t0 + OPEN.b ? i : fl.outs[i + 1] && t > c.calls[i + 1].t0 - OPEN.a ? i + 1 : 0);

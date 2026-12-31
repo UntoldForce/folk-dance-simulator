@@ -41,9 +41,13 @@ const moveLab = (() => {
   const flush = () => (later ? save() : Promise.resolve());
 
   // --- Opening ---
+  // On a phone there's the list, or a move. What's used less is moved under the beats there, so that the floor, Play and the beats are on the screen together.
+  const SMALL = window.matchMedia('(max-width: 640px), (max-height: 480px)'), toTop = () => scrollTo(0, $('movesPage').getBoundingClientRect().top + scrollY - $('modeSeg').offsetHeight - 10); let listAt = 0;
+  const settleIn = () => { const more = $('mvMore'), snap = $('mvSnap').closest('label'); if (SMALL.matches) more.append($('mvOpts'), $('mvMainActs'), snap, $('mvSpeed')); else { document.querySelector('.mvacts').append($('mvMainActs')); document.querySelector('.mvhead').after($('mvOpts')); document.querySelector('#mvMain .lctl').append(snap, $('mvSpeed')); } };
+  settleIn(); SMALL.addEventListener('change', settleIn);
   function start(move, kind, o = {}) {
     flush(); Object.assign(ed, { move, kind, def: null, m: null, sig: '', i: 0, node: null, key: null, step: null, hold: null, t: 0, undo: [], redo: [], token: null, c: null, trace: null, bad: null, zoom: 1, note: '', saved: '' }, o); ed.first = Contra.packMove(move); fit(); ed.dirty = true; heads(); mark(); reveal();
-    document.body.classList.add('at-move'); if (PHONE.matches && showing()) scrollTo(0, $('movesPage').getBoundingClientRect().top + scrollY - $('modeSeg').offsetHeight - 14); play(!calmly()); store('contra.moves.last', kind === 'mine' ? 'my:' + move.id : kind === 'basic' ? 'basic:' + ed.def.label : '');
+    if (SMALL.matches && !document.body.classList.contains('at-move')) listAt = scrollY; document.body.classList.add('at-move'); if (SMALL.matches && showing()) toTop(); play(!calmly()); store('contra.moves.last', kind === 'mine' ? 'my:' + move.id : kind === 'basic' ? 'basic:' + ed.def.label : '');
   }
   const openMine = id => { const m = moveBox.get(id); if (m) start(m, 'mine'); };
   // A basic move: worked out by the simulator, then written down as nodes. (Balances, sets and swings have steps of their own, so those are written down as well.)
@@ -78,7 +82,7 @@ const moveLab = (() => {
   function heads() {
     const m = ed.move, basic = ed.kind === 'basic', fix = basic && moveBox.fix(ed.sig), touched = Contra.packMove(m) !== ed.first, old = inDance().some(k => Contra.packMove(k.made) !== Contra.packMove(m)), nm = $('mvName');
     if (document.activeElement !== nm) nm.value = basic ? roleWords(ed.def.label) : m.name; nm.readOnly = ed.kind !== 'mine'; nm.title = basic ? 'A basic move: save it as your own to give it a name' : '';
-    $('mvSub').textContent = ed.note || (basic ? `${sayMove(ed.def, ed.m)}. ${ed.saved || (touched ? 'Changed, not kept yet' : 'A basic move')}` : ed.kind === 'theirs' ? (ed.move === ed.gift || !$('mvGift').hidden ? 'Shared with you' : 'Came with the dance on the floor') : ed.saved || 'Your move');
+    $('mvSub').classList.toggle('note', !!ed.note); $('mvSub').textContent = ed.note || (basic ? `${sayMove(ed.def, ed.m)}. ${ed.saved || (touched ? 'Changed, not kept yet' : 'A basic move')}` : ed.kind === 'theirs' ? (ed.move === ed.gift || !$('mvGift').hidden ? 'Shared with you' : 'Came with the dance on the floor') : ed.saved || 'Your move');
     $('mvSign').innerHTML = signOf(basic ? ed.def : madeDef(m), basic ? ed.m : madeDef(m).d).svg; $('mvUndo').disabled = !ed.undo.length; $('mvRedo').disabled = !ed.redo.length;
     const acts = [];
     if (basic) { if (fix) acts.push(btn('Put the original back', async () => { await moveBox.delFix(ed.sig); openBasic(ed.def.label, ed.m); runText(); list(); })); else if (touched) acts.push(btn('Dance it this way', async () => { await moveBox.putFix(ed.sig, ed.def.label, ed.move); ed.saved = 'Your version, saved on this device'; ed.note = ''; runText(); heads(); list(); }, { className: 'primary', title: 'Use your version wherever this move comes up, in every dance on this device' })); acts.push(btn('Save as my own move', asMine)); }
@@ -193,6 +197,12 @@ const moveLab = (() => {
   });
   const drop = e => { if (!drag || e && e.pointerId !== drag.id) return; const d = drag; drag = null; ed.token = null; ed.bad = null; ed.dirty = true; if (!d.moved) { if (d.h.kind === 'path') ed.t = snap(d.h.t); if (d.h.kind === 'body') { const n = nodeAt(ed.move, ed.i, ed.t); if (n >= 0) ed.node = n; } } else { const b = ed.bounds; fit(); if (ed.zoom === 1) { const n = ed.bounds; if (n.minX > b.minX - 0.02 && n.maxX < b.maxX + 0.02 && n.minY > b.minY - 0.02 && n.maxY < b.maxY + 0.02 && (b.maxX - b.minX) * (b.maxY - b.minY) < 1.7 * (n.maxX - n.minX) * (n.maxY - n.minY)) ed.bounds = b; } } };
   floor.addEventListener('pointerup', drop); floor.addEventListener('pointercancel', drop); floor.addEventListener('click', e => { if (ate) { e.stopPropagation(); ate = false; } }, true);
+  // On a phone a finger on the floor scrolls the page, unless it has something to drag; two fingers come closer or go further away.
+  const fingers = new Map(); let pinch = 0; const lift = e => { fingers.delete(e.pointerId); pinch = 0; };
+  floor.addEventListener('touchstart', e => { if (!in3D && (drag || e.touches.length > 1) && e.cancelable) e.preventDefault(); }, { passive: false });
+  floor.addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' || in3D || e.target.closest('.fbar')) return; fingers.set(e.pointerId, [e.clientX, e.clientY]); pinch = 0; if (fingers.size > 1) { if (drag) drop(); floor.setPointerCapture(e.pointerId); } }, true);
+  floor.addEventListener('pointermove', e => { if (!fingers.has(e.pointerId)) return; fingers.set(e.pointerId, [e.clientX, e.clientY]); if (fingers.size < 2) return; const [a, b] = [...fingers.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]); if (pinch) zoom(d / pinch); pinch = d; });
+  for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) floor.addEventListener(n, lift);
   // Facing: the chosen node's, near enough to an eighth of a turn goes to it, and counted on from the node before.
   function turnTo(a, token) { const n = ed.node, T = S().people[ed.i].T, was = S().people[ed.i].a(T[n]); const e = Math.round(a / (Math.PI / 4)) * Math.PI / 4; if (Math.abs(wrapA(a - e)) < 0.09) a = e; change(m => { const q = m.people[ed.i].path[n]; delete q.look; q.a = was + wrapA(a - was); }, { token }); }
 
@@ -213,7 +223,7 @@ const moveLab = (() => {
 
   // --- The beats ---
   // Lanes under the floor: a path for everybody, or the chosen one's hands, or feet. A filled shape keeps its beat; a hollow one is timed by how far it is.
-  const TOP = 24, LANE = 27, RIGHT = 16, left = () => (PHONE.matches ? 66 : 92);
+  const TOP = 24, LANE = 27, RIGHT = 16, left = () => (SMALL.matches ? 66 : 92);
   function lanes() {
     if (ed.tab === 'path') return ed.move.people.map((w, i) => ({ i, label: nameOf(i), items: w.path.map((q, n) => ({ t: S().people[i].T[n], n, i, solid: !!q.pin || n === 0 || n === w.path.length - 1, square: !!q.stop || n === 0 || n === w.path.length - 1, on: i === ed.i && n === ed.node })) }));
     if (ed.tab === 'feet') return ['L', 'R'].map(h => ({ h, label: h === 'L' ? 'Left foot' : 'Right foot', items: (me().feet || []).map((q, n) => ({ t: q.t, n, h: q.h, solid: !q.kind, foot: true, on: n === ed.step })).filter(q => q.h === h) }));
@@ -244,6 +254,7 @@ const moveLab = (() => {
     const n = slide.q.n; if (ed.tab === 'path') { if (n === 0 || n === me().path.length - 1) { say('The first and last nodes are the start and the end. To make it longer, change its beats.'); return; } const T = S().people[ed.i].T, t = Math.max(T[n - 1] + 0.125, Math.min(T[n + 1] - 0.125, snap(p.t))); change(m => { Object.assign(m.people[ed.i].path[n], { t, pin: true }); }, { token }); ed.t = t; }
     else { const f = ed.tab === 'feet' ? 'feet' : ed.hand, A = me()[f], i = ed.tab === 'feet' ? ed.step : ed.key, lo = i && f !== 'feet' ? A[i - 1].t + 0.125 : 0, hi = i < A.length - 1 && f !== 'feet' ? A[i + 1].t - 0.125 : B(), t = Math.max(lo, Math.min(hi, snap(p.t))), one = A[i]; change(m => { m.people[ed.i][f][i].t = t; }, { token }); ed.t = t; if (f === 'feet') { const k = me().feet.findIndex(q => q.h === one.h && near(q.t, t, 0.02) && near(q.f, one.f, 0.02)); if (k >= 0) ed.step = k; } } });
   const settle = () => { if (slide) { slide = null; ed.token = null; ed.bad = null; ed.dirty = true; } }; tcv.addEventListener('pointerup', settle); tcv.addEventListener('pointercancel', settle);
+  tcv.addEventListener('touchstart', e => { if (slide && !slide.scrub && e.cancelable) e.preventDefault(); }, { passive: false });
   tcv.addEventListener('dblclick', e => { const p = tAt(e), L = ed.lanes.find(q => Math.abs(q.y - p.y) <= LANE / 2); if (!L || p.x < left()) return; ed.t = snap(p.t); addHere(L.h); });
   function addHere(h) { if (ed.tab === 'path') addNode(ed.t); else if (ed.tab === 'hands') { if (h) ed.hand = h; const w = handAt(ed.i, ed.hand), l = local(ed.i, ed.t, w); if (!w.held) setHand(ed.hand, ed.t, { f: l.f, s: ed.hand === 'L' ? l.left : -l.left, z: w.z }); else say('That hand is holding on there.'); } else addStep(); ed.dirty = true; }
   function remove() { if (ed.tab === 'path' && ed.node != null) { const n = ed.node; if (n === 0 || n === me().path.length - 1) { say('The start and the end stay: drag them where you want them.'); return; } ed.node = null; change(m => { m.people[ed.i].path.splice(n, 1); }); } else if (ed.tab === 'hands' && ed.hold != null) dropHold(); else if (ed.tab === 'hands' && ed.key != null) { const k = ed.key, h = ed.hand; ed.key = null; change(m => { m.people[ed.i][h].splice(k, 1); }); } else if (ed.tab === 'feet' && ed.step != null) { const k = ed.step; ed.step = null; change(m => { m.people[ed.i].feet.splice(k, 1); }); } fit(); }
@@ -348,14 +359,14 @@ const moveLab = (() => {
   // --- The page's own controls ---
   $('mvSearch').addEventListener('input', list); $('mvUndo').onclick = () => step(-1); $('mvRedo').onclick = () => step(1); for (const b of $('mvTabs').children) b.onclick = () => { ed.tab = b.dataset.tab; ed.dirty = true; heads(); };
   $('mvPlay').onclick = () => play(!ed.playing); const beat = by => { play(false); const t = ed.t + 1e-6; ed.t = Math.max(0, Math.min(B(), by > 0 ? Math.floor(t) + 1 : Math.ceil(ed.t - 1e-6) - 1)); }; $('mvPrev').onclick = () => beat(-1); $('mvNext').onclick = () => beat(1); $('mvIn').onclick = () => zoom(1.35); $('mvOut').onclick = () => zoom(1 / 1.35); $('mv3d').onclick = () => $('view3dBtn').click();
-  $('mvBack').onclick = () => { document.body.classList.remove('at-move'); play(false); }; $('mvSnap').value = recall('contra.moves.snap') || '0.5'; if (!$('mvSnap').value) $('mvSnap').value = '0.5'; $('mvSnap').onchange = () => store('contra.moves.snap', $('mvSnap').value);
+  $('mvBack').onclick = () => { document.body.classList.remove('at-move'); play(false); if (SMALL.matches && showing()) scrollTo(0, listAt); }; $('mvSnap').value = recall('contra.moves.snap') || '0.5'; if (!$('mvSnap').value) $('mvSnap').value = '0.5'; $('mvSnap').onchange = () => store('contra.moves.snap', $('mvSnap').value);
   $('mvCanvas').addEventListener('wheel', e => { e.preventDefault(); zoom(Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
   addEventListener('keydown', e => {
     if (!showing() || !ed.move || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName) && e.target.type !== 'range' && e.target.type !== 'checkbox' || document.querySelector('dialog[open]') || !$('tour').hidden) return; const mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase(), nudge = { arrowleft: [-1, 0], arrowright: [1, 0], arrowup: [0, 1], arrowdown: [0, -1] }[k];
     if (mod && k === 'z') step(e.shiftKey ? 1 : -1); else if (mod && k === 'y') step(1); else if (mod) return;
     else if (e.altKey && nudge && ed.tab === 'path' && ed.node != null) { const d = e.shiftKey ? 0.1 : 0.02; change(m => { const q = m.people[ed.i].path[ed.node]; q.x += nudge[0] * d; q.y += nudge[1] * d; }, { token: 'nudge' }); } else if (e.target.type === 'range') return;
     else if (k === ' ') { if (e.target.tagName === 'BUTTON') return; play(!ed.playing); } else if (k === 'arrowleft' || k === 'arrowright') { if (three && e.target === three.cv) return; beat(k === 'arrowright' ? 1 : -1); } else if (k === 'delete' || k === 'backspace') { remove(); ed.dirty = true; } else if (k === 'escape') { ed.node = ed.key = ed.step = ed.hold = null; ed.dirty = true; } else if (k === 'n' && e.target.tagName !== 'BUTTON') { play(false); ed.t = snap(ed.t); addHere(); } else return; e.preventDefault(); });
-  async function enter() { await moveBox.ready(); if (!showing()) return; list(); if (!ed.move) { const l = recall('contra.moves.last') || ''; if (l.startsWith('my:') && moveBox.get(l.slice(3))) openMine(l.slice(3)); else openBasic(l.startsWith('basic:') && POOL.some(d => d.label === l.slice(6)) ? l.slice(6) : 'Do-si-do'); if (PHONE.matches && !ed.gift) $('mvBack').onclick(); } else { heads(); ed.dirty = true; } reveal(); }
+  async function enter() { await moveBox.ready(); if (!showing()) return; list(); if (!ed.move) { const l = recall('contra.moves.last') || ''; if (l.startsWith('my:') && moveBox.get(l.slice(3))) openMine(l.slice(3)); else openBasic(l.startsWith('basic:') && POOL.some(d => d.label === l.slice(6)) ? l.slice(6) : 'Do-si-do'); if (SMALL.matches && !ed.gift) $('mvBack').onclick(); } else { heads(); ed.dirty = true; } reveal(); }
   const leave = () => { if (ed.playing) play(false); flush(); };
   return { ed, enter, leave, tick, show3D, open: openMine, basic: (label, m) => { setMode('moves'); openBasic(label, m); }, start, gift, list, change, addNode, view: () => three, redress: () => { if (three) three.redraw(); }, find, hits: () => hits, set: o => { Object.assign(ed, o); ed.dirty = true; heads(); }, save, problems };
 })();

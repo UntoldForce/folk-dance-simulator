@@ -6,6 +6,7 @@
   // it's first drawn.
   const FIVE_UP = 1.1, FIVE_DOWN = 0.8, FIVE_NEAR = 1.1, GOES_FORWARD = new Set(['longLines', 'shortLines', 'forwardBack']);
   function highFives(c, i) {
+    if (c.one) return c.copyMoves.flatMap(l => l.move(highFives(c.one, i)));
     const k = c.calls[i]; if (!k || !GOES_FORWARD.has(k.fig) || k.t1 - k.t0 < 2) return [];
     if (k.fives) return k.fives;
     const ids = c.dancers.map(d => d.id), start = Object.fromEntries(ids.map(id => [id, planAt(c, id, k.t0 + 1e-6)])), out = [], met = new Set();

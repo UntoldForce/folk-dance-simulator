@@ -15,6 +15,7 @@
 
   // Every dancer's hands at time t (see handGeometry).
   function handsAt(c, t, o) {
+    if (c.one) return copyHands(c, t, o);
     if (!c.calls.length) return handGeometry(c.dancers.map(d => d.id), [], id => c.start[id], t);
     const i = callIndexAt(c, Math.max(0, Math.min(c.total, t))), k = c.calls[i];
     // (A ricochet's hands meet when the dancers do: the hey is drawn a little early or late to carry through from the move before, and they go with it.)

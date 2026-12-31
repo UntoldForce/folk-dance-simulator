@@ -471,7 +471,7 @@
   const RESCUE_SPEED = 1.8;   // m per beat: nine in ten of the shared dances that already progress never go faster
   const rescueMemo = new Map();
   const crossesDiagonally = dance => dance.parts.some(q => q.calls.some(k => k.diag && (k.fig === 'rightLeftThrough' || (k.fig === 'hey' && k.turns === 0.5))));
-  const compile = (dance, opts = {}) => withMoves(dance.made, () => compileDance(dance, opts));
+  const compile = (dance, opts = {}) => withMoves(dance.made, () => { const n = linesToCopy(dance, opts); return n ? copyLines(compileDance(dance, { ...opts, lines: 1 }), n, dance, opts) : compileDance(dance, opts); });
   const packs = new WeakMap(), packOf = m => { let s = packs.get(m); if (!s) packs.set(m, s = packMove(m)); return s; };
   function compileDance(dance, opts = {}) {
     // Whole couples crossing the set on a diagonal ("left diagonal right and left through", "left diagonal half hey", in a

@@ -50,6 +50,11 @@ function followDancer(best) {
   floorDance.follow(on ? best.couple : null, on ? best.id : null);
 }
 
+// How many are dancing, under Lines and Hands-fours; and how many the hall is comfortable with, under its size.
+function sayHowMany() { const q = howMany.say(floorDance.written), el = $('howMany'); $('hallSizeRow').hidden = !HALLS[settings.hall]; $('hallHolds').textContent = q.hall; if (el.textContent !== q.floor) el.textContent = q.floor; el.classList.toggle('squeeze', q.bad === 1); el.classList.toggle('toomany', q.bad === 2); }
+floorDance.on('dance', sayHowMany);
+// (Another hall, or its size: danced again only if a different number fit.)
+settings.on(['hall', 'hallSize'], () => { if (!floorDance.danced) return; if (howMany.changed(floorDance.written)) runText(); else sayHowMany(); draw(); });
 // What dances the dance again, or only draws it again.
 settings.on(['lines', 'sets', 'passes', 'swingRate', 'flow', 'experience'], runText);
 settings.on(['puzzled', 'fours', 'hands'], () => draw());

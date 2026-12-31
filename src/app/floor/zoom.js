@@ -10,6 +10,8 @@ function fitFloor() {
   const tall = innerHeight > screen.height ? screen.height - 140 : innerHeight;   // a window taller than the phone can't all be on screen
   const above = document.querySelector('.app').getBoundingClientRect().top + scrollY,   // (where the floor starts, even while Call hides it)
     bar = $('playbar').offsetHeight || 0;
+  // (The moves' page counts from the screen's height too. 100svh is the height with the browser's own bars showing, so nothing jumps as they come and go.)
+  document.documentElement.style.setProperty('--tall', innerHeight > screen.height ? tall + 'px' : CSS.supports('height', '1svh') ? '100svh' : '100vh');
   const cap = Math.max(260, Math.round(tall - above - bar - 12));
   document.documentElement.style.setProperty('--floorCap', cap + 'px');
   if (document.body.classList.contains('mode-learn')) document.documentElement.style.setProperty('--learnTop', Math.round($('learn').getBoundingClientRect().top + scrollY) + 'px');

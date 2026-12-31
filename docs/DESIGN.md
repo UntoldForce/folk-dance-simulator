@@ -2000,6 +2000,14 @@ the plane facing you. Everything that can be dragged can also be typed or chosen
 - **It saves itself**, except a basic move, which is only changed once you say **Dance it this way**.
 - A dance keeps the version it was given. Changing a move later doesn't change dances behind your back: **Update it in the dance** does it for the one on the floor.
 
+### On a phone (December 2026)
+Ryan: "Moves page didn't work on smaller iPhone screens." It opened, but the floor began so far down that only a strip of it showed, Play and the beats were off the screen, and a finger on the floor couldn't scroll to them.
+- **The first screen has the whole tool**: the name, what to change and whose, the floor, Play and the beats, from the first iPhone SE up. The floor takes what's left (`--tall`, set in `fitFloor`). Who dances it, saving,
+  and snapping are under the beats (`#mvMore`; `settleIn` moves them there and back). Held sideways, the floor stays on the left and the rest goes by on the right.
+- **Fingers**: one on the floor or the beats scrolls the page, unless it's on something to drag. Two come closer or go away. Back returns to the same place in the list.
+- **Fields are 16px there**, since an iPhone zooms in on anything smaller when it's tapped, and stays there. (The other pages have some smaller ones still.)
+- `tests/moves-browser.js` tries six small screens with made-up fingers. It's Chromium, not Safari: a real iPhone is still the judge.
+
 ## Starting in 3D, really (December 2026, Ryan)
 
 The preview opened flat for Ryan although 3D had been the standard since build 105. Two ways that could happen, both mended in build 107:
@@ -2281,3 +2289,18 @@ Learn, the move editor, the music editor, the cards and Checks all needed it, an
   what it's for. A long list is a sign that two folders are really one, or that something in between is missing.
 - **What it can't see**: the engine and the figures are one function, and have `Contra` for a front door already. And the page itself is still everybody's: any file can find any button by its id.
 - **How it was checked:** the page from before and this one, side by side as for the open dance, with every button and setting that moved pressed on both: the same, at 244 moments.
+
+## Big dances (December 2026)
+Ryan: "I would like to be able to render up to 1000 dancers at large events such as Dance Flurry." The most used to be 6 lines of 14; now it's 12 lines of 25, which is 1,200 dancers.
+- **One line is worked out, the others are copies** (`src/engine/copies.js`). In a contra every full line dances the same, so with more than 60 dancers the first line is worked out and each other is that line, moved
+  across. A thousand dancers are ready in about half a second instead of eleven. `planAt`, `poseAt`, `feetAt`, `handsAt` and the rest ask the line that was worked out (`c.one`, `c.from`), so nothing that uses a
+  dance needs to know. `tests/crowd.js` dances everything in `dances/` both ways: the same to a few millimeters. Two can differ, and are named there: a Four Facing Four, whose lines stand close enough to take a
+  hand from the wrong one, and a square with two hands exactly as near as each other.
+- **What can't be copied** (a grid, whose lines dance with each other; a Sicilian circle, which has only one) is worked out in full. A grid stops at 240 dancers.
+- **A crowd is drawn all at once** (`src/render/3d/crowd.js`, `src/body/crowd.js`). One at a time, 1,000 dancers would take some 26,000 instructions to the graphics card for each picture; now it's about 230. Each shape is
+  sent once, with a table of where everybody's bones are. Dancers further away have plainer shapes (`CROWD.tall`: how tall they are on the screen), and those out of sight aren't sent. A dancer in a copied line has
+  the height and build of the one they copy, and clothes and colors of their own. Dancers somebody made are still drawn one by one, exactly as made.
+- **Small dances are drawn as before**: up to 60 dancers nothing here is used. A device that can't do it draws a crowd one at a time, as before, slowly.
+- **The flat floor**: dancers get as small as they need to be to stay apart, without numbers and hats until there's room (＋ comes closer). Trails are one stroke for everybody of an age and role.
+- **How many a hall holds, and whether it grows**: HALLS.md, "How many fit".
+- **Not known**: how fast it goes on a real graphics card. The computer it was made on has none, so only the page's own share was measured: some 12 ms a picture for 1,000 dancers.

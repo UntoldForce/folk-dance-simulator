@@ -3,10 +3,11 @@
 // number. Each has a control on the page with the same id (controls.js puts them together), and is remembered on this device and backed up.
 // Never rename one: people have them saved.
 const holidays = d => d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 3);
+const upTo = n => Array.from({ length: n }, (_, i) => i + 1);   // (twelve lines of 25 hands-fours: 1,200 dancers)
 const SETTINGS = {
   // The floor and the dancers
-  lines: { start: () => (window.innerWidth < 640 ? 1 : 2), among: [1, 2, 3, 4, 5] },   // (on a phone, one line, so the dancers aren't tiny)
-  sets: { start: 3, among: [1, 2, 3, 4, 5, 6] },
+  lines: { start: () => (window.innerWidth < 640 ? 1 : 2), among: upTo(12) },   // (on a phone, one line, so the dancers aren't tiny)
+  sets: { start: 3, among: upTo(25) },
   passes: { start: 8, min: 1, max: 30, step: 1 },
   experience: { start: 100, min: 0, max: 100, step: 25 },
   flow: { start: true },
@@ -19,6 +20,7 @@ const SETTINGS = {
   view3d: { start: true },
   hall: { start: 'glenEcho', among: ['plain', ...PLACES.filter(p => p.hall).map(p => p.hall)] },   // (the first visit starts in the Spanish Ballroom)
   hallNight: { start: false },
+  hallSize: { start: 'grow', among: ['grow', 'real'] },   // (whether a hall grows round a big dance: app/floor/how-many.js)
   gfx: { start: 'auto', among: ['auto', 'simple', 'standard', 'high', 'best'] },
   shine: { start: 'usual', among: ['matte', 'usual', 'polished'] },
   // Playing, and the music

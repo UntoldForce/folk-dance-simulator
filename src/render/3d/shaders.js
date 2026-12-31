@@ -77,6 +77,6 @@ void main() { vec3 q = p; float b = 1.0 + 0.07 * sin(now * (2.0 + 3.0 * e.z) + e
 };
 SHADERS.cloth[1] = SHADERS.body[1];
 // The cloth's own points: how far round and how far down; and the same for the middle of the face it's in, which is where the face's light is worked out.
-function clothMesh(round = 36) {
-  const v = [], i = [], down = [0, 0.045, 0.16, 0.3, 0.46, 0.62, 0.78, 0.93, 1]; for (let r = 0; r + 1 < down.length; r++) for (let k = 0; k < round; k++) { const a = [k, k + 1].map(x => x / round * 2 * Math.PI), m = [(a[0] + a[1]) / 2, (down[r] + down[r + 1]) / 2], at = v.length / 4; for (const [x, y] of [[a[0], down[r]], [a[1], down[r]], [a[1], down[r + 1]], [a[0], down[r + 1]]]) v.push(x, y, ...m); i.push(at, at + 1, at + 2, at, at + 2, at + 3); }
+function clothMesh(round = 36, down = [0, 0.045, 0.16, 0.3, 0.46, 0.62, 0.78, 0.93, 1]) {
+  const v = [], i = []; for (let r = 0; r + 1 < down.length; r++) for (let k = 0; k < round; k++) { const a = [k, k + 1].map(x => x / round * 2 * Math.PI), m = [(a[0] + a[1]) / 2, (down[r] + down[r + 1]) / 2], at = v.length / 4; for (const [x, y] of [[a[0], down[r]], [a[1], down[r]], [a[1], down[r + 1]], [a[0], down[r + 1]]]) v.push(x, y, ...m); i.push(at, at + 1, at + 2, at, at + 2, at + 3); }
   return { v: new Float32Array(v), i: new Uint16Array(i) }; }
