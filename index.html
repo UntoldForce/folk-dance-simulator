@@ -16832,8 +16832,8 @@ class Player {
 
   // A dance of this many beats is on the floor. It stays at the beat it was at, if there is one.
   load(total) { this.#total = total; this.#beat = Math.min(this.#beat, total); }
-  // Back to the first beat, for a new dance, playing on if it was playing.
-  rewind() { this.#beat = 0; }
+  // Back to the first beat, for a new dance, playing on if it was playing. (While the band counts in, it's there already.)
+  rewind() { if (this.#beat > 0) this.seek(0); }
   seek(beat) { this.#beat = Math.max(0, Math.min(this.#total, beat)); this.#lead = 0; this.#tell('seek'); }
   play(now = performance.now()) {
     const count = this.#beat < 1e-6 && this.#total ? this.#asks.countIn() : 0;

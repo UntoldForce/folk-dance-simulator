@@ -2438,3 +2438,6 @@ After: more than 3 cm inside somebody at 1.4 of every 100 moments, and 6 cm at 0
 be a change to the dancing, for Ryan and Nicole to decide.
 
 It also showed up a mistake in the dancing: promenading in a big circle, couples faced part of the way out of the ring instead of along it (right for a square's four couples, wrong for any other number). They face the way they walk now.
+
+## Opening another dance while one plays (January 2027)
+From the backlog: the new dance started from the top, but the band kept quiet until the beat the old one had got to. Going back to the start for a new dance (`dancePlayer.rewind`) is now a seek like any other, so everything that listens to the player hears of it: the band drops what it was about to play and starts with the dancers.

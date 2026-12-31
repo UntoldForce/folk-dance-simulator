@@ -3,11 +3,6 @@
 Things noticed and agreed worth doing, not yet scheduled. Newest at the top. When one is picked up, move it into
 `DESIGN.md` with the decisions made.
 
-## Opening another dance while one is playing: no music for a while
-Found in December 2026; older than that. With the music on, open another dance while one plays: the new dance starts from the beginning, but the band is
-silent until it gets to the beat the old one was at. `dancePlayer.rewind()` goes back to the first beat without telling the band, whose next note
-(`music.next`, `src/app/floor/playing.js`) is still the old one. Seeking does tell it, which is why a dance opened from a link is all right.
-
 ## A Becket that turns out to go counter-clockwise: the editor's summary says clockwise
 Found in December 2026; older than that. When a card says only "Becket" and the dancing shows it must go counter-clockwise, the line that Formation folds under
 still says "Becket (clockwise)", and the Becket picture button is lit, while the menu below them rightly says counter-clockwise. The words are set from
