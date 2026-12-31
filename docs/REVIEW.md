@@ -21,7 +21,7 @@ the move explorer.
 | Swing | CB | fixed | Clockwise, lark left, robin right. Fixed: partners starting across the set chose the same side and ended stacked on one side; now the lark's side decides |
 | Shoulder round | CB | ✓ | Right shoulder clockwise; "gypsy" read as shoulder round |
 | Arm turn | CB | ✓ | Linked elbows ("arming" in English, "elbow swing" in squares) |
-| Two-hand turn | CB | ✓ | Clockwise by default |
+| Two-hand turn | CB | ✓ | Clockwise by default. Read however it's written: two hand, two-handed, both hands, 2HT |
 | Hand turn | T | ✓ | English one-hand turn at arm's length |
 | Bentley allemande | T, GIF | ✓ | Robin steps forward and turns in place; lark circles her once by the named hand |
 | Pull by | CB | ✓ | |
@@ -78,7 +78,7 @@ the move explorer.
 | Give and take | CB | ✓ | The named dancer pulls the other back |
 | Hey for four | CB, GIF | approx. | Correct path and amounts (½ = everyone crossed, full = home); the GIF draws straight-edged diamonds, ours is curved. Starts by the left or the right shoulder |
 | Hey for three | CB, T | ✓ | On the sides of a hands-six or three-couple set; the two sides mirror (a mirror hey) |
-| Dolphin hey | T, CB, GIF | new | Active couple travel as one unit, changing lead at each end |
+| Dolphin hey | T, CB, GIF | new | Active couple one right behind the other, changing the lead at each end (put right in December 2026: they used to go side by side) |
 | Crossover mirror hey | T, CB, GIF | new | First couple cross over, then mirror heys on each side |
 | Hey for three on the side | T, GIF | new | One dancer crosses and heys with the two opposite |
 | Double figure eight | T, CB, GIF | new | Ones cast as twos cross, on the same track (CB's example) |

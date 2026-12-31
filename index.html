@@ -8411,51 +8411,46 @@ const Contra = (() => {
     },
     pet: 'chain',
   });
-  // Dolphin hey (English, from the tutorial's animation): a hey for three across the set in which the active
-  // couple (the ones by default) travel together as one unit, robin leading toward the robins' side and lark
-  // leading back: at each end they turn around, so the lead changes. The other couple's robin and lark weave
-  // at the ends. Full (16 beats) brings the ends home; half trades them. The pair end in the middle of the line.
+  // Dolphin hey (English; the "alternating tandem reel of three" in Scottish dancing): a hey for three across the set in which the
+  // active couple (the ones by default) are one of the three, one right behind the other. At each end the one in front goes wide and
+  // the one behind cuts inside and takes the lead, so each leads one way across. The other couple
+  // weave at the ends. Full (16 beats) brings everybody home; half trades the ends.
   figure('dolphinHey', {
     name: 'Dolphin hey',
-    about: 'English: a hey for three across the set in which the active couple travel together as one unit, robin leading toward the robins\' side and lark leading back; at each end they turn around, so the lead changes. The other couple weave at the ends. Starts with the active couple in the middle of a line across.',
+    about: 'English: a hey for three across the set in which the active couple are one of the three, one right behind the other. At each end the one in front goes wide and the one behind cuts inside to lead back, so each of them leads one way across. The other couple weave at the ends.',
 
     group: 'four',
     path(dancers, move, around) {
       const keys = around.keys, act = move.who === 'twos' ? '2' : '1', idx = [0, 1, 2, 3];
-      const W = idx.find(i => keys[i][0] === 'R' && keys[i][1] !== act), M = idx.find(i => keys[i][0] === 'L' && keys[i][1] !== act);
-      const tw = idx.find(i => keys[i][0] === 'R' && keys[i][1] === act), tm = idx.find(i => keys[i][0] === 'L' && keys[i][1] === act);
+      // (`toward`: which end they go to first, the other robin's unless the card says they pass the lark.)
+      const end = toward => idx.find(i => keys[i][0] === toward && keys[i][1] !== act), pair = toward => idx.find(i => keys[i][0] === toward && keys[i][1] === act), first = move.toward === 'larks' ? 'L' : 'R', then = first === 'R' ? 'L' : 'R';
+      const W = end(first), M = end(then); let tw = pair(first), tm = pair(then);
       const out = dancers.map(d => () => d);
       if ([W, M, tw, tm].some(i => i == null)) return out;
+      // Whoever of the pair stands nearer that end leads the way there: the robin in a proper set, the lark in an improper one.
+      if (dist(dancers[tw], dancers[W]) > dist(dancers[tm], dancers[W]) + 0.1) [tw, tm] = [tm, tw];
       // The track: a figure eight along the line from the other robin's end (-) to the other lark's end (+).
       const c = mid(dancers[W], dancers[M]), L = Math.max(0.6, dist(dancers[W], dancers[M]) / 2), e = { x: (dancers[M].x - dancers[W].x) / (2 * L), y: (dancers[M].y - dancers[W].y) / (2 * L) };
-      const A = L / Math.cos(Math.PI / 6), B = 0.42 * (move.side === 'L' ? -1 : 1), f = { x: -e.y, y: e.x };
+      const A = L / Math.cos(Math.PI / 6), B = 0.43 * (move.side === 'L' ? -1 : 1), f = { x: -e.y, y: e.x };
       const track = t => ({ x: c.x + e.x * A * Math.cos(t) + f.x * B * Math.sin(2 * t), y: c.y + e.y * A * Math.cos(t) + f.y * B * Math.sin(2 * t) });
       const span = (move.turns || 1) * TAU;
-      // Who leads the pair: +1 the robin (heading toward the robins' end), -1 the lark; side by side as they turn.
-      const lead = t => Math.tanh(3 * Math.sin(t));
-      // Which side of the pair each takes: whoever starts nearer that side (so they don't cross to get there).
-      const h0 = Math.atan2(track(Math.PI / 2 + 0.01).y - track(Math.PI / 2 - 0.01).y, track(Math.PI / 2 + 0.01).x - track(Math.PI / 2 - 0.01).x);
-      const robinRight = (dancers[tw].x - dancers[tm].x) * Math.sin(h0) - (dancers[tw].y - dancers[tm].y) * Math.cos(h0) >= 0 ? 1 : -1;
-      const place = (t0, i, k) => s => {
-        const t = t0 + span * s;
-        if (k == null) return track(t);
-        // Side by side a shoulder-width apart, the leader a little ahead; the lead changes as the pair turns at each end.
-        const p = track(t), h = Math.atan2(track(t + 0.01).y - track(t - 0.01).y, track(t + 0.01).x - track(t - 0.01).x);
-        const side = 0.22 * k * robinRight, ahead = 0.16 * lead(t) * k;
-        return { x: p.x + Math.sin(h) * side + Math.cos(h) * ahead, y: p.y - Math.cos(h) * side + Math.sin(h) * ahead };
-      };
-      const units = [[W, 7 * Math.PI / 6, null], [M, -Math.PI / 6, null], [tw, Math.PI / 2, 1], [tm, Math.PI / 2, -1]];
-      for (const [i, t0, k] of units) {
-        // The pair face the way the pair is travelling, which turns smoothly round each end.
-        // Everyone ends where the track does: the ends back at (or, after half, across from) their places, the pair
-        // in the middle of the line, as they started in the tutorial's animation.
-        const d = dancers[i], path = place(t0, i, k), unit = place(t0, i, null), end = path(1);
+      // The pair are one unit, one straight behind the other along the track, so the one behind walks where the one in front walked. Who's in front:
+      // +1 whoever led off, -1 the other. It changes round each end: whoever was in front swings wide, and the other cuts inside.
+      // (The pair as a whole go a little wide there, or the inside one would have to turn on the spot.)
+      const apart = 0.58, lead = t => Math.tanh(3.4 * Math.sin(t)), way = t => { const p = track(t - 0.01), q = track(t + 0.01); return Math.atan2(q.y - p.y, q.x - p.x); };
+      const on = (t, k) => { for (let i = 0, d = k * lead(t) * apart / 16, z = t; k && i < 8; i++) t = z += d * 0.02 / dist(track(z - 0.01), track(z + 0.01)); return t; };
+      const place = (t, z, k) => { const p = track(z); if (!k) return p; const h = way(z), l = lead(t), right = (0.14 * Math.cos(t) - k * apart / 2) * Math.sign(B) * Math.sqrt(1 - l * l); return { x: p.x + Math.sin(h) * right, y: p.y - Math.cos(h) * right }; };
+      // The ends finish where the track does: at home or, after half, in each other's places. The pair come in from wherever they stand and fall in one behind
+      // the other; then they're through the middle a little early and peel off, home again: the middle of the line, if that's where they were, or their own places.
+      const home = mid(dancers[tw], dancers[tm]), early = clamp01(-((home.x - c.x) * f.x + (home.y - c.y) * f.y) * Math.sign(B)) * 0.55, outBy = early || dist(home, c) < 0.4 ? 0.12 : 0.22;
+      for (const [i, t0, k] of [[W, 7 * Math.PI / 6, 0], [M, -Math.PI / 6, 0], [tw, Math.PI / 2, 1], [tm, Math.PI / 2, -1]]) {
+        const d = dancers[i], other = dancers[i === tw ? tm : tw], stop = k ? d : track(t0 + span), inBy = k ? 0.2 : 0.12, last = k && dist(d, other) > 0.7 ? angleTo(d, other) : null;
+        const setOff = way(on(t0 + span * trap(inBy, 0.1), k));
         out[i] = u => {
-          const s = trap(u, 0.1);
-          let p = path(s);
-          if (u < 0.12) { const q = mj(u / 0.12); p = { x: lerp(d.x, p.x, q), y: lerp(d.y, p.y, q) }; }
-          if (u > 0.88) { const q = mj((u - 0.88) / 0.12); p = { x: lerp(p.x, end.x, q), y: lerp(p.y, end.y, q) }; }
-          return { x: p.x, y: p.y, a: settle(d.a, heading(unit, s), u, 0.1) };
+          const t = t0 + span * trap(u, 0.1) + (k ? early * mj((u - 0.72) / 0.22) : 0), z = on(t, k); let p = place(t, z, k), a = way(z);
+          if (u < inBy) { const q = mj(u / inBy); p = { x: lerp(d.x, p.x, q), y: lerp(d.y, p.y, q) }; }
+          if (u > 1 - outBy) { const q = mj((u - 1 + outBy) / outBy); p = { x: lerp(p.x, stop.x, q), y: lerp(p.y, stop.y, q) }; if (last != null) a = lerpAngle(a, last, q); }
+          return { x: p.x, y: p.y, a: d.a != null && u < inBy ? lerpAngle(d.a, setOff, mj(u / inBy)) : a };   // (they turn once, to the way they'll be going)
         };
       }
       return out;
@@ -8472,13 +8467,14 @@ const Contra = (() => {
     lesson: {
       by: 'active',
       steps: [
-        [1, 'Go as a pair, one right behind the other, weaving past the first of the others.', 'Weave as if they were one person.'],
-        [5, 'At the end of the line, both turn around: the one who was behind now leads.', 'Keep weaving on around the eight.'],
-        [9, 'Weave back across, and change the lead again at the other end.', 'Pass them again in the middle.'],
-        [15, 'Finish in place.', 'Finish in place.'],
+        [1, 'Fall in one right behind the other, about an arm’s length apart, and pass the first of the others.', 'Weave as if those two were one person.'],
+        [4, 'Coming round the end: in front, swing wide; behind, cut inside. Now the other one leads.', 'Loop round your own end and come back in.'],
+        [8, 'Straight across the middle, passing by the other shoulder.', 'Pass the pair again as you cross.'],
+        [11, 'At the far end the lead changes back: wide in front, inside behind.', 'Loop round the far end.'],
+        [14, 'Peel off home.', 'Follow the eight home.'],
       ],
       end: 'Everyone back where they began.',
-      tip: 'It’s a hey for three, where one of the three is two people.',
+      tip: 'It’s a hey for three, where one of the three is two people. Behind? Watch the back in front of you. In front? Trust that somebody’s there.',
     },
     pet: 'hey',
   });
@@ -8962,6 +8958,11 @@ const Contra = (() => {
       .replace(/&/g, 'and').replace(/\bdo[\s-]?s[aie][\s-]?do\b/g, 'do-si-do').replace(/\bsee[\s-]saw\b/g, 'seesaw').replace(/\bgyre\b/g, 'shoulder round')
       .replace(/\bright left through\b/g, 'right and left through').replace(/\bgrand right left\b|\bright left grand\b/g, 'grand right and left')
       .replace(/\bstar[\s-]+thr(?:u|ough)\b/g, 'star through').replace(/\b(right|left) shoulders? a?round\b/g, '$1 shoulder round')
+      // Two hands, however it's written: "two hand turn", "2-handed turn", "turn your partner with both hands", "2HT". (One hand's a different move.)
+      .replace(/\b2\s?h\.?\s?t\b\.?/g, 'two-hand turn').replace(/\b(?:two|2|both)[\s-]*hand(?:s|ed)?[\s-]+turn(s?)\b/g, 'two-hand turn$1')
+      .replace(/\bturn(s?)\b((?:\s+(?:your|the|their|with|by|partners?|neighbou?rs?|shadows?|corners?|opposites?|p|n))*)\s+(?:with |by |using )?(?:the\s+)?(?:two|2|both)[\s-]*hands?\b/g, 'two-hand turn$1$2')
+      // ("Turn your partner by the right hand" is "partner turn by the right hand".)
+      .replace(/\bturn((?:\s+(?:your|the|their|partners?|neighbou?rs?|shadows?|corners?|opposites?))+)\s+by\s+(?:the\s+)?(right|left)(?:\s+hands?)?\b/g, '$1 turn by the $2 hand')
       .replace(/\bpass by\b/g, 'pass through by')
       // "N2 neighbor swing", "mad robin around neighbor N2": which neighbor (the second met in the dance) isn't part
       // of the figure; where neighbors change is read from it when the dance is put together.
@@ -9108,7 +9109,7 @@ const Contra = (() => {
     if (/foot it/.test(t)) return { fig: 'set', who: who || 'partners' };
     if (/change (places|sides)/.test(t)) return { fig: 'cross', who, side: lr() };
     if (/\barm (right|left)|arm turn/.test(t)) return { fig: 'armTurn', who, side: lr(), turns: amount(1) };
-    if (/two-hand turn/.test(t)) return { fig: 'twoHandTurn', who, side: rot(), turns: amount(1) };
+    if (/two-hand turns?/.test(t)) return { fig: 'twoHandTurn', who, side: rot(), turns: amount(1) };
     if (/box the gnat/.test(t)) return { fig: 'boxTheGnat', who };
     if (/swat the flea/.test(t)) return { fig: 'swatTheFlea', who };
     if (/california twirl/.test(t)) return { fig: 'californiaTwirl', who };
@@ -9200,7 +9201,7 @@ const Contra = (() => {
         side: /clockwise|\bcw\b|\bccw\b/.test(t) ? rot('L') : null, turns: amount(null), face,
         gaters: /^(1s|ones)$/.test(by) ? '1' : /^(lark|gent|men)/.test(by) ? 'L' : /^(robin|lad|wom)/.test(by) ? 'R' : '2' };
     }
-    if (/dolphin hey/.test(t)) return { fig: 'dolphinHey', who: who === 'twos' ? 'twos' : 'ones', side: /\bleft\b/.test(t) ? 'L' : 'R', turns: /half|1\/2/.test(t) ? 0.5 : 1 };
+    if (/dolphin hey/.test(t)) return { fig: 'dolphinHey', who: who === 'twos' ? 'twos' : 'ones', side: /\bleft\b/.test(t) ? 'L' : 'R', turns: /half|1\/2/.test(t) ? 0.5 : 1, ...(/pass\w*\s+(?:the\s+|their\s+)?(?:\w+\s+)?(?:lark|man|gent)\b/.test(t) ? { toward: 'larks' } : {}) };
     if (/chevron/.test(t)) return { fig: 'chevron', who: who === 'secondCorners' ? 'secondCorners' : 'firstCorners', side: lr() };
     if ((m = t.match(/open (robins|ladies|women|larks|gents|men)'? chain/))) return { fig: 'openChain', who: /robins|ladies|women/.test(m[1]) ? 'robins' : 'larks' };
     // ("Robins half chain", "W 1/2 chain across": a half chain is the usual chain, across the set once; a full chain goes over and back.)

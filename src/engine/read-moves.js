@@ -197,6 +197,11 @@
       .replace(/&/g, 'and').replace(/\bdo[\s-]?s[aie][\s-]?do\b/g, 'do-si-do').replace(/\bsee[\s-]saw\b/g, 'seesaw').replace(/\bgyre\b/g, 'shoulder round')
       .replace(/\bright left through\b/g, 'right and left through').replace(/\bgrand right left\b|\bright left grand\b/g, 'grand right and left')
       .replace(/\bstar[\s-]+thr(?:u|ough)\b/g, 'star through').replace(/\b(right|left) shoulders? a?round\b/g, '$1 shoulder round')
+      // Two hands, however it's written: "two hand turn", "2-handed turn", "turn your partner with both hands", "2HT". (One hand's a different move.)
+      .replace(/\b2\s?h\.?\s?t\b\.?/g, 'two-hand turn').replace(/\b(?:two|2|both)[\s-]*hand(?:s|ed)?[\s-]+turn(s?)\b/g, 'two-hand turn$1')
+      .replace(/\bturn(s?)\b((?:\s+(?:your|the|their|with|by|partners?|neighbou?rs?|shadows?|corners?|opposites?|p|n))*)\s+(?:with |by |using )?(?:the\s+)?(?:two|2|both)[\s-]*hands?\b/g, 'two-hand turn$1$2')
+      // ("Turn your partner by the right hand" is "partner turn by the right hand".)
+      .replace(/\bturn((?:\s+(?:your|the|their|partners?|neighbou?rs?|shadows?|corners?|opposites?))+)\s+by\s+(?:the\s+)?(right|left)(?:\s+hands?)?\b/g, '$1 turn by the $2 hand')
       .replace(/\bpass by\b/g, 'pass through by')
       // "N2 neighbor swing", "mad robin around neighbor N2": which neighbor (the second met in the dance) isn't part
       // of the figure; where neighbors change is read from it when the dance is put together.
@@ -343,7 +348,7 @@
     if (/foot it/.test(t)) return { fig: 'set', who: who || 'partners' };
     if (/change (places|sides)/.test(t)) return { fig: 'cross', who, side: lr() };
     if (/\barm (right|left)|arm turn/.test(t)) return { fig: 'armTurn', who, side: lr(), turns: amount(1) };
-    if (/two-hand turn/.test(t)) return { fig: 'twoHandTurn', who, side: rot(), turns: amount(1) };
+    if (/two-hand turns?/.test(t)) return { fig: 'twoHandTurn', who, side: rot(), turns: amount(1) };
     if (/box the gnat/.test(t)) return { fig: 'boxTheGnat', who };
     if (/swat the flea/.test(t)) return { fig: 'swatTheFlea', who };
     if (/california twirl/.test(t)) return { fig: 'californiaTwirl', who };
@@ -435,7 +440,7 @@
         side: /clockwise|\bcw\b|\bccw\b/.test(t) ? rot('L') : null, turns: amount(null), face,
         gaters: /^(1s|ones)$/.test(by) ? '1' : /^(lark|gent|men)/.test(by) ? 'L' : /^(robin|lad|wom)/.test(by) ? 'R' : '2' };
     }
-    if (/dolphin hey/.test(t)) return { fig: 'dolphinHey', who: who === 'twos' ? 'twos' : 'ones', side: /\bleft\b/.test(t) ? 'L' : 'R', turns: /half|1\/2/.test(t) ? 0.5 : 1 };
+    if (/dolphin hey/.test(t)) return { fig: 'dolphinHey', who: who === 'twos' ? 'twos' : 'ones', side: /\bleft\b/.test(t) ? 'L' : 'R', turns: /half|1\/2/.test(t) ? 0.5 : 1, ...(/pass\w*\s+(?:the\s+|their\s+)?(?:\w+\s+)?(?:lark|man|gent)\b/.test(t) ? { toward: 'larks' } : {}) };
     if (/chevron/.test(t)) return { fig: 'chevron', who: who === 'secondCorners' ? 'secondCorners' : 'firstCorners', side: lr() };
     if ((m = t.match(/open (robins|ladies|women|larks|gents|men)'? chain/))) return { fig: 'openChain', who: /robins|ladies|women/.test(m[1]) ? 'robins' : 'larks' };
     // ("Robins half chain", "W 1/2 chain across": a half chain is the usual chain, across the set once; a full chain goes over and back.)
