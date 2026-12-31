@@ -2445,3 +2445,7 @@ From the backlog: the new dance started from the top, but the band kept quiet un
 ## A Becket that turns out to go counter-clockwise (January 2027)
 From the backlog: a card that says only "Becket", where the dancing shows it must go counter-clockwise, said "clockwise" in the line Formation folds under, and counter-clockwise in the menu below. Both now say what's danced. There's still one Becket picture, lit for both ways, as it shows where everyone stands and
 that's the same; the menu says which way. Pressing the picture when it's lit changes nothing, so it can't turn a counter-clockwise dance round by accident.
+
+## Two English figures read rightly (January 2027)
+From the backlog: "Ones crossover mirror hey" was danced as an ordinary hey for three, and "Double figure eight, 2s cross up as 1s cast down" as the ones casting off, because the rules for "mirror hey" and "1s cast down" came first. The rules for these two (and half double figure eights) now come before those, in `src/engine/read-moves.js`. How each
+one goes hasn't changed: it was built and checked against the tutorial's pictures (REVIEW.md), but the words never reached it. Someone who knows them should watch both. `MISREAD` in `tests/figure-files.js` is empty now, and should stay so.

@@ -21,9 +21,8 @@ const danced = [cases.FIGS, cases.LEADINS, cases.TRIPLET, cases.SQUARE, cases.VI
   .flatMap(x => x.split(/\n|\|\|| while /)).map(x => Contra.parseFigure(x.replace(/^\s*\([\d.]+\)\s*/, '')).fig);
 // (A circular hey is a figure of its own once three couples dance it.)
 for (const [beats, text] of cases.TRIPLET) danced.push(...Contra.compile(Contra.parseDance(`FormationBase: Triplet\nA1\n(${beats}) ${text}`), { lines: 1, sets: 1, passes: 1 }).calls.map(k => k.fig));
-// Two that the simulator reads as something else, since before figures had files: rules added later (in engine/read-moves.js) match first.
-// Putting them right changes how they dance, so it's a change of its own. When it's made, take them out of here.
-const MISREAD = { crossoverMirrorHey: 'heyThree', doubleFigureEight: 'castOff' };
+// Any the simulator reads as something else for now ({ code: 'what it's read as' }), because another rule in engine/read-moves.js matches first. None, and it should stay so.
+const MISREAD = {};
 const codes = new Set(Contra.figures.map(f => f.code)), seen = new Set(), unsaid = { pet: [], how: [] };
 let failures = 0;
 const WHO = { partners: 'Partner', neighbors: 'Neighbor', shadows: 'Shadow', larks: 'Larks', robins: 'Robins', ones: 'Ones', twos: 'Twos', firstCorners: 'First corners', secondCorners: 'Second corners', heads: 'Heads', sides: 'Sides', all: 'Everyone' };
