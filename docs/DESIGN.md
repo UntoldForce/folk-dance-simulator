@@ -2000,6 +2000,14 @@ the plane facing you. Everything that can be dragged can also be typed or chosen
 - **It saves itself**, except a basic move, which is only changed once you say **Dance it this way**.
 - A dance keeps the version it was given. Changing a move later doesn't change dances behind your back: **Update it in the dance** does it for the one on the floor.
 
+### On a phone (December 2026)
+Ryan: "Moves page didn't work on smaller iPhone screens." It opened, but the floor began so far down that only a strip of it showed, Play and the beats were off the screen, and a finger on the floor couldn't scroll to them.
+- **The first screen has the whole tool**: the name, what to change and whose, the floor, Play and the beats, from the first iPhone SE up. The floor takes what's left (`--tall`, set in `fitFloor`). Who dances it, saving,
+  and snapping are under the beats (`#mvMore`; `settleIn` moves them there and back). Held sideways, the floor stays on the left and the rest goes by on the right.
+- **Fingers**: one on the floor or the beats scrolls the page, unless it's on something to drag. Two come closer or go away. Back returns to the same place in the list.
+- **Fields are 16px there**, since an iPhone zooms in on anything smaller when it's tapped, and stays there. (The other pages have some smaller ones still.)
+- `tests/moves-browser.js` tries six small screens with made-up fingers. It's Chromium, not Safari: a real iPhone is still the judge.
+
 ## Starting in 3D, really (December 2026, Ryan)
 
 The preview opened flat for Ryan although 3D had been the standard since build 105. Two ways that could happen, both mended in build 107:
