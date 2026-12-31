@@ -25,7 +25,7 @@
       return dancers.flatMap((d, i) => { const mate = mates[i];
         if (roleAt(around, i) !== role) return [];
         // (The hand in the middle, and near arms round each other's backs.)
-        return [{ a: i, ah: hand, center: true, u0: 0.15, u1: 1 }, ...(mate >= 0 ? [hold(i, other, mate, 'back', 0.15, 1), hold(mate, hand, i, 'back', 0.15, 1)] : [])]; }); },
+        return [{ a: i, ah: hand, center: true, high: true, u0: 0.15, u1: 1 }, ...(mate >= 0 ? [hold(i, other, mate, 'back', 0.15, 1), hold(mate, hand, i, 'back', 0.15, 1)] : [])]; }); },
     leadIn: '(8) Neighbor swing',
     how: 'Partners close side by side, near arms round each other’s backs; the named role (larks unless said) joins hands in the middle as in an allemande (larks left, robins right); the whole star walks forward around.',
 

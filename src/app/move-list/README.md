@@ -22,7 +22,7 @@ Anything else in here is the folder's own business. (`node tests/front-doors.js`
 - `moveOf`, `readMods`: which move a line of a dance is, and its choices
 - `usualFor`: how many beats a move usually gets
 - `WHO_LABEL`, `WHO_EXTRA`, `WHO_GROUPS`, `PAIR`, `whoWord`: who a move can be with, and how that's said
-- `SIDES`, `AMOUNTS`: which hand or way, and how far
+- `SIDES`, `AMOUNTS`, `HOLDINGS`: which hand or way, how far, and which hold
 - `signOf`, `wordsOf`: a move's picture, and the words on its block
 - `previewOf`, `drawPreview`, `loopAt`: a move's little dance, drawing it, and where it is as it goes round
 - `aboutMove`, `DESCRIPTIONS`, `APPROX`: what a move is, in words; and the ones that aren't danced quite right yet

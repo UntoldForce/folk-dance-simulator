@@ -38,6 +38,8 @@ const AMOUNTS = {
   half: [[0.5, 'Half'], [1, 'Full']],
   hands: [[2, '2 hands'], [3, '3 hands'], [4, '4 hands']],
 };
+// How two dancers hold each other in a move that can be danced more than one way: the button, and how it's written in the dance.
+const HOLDINGS = { hand: ['Hand hold', 'with a hand hold'], cozy: ['Cozy hold', 'in cozy hold'], alone: ['On their own', 'on their own'] };
 // Who a move is danced by, as written: one of the usual words, or the caller's own ("Custom…": "Same-role N2").
 const whoWord = m => (m.who === 'custom' ? m.whoText || '' : WHO_EXTRA[m.who] ? WHO_EXTRA[m.who].word : WHO_WORD[m.who] || '');
 // The moves in the order the editor lists them, by name. Each figure's file (src/figures/) says the rest; one that isn't named here
@@ -215,7 +217,7 @@ function sayMove(def, m) {
   const side = def.side && m.side ? (m.side === 'handy' ? 'handy hand' : SIDES[def.side].words[m.side === 'L' ? 0 : 1]) : '';
   let t = typeof def.say === 'function' ? def.say(m)
     : def.say.replace('{who_l}', m.who ? whoWord(m).toLowerCase() : '').replace('{who}', m.who ? whoWord(m) : '')
-      .replace('{side}', side).replace('{amt}', amtText(def, m.amt));
+      .replace('{side}', side).replace('{amt}', amtText(def, m.amt)).replace('{hold}', m.hold ? HOLDINGS[m.hold][1] : '');
   t = t.replace(/\s+/g, ' ').trim();
   return roleWords(t.charAt(0).toUpperCase() + t.slice(1));
 }
@@ -251,6 +253,7 @@ function readMods(def, k) {
     else m.side = /\bleft\b/.test(t) ? 'L' : /\bright\b/.test(t) ? 'R' : m.side;
   }
   if (def.dirs && k.go) m.go = k.go;
+  if (def.hold && k.hold) m.hold = k.hold;
   if ('meet' in def.d) m.meet = !!k.meet;
   if (def.amount === 'steps' && k.steps) m.amt = k.steps;
   if (def.ricochet) m.rico = k.ricochet && k.ricochet[0] && ['robins', 'larks'].includes(k.ricochet[0].who) ? k.ricochet[0].who : null;

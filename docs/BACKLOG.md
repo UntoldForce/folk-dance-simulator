@@ -24,12 +24,6 @@ ones its own editor writes, are read as a different figure, because an earlier r
 Putting them right changes how they dance, so someone who knows the figures should watch them afterwards. Then take them out of `MISREAD` in
 `tests/figure-files.js`, which fails until that's done, and record the dancing again (`node tests/recording.js --save`).
 
-## Chorus Jig: hands in the casting (A2)
-Nicole, December 2026: "The hand holding for the casting in A2 isn't quite right." The ones go down the center and
-cast off around the twos; who takes whose hand, and when they let go, needs checking against how the dance is
-taught (the ones come back up the center and cast, each turning away from their partner around the standing two).
-Look at it with Settings › Study the dance › Step by step turned on.
-
 ## Space: up and down the set, or between sets? (an idea from Nicole for Ryan)
 Some dances want more room along the set (long lines, moves down the hall, wide heys), others more room across, or
 between neighboring sets (circles that swell, swings that drift). The simulator could work out which a dance needs

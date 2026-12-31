@@ -1286,7 +1286,7 @@ Nicole asked for three things: a way to see, at any moment, who a dancer's partn
 - **Long lines in a Sicilian circle hold hands round each ring** (Ryan): the inner ring and the outer ring each join
   hands all the way round, two circles of hands, instead of hands only within each couple's line. "As couples forward
   and back" keeps partners' hands joined.
-- `docs/BACKLOG.md` holds ideas agreed but not scheduled (the Chorus Jig casting hands; whether a dance wants more
+- `docs/BACKLOG.md` holds ideas agreed but not scheduled (such as whether a dance wants more
   room along the set or between sets). `docs/NOT-YET.md` lists the dances the simulator can't do yet, and why
   (The Menagerie's three-part tune, whole-set dances like the Virginia Reel, two Sicilian circles, mistyped cards).
 - Library: unchanged (345 dances progress); the editor tests in a real browser cover Replace, Change to and the new
@@ -2290,6 +2290,65 @@ Learn, the move editor, the music editor, the cards and Checks all needed it, an
 - **What it can't see**: the engine and the figures are one function, and have `Contra` for a front door already. And the page itself is still everybody's: any file can find any button by its id.
 - **How it was checked:** the page from before and this one, side by side as for the open dance, with every button and setting that moved pressed on both: the same, at 244 moments.
 
+## Casting off after leading up the center (Nicole, December 2026)
+Chorus Jig's A2: "The hand holding for the casting isn't quite right." The ones were casting alone, round the outside, while the twos led up the middle
+holding hands: the English way, which a proper set got even when the dance was a contra.
+
+- **The shape.** The ones come up the center only as far as the twos, between them: a line of four facing up. Each one then turns with the two beside
+  them, walking forward while the two backs up, three quarters round, until they face in with the ones a place down. It's the same turn as the gate
+  after leading up.
+- **The hold** is a choice on the figure (`hold` in `cast-off.js`; `HOLDINGS` in the move list). *Hand hold*, when the dance doesn't say: near hands, the
+  twos' palms up and the ones' palms down on them. *Cozy hold*: near arms round each other's backs. *On their own*: no hands, the cast as it was. The
+  dance's words say which ("Ones cast off in cozy hold"), so it's kept when a dance is saved or shared.
+- **One figure.** The contra cast, "cast down" and "long cast" are all `castOff` (Nicole). English dances go on casting as they did, unless the dance
+  names a hold.
+- **Palms** (`over` on a hold, `turn` on a hand): 1 is a palm facing up, -1 one facing down, resting on it. Only this cast uses it so far.
+- **Making room** (Nicole): in a contra, while the ones go down the outside the others take a step in, and while they lead down the middle a step back
+  (`aside`, `ASIDE`, 25 cm, in `shared.js`). If the ones come straight back they stay there till then (`away`, `cameBack`, worked out in `compile`).
+  Before, they stood still, or gave 6 cm. The ones' lane down the outside is 15 cm closer in, now there's room. English dances are as they were.
+- **Coming straight back up the center**, the ones turn in toward each other at the bottom (`turnIn`; Nicole), and change to the other near hands
+  as they do, so their outside hands are free for the cast.
+- A proper dance with "balance and swing" on one line is a contra, as one with "swing" already was.
+
+## Contra corners as one walk (Nicole, December 2026)
+"Ideally, the ones should never be stopped, and should keep relatively smooth momentum (like a differently shaped hey, with allemands mixed in)." It was
+four allemandes one after another: the ones nearly stopped three times and stood for the last two beats.
+
+- **The path** (`cornersWalk` in `contra-corners.js`): circles with straight lines between them, like a belt round four wheels. Partner's circle is in the middle
+  of the couple, clockwise; each corner's is a step in from the corner's place, the other way. An even walk all the way, about half a meter a beat,
+  slowing only in the last beat for the balance. They finish where they used to, facing each other in the middle.
+- **A corner** walks round the same point, always opposite: out to meet the active, once round, and home. They stand in between.
+- **Hands** are held while the two are near enough, so the times come out of the path, not a list.
+- **At an end of the line** with nobody for a corner, the active walks round the place where they'd be, and is on time for their partner. (They used to stand.)
+- It keeps its own timing in the flow between moves (`FLOW_TIMED`): stretched to carry through at one end, the walk was no longer even.
+
+## Balance and swing: hands and arms (Nicole, December 2026)
+- **A balance before a swing is by both hands** (`both`, set in `compile`), whether the dance has them on one line or two. A hand the dance names wins,
+  and "no hands" means none. The lark's left and the robin's right stay joined into the swing; the other two let go on the last "and" of the balance
+  and go in one sweep to the back and the shoulder (`after`, `sweep` on a hold; `from`, `go` on a hand). They used to wait at the height of the hold.
+- **They swing closer:** 44 cm apart, not 50 (`swingRadius`), and turned a little more to face each other (`SWING_TURN` in `swing.js`: 29 degrees, not 45). At
+  50 cm the lark's arm couldn't reach round the robin: it went through their chest. At 40 the flow between moves found them too close, and stopped them.
+- **The lark's right arm goes round** (`armRound` in `skeleton.js`): past the robin's side, under their arm, the wrist at the edge of their back and the hand
+  bent round onto the left shoulder blade. It's worked out from where both bodies are drawn and how big they are front to back and side to side (`round`, `broad`),
+  so it fits any two, made dancers too: where an arm is too short to get that far, the hand lies on the back as far round as it reaches, never in it (`lay`). Elbows are out (`elbows`)
+  whenever two are this close, or they'd be in their own ribs.
+- **From above**, a swing's arms bend at the elbow; they were drawn as curves.
+- **Out of a swing** (`unsafe` in `flow.js`): where carrying on at full pace would bring somebody too close, the swing now finishes in its own time and they step off at
+  full pace, before stopping is tried. Some swings used to stop dead there.
+- **In and out** (`rockGap` in `shared.js`), for a balance before a swing, a box the gnat or a swat the flea (`rocks`; `rock` on the balance, `rocked` on the move after). As
+  dancers count it: they close in until beat 2, to 42 cm apart, a little nearer than a swing; press there till the "and"; push away until beat 4, a foot further apart
+  (six inches each); and on the "and" pull each other in. The next move starts from that stretch, already on its way in. Other balances are as they were: in
+  and back to where they stood. The next move still reckons from the dancers' places (`home`), so where everyone goes doesn't depend on the balance.
+- **Walked into:** the move before carries on into it, where other balances begin afresh, and from three quarters of a beat before it the gap between the
+  two only gets smaller (`closingAt` in `flow.js`). Many moves open out to the dancers' places as they end (a hey, a chain, a do-si-do), and the two drifted apart
+  just before coming in.
+- **An allemande is palm to palm** (`high` on a hold; `up` in `moving.js` and `skeleton.js`), not a handshake: open palms flat together, fingers up, the wrist straight, and the forearm
+  coming up from an elbow that hangs low. The palms face sideways, across the line between the two shoulders; that's what lets both lie flat with straight wrists.
+  (In a ricochet they press toward each other, and the wrists bend back.) They meet at the middle of the palm, just below the shorter one's shoulder, or level
+  with it beside somebody a good deal taller (`palmsAt`): any lower, and an arm this long can't come up steeply. It's the same in contra corners, scoot back, swing
+  through, spin the top and the middle of a star promenade. Contra corners had the hands at the waist, and scoot back, swing through and spin the top didn't join hands to
+  turn at all. Pull by, box the gnat, balances by one hand and the English hand turn keep the handshake, and an arm turn its own hold.
+
 ## Big dances (December 2026)
 Ryan: "I would like to be able to render up to 1000 dancers at large events such as Dance Flurry." The most used to be 6 lines of 14; now it's 12 lines of 25, which is 1,200 dancers.
 - **One line is worked out, the others are copies** (`src/engine/copies.js`). In a contra every full line dances the same, so with more than 60 dancers the first line is worked out and each other is that line, moved
@@ -2300,6 +2359,7 @@ Ryan: "I would like to be able to render up to 1000 dancers at large events such
 - **A crowd is drawn all at once** (`src/render/3d/crowd.js`, `src/body/crowd.js`). One at a time, 1,000 dancers would take some 26,000 instructions to the graphics card for each picture; now it's about 230. Each shape is
   sent once, with a table of where everybody's bones are. Dancers further away have plainer shapes (`CROWD.tall`: how tall they are on the screen), and those out of sight aren't sent. A dancer in a copied line has
   the height and build of the one they copy, and clothes and colors of their own. Dancers somebody made are still drawn one by one, exactly as made.
+- **Holds are the same in a crowd** (`armsRound` in `moving.js`): who somebody's arm goes round is worked out among the bodies of the line that was worked out, before their bones are.
 - **Small dances are drawn as before**: up to 60 dancers nothing here is used. A device that can't do it draws a crowd one at a time, as before, slowly.
 - **The flat floor**: dancers get as small as they need to be to stay apart, without numbers and hats until there's room (＋ comes closer). Trails are one stroke for everybody of an age and role.
 - **How many a hall holds, and whether it grows**: HALLS.md, "How many fit".

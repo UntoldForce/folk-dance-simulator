@@ -17,7 +17,7 @@
           return { x: lerp(robin.x, c.x, s), y: lerp(robin.y, c.y, s), a: settle(robin.a, angleTo(c, larkAt(u)), u, 0.12) }; },
       ];
     },
-    hands: (dancers, move) => sameHand(move.side, 0.1, 0.9)(dancers),
+    hands: (dancers, move) => palmHand(move.side, 0.1, 0.9)(dancers),
     handsNamed: move => bothGive(move.side),
     handsUp: 1.2,
     eyesOn: true,

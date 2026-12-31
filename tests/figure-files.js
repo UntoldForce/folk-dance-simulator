@@ -15,7 +15,7 @@ const FACTS = {
   how: [is.words], beats: [v => is.number(v) || is.does(v) || is.facts(v) && Object.keys(v).join() === 'onceRound' && v.onceRound > 0], beatsFrom: [is.words], difficulty: [v => is.number(v) && v <= 1, true], gathers: [v => is.number(v) && v <= 1],
   choices: [is.facts], usual: [is.facts], editor: [is.facts], picture: [is.facts], lesson: [is.facts], pet: [v => is.words(v) || Array.isArray(v) && v.length > 0 && v.every(is.words)],
 };
-const INSIDE = { choices: ['who', 'whoLabel', 'whoButtons', 'side', 'direction', 'amount', 'ricochet'], picture: ['words', 'draw', 'like', 'side', 'mirror'], lesson: ['by', 'who', 'steps', 'end', 'tip'], usual: ['who', 'side', 'direction', 'amount', 'ricochet', 'meet'], editor: ['family', 'say', 'recognize', 'english', 'square', 'beats', 'setup'] };
+const INSIDE = { choices: ['who', 'whoLabel', 'whoButtons', 'side', 'direction', 'amount', 'hold', 'ricochet'], picture: ['words', 'draw', 'like', 'side', 'mirror'], lesson: ['by', 'who', 'steps', 'end', 'tip'], usual: ['who', 'side', 'direction', 'amount', 'hold', 'ricochet', 'meet'], editor: ['family', 'say', 'recognize', 'english', 'square', 'beats', 'setup'] };
 
 const danced = [cases.FIGS, cases.LEADINS, cases.TRIPLET, cases.SQUARE, cases.VISITING].flat().flatMap(c => (Array.isArray(c) ? c : [c])).filter(x => typeof x === 'string')
   .flatMap(x => x.split(/\n|\|\|| while /)).map(x => Contra.parseFigure(x.replace(/^\s*\([\d.]+\)\s*/, '')).fig);

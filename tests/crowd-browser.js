@@ -12,6 +12,16 @@
       const a = await pic(false), b = await pic(true); CROWD.tall = was; let off = 0, sum = 0; for (let i = 0; i < a.length; i++) { if (Math.abs(a[i] - b[i]) > 14) off++; sum += a[i]; } return { can: R.crowds, off: off / a.length, mean: sum / a.length, err: R.gl.getError() }; }, [hall, gfx, view, more])]);
     const bad = rows.filter(([, , , r]) => !r.can || r.off > 0.004 || r.mean < 10 || r.err); check(!bad.length && !q.said.length, `a crowd looks just like its dancers drawn one at a time (${rows.map(([h, g, , r]) => `${h} ${g} ${(r.off * 100).toFixed(2)}%`).join(', ')}) ${bad.map(b => JSON.stringify(b)).join(' ')} ${q.said.slice(0, 2).join(' ')}`); await q.close(); })();
 
+  // A swing and an allemande in a big dance are held as they are in a small one: arms round backs, elbows out, palms flat (in the first line, whose bodies are the same size both ways; free hands hang a little wider in a crowd, clear of a skirt). And a dancer
+  // drawn alone in another line has their arm round the one they're swinging, not round somebody in the first line.
+  const holding = (async () => { const q = await open({ view3d: false }), r = await q.evaluate(() => {
+      const d = Contra.parseDance('Formation: improper\nA1\n(8) Neighbors allemande right 1x\n(16) Neighbors balance & swing'), o = { lines: 3, sets: 4, passes: 1 }, a = Contra.compile(d, { ...o, copies: false }), b = Contra.compile(d, { ...o, copies: true }), out = { one: 0, alone: 0, round: 0, up: 0 };
+      const bones = f => { const M = new Float32Array(BONES * 12); poseBones(M, f); return M; }, gap = (M, N, bs) => Math.max(...bs.flatMap(b => [...Array(12).keys()].map(i => Math.abs(M[b * 12 + i] - N[b * 12 + i]))));
+      for (const t of [4, 14, 17, 19, 20.5]) { const A = peopleAt(a, t), B = peopleAt(b, t), arms = [...(t > 12 ? [BONE.L.arm, BONE.L.fore, BONE.L.hand] : []), BONE.R.arm, BONE.R.fore, BONE.R.hand];
+        A.forEach((f, i) => { const g = B[i].alone(), M = B[i].M; if (g.round) out.round++; if (g.up.R > 0.9) out.up++; if (f.d.line === 0) out.one = Math.max(out.one, gap(bones(f), M, arms)); out.alone = Math.max(out.alone, gap(bones(g), M, arms)); }); }
+      return { ...out, copied: !!b.one }; });
+    check(r.copied && r.round > 60 && r.up === 48 && r.one < 0.002 && r.alone < 0.002, `in a big dance people hold each other as in a small one (${JSON.stringify(r)})`); await q.close(); })();
+
   // A thousand, on the floor itself.
   const thousand = (async () => { const q = await open({ hall: 'glenEcho', view3d: true }), r = await q.evaluate(async () => {
       settings.forNow('lines', 10); settings.set('sets', 25); seek(20); const R = floor3.renderer, gl = R.gl, I = gl.getExtension('ANGLE_instanced_arrays'); let n = 0; for (const [o, f] of [[gl, 'drawElements'], [gl, 'drawArrays'], [I, 'drawElementsInstancedANGLE']]) { const real = o[f].bind(o); o[f] = (...a) => { n++; real(...a); }; }
@@ -39,5 +49,5 @@
     check(t.small[0] === 24 && t.small[1] === 'hint' && t.full[1] === 'hint toomany' && t.full[0] === 112, `a hall that stays its size takes what fits, and says so (${t.small} then ${t.full})`); check(t.kept.join() === '5,10,5,10' && t.grow[0] === 200 && t.grow[1] === 'hint toomany', `what was asked for is kept, for when the hall may grow (${t.kept}; ${t.grow})`);
     check(t.tight[0] === 'hint squeeze' && /squeeze/.test(t.tight[1]) && t.squeeze === 'hint', `past comfortable, but it fits: a squeeze (${t.tight[1]})`); check(t.plain[0] === 1200 && t.plain[1] === 'hint' && t.plain[2] === true && t.back === 112, `the plain floor has no walls (${t.plain}; ${t.back})`);
     check(t.kind !== 'gridContra' || t.grid <= 240, `a grid, whose lines dance with each other, stops at 240 (${t.kind}: ${t.grid})`); await q.close(); })();
-  await Promise.all([drawing, thousand, halls]); await done();
+  await Promise.all([drawing, holding, thousand, halls]); await done();
 })();

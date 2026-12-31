@@ -19,7 +19,7 @@
       run(0.5, 1, second);
       return dancers.map((d, i) => u => { let st = d; for (const sg of segs) { if (!sg.fns[i]) continue; if (u < sg.u0) return st; if (u <= sg.u1) return sg.fns[i]((u - sg.u0) / (sg.u1 - sg.u0)); st = sg.fns[i](1); } return st; });
     },
-    hands: waveHolds('swingThrough', 0.9),
+    hands: waveTurnHolds('swingThrough', 0.5, 0.88),
     handsUp: 1.24,
 
     beats: 8,

@@ -74,6 +74,9 @@ function renderBuilder() {
     // Which way (adjust): forward, back, left, or right, from where each dancer faces.
     if (def.dirs) html += `<span class="blabel">Which way</span><div class="seg" role="group" aria-label="Which way">${[['F', 'Forward'], ['B', 'Back'], ['L', 'Left'], ['R', 'Right']].map(([v, l]) =>
       `<button type="button" data-go="${v}" aria-pressed="${m.go === v}">${l}</button>`).join('')}</div>`;
+    // How they hold each other (cast off). When the dance doesn't say, it's the first.
+    if (def.hold) html += `<span class="blabel">Hold</span><div class="seg" role="group" aria-label="Hold">${def.hold.map(v =>
+      `<button type="button" data-hold="${v}" aria-pressed="${(m.hold || def.hold[0]) === v}">${HOLDINGS[v][0]}</button>`).join('')}</div>`;
     // A ricochet (hey): the named pair bounce off each other in the middle instead of passing.
     if (def.ricochet) html += `<span class="blabel">Ricochet</span><div class="seg" role="group" aria-label="Ricochet">${[[null, 'None'], ['robins', whoName('robins')], ['larks', whoName('larks')]].map(([v, l]) =>
       `<button type="button" data-rico="${v}" aria-pressed="${(m.rico || null) === v}">${l}</button>`).join('')}</div>`;
@@ -118,6 +121,7 @@ function renderBuilder() {
   box.querySelectorAll('.seg button[data-who]').forEach(b => (b.onclick = () => { whoCustomOpen = null; apply({ ...m, who: b.dataset.who, whoText: undefined }, beats); }));
   box.querySelectorAll('.seg button[data-side]').forEach(b => (b.onclick = () => apply({ ...m, side: b.dataset.side === 'null' ? null : b.dataset.side }, beats)));
   box.querySelectorAll('.seg button[data-go]').forEach(b => (b.onclick = () => apply({ ...m, go: b.dataset.go }, beats)));
+  box.querySelectorAll('.seg button[data-hold]').forEach(b => (b.onclick = () => apply({ ...m, hold: b.dataset.hold }, beats)));
   box.querySelectorAll('.seg button[data-rico]').forEach(b => (b.onclick = () => apply({ ...m, rico: b.dataset.rico === 'null' ? null : b.dataset.rico }, beats)));
   // A move being set up takes the time its new distance needs (Ryan: half as far, half as long), unless its beats were
   // changed by hand. One already in the dance keeps its beats, which the rest of its part is counted around.

@@ -24,13 +24,13 @@
     const k = c.calls[callIndexAt(c, Math.max(0, Math.min(c.total - 1e-6, t)))];
     const put = (hand, v) => { if (out[hand]) out.clash.push({ hand, a: out[hand], b: v }); else out[hand] = v; };
     for (const h of k.holds || []) {
-      if (t < h.t0 || t > h.t1) continue;
+      if (t < h.t0 || t > h.t1 || (h.after && t === h.t0)) continue;   // (at that very moment the hand is still in the hold it comes from)
       if (h.center) { if (h.a === id) put(h.ah === 'L' ? 'L' : 'R', { kind: 'center', ids: h.center.filter(x => x !== id), fig: h.fig }); continue; }
       const ah = h.ah === 'near' && h.b != null ? nearHand(poseAt(c, h.a, t), poseAt(c, h.b, t)) : h.ah;
-      if (h.a === id) put(ah, BODY_SPOTS.has(h.bh) ? { kind: 'body', with: h.b, spot: h.bh, fig: h.fig } : { kind: 'hand', with: h.b, theirs: h.bh === 'near' ? nearHand(poseAt(c, h.b, t), poseAt(c, h.a, t)) : h.bh, fig: h.fig, ...(h.palm ? { palm: true } : {}) });
+      if (h.a === id) put(ah, BODY_SPOTS.has(h.bh) ? { kind: 'body', with: h.b, spot: h.bh, fig: h.fig } : { kind: 'hand', with: h.b, theirs: h.bh === 'near' ? nearHand(poseAt(c, h.b, t), poseAt(c, h.a, t)) : h.bh, fig: h.fig, ...(h.palm ? { palm: true } : {}), ...(h.over ? { turn: 'down' } : {}) });
       else if (h.b === id) {
         if (BODY_SPOTS.has(h.bh)) out.on.push({ who: h.a, hand: ah, spot: h.bh, fig: h.fig });
-        else put(h.bh === 'near' ? nearHand(poseAt(c, h.b, t), poseAt(c, h.a, t)) : h.bh, { kind: 'hand', with: h.a, theirs: ah, fig: h.fig, ...(h.palm ? { palm: true } : {}) });
+        else put(h.bh === 'near' ? nearHand(poseAt(c, h.b, t), poseAt(c, h.a, t)) : h.bh, { kind: 'hand', with: h.a, theirs: ah, fig: h.fig, ...(h.palm ? { palm: true } : {}), ...(h.over ? { turn: 'up' } : {}) });
       }
     }
     return out;
@@ -41,7 +41,7 @@
     const nm = id => nameFor(c, id, me, t, rel, opts);
     if (v.kind === 'center') return `in the middle of the star${v.ids.length ? ` (with ${v.ids.map(id => nameFor(c, id, null, t, rel, opts)).join(', ')})` : ''}`;
     if (v.kind === 'body') return `on ${nm(v.with)}’s ${SPOT_WORD[v.spot]}`;
-    return `${v.palm ? 'palm to palm with' : 'holding'} ${nm(v.with)}’s ${HAND_WORD[v.theirs] || 'hand'}`;
+    return `${v.palm ? 'palm to palm with' : 'holding'} ${nm(v.with)}’s ${HAND_WORD[v.theirs] || 'hand'}${v.turn ? `, palm ${v.turn}` : ''}`;
   }
   // Which way a facing (or a direction of travel) points on the floor: up the hall is toward the band; left and right
   // are as seen facing the band.
@@ -151,7 +151,7 @@
         if (now && !same(was, now)) {
           parts.push(now.kind === 'center' ? `put your ${HAND_WORD[h]} into the middle of the star` : now.kind === 'body' ? `put your ${HAND_WORD[h]} on ${nm(now.with)}’s ${SPOT_WORD[now.spot]}`
             : now.palm ? `press the palm of your ${HAND_WORD[h]} against ${nm(now.with)}’s ${HAND_WORD[now.theirs] || 'hand'}`
-            : `take ${nm(now.with)}’s ${HAND_WORD[now.theirs] || 'hand'} in your ${HAND_WORD[h]}`);
+            : `take ${nm(now.with)}’s ${HAND_WORD[now.theirs] || 'hand'} in your ${HAND_WORD[h]}${now.turn ? `, your palm facing ${now.turn}` : ''}`);
           said.add(now.with);
         }
       }

@@ -12,7 +12,7 @@ class CrowdDancer {
   get hands() { const { L, R } = this.body.hands; return { L: { ...L, x: L.x + this.dx }, R: { ...R, x: R.x + this.dx } }; }
   get feet() { const f = this.body.feet, go = q => ({ ...q, x: q.x + this.dx }); return { ...f, L: go(f.L), R: go(f.R) }; }
   // The same as a plain person, for whoever draws them by themselves.
-  alone() { const { d, i, look, lark } = this; return { ...this.body, d, i, look, lark, x: this.x, hd: this.hd, M: this.M, hands: this.hands, feet: this.feet }; }
+  alone() { const { d, i, look, lark } = this, round = this.body.round; return { ...this.body, ...(round ? { round: { ...round, mate: { ...round.mate, x: round.mate.x + this.dx } } } : {}), d, i, look, lark, x: this.x, hd: this.hd, M: this.M, hands: this.hands, feet: this.feet }; }
 }
 for (const n of ['a', 's', 'girth', 'lean', 'gaze', 'swing', 'hz', 'hipTurn', 'sway', 'palm', 'hem']) Object.defineProperty(CrowdDancer.prototype, n, { get() { return this.body[n]; } });
 
@@ -27,7 +27,8 @@ function crowdOf(c) {
 }
 function crowdAt(c, t, o) {
   const m = crowdOf(c), one = c.one, T = Math.max(0, Math.min(one.total, t)), M = motionOf(one, { ...o, crowd: true, extra: m.extra, more: m.more }), rows = M.at(T);
-  m.now = m.bodies.map(({ d, look }, i) => { const f = personAt(one, T, d, i, rows[i], look, m.skirted[i] ? M : null); f.M = m.now[i] ? m.now[i].M : new Float32Array(BONES * 12); f.hd = poseBones(f.M, f); return f; });
+  const was = m.now; m.now = armsRound(one, T, m.bodies.map(({ d, look }, i) => personAt(one, T, d, i, rows[i], look, m.skirted[i] ? M : null)), rows, M.sizes);
+  m.now.forEach((f, i) => { f.M = was[i] ? was[i].M : new Float32Array(BONES * 12); f.hd = poseBones(f.M, f); });
   return m.people;
 }
 

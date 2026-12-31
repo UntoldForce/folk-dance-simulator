@@ -9,6 +9,26 @@ function ankleOf(f, s = 1) {
   const r = f.roll || 0, on = r > 0 ? 0.085 + 0.045 * Math.min(1, r / 0.5) : -0.1, back = -0.045 - on, c = Math.cos(r), n = Math.sin(r), along = (on + back * c + BODY.ankle * n) * s;
   return [f.x + Math.cos(f.a) * along, f.y + Math.sin(f.a) * along, (BODY.ankle * c - back * n + 0.05 * f.up) * s];
 }
+// Where somebody's chest is, and which way its front (X), left (Y) and top (`up`) are.
+function chestOf(q) {
+  const { x, y, a, z = 0, s = 1, lean = [0, 0], swing = 0 } = q, turn = q.hipTurn || 0, up = V3.norm([lean[0], lean[1], 1]), half = V3.norm([lean[0] / 2, lean[1] / 2, 1]), w = a - swing * 0.35 + turn * 0.45, Y = V3.norm(V3.cross(up, [Math.cos(w), Math.sin(w), 0]));
+  return { X: V3.cross(Y, up), Y, up, W: V3.add([x - Math.sin(a + turn) * q.sway, y + Math.cos(a + turn) * q.sway, z + q.hz], half, BODY.waist * s) };
+}
+// An arm round somebody's back, in a swing: past their side, under their arm, the wrist at the edge of their back and the hand bent round
+// onto the shoulder blade. Where the wrist goes, and which way the palm goes. A short arm doesn't get that far: `lay` is given where the
+// wrist has got to, keeps it on the outside of them, and says which way the fingers go, along their back and never into it.
+// (`wide` and `broad`: how big they are front to back, and side to side.)
+function armRound({ mate, wide = 1, broad = wide }, s) {
+  const C = chestOf(mate), z = mate.s || 1, g = z * (mate.girth || 1), A = 0.105 * g * wide, B = 0.155 * g * broad, t = 0.26, at = (f, l, u) => V3.add(V3.add(V3.add(C.W, C.X, f), C.Y, l), C.up, u);
+  const off = (f, l, pad) => (Math.abs(f / (A + pad)) ** 2.5 + Math.abs(l / (B + pad)) ** 2.5) ** 0.4;   // (1 on their outline, `pad` out from it; more outside)
+  const lay = end => {
+    const d = V3.sub(end, C.W), u = V3.dot(d, C.up); let f = V3.dot(d, C.X), l = V3.dot(d, C.Y); const o = off(f, l, 0.03 * s); if (o < 1) { f /= o; l /= o; }
+    const w0 = Math.atan2(0.07 * g * broad - l, -(A + 0.014) - f), clear = by => [0.04, 0.07, 0.1].every(n => off(f + n * s * Math.cos(w0 - by), l + n * s * Math.sin(w0 - by), 0.004) >= 1);
+    let lo = 0, hi = 1.4; if (clear(0)) hi = 0; else for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; if (clear(m)) hi = m; else lo = m; }
+    return { wrist: at(f, l, u), fingers: V3.norm(V3.add(V3.add(V3.add([0, 0, 0], C.X, Math.cos(w0 - hi)), C.Y, Math.sin(w0 - hi)), C.up, 0.1)) };
+  };
+  return { wrist: at(-Math.sin(t) * (A + 0.034 * s), Math.cos(t) * (B + 0.034 * s), 0.2 * z), lay, palm: V3.norm(V3.add(C.X, C.Y, -0.35)), middle: at(0, 0, 0.2 * z) };
+}
 function poseBones(M, q) {
   const { x, y, a, z = 0, s = 1, feet, hands = {}, lean = [0, 0], gaze = 0, swing = 0, girth = 1 } = q, D = BODY;
   const put = (b, X, Y, Z, O, kx = 1, ky = 1, kz = 1) => { const m = b * 12; for (let r = 0; r < 3; r++) { M[m + r * 4] = X[r] * kx; M[m + r * 4 + 1] = Y[r] * ky; M[m + r * 4 + 2] = Z[r] * kz; M[m + r * 4 + 3] = O[r]; } };
@@ -29,18 +49,33 @@ function poseBones(M, q) {
     bone(BONE[h].thigh, j, knee, f, D.thigh); bone(BONE[h].shin, knee, an, f, D.shin); const F = [f[0] * Math.cos(tip), f[1] * Math.cos(tip), -Math.sin(tip)], Y = side(g.f.a), Z = V3.cross(F, Y); put(BONE[h].foot, F, Y, Z, V3.add(an, Z, -D.ankle * s * 0.9), s, s, s); }
   const O = [sx, sy, z + hz], up = V3.norm([lean[0], lean[1], 1]), half = V3.norm([lean[0] / 2, lean[1] / 2, 1]);
   put(BONE.hips, ...flat(hipA, half), O, s * girth, s * girth, s);
-  const twist = a - swing * 0.35 + hipTwist * 0.45, [X, Y] = flat(twist, up), W = V3.add(O, half, D.waist * s); put(BONE.chest, X, Y, up, W, s * girth, s * girth, s);
+  const { X, Y, W } = chestOf(q); put(BONE.chest, X, Y, up, W, s * girth, s * girth, s);
   // The arms: hanging and swinging a little with the step, or out to a hand.
   const flatOf = q.palm ? Math.min(1, Math.hypot(q.palm[0], q.palm[1])) : 0;
   for (const [h, k] of [['L', 1], ['R', -1]]) {
     // (Palm to palm, it's the wrist that goes there, just under the palm, and the hand bends back from it: `fore` is as far as that.)
-    const fore = D.fore - (D.fore - 0.235) * flatOf, S0 = V3.add(V3.add(W, up, D.shoulder * s), Y, k * D.shoulderSide * s * girth), t = hands[h], T = [t.x, t.y, z + t.z - 0.075 * s * flatOf], v = V3.sub(T, S0), d = Math.hypot(...v), most = (D.arm + fore) * s, k2 = Math.min(1.12, Math.max(1, d / most)), end = d > most * 1.12 ? V3.add(S0, V3.norm(v), most * 1.12) : T;
+    // (Round somebody's back it's the wrist that goes there too, and the hand bends on round.)
+    const hug = h === 'R' && q.round && q.round.w > 0 ? { w: Math.min(1, q.round.w), ...armRound(q.round, s) } : null;
+    // (Up to somebody's shoulder, the arm goes out in front. Close together, holding hands or each other, elbows are out, not in the ribs: `elbows`.)
+    const up1 = h === 'L' && q.reached ? Math.min(1, q.reached) : 0, out1 = hug ? 0 : 0.8 * Math.min(1, 1.5 * (q.elbows || 0));
+    const rise = q.up ? Math.min(1, q.up[h]) : 0, fore = D.fore - (D.fore - 0.235) * Math.max(flatOf, hug ? hug.w : 0) - (D.fore - MID_PALM) * rise, S0 = V3.add(V3.add(W, up, D.shoulder * s), Y, k * D.shoulderSide * s * girth), t = hands[h], T0 = [t.x, t.y, z + t.z - 0.075 * s * flatOf], T = hug ? V3.add(T0.map((n, i) => lerp3(n, hug.wrist[i], hug.w)), V3.norm(V3.sub(hug.wrist, hug.middle)), 0.32 * hug.w * (1 - hug.w)) : up1 ? V3.add(V3.add(T0, X, 0.6 * up1 * (1 - up1)), Y, 0.5 * up1 * (1 - up1)) : T0, v = V3.sub(T, S0), d = Math.hypot(...v), most = (D.arm + fore) * s, k2 = Math.min(1.12, Math.max(1, d / most)), end0 = d > most * 1.12 ? V3.add(S0, V3.norm(v), most * 1.12) : T, on = hug && hug.lay(end0), end = hug ? end0.map((n, i) => lerp3(n, on.wrist[i], hug.w)) : end0;
     // Which way the elbow points. With the arm forward, down and a little out (C), it's back and down (E0); for any other arm it's
     // carried round from there the shortest way. The only arm that leaves in doubt points up and back through the head.
     // (Seen from a little behind the shoulder, so that a hand passing close by it isn't in doubt either.)
-    const of = (f, o, z) => V3.add(V3.add([up[0] * z, up[1] * z, up[2] * z], X, f), Y, k * o), C = of(0.508, 0.609, -0.609), n = V3.norm(V3.add(V3.sub(end, S0), C, 0.24 * s)), E0 = of(-0.782, 0.05, -0.602), pole = V3.add(E0, V3.add(C, n), -V3.dot(E0, n) / Math.max(0.05, 1 + V3.dot(C, n)));
+    const of = (f, o, z) => V3.add(V3.add([up[0] * z, up[1] * z, up[2] * z], X, f), Y, k * o), C = of(0.508, 0.609, -0.609), n = V3.norm(V3.add(V3.sub(end, S0), C, 0.24 * s)), E0 = of(-0.782, 0.05, -0.602); let pole = V3.add(E0, V3.add(C, n), -V3.dot(E0, n) / Math.max(0.05, 1 + V3.dot(C, n)));
+    if (out1) pole = V3.norm(pole.map((n, i) => lerp3(n, k * Y[i] + lerp3(-0.5, 0.1, up1) * up[i], out1)));
+    if (hug) { const m = V3.sub(V3.add(S0, V3.sub(end, S0), 0.5), hug.middle), line = V3.norm(V3.sub(end, S0)), out = V3.norm(V3.add([m[0], m[1], -0.06], line, -V3.dot([m[0], m[1], -0.06], line))); pole = V3.norm(pole.map((n, i) => lerp3(n, out[i], hug.w))); }
+    // (An allemande: the elbow hangs straight below the line from the shoulder to the hand. So the forearm comes up steeply, the hand carries straight on
+    // from it with the fingers up, and the palm faces the side, flat against the other dancer's.)
+    if (rise) pole = V3.norm(pole.map((n, i) => lerp3(n, i === 2 ? -1 : 0, rise)));
     const E = bend(S0, end, D.arm * s * k2, fore * s * k2, pole), fwd = [-pole[0], -pole[1], -pole[2]];
     bone(BONE[h].arm, S0, E, fwd, D.arm); bone(BONE[h].fore, E, end, fwd, fore); const f0 = BONE[h].fore * 12, h0 = BONE[h].hand * 12; M.copyWithin(h0, f0, f0 + 12);
+    // (A palm turned up or down: the hand turns at the wrist, round the line of the forearm.)
+    const by = q.turn ? q.turn[h] : 0;
+    if (by) { const col = n => V3.norm([M[f0 + n], M[f0 + 4 + n], M[f0 + 8 + n]]), Z = col(2), Y0 = col(1), up0 = [0, 0, by > 0 ? -k : k], want = V3.norm(V3.add(up0, Z, -V3.dot(up0, Z))), turn = Math.atan2(V3.dot(V3.cross(Y0, want), Z), V3.dot(Y0, want)) * Math.min(1, Math.abs(by)), c = Math.cos(turn), n = Math.sin(turn);
+      for (let r = 0; r < 3; r++) { const i = h0 + r * 4, X1 = M[i], Y1 = M[i + 1]; M[i] = c * X1 + n * Y1; M[i + 1] = c * Y1 - n * X1; } }
+    if (hug) { const col = n => V3.norm([M[f0 + n], M[f0 + 4 + n], M[f0 + 8 + n]]), mix = (a, b) => a.map((v, i) => lerp3(v, b[i], hug.w)), Z = V3.norm(mix(col(2), on.fingers.map(v => -v))), y0 = mix(col(1), hug.palm.map(v => -k * v)), Y2 = V3.norm(V3.add(y0, Z, -V3.dot(y0, Z)));
+      put(BONE[h].hand, V3.cross(Y2, Z), Y2, Z, V3.add(end, Z, fore * s), s, s, s); }
     if (flatOf > 0) { const N = V3.norm([q.palm[0], q.palm[1], 0]), col = n => V3.norm([M[f0 + n], M[f0 + 4 + n], M[f0 + 8 + n]]), mix = (a, b) => a.map((v, i) => lerp3(v, b[i], flatOf)), Z = V3.norm(mix(col(2), [0, 0, -1])), y0 = mix(col(1), N.map(v => -k * v)), Y2 = V3.norm(V3.add(y0, Z, -V3.dot(y0, Z)));
       put(BONE[h].hand, V3.cross(Y2, Z), Y2, Z, V3.add(end, Z, fore * s), s, s, s); }
   }
@@ -49,6 +84,7 @@ function poseBones(M, q) {
 }
 
 // How high joined hands are held (metres), by figure; and the figures where somebody goes under them.
+const PALM_THICK = 0.016, MID_PALM = 0.285;   // (from the middle of a hand to its palm; and from the elbow to the middle of the palm)
 const PALMS_UP = 1.27;   // (a ricochet: palms pressed together, fingers up, between the chest and the shoulders)
 const HOLD_UP = { ...Contra.byFigure(f => f.handsUp !== 'overhead' && f.handsUp), wave: 1.24 };
 const HANDS_OVER = Contra.figuresThat(f => f.handsUp === 'overhead'), EYES_ON = Contra.figuresThat(f => f.eyesOn);

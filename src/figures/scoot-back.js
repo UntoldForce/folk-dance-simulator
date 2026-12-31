@@ -27,7 +27,10 @@
       }
       return out;
     },
-    hands: waveHolds('scootBack', 0.9),
+    // (The two in the middle turn by the right, as in any allemande; then everyone's hands for the new waves.)
+    hands: (dancers, move, around) => { const ins = [0, 1, 2, 3].filter(i => Math.cos(dancers[i].a || 0) * (around.cx - dancers[i].x) > 0), wave = waveHolds('scootBack', 0.9)(dancers, move, around);
+      return ins.length === 2 ? [{ ...hold(ins[0], 'R', ins[1], 'R', 0.26, 0.68), high: true }, ...wave] : wave; },
+    handsUp: 1.2,
 
     beats: 6,
     difficulty: 0.8,

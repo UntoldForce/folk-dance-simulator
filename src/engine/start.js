@@ -9,9 +9,9 @@ const Contra = (() => {
     lineSpacing: 3.0,       // m between line centers
     handHold: 0.7,          // m between dancers holding hands at arm's length
     ringGap: 0.9,           // m between neighbors holding hands in a circle
-    allemandeGap: 0.6,      // m between dancers turning in an allemande (a swing is 0.5)
+    allemandeGap: 0.6,      // m between dancers turning in an allemande (a swing is 0.44)
     allemandeLook: 1.05,    // rad (60 degrees): how far from facing each other dancers turn while allemanding
-    swingRadius: 0.25,      // m from the swing's center to each dancer
+    swingRadius: 0.22,      // m from the swing's center to each dancer
     swingBeatsPerTurn: 4,
     experience: 1,          // dancers' experience reading the progression, 0 (clueless) to 1 (knows every rule); see formGroups and startPass
     flow: 1,                // how much dancers flow from one move into the next, 0 (each move on its own) to 1; see flowOf

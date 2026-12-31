@@ -1,13 +1,14 @@
   // Down (or up) the outside (The Caller's Box, "down outside"; Chorus Jig): the active couple turn out, away from
   // each other, and walk individually down the outside of their own line, behind the others, two places unless said;
-  // "up the outside" comes back up the same lane, the same distance, and in to place. The others stand.
+  // "up the outside" comes back up the same lane, the same distance, and in to place. In a contra the others
+  // take a step in to make room, so the lane is closer to the set; in an English dance they stand.
   figure('outside', {
     name: 'Down the outside',
     about: 'The active couple turn out, away from each other, and walk down the outside of their own line, behind the others, two places; up the outside comes back the same way to place.',
 
     group: 'four',
     path(dancers, move, around) {
-      const keys = around.keys, act = move.who === 'twos' ? '2' : '1', dir = move.dir === 'up' ? 1 : -1, gap = around.p.neighborGap, half = around.p.partnerGap / 2;
+      const keys = around.keys, act = move.who === 'twos' ? '2' : '1', dir = move.dir === 'up' ? 1 : -1, gap = around.p.neighborGap, half = around.p.partnerGap / 2, wide = half + (around.english ? 0.5 : 0.35);
       // (Into a line of four across the set, facing down or up, the actives in the middle: they come up the outside past
       // the others and in above them, then step down into the middle as the others step out to the ends.)
       if (move.intoLine) {
@@ -18,7 +19,7 @@
           const side = Math.sign(d.x - around.cx) || (keys[i][0] === 'L' ? -1 : 1);
           if (keys[i][1] !== act) { const e = { x: around.cx + side * 1.05, y: yL };
             return u => { const s = mj(clamp01((u - 0.55) / 0.45)); return { x: lerp(d.x, e.x, s), y: lerp(d.y, e.y, s), a: settle(d.a, FL, clamp01((u - 0.5) / 0.5), 0.4) }; }; }
-          const lane = around.cx + side * (half + 0.5), inLane = Math.abs(d.x - lane) < 0.25, pts = [{ x: d.x, y: d.y }];
+          const lane = around.cx + side * wide, inLane = Math.abs(d.x - lane) < 0.25, pts = [{ x: d.x, y: d.y }];
           if (!inLane) pts.push({ x: lane, y: d.y + 0.45 });
           pts.push({ x: lane, y: yL + 0.3 }, { x: around.cx + side * 0.75, y: yL + 0.6 }, { x: around.cx + side * 0.35, y: yL });
           const path = evenly(spline(pts));
@@ -28,8 +29,8 @@
       }
       return dancers.map((d, i) => {
         const across = d.x > around.cx ? Math.PI : 0;
-        if (keys[i][1] !== act) return u => ({ ...d, a: settle(d.a, across, u, 0.2) });
-        const out = Math.sign(d.x - around.cx) || (keys[i][0] === 'L' ? -1 : 1), lane = around.cx + out * (half + 0.5), F = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+        if (keys[i][1] !== act) return around.english ? u => ({ ...d, a: settle(d.a, across, u, 0.2) }) : aside(d, move, around, -ASIDE);
+        const out = Math.sign(d.x - around.cx) || (keys[i][0] === 'L' ? -1 : 1), lane = around.cx + out * wide, F = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
         const yT = d.y + dir * 2 * gap;
         const inLane = Math.abs(d.x - lane) < 0.25, pts = [{ x: d.x, y: d.y }];
         if (!inLane) pts.push({ x: lane, y: d.y + dir * 0.45 });
@@ -41,7 +42,7 @@
       });
     },
     hands: 'none',
-    how: 'Turn out, away from the center, and walk down (or up) behind your own line, outside the set.',
+    how: 'Turn out, away from the center, and walk down (or up) behind your own line, outside the set. The others step in a little to make room.',
 
     beats: 6,
     difficulty: 0.2,
@@ -54,7 +55,7 @@
     lesson: {
       by: 'active',
       steps: [
-        [1, 'Turn away from your partner and walk down behind your own line.', 'Stand still.'],
+        [1, 'Turn away from your partner and walk down behind your own line.', 'Take a step in to make room, and stay there till they’re back.'],
         [7, 'Slow down, and get ready to turn.', 'They’ll be back.'],
       ],
       end: 'Below where you began, outside the set.',

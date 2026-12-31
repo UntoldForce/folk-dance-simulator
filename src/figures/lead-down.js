@@ -22,7 +22,8 @@
         });
       }
       return dancers.map((d, i) => {
-        // The others step back a touch to let them by.
+        // The others step back to let them by: in a contra a good step, in an English dance only a touch.
+        if (keys[i][1] !== act && !around.english) return aside(d, move, around, ASIDE);
         if (keys[i][1] !== act) return u => ({ ...d, x: d.x + Math.sign(d.x - around.cx) * 0.06 * bump(u), a: settle(d.a, d.x > around.cx ? Math.PI : 0, u) });
         // Lark on the left of the way they face, inside hands joined, close enough to pass the others clear.
         // (Each stays on their own side of the middle: proper, the lark is then on the right going down. Only if the two
@@ -32,13 +33,17 @@
         // ("Down the middle and back": halfway through they turn in toward each other, and lead back up to place.)
         if (move.back) return u => { const s = mj(u / 0.12) - mj((u - 0.88) / 0.12), t = trap(clamp01((u - 0.08) / 0.4), 0.25) - trap(clamp01((u - 0.54) / 0.4), 0.25), out = d.x > around.cx ? Math.PI : 0;
           return { x: lerp(d.x, x1, s), y: d.y + (y0 - d.y) * s + dir * 1.25 * walk * t, a: lerpAngle(settle(d.a, F, u, 0.1) + sideOf * -dir * -Math.PI * mj((u - 0.44) / 0.12), out, mj((u - 0.88) / 0.12)) }; };
+        // (Coming straight back up, they turn in toward each other at the bottom, not both over the same shoulder: Nicole.)
+        const turn = move.turnIn ? -sideOf * Math.PI : 0;
         return u => { const s = mj(u / 0.2), t = trap(clamp01((u - 0.15) / 0.85), 0.2);
-          return { x: lerp(d.x, x1, s), y: lerp(d.y, y0, s) + dir * walk * t, a: settle(d.a, F, u, 0.15) }; };
+          return { x: lerp(d.x, x1, s), y: lerp(d.y, y0, s) + dir * walk * t, a: settle(d.a, F, u, 0.15) + turn * mj((u - 0.8) / 0.2) }; };
       });
     },
     hands: (dancers, move, around) => { const act = move.who === 'twos' ? '2' : '1', two = dancers.map((d, i) => i).filter(i => (around.keys[i] || '')[1] === act);
-      return two.length === 2 ? (move.back ? [hold(two[0], 'near', two[1], 'near', 0.1, 0.47), hold(two[0], 'near', two[1], 'near', 0.55, 0.9)] : [hold(two[0], 'near', two[1], 'near', 0.15, 1)]) : []; },
-    how: 'Join near hands with your partner and walk down (or up) the center of the set.',
+      // (Coming straight back up, they've turned round, so it's the other hands that are near.)
+      if (two.length === 2 && move.cameBack) { const [l, r] = dancers[two[0]].x < dancers[two[1]].x ? two : [two[1], two[0]]; return [hold(l, 'R', r, 'L', 0.15, 1)]; }
+      return two.length === 2 ? (move.back ? [hold(two[0], 'near', two[1], 'near', 0.1, 0.47), hold(two[0], 'near', two[1], 'near', 0.55, 0.9)] : [hold(two[0], 'near', two[1], 'near', 0.15, move.turnIn ? 0.88 : 1)]) : []; },
+    how: 'Join near hands with your partner and walk down (or up) the center of the set. The others step back to make room.',
 
     difficulty: 0.1,
 
@@ -50,7 +55,7 @@
     lesson: {
       by: 'active',
       steps: [
-        [1, 'Take your partner’s hand and walk down the middle of the set.', 'Stand still, or move up a little to make room.'],
+        [1, 'Take your partner’s hand and walk down the middle of the set.', 'Take a step back to make room, and stay there till they’re back.'],
         [7, 'Slow down, and get ready to turn.', 'They’ll be back.'],
       ],
       end: 'Down the middle of the set, side by side.',
@@ -67,7 +72,7 @@
         lesson: {
           by: 'active',
           steps: [
-            [1, 'Take your partner’s near hand and walk down the middle.', 'Stand still.'],
+            [1, 'Take your partner’s near hand and walk down the middle.', 'Step back a little to make room.'],
             [4, 'Let go, turn in toward each other, and take the other hands.', 'They’re on their way back.'],
             [5, 'Lead back up to your places.', 'Stay where you are.'],
           ],

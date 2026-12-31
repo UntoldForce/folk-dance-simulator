@@ -42,14 +42,50 @@
     far.sort((x, y) => x - y); const near = far.filter(v => v < 0.08).length / far.length; if (near < 0.97) out.push(`only ${(near * 100).toFixed(1)}% of feet are in place`);
     return { n, near, most: far[far.length - 1], bad: out.length, out: out.filter((x, i) => out.findIndex(y => y.split(' at')[0] === x.split(' at')[0]) === i).slice(0, 12) };
   });
-  // A ricochet: palms flat together, fingers up, like a high ten; and nowhere else do hands bend back like that.
+  // A ricochet: palms flat together, fingers up, like a high ten; and nowhere else do hands bend back like that (but round a back, in a swing).
   const palms = await q.evaluate(() => {
     const c = Contra.compile(Contra.parseDance('Formation: improper\nA1\n(8) Neighbors swing\n(8) Half hey, robins pass right to start, larks ricochet\nA2\n(8) Neighbors allemande right 1x'), { lines: 1, sets: 1, passes: 1 }), M = new Float32Array(BONES * 12), H = c.calls[1].holds[0];
     const hands = t => peopleAt(c, t).filter(f => f.lark).map(f => { poseBones(M, f); return ['L', 'R'].map(h => { const b = BONE[h].hand * 12, g = BONE[h].fore * 12, k = h === 'L' ? 1 : -1; return { up: -M[b + 10], palm: [-k * M[b + 1], -k * M[b + 5]], at: [0, 1, 2].map(r => M[b + r * 4 + 2] * -BODY.fore + M[b + r * 4 + 3]), bent: M.subarray(b, b + 12).some((v, i) => Math.abs(v - M[g + i]) > 1e-6) }; }); });
     const [a, b] = hands((H.t0 + H.t1) / 2), apart = Math.max(...[0, 1].map(i => Math.hypot(...a[i].at.map((v, n) => v - b[1 - i].at[n])))), facing = Math.max(...[0, 1].map(i => a[i].palm[0] * b[1 - i].palm[0] + a[i].palm[1] * b[1 - i].palm[1]));
-    return { up: Math.min(...[...a, ...b].map(h => h.up)), apart, facing, high: a[0].at[2], others: [4, 20].some(t => hands(t).flat().some(h => h.bent)) };
+    return { up: Math.min(...[...a, ...b].map(h => h.up)), apart, facing, high: a[0].at[2], others: [4, 20].some(t => hands(t).some(two => two.some((h, i) => h.bent && !(t === 4 && i === 1)))) };
   });
   check(palms.up > 0.97 && palms.facing < -0.95 && palms.apart < 0.06 && palms.high > 1.1 && palms.high < 1.45 && !palms.others, `A ricochet is palm to palm, fingers up (${JSON.stringify(palms)})`);
+  // In a swing no arm goes through anybody's chest, coming in from a balance by both hands or not; the lark's right hand lies on the
+  // robin's left shoulder blade (Nicole).
+  const arms = await q.evaluate(() => {
+    const out = { clear: 9, where: '', blade: 0 }, seg = (M, b, z) => [0, 1, 2].map(r => M[b * 12 + r * 4 + 2] * z + M[b * 12 + r * 4 + 3]);
+    const into = (M, p) => { const o = BONE.chest * 12, d = [0, 1, 2].map(r => p[r] - M[o + r * 4 + 3]); return [0, 1, 2].map(n => { const v = [M[o + n], M[o + 4 + n], M[o + 8 + n]]; return (v[0] * d[0] + v[1] * d[1] + v[2] * d[2]) / (v[0] ** 2 + v[1] ** 2 + v[2] ** 2); }); };
+    for (const line of ['(8) Neighbors swing', '(16) Neighbors balance & swing', '(16) Neighbors waltz around']) {
+      const c = Contra.compile(Contra.parseDance('Formation: improper\nA1\n(8) Circle left\n' + line), { lines: 1, sets: 1, passes: 1, loop: false }), k = c.calls[c.calls.length - 1];
+      for (let t = 7; t <= k.t1; t += 0.25) { const M = {}; for (const p of peopleAt(c, t)) poseBones(M[p.d.id] = new Float32Array(BONES * 12), p);
+        for (const h of k.holds.filter(h => h.frame && h.bh === 'back')) { const wide = wearing(c.dancers.find(d => d.id === h.b)).round || 1; for (const x of [h.a, h.b]) for (const s of ['L', 'R']) for (const y of [h.a, h.b]) for (const [bone, len] of [['arm', BODY.arm], ['fore', BODY.fore]]) for (let i = x === y && bone === 'arm' ? 7 : 0; i <= 10; i++) {
+          const [f, l, u] = into(M[y], seg(M[x], BONE[s][bone], -len * i / 10)); if (u < 0 || u > 0.36) continue; const r = Math.hypot(f / 0.105, l / 0.15) / (y === h.b ? wide : 1); if (r < out.clear) { out.clear = r; out.where = `${line} ${t - k.t0} ${x}${s} ${bone}${i} in ${y}`; } }
+        if (/swing/.test(line) && t > h.t0 + 2 && t < h.t1 - 1) { const [f, l, u] = into(M[h.b], seg(M[h.a], BONE.R.hand, -0.3)); out.blade = Math.max(out.blade, Math.hypot(f + 0.12 * wide, l - 0.09, u - 0.21)); } } } }
+    return out; });
+  check(arms.clear > 0.9 && arms.blade < 0.08, `In a swing the arms go round, not through, and the hand is on the shoulder blade (${arms.clear.toFixed(2)}: ${arms.where}; ${arms.blade.toFixed(3)})`);
+  // In every contra and square allemande, wherever there's one in a move, open palms are flat together just below the shorter one's shoulder, the wrist straight and
+  // the forearm coming up from a low elbow; and out of a balance the hands going to the back and the shoulder go in one sweep, up from
+  // where they were held, without stopping on the way (Nicole).
+  const high = await q.evaluate(() => {
+    const out = [], end = (M, b, z) => [0, 1, 2].map(r => M[b * 12 + r * 4 + 2] * z + M[b * 12 + r * 4 + 3]), bones = (c, t) => { const M = {}; for (const p of peopleAt(c, t)) poseBones(M[p.d.id] = new Float32Array(BONES * 12), p); return M; };
+    const way1 = (M, b, n) => { const v = [0, 1, 2].map(r => M[b * 12 + r * 4 + n]), l = Math.hypot(...v); return v.map(x => x / l); }, dot = (u, v) => u[0] * v[0] + u[1] * v[1] + u[2] * v[2];
+    for (const line of ['(8) Neighbors allemande right 1x', '(8) Partners allemande left 1½', '(16) Contra corners', '(4) Form long waves (NR, robins face in)\n(8) Scoot back', '(4) Form a wave of four (NR, WL)\n(8) Swing through', '(4) Form a wave of four (NR, WL)\n(8) Spin the top', '(8) Neighbors swing\n(8) Star promenade']) {
+      const c = Contra.compile(Contra.parseDance('Formation: improper\nA1\n' + line), { lines: 1, sets: 3, passes: 1, loop: false }), k = c.calls[c.calls.length - 1], r = { n: 0, low: [], up: [], elbow: [], facing: [], apart: [], wrist: [] };
+      for (const h of k.holds.filter(h => h.high && h.t1 > k.t0 + 0.5)) { const t = (Math.max(h.t0, k.t0) + h.t1) / 2, M = bones(c, t), ids = h.b ? [h.a, h.b] : Contra.handsAt(c, t)[h.a][h.ah].level, B = BONE[h.ah], side = h.ah === 'L' ? 1 : -1; r.n++;
+        const two = ids.map(id => ({ top: end(M[id], B.arm, 0)[2], elbow: end(M[id], B.fore, 0)[2], at: end(M[id], B.hand, -MID_PALM), up: -way1(M[id], B.hand, 2)[2], palm: way1(M[id], B.hand, 1).map(v => -side * v), wrist: dot(way1(M[id], B.hand, 2), way1(M[id], B.fore, 2)) })), short = Math.min(...two.map(x => x.top));
+        r.low.push(short - two[0].at[2]); r.up.push(...two.map(x => x.up)); r.elbow.push(...two.map(x => x.at[2] - x.elbow)); r.wrist.push(...two.map(x => x.wrist)); r.facing.push(dot(two[0].palm, two[1].palm)); r.apart.push(Math.hypot(...two[0].at.map((v, i) => v - two[1].at[i]))); }
+      const f = (g, v) => +g(...v).toFixed(2); out.push({ line: line.split('\n').pop(), n: r.n, low: [f(Math.min, r.low), f(Math.max, r.low)], up: f(Math.min, r.up), elbow: f(Math.min, r.elbow), facing: f(Math.max, r.facing), apart: f(Math.max, r.apart), wrist: f(Math.min, r.wrist) }); }
+    const c = Contra.compile(Contra.parseDance('Formation: improper\nA1\n(8) Circle left\n(16) Neighbors balance & swing'), { lines: 1, sets: 1, passes: 1, loop: false }), k = c.calls[2], h = k.holds.find(h => h.bh === 'shoulderR'), way = [];
+    for (let t = k.t0 - 0.25; t < k.t0 + 0.75; t += 0.125) { const at = t => { const M = bones(c, t), w = end(M[h.a], BONE.L.hand, -BODY.fore), s = end(M[h.b], BONE.R.arm, 0); return Math.hypot(...w.map((v, i) => v - s[i])); }; way.push(at(t) - at(t + 0.125)); }
+    return { out, way: way.map(v => +v.toFixed(3)) }; });
+  check(high.out.every(r => r.n && r.low[0] > -0.03 && r.low[1] < 0.05 && r.up > 0.4 && r.elbow > 0.12 && r.facing < -0.95 && r.apart < 0.05 && r.wrist > 0.999), `In every allemande open palms meet flat, fingers up and wrists straight, just below the shoulder (${JSON.stringify(high.out)})`);
+  check(high.way.every(v => v > 0.008), `Out of a balance, the robin's hand goes to the shoulder in one sweep (${high.way.join(', ')})`);
+  // A hand cast: the ones' palms face down, on the twos', which face up.
+  const casting = await q.evaluate(() => {
+    const pv = previewOf(POOL.find(d => d.label === 'Cast off'), { who: 'ones' }, 4), t = pv.t0 + 2, M = new Float32Array(BONES * 12), k = pv.c.calls[Contra.callIndexAt(pv.c, t)], H = Contra.handsAt(pv.c, t), F = peopleAt(pv.c, t);
+    return k.holds.map(h => { const hand = (id, other) => { const s = ['L', 'R'].find(s => H[id][s].with === other), b = BONE[s].hand * 12; poseBones(M, F.find(f => f.d.id === id)); return { up: (s === 'L' ? -1 : 1) * M[b + 9] / Math.hypot(M[b + 1], M[b + 5], M[b + 9]), at: [0, 1, 2].map(r => M[b + r * 4 + 2] * -BODY.fore + M[b + r * 4 + 3]) }; }, a = hand(h.a, h.b), b = hand(h.b, h.a); return { one: a.up, two: b.up, over: a.at[2] - b.at[2], apart: Math.hypot(...a.at.map((v, i) => v - b.at[i])) }; });
+  });
+  check(casting.length === 2 && casting.every(h => h.one < -0.6 && h.two > 0.6 && h.over > 0 && h.apart < 0.06), `Casting off, the ones' palms rest face down on the twos' (${JSON.stringify(casting)})`);
   check(bad.bad === 0 && bad.n > 5000, `In every move, the bodies stand on the dance's feet and hold its hands (${bad.n} figures looked at; ${(bad.near * 100).toFixed(1)}% of feet in place, the furthest ${bad.most.toFixed(2)} m off, on its toes${bad.bad ? `; ${bad.bad} wrong: ${bad.out.join('; ')}` : ''})`);
 
   // Nothing about a body jerks: how suddenly each part changes its speed (metres per beat, per beat), over every move.
