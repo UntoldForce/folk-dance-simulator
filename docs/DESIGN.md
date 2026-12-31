@@ -2000,6 +2000,18 @@ the plane facing you. Everything that can be dragged can also be typed or chosen
 - **It saves itself**, except a basic move, which is only changed once you say **Dance it this way**.
 - A dance keeps the version it was given. Changing a move later doesn't change dances behind your back: **Update it in the dance** does it for the one on the floor.
 
+### Easier to change (December 2026)
+Ryan: "it's a bit difficult to edit the move itself. I was trying to fix the Dolphin heys and the two handed turns using the move editor but it's not easy." A basic move opened as a thicket: up to 28 points
+for each dancer, everybody's at once, and dragging one put a kink in the line. Two people couldn't be made to move as one at all. The tools are in the engine (`src/engine/move-tools.js`): each takes a move and gives a new one.
+
+- **Few points, and only the chosen dancer's** (`fewerNodes`): within 5 cm of the path it had. Where somebody faces the way they're going it says so, instead of an angle at every point, so they still do when the path is changed. A hey for four went from 22 points to 7.
+- **Dragging bends the path** (`pullMove`): what's within two beats either side goes along, less the further off it is. *Moves only that*, *Bends a lot* and *Moves it all* are the other choices (`ed.reach`). The glow on the line shows how much.
+- **Draw** (`drawMove`): a line drawn by hand, smoothed, with as few points as keep to it.
+- **Move as one** (`ties`, `keepTogether`): who goes with whom, how (right behind, at the left, at the right, facing), how close and when. Dragging either moves the one in front, and the other is laid out again. *Right behind* walks where the other walked.
+  The points are really in the move, so it dances the same anywhere that has never heard of ties; a tie is only kept so it can be edited again. In a link it comes after everything else (a flag of 8), which earlier versions ignore.
+- **Hands by dragging** (`takeHands`): a hand onto a hand holds it, and away lets go. The buttons change the hold there is, for as long as it lasted, rather than adding another on top: one button makes one hand both.
+- **Words**: *points*, not nodes, on the page. Exact numbers are folded away.
+
 ### On a phone (December 2026)
 Ryan: "Moves page didn't work on smaller iPhone screens." It opened, but the floor began so far down that only a strip of it showed, Play and the beats were off the screen, and a finger on the floor couldn't scroll to them.
 - **The first screen has the whole tool**: the name, what to change and whose, the floor, Play and the beats, from the first iPhone SE up. The floor takes what's left (`--tall`, set in `fitFloor`). Who dances it, saving,

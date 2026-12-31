@@ -8,6 +8,7 @@
   //   hand:   { t, f, s, z }: metres in front of the body's middle, out to that hand's own side, and up from the floor
   //   step:   { t (the beat it lands), h: 'L' or 'R', f, s, a, kind: 'step', 'touch' or 'kick' }: where, from the body's middle, as they face
   //   hold:   { a, ah, b, bh, t0, t1, z }: people's numbers and hands; b null: hands together in the middle
+  //   ties:   the editor's: who goes with whom, and when (move-tools.js)
   // Moves are never changed in place: change one by making a new one. What's worked out from a move is kept with it.
   // Everybody goes from node to node along the smoothest path there is: the one with the least jerk (Flash and Hogan, 1985), which
   // is how people move of their own accord. Between nodes that's a curve of the fifth degree; at a node, nothing jumps but the jerk's own slope.
@@ -242,6 +243,7 @@
     const id = /^[a-z0-9]{4,16}$/.test(o.id || '') ? o.id : 'm' + Math.abs([...JSON.stringify([o.name, people])].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) | 0, 7)).toString(36).padStart(7, '0'), who = MOVE_WHO[size].includes(o.who) ? o.who : MOVE_WHO[size][0];
     const out = { id, name: moveName(o.name) || 'My move', about: String(o.about == null ? '' : o.about).replace(/\s+/g, ' ').trim().slice(0, MOVE_MAX.about), beats, size, who, people, holds };
     if (o.any) out.any = true; if (o.sym) out.sym = true;
+    const ties = (Array.isArray(o.ties) ? o.ties : []).filter(q => q && Number.isInteger(q.a) && Number.isInteger(q.b) && q.a >= 0 && q.b >= 0 && q.a < size && q.b < size && q.a !== q.b && TIES.includes(q.how)).slice(0, 12).map(q => { const t0 = T48(within(fin(q.t0), 0, beats - 0.5)); return { a: q.a, b: q.b, how: q.how, gap: CM(within(fin(q.gap, TIE_GAP[q.how]), 0.35, 2)), t0, t1: T48(within(fin(q.t1, beats), t0 + 0.5, beats)) }; }).sort((x, y) => x.t0 - y.t0 || x.a - y.a); if (ties.length) out.ties = ties;
     if (o.from && typeof o.from === 'object' && typeof o.from.label === 'string') { const m = {}; for (const [k, v] of Object.entries(o.from.m && typeof o.from.m === 'object' ? o.from.m : {}).slice(0, 12)) if (/^[a-z]{1,10}$/i.test(k) && (typeof v === 'string' ? v.length <= 40 : typeof v === 'number' && Number.isFinite(v) || typeof v === 'boolean')) m[k] = v; out.from = { label: o.from.label.slice(0, 40), m }; }
     return out;
   }
@@ -283,7 +285,7 @@
   const LOOKS_AT = ['way', 'back', 'mid'], SPOTS = ['near', 'L', 'R', 'back', 'shoulderR', 'shoulderL'], STEPS = ['step', 'touch', 'kick'];
   function packMove(o) {
     const m = tidyMove(o); if (!m) return null; const b = [], u = n => { n = Math.max(0, Math.round(n)); while (n > 127) { b.push(n % 128 + 128); n = Math.floor(n / 128); } b.push(n); }, z = n => { n = Math.round(n); u(n < 0 ? -2 * n - 1 : 2 * n); }, str = s => { const q = unescape(encodeURIComponent(s)); u(q.length); for (const c of q) b.push(c.charCodeAt(0)); };
-    b.push(1); u((m.any ? 1 : 0) + (m.sym ? 2 : 0) + (m.from ? 4 : 0)); u(m.size); u(m.beats * 2); str(m.id); str(m.name); str(m.about); u(MOVE_WHO[m.size].indexOf(m.who)); if (m.from) { str(m.from.label); str(JSON.stringify(m.from.m)); }
+    b.push(1); u((m.any ? 1 : 0) + (m.sym ? 2 : 0) + (m.from ? 4 : 0) + (m.ties ? 8 : 0)); u(m.size); u(m.beats * 2); str(m.id); str(m.name); str(m.about); u(MOVE_WHO[m.size].indexOf(m.who)); if (m.from) { str(m.from.label); str(JSON.stringify(m.from.m)); }
     for (const w of m.people) {
       u(MOVE_KEYS[8].indexOf(w.key)); u(w.path.length); let t = 0, x = 0, y = 0, a = 0;
       w.path.forEach((q, k) => { u((q.pin ? 1 : 0) + (q.stop ? 2 : 0) + (q.vx != null ? 4 : 0) + (q.a != null ? 8 : q.look != null ? 16 : 0)); if (k && k < w.path.length - 1) u((q.t - t) * 48); z((q.x - x) * 100); z((q.y - y) * 100); if (q.vx != null) { z(q.vx * 100); z(q.vy * 100); } if (q.a != null) { const d = Math.round(q.a * 360 / Math.PI); z(d - a); a = d; } else if (q.look != null) u(typeof q.look === 'number' ? q.look + 3 : LOOKS_AT.indexOf(q.look)); ({ t, x, y } = q); });
@@ -291,6 +293,7 @@
       const F = w.feet || []; u(F.length); let ft = 0; for (const q of F) { u(STEPS.indexOf(q.kind || 'step') * 2 + (q.h === 'R' ? 1 : 0)); u((q.t - ft) * 48); z(q.f * 100); z(q.s * 100); z(q.a * 360 / Math.PI); ft = q.t; }
     }
     u(m.holds.length); for (const h of m.holds) { u(h.a); u(h.b == null ? 0 : h.b + 1); u(SPOTS.indexOf(h.ah) * 8 + (h.b == null ? 0 : SPOTS.indexOf(h.bh))); u(h.t0 * 48); u((h.t1 - h.t0) * 48); u(h.z ? h.z * 100 : 0); }
+    if (m.ties) { u(m.ties.length); for (const q of m.ties) { u(q.a); u(q.b); u(TIES.indexOf(q.how)); u(q.gap * 100); u(q.t0 * 48); u((q.t1 - q.t0) * 48); } }   // (after everything else: a version from before there were any never gets this far, and dances the move the same)
     let s = ''; for (let i = 0; i < b.length; i += 3) { const n = b[i] * 65536 + (b[i + 1] || 0) * 256 + (b[i + 2] || 0); s += SHARE_AZ[n >> 18] + SHARE_AZ[(n >> 12) & 63] + (i + 1 < b.length ? SHARE_AZ[(n >> 6) & 63] : '') + (i + 2 < b.length ? SHARE_AZ[n & 63] : ''); }
     return s + shareSum(s);
   }
@@ -307,7 +310,8 @@
         const c = few(MOVE_MAX.steps), F = []; let ft = 0; for (let k = 0; k < c; k++) { const q = u(); ft += u() / 48; F.push({ kind: STEPS[q >> 1], h: q % 2 ? 'R' : 'L', t: ft, f: z() / 100, s: z() / 100, a: z() * Math.PI / 360 }); } if (c) w.feet = F; people.push(w);
       }
       const holds = [], c = few(MOVE_MAX.holds); for (let k = 0; k < c; k++) { const a = u(), bb = u(), q = u(), t0 = u() / 48, t1 = t0 + u() / 48, zz = u() / 100; holds.push({ a, ah: SPOTS[q >> 3], b: bb ? bb - 1 : null, bh: SPOTS[q & 7], t0, t1, ...(zz ? { z: zz } : {}) }); }
-      return tidyMove({ id, name, about, beats, size, who, any: !!(flags & 1), sym: !!(flags & 2), from, people, holds });
+      const ties = []; if (flags & 8) for (let k = few(12); k > 0; k--) { const a = u(), b = u(), how = TIES[u()], gap = u() / 100, t0 = u() / 48; ties.push({ a, b, how, gap, t0, t1: t0 + u() / 48 }); }
+      return tidyMove({ id, name, about, beats, size, who, any: !!(flags & 1), sym: !!(flags & 2), from, people, holds, ties });
     } catch (e) { return null; }
   }
 
