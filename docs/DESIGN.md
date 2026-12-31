@@ -2417,7 +2417,7 @@ stopping and starting that Smooth flow took away; (3) look over the finished mot
 - **Turning** (`TURNING`): a turn that's too fast is spread evenly over the moments around it, for no longer than it needs (2½ beats either side at most), keeping as near as it can to the way they'd have faced. Where even that would be
   a whirl, a full turn is left out. That's rare (24 of some 3,500), and never a twirl or a spin that's part of the move.
 - **Jolts** (`STEADY`): where anyone would be thrown about, everyone in the line is drawn at the middle of where they are over a slightly longer moment. The same for everyone, so couples, rings and held hands keep their shape. Nobody ends up more than 9 cm from
-  where they were. Not where it would push two people together, unless the jolt is much the worse of the two.
+  where they were. Not where it would push two people together, unless the jolt is much the worse of the two. Never closer than 41 cm, if they weren't already.
 - **Left alone**: the plan (`planAt`), so the checks, the ratings and who dances with whom; a move somebody made; everything, with Smooth flow off. Someone who's set the swing faster than usual gets the swing they asked for.
 - What's left are dances where somebody has to be somewhere they can't get to in time. That's for the dance's own fix, not for smoothing.
 - `tests/human-pace.js` holds every dance and move to it: 180° in a beat, 270° a beat at any moment, 6 m a beat each beat.

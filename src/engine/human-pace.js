@@ -10,7 +10,7 @@
   // And nobody is thrown about. Where somebody would change speed or direction faster than STEADY.push (metres a beat, each beat: about as hard as people push
   // off from the floor in a lively balance), everyone in their line is drawn at the middle of where they are over a slightly longer moment, up to
   // STEADY.most beats either way. The same for everyone, so couples, rings and held hands keep their shape; and most of the time nobody is touched.
-  const STEADY = { push: 2.8, most: 0.5, ease: 0.7 };
+  const STEADY = { push: 2.8, most: 0.5, ease: 0.7, near: 0.41 };
   function pacedOf(c) {
     if (c.paced) return c.paced;
     // (Someone who's set the swing going faster than usual gets the swing they asked for.)
@@ -33,7 +33,7 @@
     return out;
   }
   function squeezed(c, line, n, w, near) {
-    const h = TURNING.step, ids = c.paced.lines[line], N = Math.floor(c.total / h + 1e-6), r = Math.round(w / h), gap = (c.P || DEFAULTS).bodyGap - near;
+    const h = TURNING.step, ids = c.paced.lines[line], N = Math.floor(c.total / h + 1e-6), r = Math.round(w / h), gap = Math.max(STEADY.near, (c.P || DEFAULTS).bodyGap - near);
     for (let m = Math.max(r, n - r - 2); m <= Math.min(N - r, n + r + 2); m++) {
       const at = ids.map(id => { let x = 0, y = 0; for (let j = m - r; j <= m + r; j++) { const p = rawAt(c, id, j), g = j === m - r || j === m + r ? 0.5 : 1; x += p.x * g; y += p.y * g; } return { x: x / (2 * r), y: y / (2 * r) }; });
       for (let i = 0; i < ids.length; i++) for (let j = i + 1; j < ids.length; j++) { const d = dist(at[i], at[j]); if (d < gap && d < dist(rawAt(c, ids[i], m), rawAt(c, ids[j], m)) - 0.01) return true; }
