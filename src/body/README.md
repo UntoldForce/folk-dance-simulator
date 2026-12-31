@@ -28,6 +28,7 @@ Anything else in here is the folder's own business. (`node tests/front-doors.js`
 - `KINDS`, `SLEEVES`, `PATTERNS`, `EXTRAS`, `WEAR_COLORS`, `CLOTHES_SETS`, `DRAPE`: what there is to wear
 - `WARDROBE`, `wearing`, `outfit`: what's been chosen; what a dancer wears; clothes for anyone
 - `garments`, `sporransOf`: what to draw for it
+- `meshKit`, `chestOf`, `PANTS`: for the band: what models are built with; where somebody's chest is; colours for trousers
 - `Folk`: what a dancer people make can be, and their files
 - `folkSeat`, `folkAt`, `folkNumber`: who dances where; a number of their own
 - `folkMade`, `folkPaint`, `folkColors`, `folkSkirts`, `drawInk`, `ARMS_ONLY`: how one looks

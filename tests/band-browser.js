@@ -50,5 +50,16 @@
   check(!play.still.length, `everybody moves with the music ${play.still}`);
   check(!play.jump.length, `nobody jumps ${play.jump}`);
   check(!play.back.length, `a moment always looks the same, whichever way you come to it ${play.back}`);
+
+  // On the floor: the Band view has them all in the picture, whatever the hall and the screen; and they move as the dance does.
+  await q.evaluate(() => settings.set('view3d', 'on')); await q.waitForTimeout(400);
+  const seen = await q.evaluate(() => { const bad = [];
+    for (const h of Object.keys(HALLS)) { settings.set('hall', h); floor3.look('band'); floor3.camera.cut(); const c = floorDance.danced, m = hallPlace(h, c.bounds, c, settings.hallSize === 'real'), on = bandStage(m);
+      for (const asp of [2.6, 0.8]) { const A = floor3.camera.aim({ c, t: 20, people: [], bounds: c.bounds, hall: m, asp }), M = Camera.matrix(A), l = troupeOf(bandNow(20)), P = bandPlaces(on, l);
+        const inside = P.filter(p => { const [x, y] = on.at(p.x + on.x, p.y + on.y), z = on.z + p.z + 1.2, r = [0, 1, 3].map(i => M[i] * x + M[4 + i] * y + M[8 + i] * z + M[12 + i]); return r[2] > 0 && Math.abs(r[0] / r[2]) < 1 && Math.abs(r[1] / r[2]) < 1; }).length;
+        if (inside < l.length / 2) bad.push(`${h} ${asp}: ${inside} of ${l.length}`); } }
+    const c = floorDance.danced, look = t => JSON.stringify(bandAt(c.bounds, t, null, true, bandNow(t)).map(k => [...k.M].map(v => +v.toFixed(4)))), first = look(20.3), same = look(20.3) === first && look(20.6) !== first;
+    return { bad, same }; });
+  check(!seen.bad.length, `the Band view has the band in it, in every hall, wide or tall ${seen.bad}`); check(seen.same, 'they move with the dance, and stand still with it');
   await done();
 })();

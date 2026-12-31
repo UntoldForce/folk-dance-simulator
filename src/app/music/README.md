@@ -19,6 +19,7 @@ Anything else in here is the folder's own business. (`node tests/front-doors.js`
 
 - `music`, `startAudio`: the sound of the page, and turning it on
 - `bandReady`, `scheduleMusic`, `countIn`, `floorBand`: the band for the dance: getting ready, the next notes, how long it counts in, your own tune
+- `bandNow`: who's playing what at a beat of the dance, for the stage
 - `DEFAULT_BAND`: the band it starts with
 - `tuneList`: fill the list of tunes again
 - `musicBox`: your own tunes

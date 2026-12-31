@@ -41,7 +41,7 @@ instrument('cello', { sits: 0.46, room: [1.05, 1], back: true, turn: 0.15, paint
   play: p => {
     const { line, b } = p, up = line.awake(b), string = line.glide(b, q => (q ? stringOf(q.lo, 36) : 1.5), 0.2), stop = line.glide(b, q => (q ? stopAt(q.lo, 36, 0.68) : 0.1), 0.2), u = line.bow(b, 0.09, 0.4), tilt = 0.3 - 0.2 * string;
     const lean = [0.13 + 0.03 * p.slow(8), 0.03 * p.slow(8, 2)], c = p.chest(lean), F0 = frameOf([0.54, 0.0, 0.012], V3.sub(c(0.1, 0.115, 0.36), [0.54, 0.0, 0.012]), [1, 0, 0.6]), F = shifted(F0, 0.32, 0, 0);
-    const P = on(F, 0.27, 0, 0.145 + 0.05 * (1 - up)), d = way(F, 0, Math.cos(tilt), Math.sin(tilt) * 0.8 + 0.1), B = frameOf(V3.add(P, d, u), d.map(v => -v), way(F, 0, 0, 1)), N = on(F, 0.98 - stop, 0, 0.12);
+    const P = on(F, 0.43, 0, 0.145 + 0.05 * (1 - up)), d = way(F, 0, Math.cos(tilt), Math.sin(tilt) * 0.8 + 0.1), B = frameOf(V3.add(P, d, u), d.map(v => -v), way(F, 0, 0, 1)), N = on(F, 0.98 - stop, 0, 0.12);
     return { lean, gaze: -0.1, nod: [0.12, -0.06], feet: { L: [0.42, 0.4], R: [0.38, -0.4] }, things: [['cello', F], ['bow', B]], R: grip(on(B, 0.02, 0, 0.02), way(B, 0.5, -0.5, -0.6), way(B, 0.4, 0, -0.8), [-0.3, -0.8, 0.1]), L: grip(N, way(F, -0.15, 1, 0.1), way(F, 0, 0.1, -1), [-0.2, 0.9, -0.4]) };
   } });
 
