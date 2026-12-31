@@ -2108,5 +2108,22 @@ for (const line of ['(16) Hey, robins pass right to start', '(8) Half hey, robin
   const b = dance('Triplet - Proper', 'Ones cast to the bottom'); check(at(b, '1L', 7.999).y < at(b, '3L', 7.999).y - 0.5 && at(b, '1L', 7.999).x < 0, 'cast to the bottom: the ones are last, on their own sides');
 }
 
+// Two hands are two hands, however it's written (Ryan: "two handed turns are using only one hand"): Penguin Pam's card says "two hand turn".
+{
+  const ways = ['Partner two-hand turn', 'Partners two hand turn 1½', 'Partners two handed turn once', 'Neighbors 2-hand turn', 'Partner turn both hands', 'Turn your partner with two hands', 'P 2HT', 'First corners two hands turn'], bad = [];
+  for (const w of ways) { const c = Contra.compile(Contra.parseDance(`Formation: improper\nA1\n(8) ${w}`), { lines: 1, sets: 1, passes: 1, loop: false }), H = Contra.handsAt(c, 4), who = c.dancers.filter(d => H[d.id].L.with && H[d.id].R.with && H[d.id].L.with === H[d.id].R.with); if (who.length < (/corners/.test(w) ? 2 : 4)) bad.push(w); }
+  check(!bad.length, `a two-hand turn is by both hands, however it's written ${bad}`);
+  check(['Partner right hand turn', 'Neighbor left hand turn', 'Turn partner by the right hand'].every(w => Contra.parseFigure(w).fig === 'handTurn') && Contra.parseFigure('Partners two hand turn 1½').turns === 1.5, 'and one hand is still one');
+}
+// A dolphin hey: the pair are one, one right behind the other, and the lead changes at each end.
+for (const [form, line] of [['improper', 'Ones dolphin hey'], ['improper', 'Twos dolphin hey'], ['proper', 'Ones dolphin hey'], ['improper', 'Ones half dolphin hey'], ['improper', 'Dolphin hey, start with ones passing second lark by right shoulders'], ['improper', 'Dolphin hey, start with larks passing second robin by left shoulders']]) {
+  const c = Contra.compile(Contra.parseDance(`Formation: ${form}\nA1\n(16) ${line}`), { lines: 1, sets: 1, passes: 1, loop: false }), n = /Twos/.test(line) ? '2' : '1', a = `0.${n}L`, b = `0.${n}R`, rest = c.dancers.map(d => d.id).filter(i => i !== a && i !== b), at = (i, t) => Contra.planAt(c, i, t), far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y);
+  let least = 9, most = 0, near = 9, fast = 0, turn = 0, was = 0, swaps = 0, behind = 0, all = 0;
+  for (let t = 3; t <= 13; t += 0.1) { const p = at(a, t), q = at(b, t), d = far(p, q); least = Math.min(least, d); most = Math.max(most, d); for (const r of rest) near = Math.min(near, far(p, at(r, t)), far(q, at(r, t)));
+const g = [t - 0.1, t + 0.1].map(z => { const v = at(a, z), w = at(b, z); return { x: v.x + w.x, y: v.y + w.y }; }), h = Math.atan2(g[1].y - g[0].y, g[1].x - g[0].x), on = ((p.x - q.x) * Math.cos(h) + (p.y - q.y) * Math.sin(h)) / d, lead = Math.sign(on); all++; if (Math.abs(on) > 0.7) behind++; if (was && lead !== was) swaps++; was = lead; }
+  for (let t = 0.1; t < 15.9; t += 0.1) for (const i of [a, b]) fast = Math.max(fast, far(at(i, t - 0.05), at(i, t + 0.05)) / 0.1);
+  check(least > 0.38 && most < 0.72 && near > 0.33 && fast < 1.45 && swaps === (/half/.test(line) ? 1 : 2) && behind / all > 0.6, `${form}: ${line}: the two go as one (${least.toFixed(2)} to ${most.toFixed(2)} m apart, ${near.toFixed(2)} from the others, ${fast.toFixed(2)} m a beat, ${swaps} changes of lead, ${Math.round(100 * behind / all)}% one behind the other)`);
+}
+
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
