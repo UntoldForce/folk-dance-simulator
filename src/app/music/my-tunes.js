@@ -29,13 +29,15 @@ function playSpan(song, chans, from, to, when, ticksPerSec, joining, only) {
 }
 // Your song for the dancers, a beat at a time (from playBeat), at the dance's tempo. A song shorter than the dance goes round
 // again, starting afresh at the top of each time through; one twice as long or more is spread over that many times through.
+// (Which beat of a song that is, at beat b of a time through that's `per` beats long.)
+const beatIn = (song, b, pass, per) => { const L = Score.beatsOf(song), n = Math.max(1, Math.round(L / per)); return L < per ? b % L : (pass % n) * per + b; };
 const floorBand = {
   desk: null, song: null, chans: [],
   play(song, b, pass, per, when, beatsPerSec, only) {
     if (!this.desk || this.desk.ac !== music.ctx) this.desk = Band.desk(music.ctx, music.out, 1.5);
     // (Another song: the last notes of the one before ring on until this one starts.)
     if (this.song !== song) { for (const c of this.chans) { for (const n of c.live) n.stop(when); setTimeout(() => c.close(), Math.max(0, when - music.ctx.currentTime) * 1000 + 150); } this.song = song; this.chans = song.tracks.map(t => Band.channel(this.desk, t.inst, t.vol, t.pan)); }
-    const L = Score.beatsOf(song), n = Math.max(1, Math.round(L / per)), at = L < per ? b % L : (pass % n) * per + b;
+    const L = Score.beatsOf(song), at = beatIn(song, b, pass, per);
     if (at < L) playSpan(song, this.chans, at * Score.BEAT, (at + 1) * Score.BEAT, when, beatsPerSec * Score.BEAT, false, only);
   },
   hush() { for (const c of this.chans) c.stop(); },

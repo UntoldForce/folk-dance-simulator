@@ -19845,10 +19845,11 @@ const songOf = v => (v.startsWith('song:') ? musicBox.get(v.slice(5)) : null), p
 // Where the dance balances: both steps of each, in beats from the start of a time through.
 const balances = () => (floorDance.danced ? floorDance.danced.calls.filter(k => k.pass === 0 && /^balance/.test(k.fig || '')).flatMap(k => { const out = []; for (let t = k.t0; t < k.t1; t += 2) out.push(t); return out; }) : []);
 const DEFAULT_BAND = 'contra', played = new Map();
-function danceSong(pass) {
-  const set = mySet(), q = set && medleyAt(set, pass, x => passesOf(x.tune)).item, v = q ? q.tune : settings.tune, band = q && q.band || settings.band;
-  const mine = songOf(v), melody = settings.melody; if (mine && (melody || mine.tracks.some(q => RHYTHM.includes(q.inst) && q.notes.length))) return mine;
-  const t = tuneFor(pass, v), hits = settings.bigHits ? balances() : [], key = `${t.id} ${band} ${melody} ${hits}`; if (!played.has(key)) { if (played.size > 60) played.clear(); played.set(key, arrange(t, BANDS[band] || BANDS[DEFAULT_BAND], { melody, hits })); } return played.get(key);
+const chosenFor = pass => { const set = mySet(), q = set && medleyAt(set, pass, x => passesOf(x.tune)).item, band = q && q.band || settings.band; return { v: q ? q.tune : settings.tune, band: Object.hasOwn(BANDS, band) ? band : DEFAULT_BAND }; };
+function danceSong(pass, melody = settings.melody) {
+  const { v, band } = chosenFor(pass);
+  const mine = songOf(v); if (mine && (melody || mine.tracks.some(q => RHYTHM.includes(q.inst) && q.notes.length))) return mine;
+  const t = tuneFor(pass, v), hits = settings.bigHits ? balances() : [], key = `${t.id} ${band} ${melody} ${hits}`; if (!played.has(key)) { if (played.size > 60) played.clear(); played.set(key, arrange(t, BANDS[band], { melody, hits })); } return played.get(key);
 }
 // Before the first step, if you like (☰ Menu › Music › Before it starts): the band's potatoes, while the dancers wait.
 const countIn = () => (settings.music ? settings.countIn || 0 : 0);
@@ -19862,6 +19863,13 @@ function playBeat(b, when, beatsPerSec) {
 // The band gets ready when it's chosen, or as the dance starts, so it doesn't stumble.
 const bandReady = () => { if (music.ctx && dancePlayer.lead > 0) Band.ready(music.ctx, countSong()); if (music.ctx && settings.music) return Band.ready(music.ctx, danceSong(floorDance.danced && floorDance.danced.perPass ? Math.floor(dancePlayer.beat / floorDance.danced.perPass) : 0)); };
 
+// Who's on the stage, and what they're playing at a beat of the dance (`playing` for bandAt, in src/scene/band/). They play whether or not you have the sound on. With "beat only", those who aren't heard stand by.
+function bandNow(beat) {
+  const c = floorDance.danced, per = (c && c.perPass) || 64, pass = Math.max(0, Math.floor(Math.min(beat, (c && c.total || 1e9) - 1e-6) / per)), heard = danceSong(pass), full = settings.melody ? heard : danceSong(pass, true), b = beat - pass * per, set = mySet();
+  const { v, band } = chosenFor(pass), own = songOf(v), from = own === heard ? own : full, silent = settings.melody ? [] : from.tracks.flatMap((t, i) => (from === own ? RHYTHM.includes(t.inst) : heard.tracks.some(q => q.part === t.part)) ? [] : [i]);
+  const lead = dancePlayer.lead > 0 ? countSong() : null, at = beatIn(from, b, set ? medleyAt(set, pass, x => passesOf(x.tune)).pass : pass, per);
+  return { song: from, band: own ? own.band : band, at, silent, intro: lead && { song: lead, at: Score.beatsOf(lead) - dancePlayer.lead }, toJSON: () => [from.id || from.name, band, at, silent, dancePlayer.lead] };   // (toJSON: what makes one picture differ from the next)
+}
 function scheduleMusic(beatsPerSec) {
   if (!music.ctx || music.ctx.state !== 'running') return;
   const at = dancePlayer.lead > 0 ? -dancePlayer.lead : dancePlayer.beat, ahead = at + 0.25 * beatsPerSec;   // (while the band counts in, we're before the beginning)
@@ -19912,13 +19920,15 @@ function playSpan(song, chans, from, to, when, ticksPerSec, joining, only) {
 }
 // Your song for the dancers, a beat at a time (from playBeat), at the dance's tempo. A song shorter than the dance goes round
 // again, starting afresh at the top of each time through; one twice as long or more is spread over that many times through.
+// (Which beat of a song that is, at beat b of a time through that's `per` beats long.)
+const beatIn = (song, b, pass, per) => { const L = Score.beatsOf(song), n = Math.max(1, Math.round(L / per)); return L < per ? b % L : (pass % n) * per + b; };
 const floorBand = {
   desk: null, song: null, chans: [],
   play(song, b, pass, per, when, beatsPerSec, only) {
     if (!this.desk || this.desk.ac !== music.ctx) this.desk = Band.desk(music.ctx, music.out, 1.5);
     // (Another song: the last notes of the one before ring on until this one starts.)
     if (this.song !== song) { for (const c of this.chans) { for (const n of c.live) n.stop(when); setTimeout(() => c.close(), Math.max(0, when - music.ctx.currentTime) * 1000 + 150); } this.song = song; this.chans = song.tracks.map(t => Band.channel(this.desk, t.inst, t.vol, t.pan)); }
-    const L = Score.beatsOf(song), n = Math.max(1, Math.round(L / per)), at = L < per ? b % L : (pass % n) * per + b;
+    const L = Score.beatsOf(song), at = beatIn(song, b, pass, per);
     if (at < L) playSpan(song, this.chans, at * Score.BEAT, (at + 1) * Score.BEAT, when, beatsPerSec * Score.BEAT, false, only);
   },
   hush() { for (const c of this.chans) c.stop(); },
@@ -20632,7 +20642,7 @@ function draw() {
   const ft = floorDance.couple ? followTags() : null;
   if (ft && ft.rel) { const key = ft.tags.map(q => q.id + q.text).join() + (ft.rel.out || ''); if (key !== draw.who) { draw.who = key; showWho(ft); } }
   (floor3.on ? floor3 : floor2).draw(floorDance.danced, dancePlayer.beat, { trail: settings.trailLen, focus: floorDance.couple, focusId: floorDance.dancer, full: true, hands: settings.hands, puzzled: settings.puzzled, fours: settings.fours, fives: settings.fives, hats: settings.hats, tags: ft && ft.tags,
-    hall: settings.hall, night: settings.hallNight, hallReal: settings.hallSize === 'real', playing: dancePlayer.playing, beatFor: 60 / (tempoNow() * settings.speed) });
+    band: floor3.on ? bandNow(dancePlayer.beat) : null, hall: settings.hall, night: settings.hallNight, hallReal: settings.hallSize === 'real', playing: dancePlayer.playing, beatFor: 60 / (tempoNow() * settings.speed) });
   if (!floor3.on) $('zoomIn').disabled = floor2.camera.zoom >= floor2.scene.camera.room - 0.01;   // grey out ＋ once it can't make the dancers bigger
   if (!$('journeyView').hidden) drawJourney();
   detailView.tick();
@@ -21706,18 +21716,13 @@ function bodyMesh() {
   part('bells', () => { for (const [, h] of sides) { loft([[-0.09, 0.05, 0.056, 0.05], [-0.09, 0.0605, 0.0675, 0.059], [-0.2, 0.0595, 0.066, 0.058], [-0.2, 0.048, 0.056, 0.046]], { bone: h.shin, mat: C.trim, n: 8, ends: false }); for (const z of [-0.108, -0.145, -0.182]) for (let i = 0; i < 6; i++) { const a = (i + (z === -0.145 ? 0.5 : 0)) / 6 * 2 * Math.PI; gem([(Math.cos(a) > 0 ? 0.063 : 0.069) * Math.cos(a), 0.061 * Math.sin(a), z], [0.0125, 0.0125, 0.0125], { bone: h.shin, mat: C.gold, n: 5, rows: 3 }); } } });
   // (The sporran hangs on the cloth, so it's made round its own middle and put there by `garments`.)
   part('sporran', () => { const o = { bone: B.hips, mat: C.eye }; loft([[-0.062, 0.01, 0.004, 0.045], [-0.042, 0.022, 0.004, 0.062], [0.018, 0.024, 0.004, 0.06], [0.053, 0.014, 0.004, 0.046]], { ...o, n: 8 }); loft([[0.026, 0.028, 0.004, 0.055], [0.058, 0.02, 0.004, 0.05], [0.066, 0.008, 0.004, 0.038]], { ...o, mat: C.metal, n: 8 }); for (const y of [-0.03, 0, 0.03]) rope([[0.026, y, 0.008, 0.005], [0.03, y, -0.012, 0.007], [0.028, y, -0.054, 0.011], [0.027, y, -0.058, 0.001]], { ...o, mat: C.white, n: 5 }); });
-  // The band: a fiddle under the chin, its bow, a guitar, and a caller's microphone; and the stage they stand on.
-  part('fiddle', () => { const o = { bone: B.chest, mat: C.wood, n: 8, rows: 4 }; gem([0.2, 0.11, 0.42], [0.1, 0.055, 0.02], o); gem([0.3, 0.145, 0.42], [0.075, 0.046, 0.019], o); box(B.chest, C.eye, [0.42, 0.18, 0.425], [0.075, 0.01, 0.009]); });
-  part('bow', () => box(B.R.fore, C.wood, [0.2, 0, -0.29], [0.3, 0.004, 0.004]));
-  part('guitar', () => { const o = { bone: B.chest, mat: C.wood, n: 8, rows: 4 }; gem([0.16, -0.08, 0.02], [0.055, 0.15, 0.13], o); gem([0.16, 0.08, 0.06], [0.05, 0.11, 0.1], o); box(B.chest, C.eye, [0.17, 0.36, 0.14], [0.012, 0.24, 0.02]); });
-  part('mic', () => { box(0, C.metal, [0.36, 0, 0.72], [0.007, 0.007, 0.72]); gem([0.33, 0, 1.46], [0.03, 0.03, 0.03], { bone: 0, mat: C.eye, n: 6 }); loft([[0, 0.13, 0.13, 0.13, 0.36], [0.015, 0.13, 0.13, 0.13, 0.36], [0.03, 0.012, 0.012, 0.012, 0.36]], { bone: 0, mat: C.metal, n: 10 }); });
-  part('stage', () => box(0, C.wood, [0, 0, -0.16], [0.75, 1, 0.16]));
   return (bodyMade = { v: new Float32Array(k.V), i: new Uint16Array(k.I), parts: k.parts, points: k.V.length / POINT });
 }
 
 // ----- The skeleton -----
 // Everything a dancer's bones need: where they stand (`x`, `y`, facing `a`, on a floor at `z`), their size `s`, their feet
 // (as `feetAt` gives them), which way they look (`gaze`, from the way they face), and what each hand reaches for (`{ x, y, z, w }`: w is how far it has gone out, 0 to 1).
+// (`hold` and `nod` are for the band: hands that hold an instrument, and a head bent over it.)
 // Fills `M` with one 3 × 4 matrix for each bone, and returns where the head is.
 const V3 = { sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add: (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
   cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm: a => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; } };
@@ -21775,7 +21780,8 @@ function poseBones(M, q) {
     const hug = h === 'R' && q.round && q.round.w > 0 ? { w: Math.min(1, q.round.w), ...armRound(q.round, s) } : null;
     // (Up to somebody's shoulder, the arm goes out in front. Close together, holding hands or each other, elbows are out, not in the ribs: `elbows`.)
     const up1 = h === 'L' && q.reached ? Math.min(1, q.reached) : 0, out1 = hug ? 0 : 0.8 * Math.min(1, 1.5 * (q.elbows || 0));
-    const rise = q.up ? Math.min(1, q.up[h]) : 0, fore = D.fore - (D.fore - 0.235) * Math.max(flatOf, hug ? hug.w : 0) - (D.fore - MID_PALM) * rise, S0 = V3.add(V3.add(W, up, D.shoulder * s), Y, k * D.shoulderSide * s * girth), t = hands[h], T0 = [t.x, t.y, z + t.z - 0.075 * s * flatOf], T = hug ? V3.add(T0.map((n, i) => lerp3(n, hug.wrist[i], hug.w)), V3.norm(V3.sub(hug.wrist, hug.middle)), 0.32 * hug.w * (1 - hug.w)) : up1 ? V3.add(V3.add(T0, X, 0.6 * up1 * (1 - up1)), Y, 0.5 * up1 * (1 - up1)) : T0, v = V3.sub(T, S0), d = Math.hypot(...v), most = (D.arm + fore) * s, k2 = Math.min(1.12, Math.max(1, d / most)), end0 = d > most * 1.12 ? V3.add(S0, V3.norm(v), most * 1.12) : T, on = hug && hug.lay(end0), end = hug ? end0.map((n, i) => lerp3(n, on.wrist[i], hug.w)) : end0;
+    // (Holding something, the wrist goes just where it's told, and so does the hand: `hold`, { f, p, elbow }: which way the fingers go, the palm and the elbow.)
+    const own = q.hold && q.hold[h], rise = q.up ? Math.min(1, q.up[h]) : 0, fore = own ? WRIST : D.fore - (D.fore - 0.235) * Math.max(flatOf, hug ? hug.w : 0) - (D.fore - MID_PALM) * rise, S0 = V3.add(V3.add(W, up, D.shoulder * s), Y, k * D.shoulderSide * s * girth), t = hands[h], T0 = [t.x, t.y, z + t.z - 0.075 * s * flatOf], T = hug ? V3.add(T0.map((n, i) => lerp3(n, hug.wrist[i], hug.w)), V3.norm(V3.sub(hug.wrist, hug.middle)), 0.32 * hug.w * (1 - hug.w)) : up1 ? V3.add(V3.add(T0, X, 0.6 * up1 * (1 - up1)), Y, 0.5 * up1 * (1 - up1)) : T0, v = V3.sub(T, S0), d = Math.hypot(...v), most = (D.arm + fore) * s, k2 = Math.min(1.12, Math.max(1, d / most)), end0 = d > most * 1.12 ? V3.add(S0, V3.norm(v), most * 1.12) : T, on = hug && hug.lay(end0), end = hug ? end0.map((n, i) => lerp3(n, on.wrist[i], hug.w)) : end0;
     // Which way the elbow points. With the arm forward, down and a little out (C), it's back and down (E0); for any other arm it's
     // carried round from there the shortest way. The only arm that leaves in doubt points up and back through the head.
     // (Seen from a little behind the shoulder, so that a hand passing close by it isn't in doubt either.)
@@ -21785,6 +21791,7 @@ function poseBones(M, q) {
     // (An allemande: the elbow hangs straight below the line from the shoulder to the hand. So the forearm comes up steeply, the hand carries straight on
     // from it with the fingers up, and the palm faces the side, flat against the other dancer's.)
     if (rise) pole = V3.norm(pole.map((n, i) => lerp3(n, i === 2 ? -1 : 0, rise)));
+    if (own && own.elbow) pole = V3.norm(own.elbow);
     const E = bend(S0, end, D.arm * s * k2, fore * s * k2, pole), fwd = [-pole[0], -pole[1], -pole[2]];
     bone(BONE[h].arm, S0, E, fwd, D.arm); bone(BONE[h].fore, E, end, fwd, fore); const f0 = BONE[h].fore * 12, h0 = BONE[h].hand * 12; M.copyWithin(h0, f0, f0 + 12);
     // (A palm turned up or down: the hand turns at the wrist, round the line of the forearm.)
@@ -21793,15 +21800,16 @@ function poseBones(M, q) {
       for (let r = 0; r < 3; r++) { const i = h0 + r * 4, X1 = M[i], Y1 = M[i + 1]; M[i] = c * X1 + n * Y1; M[i + 1] = c * Y1 - n * X1; } }
     if (hug) { const col = n => V3.norm([M[f0 + n], M[f0 + 4 + n], M[f0 + 8 + n]]), mix = (a, b) => a.map((v, i) => lerp3(v, b[i], hug.w)), Z = V3.norm(mix(col(2), on.fingers.map(v => -v))), y0 = mix(col(1), hug.palm.map(v => -k * v)), Y2 = V3.norm(V3.add(y0, Z, -V3.dot(y0, Z)));
       put(BONE[h].hand, V3.cross(Y2, Z), Y2, Z, V3.add(end, Z, fore * s), s, s, s); }
+    if (own) { const Z = own.f.map(v => -v), Y2 = own.p.map(v => -k * v); put(BONE[h].hand, V3.cross(Y2, Z), Y2, Z, V3.add(end, Z, fore * s), s, s, s); }
     if (flatOf > 0) { const N = V3.norm([q.palm[0], q.palm[1], 0]), col = n => V3.norm([M[f0 + n], M[f0 + 4 + n], M[f0 + 8 + n]]), mix = (a, b) => a.map((v, i) => lerp3(v, b[i], flatOf)), Z = V3.norm(mix(col(2), [0, 0, -1])), y0 = mix(col(1), N.map(v => -k * v)), Y2 = V3.norm(V3.add(y0, Z, -V3.dot(y0, Z)));
       put(BONE[h].hand, V3.cross(Y2, Z), Y2, Z, V3.add(end, Z, fore * s), s, s, s); }
   }
-  const N = V3.add(W, up, D.neck * s), hu = V3.norm([lean[0] * 0.4, lean[1] * 0.4, 1]); put(BONE.head, ...flat(a + gaze, hu), N, s * BODY.head, s * BODY.head, s * BODY.head);
+  const N = V3.add(W, up, D.neck * s), nod = q.nod || [0, 0], hu = V3.norm([lean[0] * 0.4 + nod[0], lean[1] * 0.4 + nod[1], 1]); put(BONE.head, ...flat(a + gaze, hu), N, s * BODY.head, s * BODY.head, s * BODY.head);
   return { x: N[0], y: N[1], z: N[2] + 0.13 * s };
 }
 
 // How high joined hands are held (metres), by figure; and the figures where somebody goes under them.
-const PALM_THICK = 0.016, MID_PALM = 0.285;   // (from the middle of a hand to its palm; and from the elbow to the middle of the palm)
+const WRIST = 0.235, PALM_THICK = 0.016, MID_PALM = 0.285;   // (from the middle of a hand to its palm; and from the elbow to the middle of the palm; WRIST: to the wrist)
 const PALMS_UP = 1.27;   // (a ricochet: palms pressed together, fingers up, between the chest and the shoulders)
 const HOLD_UP = { ...Contra.byFigure(f => f.handsUp !== 'overhead' && f.handsUp), wave: 1.24 };
 const HANDS_OVER = Contra.figuresThat(f => f.handsUp === 'overhead'), EYES_ON = Contra.figuresThat(f => f.eyesOn);
@@ -22805,7 +22813,7 @@ class FlatCamera {
 //   rings: the floor's boards run round the room, along the nearest wall, and meet at the corners: all the way in if it's true, or as far in as this (metres), with boards the length of the room beyond.
 //   aisle: if there's a low aisle down each side: its height, its depth, and how far in from the outer wall things reach above it (flags on poles).
 //   Higher up than the aisle, a wall is in your way from there on.
-//   apron: how far the stage comes out from its wall; deck: how high it is. lamps: [x, y, z, how far it reaches, how bright]. build: the room.
+//   apron: how far the stage comes out from its wall; deck: how high it is; open: how far across from its middle you can see it, if there are curtains (the band keeps to that). lamps: [x, y, z, how far it reaches, how bright]. build: the room.
 // Each hall is a file of its own: its facts first (`HALLS.nelson = {…}`), then the function that builds it. The menu goes
 // by the order of their places on the map (src/places/famous-places.js), so src/index.html lists them in the same order. To add one: docs/HALLS.md.
 const HALLS = {};
@@ -23008,7 +23016,7 @@ function grangeHall(k, h) {
 }
 HALLS.amherst = {
   about: 'Amherst, Massachusetts, 1911: the Masons’ hall on Main Street. Its size is from the town’s records, and the rest is measured from photos. The lines run along the hall here, past the band: the head of the set is on the left as you face them.',
-  W: 15.15, L: 10.3, H: 3.5, top: 3.5, floor: [0.96, 0.75, 0.48], rings: 4.3, apron: 0.1, deck: 0.81, band: 1.15, gap: 1.4, sideways: true, warm: [1.05, 1, 0.92], base: 1.1, build: pacificLodge,
+  W: 15.15, L: 10.3, H: 3.5, top: 3.5, floor: [0.96, 0.75, 0.48], rings: 4.3, apron: 0.1, deck: 0.81, band: 1.15, open: 1.85, gap: 1.4, sideways: true, warm: [1.05, 1, 0.92], base: 1.1, build: pacificLodge,
 };
 
 // The first-floor hall of Pacific Lodge, Amherst, Massachusetts (1911), where Downtown Amherst Contra dances: brown oak round tall windows with
@@ -23069,11 +23077,10 @@ function pacificLodge(k, h) {
     const B = 2.7, Q = 3.1, roof = 3.42, st = [0, 0.6, 2], C = PEACH; k.quad([-Q, B, D], [2 * Q, 0, 0], [0, 0, roof - D], C, 14, 6); k.quad([-Q, 0, D], [0, B, 0], [0, 0, roof - D], k.tone(C, 0.9), 6, 6); k.quad([Q, B, D], [0, -B, 0], [0, 0, roof - D], k.tone(C, 0.9), 6, 6); k.face([[-Q, 0, roof], [Q, 0, roof], [Q, B, roof], [-Q, B, roof]], k.tone(C, 0.86), st); k.face([[-Q, 0, H - 0.004], [Q, 0, H - 0.004], [Q, B, H - 0.004], [-Q, B, H - 0.004]], CREAM, [0, 1, 9]); k.face([[-Q, 0.16, lid], [Q, 0.16, lid], [Q, 0.16, roof], [-Q, 0.16, roof]], k.tone(C, 0.8), st); k.face([[-o, -proud, lid], [o, -proud, lid], [o, 0.16, lid], [-o, 0.16, lid]], OAK, st);
     for (const s of [-1, 1]) { k.face([[s * o, -proud, 0], [s * o, 0.16, 0], [s * o, 0.16, lid], [s * o, -proud, lid]], '#efbd8f', st); k.face([[s * o, 0.16, D], [s * Q, 0.16, D], [s * Q, 0.16, roof], [s * o, 0.16, roof]], k.tone(C, 0.7), st); const c = [s * 2.06, 0.34]; for (let i = 0; i < 9; i++) { const a = c[0] + s * (i - 4) * 0.055, b = i % 2 ? 0.03 : -0.03; k.face([[a, c[1] + b, D + 0.02], [a + s * 0.055, c[1] - b, D + 0.02], [a + s * 0.055, c[1] - b, lid + 0.1], [a, c[1] + b, lid + 0.1]], k.tone(BLUE, [0.8, 0.98][i % 2]), [a, -6, 2]); } }
     for (const [x, lit] of [[-1.7, 1], [-0.95, 0], [-0.2, 1], [0.55, 0], [1.1, 1], [1.7, 1]]) { k.turned(x, 0.62, [[0.05, roof - 0.17], [0.05, roof]], '#6a5a4c', 7); if (lit) { k.box([x, 0.62, roof - 0.175], [0.042, 0.042, 0.006], '#fff4d2', [1, 0, 0], [0, 1, 0], 1); k.lamp(x, 1.2, 2.95, 0.9, 0.62); } }
-    // (These belong to the wall, so that they aren't in the caller's way.) On it: a piano, a round table stood on its edge, a small table with a big bunch of flowers, and the lectern. Loudspeakers stand on the floor beside.
+    // (These belong to the wall, so that they aren't in the caller's way.) On it: a piano, a round table stood on its edge, and a small table with a big bunch of flowers. (The lectern in the photos is left out: the band needs its corner.) Loudspeakers stand on the floor beside.
     { const x = -1.35, y = 2.32; k.box([x, y + 0.08, D + 0.6], [0.74, 0.2, 0.6], '#2a1b16'); k.box([x, y + 0.06, D + 1.21], [0.77, 0.24, 0.018], '#38241c'); k.box([x, y - 0.22, D + 0.68], [0.72, 0.13, 0.035], '#2f1e18'); k.box([x, y - 0.25, D + 0.722], [0.64, 0.075, 0.008], '#f3eddc'); for (let i = 0; i < 14; i++) k.box([x - 0.58 + i * 0.089, y - 0.215, D + 0.735], [0.014, 0.045, 0.008], '#17110f'); for (const s of [-1, 1]) k.box([x + s * 0.69, y - 0.2, D + 0.32], [0.04, 0.05, 0.32], '#2a1b16'); }
     { const x = 0.75, y = B - 0.1, z = D + 0.63, r = 0.62, at = f => [x + r * Math.cos(f), y - 0.02 * Math.sin(f), z + r * Math.sin(f)], n = 22; k.face(Array.from({ length: n }, (_, i) => at(i / n * 2 * Math.PI)), '#4a2b20', [x, -6, z]); }
     { const x = 1.75, y = 2.2; k.box([x, y, D + 0.72], [0.42, 0.28, 0.015], '#5f4a6a'); for (let i = 0; i < 12; i++) k.box([x - 0.385 + i * 0.07, y - 0.285, D + 0.52], [0.035, 0.006, 0.2], i % 2 ? '#54415f' : '#66506f'); for (const s of [-1, 1]) k.box([x + s * 0.36, y, D + 0.35], [0.02, 0.2, 0.35], BLACK); k.turned(x, y, [[0.07, D + 0.735], [0.1, D + 0.82], [0.075, D + 0.93]], '#6d7f86', 8); let e = 5; const R = () => (e = e * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 46; i++) { const f = R() * 6.283, q = Math.sqrt(R()) * 0.3, z = D + 1.0 + R() * 0.3 * (1 - q * 1.8); k.turned(x + q * Math.cos(f), y + q * Math.sin(f) * 0.6, [[0.008, z - 0.03], [0.045, z], [0.028, z + 0.03], [0.001, z + 0.035]], ['#e2475f', '#f08a98', '#d42f45', '#f4b6b4', '#4f8a4d'][i % 5], 6); } }
-    { const x = -1.78, y = 0.62; k.box([x, y, D + 0.52], [0.21, 0.16, 0.52], '#8a5a33'); k.box([x, y - 0.17, D + 0.55], [0.15, 0.008, 0.38], '#73482a'); k.box([x, y - 0.02, D + 1.09], [0.27, 0.21, 0.02], '#9a673b', [1, 0, 0], [0, 0.95, 0.31], 0, [0, -0.31, 0.95]); }
     k.into('deck'); k.quad([-Q, 0, D], [2 * Q, 0, 0], [0, B, 0], BOARDS, 8, 4); k.quad([-o, -h.apron, D], [2 * o, 0, 0], [0, h.apron, 0], BOARDS, 6); k.box([0, -h.apron + 0.012, D - 0.035], [o, 0.02, 0.035], '#c98d4d');
     // The front of the stage: a blue skirt in pleats, and a brown board at its left end.
     { const y = -h.apron + 0.01, a0 = -o + 0.34, m = 58, t = D - 0.075; k.quad([-o, y, 0], [0.34, 0, 0], [0, 0, t], OAK, 1, 2); k.box([-o + 0.17, y - 0.006, t / 2], [0.1, 0.006, t / 2 - 0.1], PANEL); for (let i = 0; i < m; i++) { const p = a0 + (o - a0) * i / m, q = a0 + (o - a0) * (i + 1) / m, e = i % 2 ? 0.02 : 0; k.face([[p, y - e, 0.02], [q, y - 0.02 + e, 0.02], [q, y - 0.012 + e * 0.6, t], [p, y - e * 0.6, t]], k.tone(BLUE, [0.92, 1.12, 1.0, 1.18][i % 4]), [p, -9, 0.6]); } }
@@ -23426,7 +23433,7 @@ function avonworthPavilion(k, h) {
   k.into('W'); for (let i = 0; i < ny; i++) { const y = (lineY(i) + lineY(i + 1)) / 2; if (Math.abs(y - mid) > bw + 0.6 && i && i < ny - 1) picnic(-X + 1.15, y, true); } k.into('N'); for (let x = -X + 1.75; x < Math.min(-1.1, -X + 8); x += 2.75) picnic(x, -1.05, false); k.into('S'); for (let x = -X + 2; x < Math.min(X - 1.4, -X + 12); x += 3.1) picnic(x, -L + 1.05, false);
   { const speaker = (x, y, a) => { const u = [Math.cos(a), Math.sin(a), 0], v = [-u[1], u[0], 0]; k.turned(x, y, [[0.02, 0.25], [0.02, 1.62]], BLACK, 6); for (let i = 0; i < 3; i++) { const q = a + i * 2.09 + 0.5; beam([x, y, 0.72], [x + 0.36 * Math.cos(q), y + 0.36 * Math.sin(q), 0.02], 0.025, 0.025, BLACK); } k.box([x, y, 1.92], [0.17, 0.18, 0.31], '#282b31', u, v).box([x + u[0] * 0.172, y + u[1] * 0.172, 1.86], [0.006, 0.14, 0.2], '#3a3e45', u, v); };
     k.into('E'); speaker(X - 0.42, lineY(2) - 0.15, -2.2); speaker(X - 0.42, lineY(4) + 0.5, 2.6); const y = lineY(3) + 0.2, x = X - 0.46; k.box([x, y, 0.73], [0.37, 1.1, 0.02], WHITE); for (const s of [-1, 1]) for (const e of [-1, 1]) beam([x + e * 0.27, y + s * 0.85, 0.71], [x + e * 0.3, y + s * 0.72, 0], 0.025, 0.025, BLACK); k.turned(x + 0.1, y - 0.5, [[0.036, 0.75], [0.036, 0.95], [0.02, 1.0]], '#dfe8ee', 7); k.turned(x, lineY(2) - 0.95, [[0.2, 0], [0.26, 0.72], [0.29, 0.74], [0.29, 0.8], [0.01, 0.82]], '#2a3138', 9);
-    k.into('N'); for (const e of [2.2, 3.1, 5.2, 6.0]) if (e < X - 0.4) chair(k, h.beside * W + e - 3.35, -0.5, 0, [0, -1], WHITE, '#d8d6cf'); k.box([h.beside * W - 2.4, -0.6, 0.72], [0.4, 0.25, 0.02], '#b98d5c').box([h.beside * W - 2.4, -0.6, 0.79], [0.26, 0.19, 0.05], '#2f3640'); for (const s of [-1, 1]) beam([h.beside * W - 2.4 + s * 0.3, -0.6, 0], [h.beside * W - 2.4 - s * 0.3, -0.6, 0.71], 0.03, 0.03, '#b98d5c'); }
+    k.into('N'); for (const e of [5.2, 6.0]) if (e < X - 0.4) chair(k, h.beside * W + e - 3.35, -0.5, 0, [0, -1], WHITE, '#d8d6cf'); k.box([h.beside * W - 2.4, -0.6, 0.72], [0.4, 0.25, 0.02], '#b98d5c').box([h.beside * W - 2.4, -0.6, 0.79], [0.26, 0.19, 0.05], '#2f3640'); for (const s of [-1, 1]) beam([h.beside * W - 2.4 + s * 0.3, -0.6, 0], [h.beside * W - 2.4 - s * 0.3, -0.6, 0.71], 0.03, 0.03, '#b98d5c'); }
 
   // ---- Outdoors. The ground: lawn in front, well below the floor; at the back it's level, and then it climbs.
   const GRASS = night ? '#56743a' : '#7fa650', MEADOW = '#9cb164', far = 40, base = x => -1.62 + 1.54 * ease3(Math.max(0, Math.min(1, (x + X + 1) / (W + 1)))), hill = x => { const d = Math.max(0, x - X - 1.4); return -0.08 + 0.17 * d + 0.014 * d * d; };
@@ -25285,21 +25292,452 @@ function lightUp(cast, n, hall, light, lamps) {
     let j = 1; if (!nightly) { falls[j] = away; dark[j++] = 0.62; } for (let i = 0; i < 3 && j < 4 && near[i]; i++) { const [e, l] = near[i], d = [(l[0] - x) / Math.max(1.5, l[2]), (l[1] - y) / Math.max(1.5, l[2])], m = Math.max(1, Math.hypot(...d) / 0.9); falls[j] = d.map(v => v / m); dark[j++] = Math.min(1, (nightly ? 1.7 : 1.2) * (e - edge) / (near[0][0] || 1)); }
     k.lit = { L, around: [Math.min(2.2, sum - used) * (nightly ? 0.42 : 0.5), nightly ? 0.72 : 0.9, 0, lamps.much], falls, dark }; }
 }
-// ----- The band and the caller, on their stage at the top of the hall, keeping time -----
-// `b`: where the dancers are; `on`: the hall's own stage, or null for a plain one; `caller`: false when you're watching from the caller's place, so you're the caller.
-const bandStage = hall => hall && { at: hall.at, turn: hall.turn, x: (hall.h.beside || 0) * hall.W + (hall.h.bandAt || 0), y: hall.h.band == null ? 0.55 : hall.h.band, z: hall.h.deck };
-function bandAt(b, t, on, caller = true) {
-  const cx = (b.minX + b.maxX) / 2, spot = dx => on ? on.at(dx + on.x, on.y) : [cx + dx, b.maxY + 2.6], z = on ? on.z : 0.32, out = [], still = M => { const m = new Float32Array(BONES * 12); m.set(M); return m; }, plain = { C: garments(outfit(3, true), '#7a5230').C, threads: [1, 1, 1, 1, 1, 1], pat: [0, 0], arms: [], more: [], dim: 0, still: true };
-  if (!on) out.push({ M: still([0, 2.1, 0, cx, 1, 0, 0, b.maxY + 2.7, 0, 0, 1, z]), ...plain, parts: ['stage'] });
-  const beat = Math.sin(Math.PI * t), bob = k => ({ L: { x: 0, y: 0, a: 0, up: 0 }, R: { x: 0, y: 0, a: 0, up: Math.max(0, Math.sin(2 * Math.PI * (t + k))) * 0.45 } });
-  [[-1.15, 5, '#c9a15a', ['fiddle', 'bow'], () => ({ L: { f: 0.47, s: 0.2, z: 1.36 }, R: { f: 0.3 + 0.05 * beat, s: -0.16 - 0.16 * beat, z: 1.36 - 0.05 * beat } })], [0, 11, '#5fa88a', ['mic'], () => ({ L: { f: 0.24, s: 0.12, z: 1.28 }, R: { f: 0.2, s: -0.3, z: 1.05 + 0.05 * beat } })], [1.15, 8, '#a06cc0', ['guitar'], () => ({ L: { f: 0.2, s: 0.5, z: 1.13 }, R: { f: 0.24, s: -0.08, z: 0.98 + 0.07 * beat } })]].forEach(([dx, n, shirt, more, hold], i) => {
-    if (i === 1 && !caller) return;
-    const L = outfit(n * 13, i % 2 === 0), [x, y] = spot(dx), a = -Math.PI / 2 - dx * 0.12 + (on ? on.turn : 0), X = [Math.cos(a), Math.sin(a)], Y = [-Math.sin(a), Math.cos(a)], at = (f, s) => ({ x: x + X[0] * f + Y[0] * s, y: y + X[1] * f + Y[1] * s }), feet = bob(i * 0.5), M = new Float32Array(BONES * 12), hands = {}, H = hold();
-    for (const h of ['L', 'R']) { Object.assign(feet[h], at(0.04, h === 'L' ? 0.11 : -0.11), { a: a + (h === 'L' ? 0.2 : -0.2) }); hands[h] = { ...at(H[h].f, H[h].s), z: H[h].z * L.s, w: 1 }; }
-    poseBones(M, { x, y, a, z, s: L.s, girth: L.girth, feet, hands, gaze: i ? 0 : 0.35, swing: 0, hz: hipsOver(x, y, a, L.s, feet), hipTurn: 0, sway: 0 }); if (more[0] === 'mic') { const m = still([X[0], Y[0], 0, x, X[1], Y[1], 0, y, 0, 0, L.s, z]); out.push({ M: m, ...plain, parts: ['mic'] }); }
-    out.push({ ...garments(L, shirt, M, { a, hipTurn: 0, s: L.s, girth: L.girth }), more: more.filter(p => p !== 'mic'), dim: 0, still: true }); });
+// ----- What a player's hands do, from the notes -----
+// A `Line` is what one hand (or one person) plays in a song, as moments: `on` when each begins, in beats, `off` when it stops, and its lowest, highest and middle note. Everything here is
+// worked out from the beat alone, so the band can be looked at any moment, forward or back, and always plays what's heard.
+const wave = u => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, u)));
+class Line {
+  constructor(notes, beats) {
+    const all = [...notes].sort((a, b) => a.t - b.t), B = Score.BEAT, g = this.g = []; this.beats = beats; this.kept = {};
+    for (const n of all) { const q = g[g.length - 1], on = n.t / B, off = (n.t + n.d) / B; if (q && on - q.on < 0.045) { q.off = Math.max(q.off, off); q.lo = Math.min(q.lo, n.m); q.hi = Math.max(q.hi, n.m); q.v = Math.max(q.v, n.v); q.all.push(n.m); } else g.push({ on, off, lo: n.m, hi: n.m, v: n.v, all: [n.m] }); }
+    for (const q of g) q.mid = q.all.reduce((s, m) => s + m, 0) / q.all.length;
+  }
+  get none() { return !this.g.length; }
+  // Which moment it is: the last one that has begun (-1 before the first), when that was and when the next one is. (After the last one comes the first again.)
+  at(b) { const g = this.g; let lo = 0, hi = g.length; while (lo < hi) { const m = (lo + hi) >> 1; if (g[m].on <= b + 1e-6) lo = m + 1; else hi = m; } const i = lo - 1; return { i, q: g[i], since: i < 0 ? 99 : b - g[i].on, next: g[i + 1], to: (g[i + 1] ? g[i + 1].on : g.length ? g[0].on + this.beats : b + 99) - b }; }
+  // A number for each moment, gliding from one to the next so as to be there in time. `lead`: how many beats ahead it sets off.
+  glide(b, of, lead = 0.3) { const g = this.g; if (!g.length) return of(null); const { i, q, next, to } = this.at(b), n = next || g[0], v = of(q || g[0]), gap = i < 0 ? 1 : n.on + (next ? 0 : this.beats) - q.on, L = Math.min(lead, gap * 0.7); return to >= L ? v : v + (of(n) - v) * wave(1 - to / L); }
+  // How far a finger, or a stick, is off what it strikes: 0 as it strikes and while it's held, up to 1 between.
+  lift(b, held = 0.5) { if (this.none) return 1; const { i, q, since, to } = this.at(b), gap = since + to, down = i < 0 ? 0 : Math.min(Math.max(0.04, (q.off - q.on) * held), gap * 0.45), room = Math.max(0.05, gap - down), rise = Math.min(0.22, room / 2), fall = Math.min(0.26, room / 2), top = Math.min(1, room / 0.4); return top * Math.min(wave((since - down) / rise), wave(to / fall)); }
+  // A strum: 1 above the strings, -1 below them, going down through them as each chord sounds and coming back up between.
+  strum(b) { if (this.none) return 0.3; const { i, q, since, to } = this.at(b), T = Math.min(since + to, 0.75); if (to < 0.3 && since >= T - 1e-6) return 0.9 * Math.sin(Math.PI * (1 - to / 0.3)); return i < 0 || since >= T ? 0 : -Math.sin(2 * Math.PI * since / T) * (0.55 + 0.45 * q.v / 110); }
+  // Picking: down through the string on one note, up on the next.
+  pick(b) { if (this.none) return 0; const { i, since, to } = this.at(b), T = Math.min(since + to, 0.5); return i < 0 || since >= T ? 0 : Math.sin(Math.PI * (i + since / T)); }
+  // 1 while they're playing, 0 when they have nothing to do for a while: ready a moment before the first note, and not put down at every rest.
+  awake(b, wait = 2.5) { if (this.none) return 0; const { q, i, to } = this.at(b), quiet = i < 0 ? 99 : Math.max(0, b - q.off); return Math.max(1 - wave((quiet - wait) / 1.2), 1 - wave((to - 0.6) / 1.4)); }
+  sounding(b) { const { i, q } = this.at(b); return i < 0 || this.none ? 0 : 1 - wave((b - q.off) / 0.3); }
+  keep(name, make) { return this.kept[name] || (this.kept[name] = make(this.g)); }
+  // A bow: how far along it touches the string (metres from the hand). Down on the strong beats and up between, as fiddlers do: where that wouldn't come out, two notes share a stroke. Longer notes, more bow.
+  bow(b, least = 0.06, most = 0.44) {
+    const x = this.keep('bow', g => { const way = g.map(() => 1); g.forEach((q, i) => { if (!i) return; way[i] = -way[i - 1]; const strong = Math.abs(q.on / 2 - Math.round(q.on / 2)) < 0.02; if (strong && way[i] < 0) { way[i] = 1; if (i > 1) way[i - 1] = way[i - 2]; if (i > 1 && way[i - 1] > 0) way[i - 1] = -1; } });
+      const out = [0.2]; g.forEach((q, i) => { const long = Math.min((g[i + 1] ? g[i + 1].on : q.off) - q.on, q.off - q.on + 0.2), len = Math.min(0.42, 0.07 + 0.36 * long); out.push(Math.max(0, Math.min(1, out[i] + way[i] * len / 0.42))); }); return out; });
+    if (this.none) return least + 0.3 * (most - least); const { i, q, since, to } = this.at(b), u = i < 0 ? x[0] : x[i] + (x[i + 1] - x[i]) * wave(since / Math.min(since + to, q.off - q.on + 0.15)); return least + (most - least) * u;
+  }
+  // How much air has gone through by now, in beats of sound: for bellows, which only move while there's something to hear.
+  air(b) { if (this.none) return 0; const sum = this.keep('air', g => { let s = 0, end = 0; return g.map((q, i) => { const was = s; s += Math.max(0, (g[i + 1] ? Math.min(q.off, g[i + 1].on) : q.off) - q.on); return was; }); }), { i, q, since } = this.at(b); return i < 0 ? 0 : sum[i] + Math.min(since, q.off - q.on); }
+}
+// ----- What instruments are made of, and how they're held -----
+// Each instrument has an entry in PLAYERS, made by `instrument` in the files beside this one:
+//   sits: how high its player's seat is (none: they stand); room: how wide and how deep the two of them are, in metres; back: they play behind the others; turn: how far they turn to the side, so that you see what they do (1: a quarter of a circle).
+//   paint: its colours by name; shapes(k): its parts, k.part(name, () => …), each piece on a bone of its own if it moves; play(p): how it's held and played at a moment (`p`, from band.js), which gives
+//     { lean, gaze, nod, sway: how the player stands; L, R: their hands (`grip`, `press`); things: [[part, ...frames]]: what to draw, and where each of its bones is }.
+// A player's own directions: x in front, y to the left, z up, in metres from the floor between their feet. An instrument's: x along it (away from the player, or up), z out of its front.
+const PLAYERS = {}, instrument = (id, facts) => { PLAYERS[id] = { id, room: [0.95, 0.8], ...facts }; };
+// A frame: where something is (`O`), which way its x goes, and roughly which way its z does. `on(F, x, y, z)`: a spot on it; `way(F, x, y, z)`: a direction.
+function frameOf(O, x, z) { const X = V3.norm(x), Y = V3.norm(V3.cross(z, X)), Z = V3.cross(X, Y); return { O, X, Y, Z }; }
+const way = (F, x, y, z) => [0, 1, 2].map(i => F.X[i] * x + F.Y[i] * y + F.Z[i] * z), on = (F, x, y, z) => V3.add(F.O, way(F, x, y, z)), shifted = (F, x, y, z) => ({ ...F, O: on(F, x, y, z) });
+const STANDING = frameOf([0, 0, 0], [1, 0, 0], [0, 0, 1]);   // (what's on the floor, where the player is)
+const between = (a, b, u) => a.map((v, i) => lerp3(v, b[i], u));
+// A hand: `grip` has its palm on a spot, `press` its fingertips. Which way the fingers go, which way the palm looks, and (if it matters) which way the elbow points.
+const grip = (at, fingers, palm, elbow) => { const f = V3.norm(fingers), p = V3.norm(V3.add(palm, f, -V3.dot(palm, f))); return { at: V3.add(V3.add(at, f, -0.06), p, -0.024), f, p, elbow }; };
+const press = (at, fingers, palm, elbow) => { const f = V3.norm(fingers), p = V3.norm(V3.add(palm, f, -V3.dot(palm, f))); return { at: V3.add(V3.add(at, f, -0.112), p, -0.02), f, p, elbow }; };
+const moved = (h, d) => ({ ...h, at: V3.add(h.at, d) });
+
+// The shapes. (The dancers' model has no room left, so instruments are a model of their own, with the same kind of points.)
+let bandMade = null;
+function bandMesh() {
+  if (bandMade) return bandMade; const k = meshKit(), kit = {};
+  // (Colours start at 3 in a palette of 16: the first three are for skin and cloth, which can have patterns.)
+  const colours = p => { const names = Object.keys(p), C = new Float32Array(48); names.forEach((n, i) => C.set(rgb(p[n]).map(v => v / 255), (i + 3) * 3)); return { C, of: n => { const i = names.indexOf(n); if (i < 0) throw new Error(`no ${n} in its paint`); return i + 3; } }; };
+  const make = P => { const paint = colours(P.paint), mat = m => paint.of(m); let bone = 0; P.C = paint.C; if (!P.shapes) return;
+    const T = {
+      part: (name, f) => k.part(name, () => { bone = 0; f(); }), bone: n => { bone = n; return T; },
+      // A flat body with this outline ([x, y], the right way round for its middle), from z0 to z1: its front, its back and its side can be different colours. `bulge`: how far the front and back swell.
+      slab(line, z0, z1, m, { side = m, back = side, bulge = 0, mid } = {}) { const n = line.length, c = mid || [line.reduce((s, p) => s + p[0], 0) / n, line.reduce((s, p) => s + p[1], 0) / n], z = (z0 + z1) / 2, from = [c[0], c[1], z], ring = (u, h) => line.map(p => [lerp3(c[0], p[0], u), lerp3(c[1], p[1], u), h]);
+        for (const [h, w, s] of [[z1, m, 1], [z0, back, -1]]) k.sheet(bulge ? [ring(0, h + s * bulge), ring(0.6, h + s * bulge * 0.75), ring(1, h)] : [ring(0, h), ring(1, h)], { bone, mat: mat(w), from, soft: bulge ? 0.5 : 0 }); k.sheet([ring(1, z0), ring(1, z1)], { bone, mat: mat(side), soft: 0.3 }); return T; },
+      // Something round: along the line from A, going `d`, rings of [how far along, how wide]. `m` can be a colour for each ring.
+      round(A, d, rings, m, { n = 10, soft = 0.5, flat = 1 } = {}) { const F = frameOf(A, d, Math.abs(V3.norm(d)[2]) > 0.9 ? [1, 0, 0] : [0, 0, 1]); k.sheet(rings.map(([x, r]) => Array.from({ length: n }, (_, i) => { const a = (i + 0.5) / n * 2 * Math.PI; return on(F, x, r * Math.cos(a), r * flat * Math.sin(a)); })), { bone, mat: typeof m === 'string' ? mat(m) : r => mat(m[Math.min(r, m.length - 1)]), soft }); return T; },
+      // A tube through points [x, y, z, how thick].
+      tube(pts, m, { n = 6, soft = 0.5 } = {}) { k.rope(pts, { bone, mat: mat(m), n, soft }); return T; },
+      block([x, y, z], [a, b, c], m, taper = 1) { k.box(bone, mat(m), [x, y, z], [a, b, c], taper); return T; },
+      ball(at, r, m, n = 8) { k.gem(at, Array.isArray(r) ? r : [r, r, r], { bone, mat: mat(m), n, rows: Math.max(4, n - 2), soft: 0.6 }); return T; },
+      // One flat face: its middle, and half its sides `u` and `v`; it's seen from the side that's away from `from`.
+      face(c, u, v, m, from) { const p = (a, b) => [0, 1, 2].map(i => c[i] + u[i] * a + v[i] * b); k.sheet([[p(-1, -1), p(1, -1)], [p(-1, 1), p(1, 1)]], { bone, mat: mat(m), open: true, from }); return T; },
+      // A thin line from A to B (a string, a wire), `w` wide, seen from anywhere.
+      wire: (A, B, w, m) => T.tube([[...A, w], [...B, w]], m, { n: 3, soft: 0 }),
+    }; P.shapes(T); };
+  for (const id in PLAYERS) make(PLAYERS[id]);
+  if (k.V.length / POINT > 65535) throw new Error('The band’s model is full: 65,535 points at most.');
+  return (bandMade = { v: new Float32Array(k.V), i: new Uint16Array(k.I), parts: k.parts, points: k.V.length / POINT });
+}
+// An outline from half of it: [x, how wide] from one end to the other, the same on both sides.
+const mirrored = half => [...half.map(([x, y]) => [x, y]), ...[...half].reverse().filter(([, y]) => y > 1e-4).map(([x, y]) => [x, -y])];
+const circle = (r, n = 16, x = 0, y = 0) => Array.from({ length: n }, (_, i) => [x + r * Math.cos(i / n * 2 * Math.PI), y + r * Math.sin(i / n * 2 * Math.PI)]);
+// ----- Bowed: fiddles, violas, cellos, and the upright bass (plucked, as dance bands do) -----
+// (Upright ones have x up and z to the front, so y is to the player's right.)
+// Their outline, for a body one long: half of it, from the end with the pin to where the neck starts.
+const VIOLIN = mirrored([[0, 0], [0.015, 0.15], [0.07, 0.235], [0.17, 0.285], [0.28, 0.28], [0.36, 0.23], [0.4, 0.165], [0.5, 0.15], [0.6, 0.155], [0.65, 0.2], [0.74, 0.225], [0.86, 0.21], [0.95, 0.14], [1, 0.06]]);
+// A body of the family: `L` long, `deep`, its neck `neck` long, with strings `up` above its front at the bridge.
+function violinBody(k, L, deep, neck, up, w = 1) {
+  const s = L, h = deep / 2, line = VIOLIN.map(([x, y]) => [x * L, y * L * w]);
+  k.slab(line, -h, h, 'wood', { side: 'rib', bulge: 0.028 * s, mid: [0.5 * s, 0] });
+  k.block([0.47 * s, 0, h + up * 0.45], [0.008 * s, 0.055 * s, up * 0.5], 'pale').block([0.16 * s, 0, h + up * 0.55], [0.15 * s, 0.034 * s, 0.008 * s], 'black');   // (the bridge and the tailpiece)
+  for (const y of [1, -1]) k.block([0.5 * s, y * 0.105 * s, h + 0.014 * s], [0.075 * s, 0.007 * s, 0.006 * s], 'black');   // (the f-holes)
+  k.tube([[0.96 * s, 0, 0, 0.034 * s], [s + neck, 0, h * 0.6, 0.026 * s]], 'rib').block([(0.72 * s + s + neck) / 2, 0, h + up * 0.62], [(0.28 * s + neck) / 2, 0.034 * s, 0.011 * s], 'black');
+  const e = s + neck; k.tube([[e, 0, h * 0.6, 0.027 * s], [e + 0.16 * s, 0, h * 0.2, 0.024 * s], [e + 0.23 * s, 0, h * 0.2 + 0.03 * s, 0.03 * s], [e + 0.235 * s, 0, h * 0.2 + 0.05 * s, 0.001]], 'rib'); for (const [x, y] of [[0.05, 1], [0.1, -1], [0.14, 1], [0.18, -1]]) k.block([e + x * s, y * 0.055 * s, h * 0.4], [0.008 * s, 0.035 * s, 0.013 * s], 'black');
+  for (const y of [-1.5, -0.5, 0.5, 1.5]) k.face([(0.3 * s + e) / 2, y * 0.015 * s, h + up * 0.8], [(e - 0.3 * s) / 2, 0, 0], [0, 0.003 * s ** 0.5, 0], 'string', [0.5 * s, 0, 0]);
+}
+// A bow along its own x, the hand's end at 0.
+const bowShape = (k, L) => { k.tube([[-0.02, 0, 0.012, 0.0055], [L * 0.5, 0, 0.004, 0.0045], [L, 0, 0.018, 0.004]], 'stick', { n: 5 }).block([0.03, 0, 0], [0.022, 0.006, 0.011], 'black').block([L - 0.006, 0, 0.004], [0.006, 0.005, 0.014], 'stick').block([L / 2, 0, -0.011], [L / 2 - 0.02, 0.0045, 0.0015], 'hair'); };
+// Which string a note is on (0 the lowest), and how far up it the finger goes (metres), when the lowest is `low` and the strings are fifths apart.
+const stringOf = (m, low) => Math.max(0, Math.min(3, Math.floor((m - low) / 7))), stopAt = (m, low, L) => L * (1 - 2 ** (-Math.max(0, m - low - 7 * stringOf(m, low)) / 12));
+
+function fiddler(low, L) {
+  const S = L / 0.355;
+  return p => {
+    const { line, b, beat } = p, up = line.awake(b), sing = line.sounding(b), string = line.glide(b, q => (q ? stringOf(q.hi, low) : 1.5), 0.16), stop = line.glide(b, q => (q ? stopAt(q.hi, low, 0.33 * S) : 0.03), 0.12), u = line.bow(b), tilt = 0.27 - 0.2 * string;
+    const lean = [0.05 + 0.03 * p.slow(4), 0.07 * p.slow(8, 1) + 0.02], c = p.chest(lean, 0.012 * p.slow(4)), F = frameOf(c(0.045, 0.085, 0.4), V3.sub(c(0.86, 0.6, 0.36 + 0.02 * beat), c(0.045, 0.085, 0.4)), V3.sub(c(0.05, -0.12, 1), c(0, 0, 0)));
+    // The bow crosses the strings between the bridge and the fingerboard, at a slope that says which one it's on.
+    const P = on(F, 0.6 * L, 0, 0.028 * S + 0.02 * S + 0.014 + 0.045 * (1 - up)), d = way(F, 0.05, -Math.cos(tilt), Math.sin(tilt) - 0.1 * (1 - up)), B = frameOf(V3.add(P, d, u), d.map(v => -v), way(F, 0, 0, 1)), hand = on(B, 0.02, 0, 0.02);
+    const N = on(F, L + 0.13 * S - stop, 0, 0.01), tap = 0.012 * (1 - line.lift(b));
+    return { lean, sway: 0.012 * p.slow(4), gaze: 0.42, nod: [0.1 + 0.045 * sing * beat, 0.16], things: [['fiddle' + low, F], ['bow', B]],
+      R: grip(hand, V3.add(way(B, 0.55, 0, -0.75), way(F, 0.35, 0, 0)), way(B, 0.5, 0.1, -0.5), [-0.15, -0.8, -0.35 + 0.22 * (1.5 - string)]),
+      L: grip(V3.add(N, way(F, 0, -0.012 - tap, -0.03)), way(F, -0.25, -0.12, 1), way(F, -0.35, 1, 0.15), [0.1, -0.15, -1]) };
+  };
+}
+const STRINGS_PAINT = { wood: '#9a4f22', rib: '#713514', black: '#1d1816', pale: '#e3c48f', string: '#cfcac0', stick: '#5d2f17', hair: '#ece6d6' };
+const bow = k => k.part('bow', () => bowShape(k, 0.72));
+instrument('fiddle', { room: [0.95, 0.8], paint: STRINGS_PAINT, shapes: k => { k.part('fiddle55', () => violinBody(k, 0.355, 0.036, 0.135, 0.03)); bow(k); }, play: fiddler(55, 0.355) });
+instrument('viola', { room: [1, 0.8], paint: { ...STRINGS_PAINT, wood: '#8a3f1c' }, shapes: k => k.part('fiddle48', () => violinBody(k, 0.405, 0.04, 0.15, 0.032)), play: fiddler(48, 0.405) });
+instrument('strings', { room: [0.95, 0.8], friends: ['strings', 'strings'], paint: STRINGS_PAINT, play: fiddler(55, 0.355) });
+
+// The cello stands on its pin between its player's knees, and leans back on them.
+instrument('cello', { sits: 0.46, room: [1.05, 1], back: true, turn: 0.15, paint: { ...STRINGS_PAINT, wood: '#a3551f', pin: '#b9bcc2' }, shapes: k => { k.part('cello', () => { violinBody(k, 0.76, 0.125, 0.27, 0.075, 0.98); k.wire([-0.32, 0, 0], [0.02, 0, 0], 0.006, 'pin'); }); },
+  play: p => {
+    const { line, b } = p, up = line.awake(b), string = line.glide(b, q => (q ? stringOf(q.lo, 36) : 1.5), 0.2), stop = line.glide(b, q => (q ? stopAt(q.lo, 36, 0.68) : 0.1), 0.2), u = line.bow(b, 0.09, 0.4), tilt = 0.3 - 0.2 * string;
+    const lean = [0.13 + 0.03 * p.slow(8), 0.03 * p.slow(8, 2)], c = p.chest(lean), F0 = frameOf([0.54, 0.0, 0.012], V3.sub(c(0.1, 0.115, 0.36), [0.54, 0.0, 0.012]), [1, 0, 0.6]), F = shifted(F0, 0.32, 0, 0);
+    const P = on(F, 0.27, 0, 0.145 + 0.05 * (1 - up)), d = way(F, 0, Math.cos(tilt), Math.sin(tilt) * 0.8 + 0.1), B = frameOf(V3.add(P, d, u), d.map(v => -v), way(F, 0, 0, 1)), N = on(F, 0.98 - stop, 0, 0.12);
+    return { lean, gaze: -0.1, nod: [0.12, -0.06], feet: { L: [0.42, 0.4], R: [0.38, -0.4] }, things: [['cello', F], ['bow', B]], R: grip(on(B, 0.02, 0, 0.02), way(B, 0.5, -0.5, -0.6), way(B, 0.4, 0, -0.8), [-0.3, -0.8, 0.1]), L: grip(N, way(F, -0.15, 1, 0.1), way(F, 0, 0.1, -1), [-0.2, 0.9, -0.4]) };
+  } });
+
+// The upright bass: plucked by the fingers of the right hand, over the end of the fingerboard.
+instrument('bass', { room: [1.05, 0.95], back: true, turn: 0.12, paint: { ...STRINGS_PAINT, wood: '#8f4a20', rib: '#5f2c12', pin: '#b9bcc2' }, shapes: k => k.part('bass', () => { violinBody(k, 1.1, 0.19, 0.42, 0.1, 1.02); k.wire([-0.14, 0, 0], [0.02, 0, 0], 0.009, 'pin'); }),
+  play: p => {
+    const { line, b, beat } = p, up = line.awake(b), stop = line.glide(b, q => (q ? 0.08 + 0.55 * (1 - 2 ** (-((q.lo - 28) % 5 + (q.lo > 43 ? q.lo - 43 : 0)) / 12)) * 1.6 : 0.2), 0.3), pull = line.strum(b), lean = [0.05 + 0.012 * beat, 0.03 * p.slow(4) - 0.03], c = p.chest(lean, -0.03);
+    const F0 = frameOf([0.42, 0.27, 0.01], [-0.15, -0.045, 1], [1, -0.75, 0.1]), F = shifted(F0, 0.14, 0, 0), N = on(F, 1.42 - stop, 0, 0.14), P = on(F, 0.8, 0.02 + 0.055 * pull * up, 0.19 + 0.02 * (1 - up));
+    return { lean, sway: -0.03, gaze: 0.12, nod: [0.05 + 0.05 * beat, -0.05], things: [['bass', F]], R: press(P, way(F, -0.35, -0.9, -0.1), way(F, 0, -0.2, -1), [-0.35, -0.85, 0.05]), L: grip(N, way(F, 0.1, 0.95, 0.15), way(F, 0, -0.1, -1), [-0.1, 0.85, -0.5]) };
+  } });
+// ----- Strummed and picked: guitars, banjo, mandolin, lute, electric bass -----
+// All of them are held the same way: the body on the player's right hip or belly, the neck to their left. Along x is the neck, up is toward the low strings, and z out of the front. 0 is the middle of the body.
+// `at`: where that is on the player; `neck`: which way it goes; `nut`: how far along the neck ends; `low`: the lowest string's note; `hit`: where the right hand plays; `how`: strum, pick or claw.
+function fretted({ part, strap, at, neck, nut, low, hit, how, z = 0.05, wide = 0.035, reach = 0.05 }) {
+  return p => {
+    const { line, b, beat } = p, up = line.awake(b), lean = [0.05 + 0.018 * beat, 0.045 * p.slow(4)], c = p.chest(lean, 0.015 * p.slow(4)), O = c(...at), F = frameOf(O, V3.sub(c(...at.map((v, i) => v + neck[i])), O), V3.sub(c(1, 0.1, 0.12), c(0, 0, 0)));
+    // The left hand: up the neck for higher notes, and it moves to each new chord just before it.
+    const fret = line.glide(b, q => (q ? Math.max(0.03, Math.min(0.5, 1 - 2 ** (-(((q.mid - low) % 12) * 0.55 + Math.max(0, q.mid - low - 24) * 0.35) / 12))) : 0.12), 0.25), N = on(F, nut - fret * (nut - hit), 0, z * 0.6);
+    // The right: down across all the strings for a chord, a small down and up for single notes, and for a banjo a brush down with the back of the fingers.
+    const chord = line.at(b).q, many = chord && chord.all.length > 1, s = how === 'strum' && many ? line.strum(b) * 0.1 : how === 'claw' ? 0.035 - 0.055 * (1 - line.lift(b)) : line.pick(b) * 0.032, off = how === 'claw' ? 0.05 * line.lift(b) : how === 'strum' ? 0.012 * Math.max(0, line.strum(b)) : 0, P = on(F, hit, s * up - 0.03 * (1 - up), z + 0.012 + off + 0.03 * (1 - up));
+    return { lean, sway: 0.015 * p.slow(4), gaze: 0.3 * p.slow(16, 1), nod: [0.05 + 0.055 * beat, 0.03 * p.slow(8)], things: [[part, F], ...(strap ? [[strap, p.back()]] : [])],
+      R: press(P, way(F, 0.55, -0.72, -0.2), way(F, 0.1, 0, -1), [-0.5, -0.75, -0.25]), L: grip(on({ ...F, O: N }, 0, -wide * 0.9, 0), way(F, -0.1, 0.9, 0.3), way(F, 0, 0.35, -1), [-0.2, 0.45, -0.85]) };
+  };
+}
+// A neck and its head, from x to `nut`; pegs: how many each side.
+function neckShape(k, from, nut, z, w, head, pegs, m = 'neck') {
+  k.block([(from + nut) / 2, 0, z - 0.014], [(nut - from) / 2, w * 0.8, 0.014], m).block([(from + nut) / 2, 0, z + 0.002], [(nut - from) / 2, w, 0.005], 'board'); const n = 9; for (let i = 1; i <= n; i++) k.face([nut - (nut - from) * (1 - 2 ** (-i / 9)) * 1.6, 0, z + 0.0078], [0.002, 0, 0], [0, w, 0], 'metal', [0, 0, 0]);
+  k.block([nut + head / 2, 0, z - 0.018], [head / 2, w * 1.35, 0.009], 'headstock'); for (let i = 0; i < pegs; i++) for (const y of [1, -1]) k.ball([nut + head * (i + 0.6) / (pegs + 0.2), y * w * 1.75, z - 0.02], [0.008, 0.011, 0.006], 'metal', 5);
+}
+const stringsAlong = (k, from, to, z, w, n) => { for (let i = 0; i < n; i++) k.face([(from + to) / 2, w * 0.93 * (i / (n - 1) * 2 - 1), z], [(to - from) / 2, 0, 0], [0, 0.0011, 0], 'metal', [0, 0, 0]); };
+// A strap: from the neck over the player's left shoulder, down across their back, and round under the right arm to the end of the body (`end`), where the neck joins at `heel`. It goes with the player's back.
+const strapShape = (k, name, heel, end) => k.part(name, () => { const P = [heel, [0.125, 0.12, 0.27], [0.09, 0.1, 0.375], [0.02, 0.09, 0.412], [-0.07, 0.07, 0.385], [-0.125, 0.0, 0.26], [-0.125, -0.1, 0.12], [-0.06, -0.185, 0.04], end]; for (let i = 0; i + 1 < P.length; i++) { const A = P[i], B = P[i + 1], d = V3.sub(B, A), m = between(A, B, 0.5), out = V3.norm([m[0], m[1] * 0.7, i > 1 && i < 4 ? 0.8 : 0]), w = V3.norm(V3.cross(d, out)); k.face(m, d.map(v => v * 0.53), w.map(v => v * 0.024), 'strap', V3.sub(m, out)); } });
+const GUITAR = mirrored([[-0.25, 0], [-0.245, 0.09], [-0.21, 0.155], [-0.14, 0.195], [-0.06, 0.19], [0.0, 0.155], [0.05, 0.125], [0.1, 0.128], [0.16, 0.145], [0.21, 0.13], [0.24, 0.08], [0.25, 0.04]]);
+const WOODY = { front: '#d9a35c', side: '#7a4222', neck: '#6b3f22', board: '#2a1c16', headstock: '#3a2218', metal: '#c9ccd2', dark: '#15110f', trim: '#f0e6cf', strap: '#4a3a5c' };
+instrument('guitar', { room: [1.15, 0.75], paint: WOODY, shapes: k => { strapShape(k, 'strap-guitar', [0.21, 0.13, 0.13], [0.12, -0.33, 0.01]); k.part('guitar', () => { k.slab(GUITAR, -0.052, 0.048, 'front', { side: 'side' }).slab(circle(0.05, 14, 0.09), 0.047, 0.0495, 'dark').slab(circle(0.058, 14, 0.09), 0.046, 0.0488, 'trim').block([-0.09, 0, 0.053], [0.013, 0.08, 0.005], 'board').slab([[0.02, -0.055], [0.07, -0.052], [0.1, -0.07], [0.09, -0.11], [0.03, -0.12], [-0.01, -0.08]], 0.047, 0.0492, 'dark'); neckShape(k, 0.14, 0.6, 0.052, 0.026, 0.16, 3); stringsAlong(k, -0.09, 0.6, 0.0625, 0.02, 6); }); },
+  play: fretted({ part: 'guitar', strap: 'strap-guitar', at: [0.19, -0.1, 0.07], neck: [0.22, 0.93, 0.26], nut: 0.6, low: 40, hit: 0.03, how: 'strum', z: 0.052 }) });
+instrument('eguitar', { room: [1.1, 0.75], paint: { ...WOODY, front: '#b3202c', side: '#8c1520', neck: '#d8b27a', headstock: '#d8b27a', trim: '#f4efe6' }, shapes: k => { strapShape(k, 'strap-eguitar', [0.185, 0.1, 0.09], [0.13, -0.26, -0.04]); k.part('eguitar', () => { k.slab([[-0.2, 0.02], [-0.19, 0.12], [-0.1, 0.16], [0, 0.125], [0.08, 0.13], [0.17, 0.16], [0.19, 0.125], [0.12, 0.05], [0.12, -0.03], [0.16, -0.1], [0.12, -0.135], [0.03, -0.115], [-0.05, -0.135], [-0.15, -0.16], [-0.2, -0.1]], -0.02, 0.022, 'front', { side: 'side', mid: [0, 0] }).slab([[-0.13, -0.06], [0.03, -0.06], [0.09, -0.045], [0.09, 0.07], [-0.02, 0.06], [-0.1, -0.02]], 0.021, 0.0235, 'trim'); for (const x of [-0.07, -0.01, 0.05]) k.block([x, 0, 0.026], [0.008, 0.035, 0.005], 'dark'); k.block([-0.12, 0, 0.026], [0.012, 0.035, 0.006], 'metal'); neckShape(k, 0.1, 0.52, 0.026, 0.023, 0.15, 3); stringsAlong(k, -0.12, 0.52, 0.037, 0.018, 6); }); },
+  play: fretted({ part: 'eguitar', strap: 'strap-eguitar', at: [0.17, -0.08, 0.02], neck: [0.16, 0.93, 0.3], nut: 0.52, low: 40, hit: 0.0, how: 'strum', z: 0.028 }) });
+instrument('ebass', { room: [1.25, 0.75], back: true, paint: { ...WOODY, front: '#2b4c7a', side: '#1d3658', neck: '#c89a5e', headstock: '#c89a5e', trim: '#e9e4d8' }, shapes: k => { strapShape(k, 'strap-ebass', [0.19, 0.12, 0.09], [0.12, -0.34, -0.08]); k.part('ebass', () => { k.slab([[-0.24, 0.0], [-0.22, 0.13], [-0.12, 0.165], [0, 0.12], [0.1, 0.13], [0.24, 0.17], [0.26, 0.12], [0.16, 0.045], [0.15, -0.03], [0.19, -0.11], [0.14, -0.14], [0.02, -0.12], [-0.08, -0.15], [-0.19, -0.15], [-0.235, -0.07]], -0.02, 0.022, 'front', { side: 'side', mid: [0, 0] }).block([-0.02, 0, 0.026], [0.02, 0.045, 0.006], 'dark').block([-0.15, 0, 0.026], [0.02, 0.035, 0.007], 'metal'); neckShape(k, 0.13, 0.72, 0.026, 0.024, 0.18, 2); stringsAlong(k, -0.15, 0.72, 0.037, 0.018, 4); }); },
+  play: fretted({ part: 'ebass', strap: 'strap-ebass', at: [0.17, -0.12, 0.0], neck: [0.2, 0.92, 0.33], nut: 0.68, low: 28, hit: 0.02, how: 'pick', z: 0.028 }) });
+// A five-string banjo: a drum with a neck, played sitting down.
+instrument('banjo', { sits: 0.46, room: [1.1, 0.95], paint: { ...WOODY, skin: '#f2ecdc', ring: '#c4c8ce', back: '#5a3320' }, shapes: k => k.part('banjo', () => { k.slab(circle(0.14, 20), -0.04, 0.032, 'skin', { side: 'back', back: 'back' }); for (const [r, z, h, m] of [[0.147, 0.026, 0.011, 'ring'], [0.158, -0.012, 0.004, 'ring']]) k.slab(circle(r, 20), z - h, z + h * 0.4, m, { side: 'ring', back: 'back' }); k.slab(circle(0.134, 20), 0.03, 0.0335, 'skin'); for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * Math.PI; k.block([0.153 * Math.cos(a), 0.153 * Math.sin(a), 0.008], [0.004, 0.004, 0.022], 'ring'); }
+    k.block([-0.075, 0, 0.041], [0.004, 0.03, 0.009], 'front'); neckShape(k, 0.14, 0.7, 0.042, 0.022, 0.15, 2); k.ball([0.42, 0.036, 0.035], [0.012, 0.01, 0.008], 'metal', 5); stringsAlong(k, -0.12, 0.7, 0.052, 0.016, 5); }),
+  play: fretted({ part: 'banjo', at: [0.21, -0.1, 0.05], neck: [0.24, 0.9, 0.34], nut: 0.68, low: 48, hit: 0.07, how: 'claw', z: 0.042 }) });
+const MANDOLIN = mirrored([[-0.15, 0], [-0.145, 0.055], [-0.12, 0.1], [-0.07, 0.125], [-0.01, 0.12], [0.05, 0.09], [0.1, 0.055], [0.14, 0.03], [0.16, 0.018]]);
+instrument('mandolin', { room: [0.95, 0.7], paint: { ...WOODY, front: '#b5642a', side: '#5e2c14' }, shapes: k => k.part('mandolin', () => { k.slab(MANDOLIN, -0.022, 0.02, 'front', { side: 'side', bulge: 0.008, mid: [-0.03, 0] }); for (const y of [1, -1]) k.block([-0.02, y * 0.062, 0.027], [0.03, 0.005, 0.002], 'dark'); k.block([-0.055, 0, 0.031], [0.005, 0.036, 0.006], 'board').block([-0.125, 0, 0.027], [0.022, 0.02, 0.003], 'metal'); neckShape(k, 0.06, 0.33, 0.03, 0.016, 0.13, 4); stringsAlong(k, -0.12, 0.33, 0.0395, 0.012, 4); }),
+  play: fretted({ part: 'mandolin', at: [0.18, -0.07, 0.14], neck: [0.2, 0.9, 0.36], nut: 0.33, low: 55, hit: 0.02, how: 'strum', z: 0.032, wide: 0.022 }) });
+const LUTE = mirrored([[-0.21, 0], [-0.205, 0.07], [-0.17, 0.13], [-0.1, 0.165], [-0.02, 0.165], [0.08, 0.13], [0.16, 0.08], [0.22, 0.035]]);
+instrument('lute', { sits: 0.46, room: [1.05, 0.95], paint: { ...WOODY, front: '#e2bd80', side: '#9a5a2c' }, shapes: k => k.part('lute', () => { k.slab(LUTE, -0.006, 0.006, 'front', { side: 'side', mid: [-0.03, 0] }); k.slab(LUTE, -0.03, -0.006, 'side', { bulge: 0.09, mid: [-0.03, 0] }).slab(circle(0.042, 10, 0.03), 0.0055, 0.008, 'side').block([-0.15, 0, 0.01], [0.008, 0.06, 0.005], 'board'); k.block([0.32, 0, 0.004], [0.11, 0.03, 0.012], 'side').block([0.3, 0, 0.012], [0.13, 0.031, 0.003], 'board'); k.tube([[0.42, 0, 0, 0.028], [0.44, 0, -0.06, 0.024], [0.45, 0, -0.17, 0.018]], 'side'); stringsAlong(k, -0.15, 0.42, 0.018, 0.022, 6); }),
+  play: fretted({ part: 'lute', at: [0.23, -0.08, 0.08], neck: [0.2, 0.92, 0.32], nut: 0.42, low: 40, hit: -0.02, how: 'pick', z: 0.012 }) });
+// ----- Keys: piano, organ, harpsichord, bells and synthesizers -----
+// A keyboard on a stand, with its player on a stool behind it, turned so that you see the hands. Keyboards are drawn from their left end: y along the keys, high notes at the player's right.
+const KEY_W = 1.22 / 52, WHITE = [0, 2, 4, 5, 7, 9, 11], whiteOf = m => { const o = Math.floor(m / 12) * 7, k = m % 12, i = WHITE.findIndex(w => w >= k); return o + (WHITE[i] === k ? i : i - 0.5); };   // (52 white keys on a piano)
+function keyboard(k, lo, hi, x, z, { white = 'ivory', black = 'ebony' } = {}) {
+  const a = whiteOf(lo), n = whiteOf(hi) - a + 1, y = i => ((n - 1) / 2 - i) * KEY_W; for (let i = 0; i < n; i++) { k.face([x, y(i), z + 0.008], [0.072, 0, 0], [0, KEY_W * 0.46, 0], white, [x, 0, 0]); k.face([x - 0.072, y(i), z - 0.002], [0, 0, 0.01], [0, KEY_W * 0.46, 0], white, [x, 0, z]); }
+  for (let m = lo; m <= hi; m++) if (!WHITE.includes(m % 12)) { const Y = y(whiteOf(m) - a), q = [x + 0.024, Y, z]; k.face([x + 0.024, Y, z + 0.02], [0.046, 0, 0], [0, KEY_W * 0.24, 0], black, q); k.face([x - 0.022, Y, z + 0.013], [0, 0, 0.007], [0, KEY_W * 0.24, 0], black, q); for (const e of [1, -1]) k.face([x + 0.024, Y + e * KEY_W * 0.25, z + 0.013], [0.046, 0, 0], [0, 0, 0.007], black, q); } return n * KEY_W;
+}
+// Where a note is, along a keyboard whose lowest key is `lo` and highest `hi`.
+const keyAt = (m, lo, hi) => { const a = whiteOf(lo), n = whiteOf(hi) - a + 1; return ((n - 1) / 2 - Math.max(0, Math.min(n - 1, whiteOf(m) - a))) * KEY_W; };
+// Playing one: each hand over its own notes, lifted between them, and down as they sound. `x`, `z`: the middle of the keys; `hz`: a stool or a bench.
+function atKeys({ part, x, z, lo, hi, fold }) {
+  return p => {
+    const { b, beat } = p, [lh, rh] = p.hands, lean = [0.09 + 0.012 * beat, 0.03 * p.slow(8)], place = (l, m) => { let q = m; if (fold) { while (q > hi) q -= 12; while (q < lo) q += 12; } return keyAt(q, lo, hi); };
+    const hand = (l, side, rest) => { const up = l.awake(b), h = l.lift(b), y0 = l.glide(b, q => (q ? place(l, q.mid) : rest), 0.45), y = lerp3(rest, y0, up), a = Math.max(-0.5, Math.min(0.5, (y - side * 0.17) * 0.8)); return press([x + 0.01, y, z + 0.016 + 0.045 * h * up + 0.02 * (1 - up)], [0.93, a, -0.3 + 0.18 * h], [0.25, 0, -1], [-0.45, side * 0.55, -0.7]); };
+    const middle = (p.line.glide(b, q => (q ? place(p.line, q.mid) : 0), 0.6)) * 0.12;
+    return { lean: [lean[0], lean[1] + middle * 0.5], gaze: middle, nod: [0.1 + 0.03 * beat, 0], things: [[part, STANDING]], L: hand(lh, 1, 0.24), R: hand(rh, -1, -0.24) };
+  };
+}
+// Two crossed legs at each end, and a stool.
+const crossed = (k, x, z, y, m = 'stand') => { for (const s of [1, -1]) { k.tube([[x - 0.02, s * y, z, 0.012], [x + 0.05, -s * y * 0.7, 0.02, 0.012]], m, { n: 5 }); k.tube([[x + 0.1, s * y, z, 0.012], [x + 0.03, -s * y * 0.7, 0.02, 0.012]], m, { n: 5 }); } k.block([x + 0.04, 0, 0.015], [0.2, 0.02, 0.012], m); for (const s of [1, -1]) k.block([x + 0.04, s * y * 0.7, 0.015], [0.2, 0.014, 0.012], m); };
+const stool = (k, h = 0.46, m = 'stand', seat = 'seat') => { k.block([-0.02, 0, h - 0.03], [0.17, 0.27, 0.03], seat); for (const s of [1, -1]) { k.tube([[0.09, s * 0.2, h - 0.06, 0.012], [-0.13, s * 0.2, 0.01, 0.012]], m, { n: 5 }); k.tube([[-0.13, s * 0.2, h - 0.06, 0.012], [0.09, s * 0.2, 0.01, 0.012]], m, { n: 5 }); } };
+const KEYS_PAINT = { case: '#23242a', ivory: '#f4f1e8', ebony: '#17171a', stand: '#3a3c42', seat: '#1f2024', lamp: '#d8493c', panel: '#33353d', trim: '#8a5a32' };
+// (The piano a dance band brings: 88 keys on a stand.)
+instrument('piano', { sits: 0.46, stool: true, room: [1.4, 1.15], back: true, turn: 0.62, paint: KEYS_PAINT, shapes: k => k.part('piano', () => { keyboard(k, 21, 108, 0.45, 0.735); k.block([0.505, 0, 0.695], [0.155, 0.665, 0.03], 'case').block([0.595, 0, 0.745], [0.065, 0.665, 0.03], 'panel'); for (const s of [1, -1]) k.block([0.45, s * 0.642, 0.735], [0.1, 0.023, 0.022], 'case'); for (let i = 0; i < 5; i++) k.block([0.59, 0.3 - i * 0.05, 0.777], [0.01, 0.012, 0.003], i ? 'stand' : 'lamp'); crossed(k, 0.46, 0.665, 0.42); stool(k); }), play: atKeys({ part: 'piano', x: 0.43, z: 0.743, lo: 21, hi: 108 }) });
+instrument('organ', { sits: 0.5, stool: true, room: [1.25, 1.2], back: true, turn: 0.62, paint: { ...KEYS_PAINT, case: '#6f3f20', panel: '#8f5730', seat: '#6f3f20' }, shapes: k => k.part('organ', () => { keyboard(k, 36, 96, 0.43, 0.735); keyboard(k, 36, 96, 0.55, 0.8); k.block([0.62, 0, 0.42], [0.2, 0.5, 0.42], 'case').block([0.5, 0, 0.7], [0.15, 0.5, 0.025], 'case').block([0.6, 0, 0.77], [0.12, 0.5, 0.022], 'case').block([0.74, 0, 0.9], [0.08, 0.5, 0.1], 'panel'); for (const s of [1, -1]) k.block([0.55, s * 0.485, 0.8], [0.19, 0.02, 0.1], 'panel'); for (let i = 0; i < 9; i++) k.block([0.655, 0.2 - i * 0.05, 0.9], [0.012, 0.009, 0.02], i % 3 ? 'ivory' : 'lamp'); stool(k, 0.5, 'case'); }), play: atKeys({ part: 'organ', x: 0.41, z: 0.743, lo: 36, hi: 96, fold: true }) });
+instrument('harpsichord', { sits: 0.46, stool: true, room: [1.2, 1.9], back: true, turn: 0.75, paint: { ...KEYS_PAINT, case: '#2f5a4a', panel: '#d8b45a', stand: '#c79a4a', ivory: '#2a201a', ebony: '#efe6d2', seat: '#7a2f3b', inside: '#e8d3a2' }, shapes: k => k.part('harpsichord', () => { keyboard(k, 36, 89, 0.42, 0.735); const L = [[0.32, -0.42], [1.05, -0.42], [1.2, -0.3], [1.34, -0.05], [1.62, 0.16], [2.0, 0.27], [2.05, 0.36], [2.02, 0.42], [0.32, 0.42]].map(([x, y]) => [x * 0.86 + 0.045, y]); k.slab(L, 0.6, 0.72, 'case', { mid: [0.8, 0.1] }); const T = L.filter(([x]) => x > 0.4); k.slab([[0.52, -0.42], ...T.slice(0, -1), [0.52, 0.42]], 0.72, 0.8, 'inside', { side: 'case', mid: [0.8, 0.1] }).block([0.53, 0, 0.79], [0.012, 0.42, 0.03], 'panel');
+    for (const s of [1, -1]) k.block([0.42, s * 0.4, 0.74], [0.1, 0.02, 0.03], 'case'); for (let i = 0; i < 12; i++) k.wire([0.58, 0.36 - i * 0.055, 0.805], [1.66 - Math.max(0, i - 1) * 0.085, 0.36 - i * 0.05, 0.805], 0.0015, 'panel'); for (const [x, y] of [[0.4, 0.34], [0.4, -0.34], [1.65, 0.34], [0.95, -0.32]]) k.tube([[x, y, 0.6, 0.028], [x, y, 0.3, 0.018], [x, y, 0.01, 0.024]], 'stand'); stool(k, 0.46, 'stand'); }), play: atKeys({ part: 'harpsichord', x: 0.4, z: 0.743, lo: 36, hi: 89, fold: true }) });
+// Synthesizers, standing up. The pad's player has two, one above the other.
+const synth = (id, colour, two) => instrument(id, { room: [1.1, 1], back: true, turn: 0.55, paint: { ...KEYS_PAINT, case: colour, glow: '#6fe3ff' }, shapes: k => k.part(id, () => { const one = (x, z) => { keyboard(k, 48, 84, x, z); k.block([x + 0.055, 0, z - 0.035], [0.14, 0.31, 0.027], 'case').block([x + 0.14, 0, z + 0.008], [0.055, 0.31, 0.022], 'case'); for (let i = 0; i < 8; i++) k.round([x + 0.14, 0.24 - i * 0.05, z + 0.03], [0, 0, 1], [[0, 0.011], [0.016, 0.009], [0.016, 0]], i % 3 ? 'panel' : 'glow', { n: 7 }); k.block([x + 0.14, -0.2, z + 0.032], [0.03, 0.05, 0.002], 'glow'); }; one(0.42, 0.98); if (two) one(0.6, 1.13); crossed(k, 0.46, 0.92, 0.3); if (two) for (const s of [1, -1]) k.tube([[0.56, s * 0.28, 0.94, 0.012], [0.68, s * 0.28, 1.08, 0.012]], 'stand', { n: 5 }); }), play: atKeys({ part: id, x: 0.4, z: 0.988, lo: 48, hi: 84, fold: true }) });
+synth('lead', '#b9342f', false); synth('pad', '#2d3f77', true);
+// Bells: a glockenspiel on a stand, struck with two beaters.
+instrument('bells', { room: [0.95, 0.95], back: true, turn: 0.5, paint: { bar: '#d9dde4', high: '#e6c766', case: '#5b3a24', stand: '#3a3c42', stick: '#e8d9b8', ball: '#c43f3a' }, shapes: k => { k.part('bells', () => { for (let i = 0; i < 15; i++) k.block([0.42, 0.36 - i * 0.051, 0.96], [0.105 - i * 0.0035, 0.02, 0.006], i % 2 ? 'bar' : 'high'); for (const x of [0.36, 0.48]) k.block([x, 0, 0.945], [0.012, 0.4, 0.012], 'case'); for (const s of [1, -1]) k.block([0.42, s * 0.4, 0.94], [0.13, 0.014, 0.02], 'case'); crossed(k, 0.4, 0.93, 0.32); }); k.part('beater', () => k.wire([0, 0, 0], [0.27, 0, 0], 0.0045, 'stick').ball([0.275, 0, 0], 0.016, 'ball', 7)); },
+  play: p => { const { line, b, beat } = p, hand = (side, odd) => { const y = line.glide(b, q => (q ? 0.36 - Math.max(0, Math.min(14, (q.hi - 60) / 43 * 14)) * 0.051 : side * 0.12), 0.3), { i } = line.at(b), mine = (i & 1) === odd, h = line.lift(b), off = mine ? 0.13 * h : 0.13, tip = [0.4, lerp3(y, side * 0.1, mine ? 0 : 0.35) + side * 0.02, 0.985 + off], wrist = [0.18, side * 0.1 + tip[1] * 0.6, 1.06 + off * 0.6], d = V3.norm(V3.sub(tip, wrist)); return { h: grip(wrist, d, [0.2, 0, -1], [-0.3, side * 0.7, -0.6]), F: frameOf(V3.sub(tip, d.map(v => v * 0.275)), d, [0, 0, 1]) }; }, L = hand(1, 0), R = hand(-1, 1);
+    return { lean: [0.09, 0.02 * p.slow(8)], nod: [0.14 + 0.02 * beat, 0], things: [['bells', STANDING], ['beater', L.F], ['beater', R.F]], L: L.h, R: R.h }; } });
+// ----- Squeezed: the accordion -----
+// Its right half stays with its player, the left half goes out and back with the air, and the folds between are spread out evenly: a bone each. x is to the player's left, z out of the front, y up.
+const FOLDS = 7;
+instrument('accordion', { room: [1.1, 0.8], paint: { red: '#a11f2b', dark: '#5e1019', ivory: '#f4f1e8', ebony: '#17171a', silver: '#cdd0d6', fold: '#2a2326', edge: '#c9b88a', grille: '#e6dcc4' }, shapes: k => k.part('accordion', () => {
+  k.block([-0.055, 0, 0], [0.055, 0.2, 0.09], 'red').block([-0.055, 0, 0.094], [0.035, 0.17, 0.006], 'grille').block([-0.145, -0.01, 0.045], [0.035, 0.195, 0.028], 'dark');
+  for (let i = 0; i < 17; i++) k.face([-0.145, 0.17 - i * 0.0222, 0.0745], [0.034, 0, 0], [0, 0.0098, 0], 'ivory', [-0.145, 0, 0]); for (let i = 0; i < 16; i++) if (i % 7 !== 2 && i % 7 !== 6) k.block([-0.132, 0.159 - i * 0.0222, 0.0785], [0.02, 0.0055, 0.004], 'ebony');
+  k.bone(1).block([0.05, 0, 0], [0.05, 0.19, 0.085], 'red').block([0.05, 0, 0.087], [0.032, 0.15, 0.004], 'grille').tube([[0.105, 0.15, 0.01, 0.012], [0.135, 0, 0.01, 0.014], [0.105, -0.15, 0.01, 0.012]], 'dark'); for (let i = 0; i < 6; i++) k.block([0.102, 0.12 - i * 0.045, -0.04], [0.004, 0.008, 0.03], 'silver');
+  for (let i = 0; i < FOLDS; i++) k.bone(2 + i).block([0, 0, 0], [0.006, 0.192, 0.088], i % 2 ? 'edge' : 'dark').block([0, 0, 0], [0.022, 0.178, 0.074], 'fold'); }),
+  play: p => {
+    const { line, b, beat } = p, open = 0.25 + 0.75 * wave(Math.abs(((line.air(b) / 3.5) % 2) - 1)), lean = [0.03 + 0.01 * beat, -0.04 + 0.04 * open], c = p.chest(lean, 0.015 * p.slow(4)), O = c(0.235, -0.09, 0.14), F = frameOf(O, V3.sub(c(0.235, 0.91, 0.18), O), V3.sub(c(1, 0, 0.12), c(0, 0, 0)));
+    const wide = 0.05 + 0.2 * open, turn = 0.1 + 0.4 * open, at = u => { const a = turn * u, r = wide / turn; return frameOf(on(F, r * Math.sin(a), -r * (1 - Math.cos(a)), 0), way(F, Math.cos(a), -Math.sin(a), 0), F.Z); }, end = at(1);
+    const y = line.glide(b, q => (q ? 0.13 - Math.max(0, Math.min(1, (q.hi - 58) / 30)) * 0.27 : 0), 0.25), dip = 0.012 * line.lift(b);
+    return { lean, gaze: -0.25 + 0.2 * p.slow(16), nod: [0.05 + 0.03 * beat, 0.05 * p.slow(8)], things: [['accordion', F, end, ...Array.from({ length: FOLDS }, (_, i) => at((i + 1) / (FOLDS + 1)))]],
+      R: press(on(F, -0.145, y, 0.088 + dip), way(F, 0.75, 0.15, -0.35), way(F, -0.1, 0, -1), [-0.4, -0.75, -0.45]), L: grip(on(end, 0.115, -0.02, -0.03), way(end, -0.1, 0.2, 0.95), way(end, -1, 0, 0), [-0.5, 0.7, -0.55]) };
+  } });
+// ----- Blown: whistles, recorders, clarinet, oboe, flute, saxophone and pipes -----
+const MOUTH = [0.112, 0, 0.528];   // (from the player's waist)
+// How a wind player stands: they swell a little with the breath, and lift the instrument as the tune climbs. Between phrases it comes down from the lips.
+const blowing = p => { const { line, b, beat } = p, up = line.awake(b, 1.5), high = line.glide(b, q => (q ? (q.hi - 74) / 24 : 0), 0.6); return { up, high, lean: [0.03 + 0.015 * p.slow(8) - 0.02 * high, 0.04 * p.slow(8, 1)], nod: [0.08 - 0.05 * high + 0.02 * beat, 0], tip: 0.006 * (1 - line.lift(b)) }; };
+// A straight one, held out in front: `slope` is how far down it points, `holes` where the two hands are.
+const straight = (part, slope, holes) => p => {
+  const w = blowing(p), c = p.chest(w.lean, 0.012 * p.slow(4)), O = c(MOUTH[0], 0, MOUTH[2] - 0.05 * (1 - w.up)), a = slope + 0.35 * (1 - w.up) - 0.12 * w.high, d = V3.sub(c(Math.cos(a), 0.05 * p.slow(4), -Math.sin(a)), c(0, 0, 0)), F = frameOf(O, d, V3.sub(c(Math.sin(a), 0, Math.cos(a)), c(0, 0, 0)));
+  const hand = (x, s) => grip(on(F, x, 0, 0.012 - w.tip), way(F, 0.12, -s * 0.95, 0.25), way(F, 0, -0.15 * s, -1), [-0.35, s * 0.6, -0.8]); return { lean: w.lean, nod: w.nod, things: [[part, F]], L: hand(holes[0], 1), R: hand(holes[1], -1) };
+};
+const keysOn = (k, from, to, n, r) => { for (let i = 0; i < n; i++) k.round([from + (to - from) * i / (n - 1), 0, r], [0, 0, 1], [[0, 0.007], [0.004, 0.007], [0.004, 0]], 'silver', { n: 6 }); };
+instrument('whistle', { room: [0.85, 0.75], paint: { brass: '#c9a24a', green: '#2f7f5a', hole: '#1b1a18' }, shapes: k => k.part('whistle', () => { k.round([0, 0, 0], [1, 0, 0], [[0, 0], [0, 0.007], [0.05, 0.0095], [0.05, 0.0075]], 'green', { n: 7 }).round([0.045, 0, 0], [1, 0, 0], [[0, 0.007], [0.26, 0.0065], [0.26, 0]], 'brass', { n: 7 }); for (let i = 0; i < 6; i++) k.face([0.11 + i * 0.025, 0, 0.0073], [0.004, 0, 0], [0, 0.0035, 0], 'hole', [0.15, 0, 0]); }), play: straight('whistle', 0.85, [0.14, 0.22]) });
+instrument('recorder', { room: [0.85, 0.75], paint: { wood: '#b57a43', ring: '#eadfc4', hole: '#1b1a18' }, shapes: k => k.part('recorder', () => { k.round([0, 0, 0], [1, 0, 0], [[0, 0], [0, 0.009], [0.03, 0.017], [0.1, 0.0185], [0.115, 0.021], [0.14, 0.021], [0.15, 0.015], [0.36, 0.012], [0.37, 0.019], [0.41, 0.021], [0.46, 0.015], [0.48, 0.018], [0.48, 0]], ['wood', 'wood', 'wood', 'wood', 'ring', 'ring', 'wood', 'wood', 'ring', 'ring', 'wood', 'wood', 'wood'], { n: 9 }).face([0.07, 0, 0.018], [0.008, 0, 0], [0, 0.007, 0], 'hole', [0.07, 0, 0]); for (let i = 0; i < 7; i++) k.face([0.18 + i * 0.027, 0, 0.0142], [0.005, 0, 0], [0, 0.004, 0], 'hole', [0.2, 0, 0]); }), play: straight('recorder', 0.8, [0.21, 0.31]) });
+const REED = { body: '#1f1d20', silver: '#cfd3da', reed: '#d9b77a' };
+instrument('clarinet', { room: [0.9, 0.8], paint: REED, shapes: k => k.part('clarinet', () => { k.round([0, 0, 0], [1, 0, 0], [[0, 0], [0, 0.007], [0.05, 0.013], [0.09, 0.016], [0.095, 0.018], [0.11, 0.018], [0.12, 0.0145], [0.34, 0.0145], [0.345, 0.018], [0.36, 0.018], [0.365, 0.0145], [0.54, 0.016], [0.6, 0.026], [0.65, 0.038], [0.65, 0.032], [0.58, 0.01]], ['body', 'body', 'body', 'silver', 'silver', 'silver', 'body', 'body', 'silver', 'silver', 'body', 'body', 'body', 'silver', 'body'], { n: 10 }); keysOn(k, 0.15, 0.32, 5, 0.014); keysOn(k, 0.38, 0.52, 5, 0.015); k.tube([[0.14, 0.012, 0.014, 0.003], [0.52, 0.014, 0.014, 0.003]], 'silver', { n: 4 }); }), play: straight('clarinet', 0.95, [0.22, 0.44]) });
+instrument('oboe', { room: [0.9, 0.8], paint: { ...REED, body: '#2b1c18' }, shapes: k => k.part('oboe', () => { k.round([0, 0, 0], [1, 0, 0], [[0, 0], [0, 0.004], [0.06, 0.004], [0.062, 0.009], [0.1, 0.011], [0.34, 0.0125], [0.54, 0.0145], [0.58, 0.022], [0.62, 0.026], [0.63, 0.019], [0.63, 0]], ['reed', 'reed', 'reed', 'body', 'body', 'body', 'body', 'body', 'body', 'body'], { n: 9 }); keysOn(k, 0.13, 0.5, 11, 0.0125); }), play: straight('oboe', 0.8, [0.2, 0.4]) });
+// The flute goes out to the player's right.
+instrument('flute', { room: [1.05, 0.75], paint: { silver: '#d5d9e0', dark: '#8b919c' }, shapes: k => k.part('flute', () => { k.round([-0.13, 0, 0], [1, 0, 0], [[0, 0], [0, 0.0115], [0.02, 0.0115], [0.022, 0.0095], [0.2, 0.0095], [0.202, 0.0115], [0.235, 0.0115], [0.237, 0.0095], [0.67, 0.0095], [0.67, 0]], 'silver', { n: 8 }).ball([0, 0, 0.007], [0.018, 0.012, 0.006], 'silver', 6); for (let i = 0; i < 11; i++) k.round([0.13 + i * 0.034, 0, 0.0095], [0, 0, 1], [[0, 0.0085], [0.005, 0.0085], [0.005, 0]], i % 4 ? 'silver' : 'dark', { n: 6 }); }),
+  play: p => { const w = blowing(p), c = p.chest(w.lean, 0.012 * p.slow(4)), low = 0.18 * (1 - w.up), O = c(MOUTH[0] + 0.018, 0, MOUTH[2] - 0.004 - low), d = V3.sub(c(0.16, -1, -0.2 + 0.05 * w.high - low), c(0, 0, 0)), F = frameOf(O, d, V3.sub(c(0.35, 0, 1), c(0, 0, 0)));
+    return { lean: w.lean, gaze: 0.12, nod: [w.nod[0], -0.09], things: [['flute', F]], L: grip(on(F, 0.18, 0, 0.012 - w.tip), way(F, 0.3, -0.6, 0.65), way(F, 0, 0.75, -0.6), [-0.1, 0.3, -1]), R: grip(on(F, 0.37, 0, 0.012 - w.tip), way(F, -0.3, 0.75, 0.3), way(F, 0, 0.25, -1), [-0.3, -0.75, -0.6]) }; } });
+// The saxophone hangs in front, to the right: down from the mouth, round at the bottom, and up to its bell.
+instrument('sax', { room: [0.95, 0.85], paint: { brass: '#d2a13a', dark: '#7f5a1c', black: '#1b1a1c', inside: '#5b3f12' }, shapes: k => k.part('sax', () => { k.tube([[0, 0, 0, 0.009], [0.06, 0, 0.015, 0.014]], 'black').tube([[0.05, 0, 0.013, 0.011], [0.12, 0, 0.012, 0.013], [0.17, 0, -0.03, 0.015], [0.19, 0, -0.09, 0.017]], 'brass', { n: 8 }).tube([[0.19, 0, -0.08, 0.018], [0.165, 0, -0.3, 0.027], [0.15, 0, -0.5, 0.036], [0.17, 0, -0.58, 0.042], [0.23, 0, -0.62, 0.046], [0.29, 0, -0.58, 0.05], [0.31, 0, -0.5, 0.055]], 'brass', { n: 9 }).round([0.305, 0, -0.52], [0.12, 0, 1], [[0, 0.052], [0.12, 0.062], [0.2, 0.085], [0.235, 0.112], [0.236, 0.104], [0.16, 0.05]], ['brass', 'brass', 'brass', 'brass', 'inside', 'inside'], { n: 12 }); for (let i = 0; i < 7; i++) k.round([0.2 - i * 0.004, 0, -0.14 - i * 0.05], [1, 0, 0.05], [[0, 0.013], [0.016, 0.014], [0.018, 0]], i % 3 ? 'dark' : 'brass', { n: 7 }); k.tube([[0.2, 0.022, -0.12, 0.003], [0.18, 0.03, -0.46, 0.003]], 'dark', { n: 4 }); }),
+  play: p => { const w = blowing(p), c = p.chest(w.lean, 0.015 * p.slow(4)), O = c(MOUTH[0], 0, MOUTH[2] - 0.05 * (1 - w.up)), a = 0.12 * p.slow(8) + 0.08, F = frameOf(O, V3.sub(c(1, -0.22, 0.05 + a * 0.5), c(0, 0, 0)), V3.sub(c(0.02, 0.1, 1), c(0, 0, 0)));
+    return { lean: w.lean, nod: w.nod, things: [['sax', F]], L: grip(on(F, 0.2 - w.tip, 0, -0.2), way(F, 0.35, -0.85, 0.1), way(F, -1, -0.2, 0), [-0.25, 0.6, -0.8]), R: grip(on(F, 0.185 - w.tip, 0, -0.4), way(F, 0.35, 0.85, 0), way(F, -1, 0.2, 0), [-0.45, -0.7, -0.5]) }; } });
+// The pipes: a bag under the left arm, drones on the shoulder, and the chanter in front.
+const TARTAN = { bag: '#2f5a44', cord: '#d9b23c', wood: '#241c1b', ivory: '#efe8d6', silver: '#c9ccd2' };
+const drone = (k, A, d, L) => k.round(A, d, [[0, 0.012], [L * 0.3, 0.013], [L * 0.31, 0.021], [L * 0.36, 0.021], [L * 0.37, 0.0125], [L * 0.62, 0.0125], [L * 0.63, 0.021], [L * 0.68, 0.021], [L * 0.7, 0.015], [L * 0.93, 0.024], [L, 0.024], [L, 0]], ['wood', 'wood', 'ivory', 'ivory', 'wood', 'wood', 'ivory', 'ivory', 'wood', 'ivory', 'ivory', 'ivory'], { n: 8 });
+instrument('pipes', { room: [1.05, 0.9], paint: TARTAN, shapes: k => { k.part('pipes', () => { k.tube([[-0.24, 0.2, 0.05, 0.02], [-0.17, 0.215, 0.06, 0.07], [-0.03, 0.22, 0.09, 0.095], [0.09, 0.18, 0.13, 0.075], [0.17, 0.1, 0.16, 0.03]], 'bag', { n: 9 }); drone(k, [-0.02, 0.2, 0.17], [-0.16, 0.16, 1], 0.95); drone(k, [-0.06, 0.15, 0.17], [-0.34, 0.05, 1], 0.6); drone(k, [0.02, 0.24, 0.16], [-0.05, 0.36, 1], 0.6); k.tube([[-0.13, 0.27, 0.76, 0.006], [-0.17, 0.2, 0.7, 0.007], [-0.21, 0.18, 0.62, 0.006]], 'cord', { n: 5 }).tube([[-0.13, 0.27, 0.76, 0.006], [-0.05, 0.33, 0.7, 0.007], [0, 0.37, 0.62, 0.006]], 'cord', { n: 5 }).tube([[0.115, 0.01, 0.525, 0.007], [0.15, 0.06, 0.4, 0.011], [0.12, 0.15, 0.2, 0.014]], 'wood', { n: 6 }); }); k.part('chanter', () => k.round([0, 0, 0], [1, 0, 0], [[0, 0.014], [0.05, 0.016], [0.06, 0.01], [0.34, 0.013], [0.35, 0.03], [0.365, 0.03], [0.365, 0]], ['wood', 'ivory', 'wood', 'wood', 'ivory', 'ivory'], { n: 8 })); },
+  play: p => { const w = blowing(p), lean = [0.01, 0.02 * p.slow(8)], c = p.chest(lean, 0.012 * p.slow(4)), O = c(0.17, 0.09, 0.17), F = frameOf(O, V3.sub(c(0.5, -0.28, -0.82), c(0, 0, 0)), V3.sub(c(0.82, 0, 0.5), c(0, 0, 0))), hand = (x, s) => grip(on(F, x, 0, 0.012 - w.tip), way(F, 0.1, -s * 0.95, 0.2), way(F, 0, 0, -1), [-0.5, s * 0.75, -0.4]);
+    return { lean, nod: [0.03, 0.06], things: [['pipes', p.back()], ['chanter', F]], L: hand(0.12, 1), R: hand(0.24, -1) }; } });
+// Irish pipes: played sitting, with a bellows under the right elbow instead of a pipe to blow, and the drones across the knees.
+instrument('uilleann', { sits: 0.46, room: [1.1, 1], paint: { ...TARTAN, bag: '#6a2438', wood: '#3a2219', leather: '#7a4c2a' }, shapes: k => { k.part('uilleann', () => { k.tube([[-0.17, 0.2, 0.02, 0.02], [-0.1, 0.215, 0.03, 0.065], [0.03, 0.2, 0.05, 0.08], [0.13, 0.14, 0.08, 0.055], [0.2, 0.06, 0.12, 0.022]], 'bag', { n: 9 }); for (let i = 0; i < 3; i++) k.round([0.16 + i * 0.035, 0.18, 0.04 - i * 0.004], [0.12, -1, -0.05], [[0, 0.012], [0.12, 0.012], [0.13, 0.017], [0.17, 0.017], [0.18, 0.01], [0.42 - i * 0.05, 0.012], [0.43 - i * 0.05, 0]], ['wood', 'wood', 'ivory', 'ivory', 'silver', 'silver'], { n: 7 }); }); k.part('bellows', () => k.slab(circle(0.085, 12, 0, 0), 0.0, 0.016, 'leather').bone(1).slab(circle(0.085, 12, 0, 0), -0.008, 0.008, 'leather').slab(circle(0.07, 12), -0.05, -0.006, 'wood')); k.part('chanter2', () => k.round([0, 0, 0], [1, 0, 0], [[0, 0.013], [0.04, 0.015], [0.05, 0.008], [0.33, 0.0105], [0.34, 0.014], [0.36, 0]], ['wood', 'ivory', 'wood', 'wood', 'ivory'], { n: 7 })); },
+  play: p => { const w = blowing(p), puff = wave(Math.abs(((p.line.air(p.b) / 1.6) % 2) - 1)), lean = [0.1, 0.02 * p.slow(8)], c = p.chest(lean), O = c(0.22, 0.05, 0.13), F = frameOf(O, V3.sub(c(0.38, -0.12, -0.9), c(0, 0, 0)), V3.sub(c(0.9, 0, 0.4), c(0, 0, 0))), hand = (x, s) => grip(on(F, x, 0, 0.01 - w.tip), way(F, 0.1, -s * 0.95, 0.2), way(F, 0, 0, -1), [-0.35, s * (0.8 + (s < 0 ? 0.35 * puff : 0)), -0.5]), Z = V3.sub(c(0, -1, 0.05), c(0, 0, 0)), X = V3.sub(c(1, 0, 0), c(0, 0, 0));
+    return { lean, gaze: 0.1, nod: [0.12, 0.05], things: [['uilleann', p.back()], ['bellows', frameOf(c(0.02, -0.165, 0.05), X, Z), frameOf(c(0.02, -0.2 - 0.05 * puff, 0.05), X, Z)], ['chanter2', F]], L: hand(0.1, 1), R: hand(0.2, -1) }; } });
+// ----- Horns: trumpet, French horn, trombone and tuba -----
+const BRASS = { brass: '#d8a93c', dark: '#8a6420', silver: '#d4d8de', inside: '#6b4a14' };
+const flare = (k, A, d, L, r, R, n = 13) => k.round(A, d, [[0, r], [L * 0.45, r * 1.35], [L * 0.75, r * 2.3], [L * 0.92, R * 0.62], [L, R], [L * 0.995, R * 0.94], [L * 0.8, r * 1.8]], ['brass', 'brass', 'brass', 'brass', 'brass', 'inside', 'inside'], { n });
+const valves = (k, x, y, z, gap, r, h) => { for (let i = 0; i < 3; i++) k.round([x + i * gap, y, z], [0, 0, 1], [[-h, 0], [-h, r], [h, r], [h + 0.004, r * 0.35], [h + 0.03, r * 0.35], [h + 0.031, r * 0.7], [h + 0.037, 0]], ['silver', 'brass', 'brass', 'silver', 'silver', 'silver'], { n: 7 }); };
+instrument('trumpet', { room: [0.95, 0.95], paint: BRASS, shapes: k => k.part('trumpet', () => { k.round([0, 0, 0], [1, 0, 0], [[0, 0], [0, 0.013], [0.012, 0.011], [0.04, 0.006], [0.08, 0.006]], 'silver', { n: 8 }).tube([[0.07, 0, 0, 0.0065], [0.36, 0, 0, 0.0065], [0.4, 0, -0.02, 0.0065], [0.41, 0, -0.045, 0.0065], [0.38, 0, -0.07, 0.0065], [0.24, 0, -0.075, 0.0065]], 'brass').tube([[0.18, 0.018, -0.07, 0.0065], [0.12, 0.018, -0.068, 0.0065], [0.095, 0.018, -0.045, 0.0065], [0.12, 0.018, -0.02, 0.0065], [0.2, 0.018, -0.015, 0.0065]], 'brass'); flare(k, [0.2, 0.018, -0.015], [1, 0, 0], 0.31, 0.0075, 0.062); valves(k, 0.195, 0.008, -0.045, 0.026, 0.0115, 0.055); }),
+  play: p => { const w = blowing(p), c = p.chest(w.lean, 0.012 * p.slow(4)), low = 1 - w.up, F = frameOf(c(MOUTH[0] + 0.006, 0, MOUTH[2] - 0.12 * low), V3.sub(c(1, 0.05 * p.slow(8), -0.1 + 0.16 * w.high - 0.5 * low), c(0, 0, 0)), V3.sub(c(0.1, 0, 1), c(0, 0, 0)));
+    return { lean: w.lean, nod: w.nod, things: [['trumpet', F]], L: grip(on(F, 0.215, 0.022, -0.055), way(F, 0.35, -0.75, 0.45), way(F, 0.3, -1, -0.1), [-0.2, 0.55, -0.9]), R: press(on(F, 0.225, 0, 0.042 - w.tip * 1.5), way(F, 0.35, 0.75, -0.35), way(F, 0, 0, -1), [-0.2, -0.8, -0.6]) }; } });
+instrument('brass', { room: [0.95, 0.95], back: true, paint: BRASS, friends: ['trombone'], play: PLAYERS.trumpet.play });
+// The slide goes out for lower notes: seven places, about 9 cm apart.
+instrument('trombone', { room: [0.95, 1.5], mid: 0.4, back: true, paint: BRASS, shapes: k => k.part('trombone', () => { k.round([0, 0, 0], [1, 0, 0], [[0, 0], [0, 0.018], [0.016, 0.015], [0.05, 0.007], [0.09, 0.007]], 'silver', { n: 8 }).tube([[0.08, 0, 0, 0.007], [0.68, 0, 0, 0.007]], 'silver').tube([[0.12, 0, -0.085, 0.007], [0.68, 0, -0.085, 0.007]], 'silver').tube([[0.1, 0, 0, 0.007], [0.1, 0.05, -0.04, 0.007], [0.1, 0.1, 0.0, 0.007]], 'brass').tube([[0.12, 0, -0.085, 0.008], [-0.02, 0.05, -0.05, 0.009], [-0.22, 0.1, 0.0, 0.01], [-0.29, 0.11, 0.035, 0.01], [-0.3, 0.115, 0.075, 0.01], [-0.26, 0.12, 0.105, 0.01], [0.0, 0.12, 0.105, 0.0105]], 'brass'); flare(k, [-0.02, 0.12, 0.105], [1, 0, 0], 0.55, 0.0115, 0.1); k.bone(1).tube([[0.0, 0, 0, 0.0095], [0.6, 0, 0, 0.0095], [0.64, 0, -0.02, 0.0095], [0.65, 0, -0.0425, 0.0095], [0.64, 0, -0.065, 0.0095], [0.6, 0, -0.085, 0.0095], [0, 0, -0.085, 0.0095]], 'brass').tube([[0.02, 0, 0, 0.007], [0.02, 0, -0.085, 0.007]], 'silver'); }),
+  play: p => { const w = blowing(p), { line, b } = p, c = p.chest(w.lean, 0.012 * p.slow(4)), low = 1 - w.up, F = frameOf(c(MOUTH[0] + 0.006, 0, MOUTH[2] - 0.1 * low), V3.sub(c(1, 0.03 * p.slow(8), -0.16 + 0.1 * w.high - 0.4 * low), c(0, 0, 0)), V3.sub(c(0.15, 0, 1), c(0, 0, 0))), out = line.glide(b, q => (q ? ((82 - q.hi) % 7 + 7) % 7 * 0.055 : 0.05), 0.2), S = shifted(F, 0.13 + out, 0, 0);
+    return { lean: w.lean, gaze: 0, nod: w.nod, things: [['trombone', F, S]], L: grip(on(F, 0.13, 0.01, -0.045), way(F, 0.5, -0.5, 0.6), way(F, 0.2, -1, 0), [-0.2, 0.6, -0.8]), R: grip(on(S, 0.02, -0.004, -0.045), way(F, 0.35, 0.65, 0.4), way(F, -0.2, 1, 0), [-0.3, -0.6, -0.8]) }; } });
+instrument('horn', { room: [1.05, 0.95], back: true, turn: 0.1, paint: BRASS, shapes: k => k.part('horn', () => { const turn = (r, from, to, y, w) => { const P = []; for (let i = 0; i <= 14; i++) { const a = from + (to - from) * i / 14; P.push([r * Math.cos(a), y + i * 0.0012, r * Math.sin(a), w]); } return P; }; k.tube(turn(0.15, -0.6, 5.4, 0, 0.0085), 'brass').tube(turn(0.125, 0.4, 6.4, 0.014, 0.0085), 'brass').tube(turn(0.09, 0, 5.8, 0.004, 0.0075), 'brass').tube([[0.0, 0, 0.15, 0.0075], [-0.06, 0, 0.21, 0.006], [-0.1, 0, 0.26, 0.0055]], 'silver').round([-0.1, 0, 0.26], [-0.6, 0, 0.7], [[-0.01, 0.006], [0.02, 0.009], [0.022, 0]], 'silver', { n: 7 }); flare(k, [0.05, 0.01, -0.14], [-0.85, -0.45, -0.35], 0.33, 0.014, 0.15, 14); valves(k, -0.02, 0.025, 0.03, 0.03, 0.013, 0.03); }),
+  play: p => { const w = blowing(p), c = p.chest(w.lean, 0.012 * p.slow(8)), M = c(MOUTH[0] + 0.004, 0, MOUTH[2] - 0.06 * (1 - w.up)), F0 = frameOf([0, 0, 0], V3.sub(c(1, 0.05, 0.1), c(0, 0, 0)), V3.sub(c(-0.1, 0.05, 1), c(0, 0, 0))), F = { ...F0, O: V3.sub(M, way(F0, -0.12, 0, 0.275)) };
+    return { lean: w.lean, nod: w.nod, things: [['horn', F]], L: grip(on(F, 0.03, 0.05 - w.tip, 0.05), way(F, 0.6, -0.35, 0.3), way(F, 0, -1, 0), [-0.25, 0.7, -0.7]), R: grip(on(F, -0.12, -0.07, -0.19), way(F, 0.75, 0.45, 0.3), way(F, 0.3, 0.3, 0.9), [-0.5, -0.6, -0.6]) }; } });
+instrument('tuba', { sits: 0.46, room: [1.05, 1.1], back: true, paint: BRASS, shapes: k => k.part('tuba', () => { const loop = (w, h, x, r) => { const P = []; for (let i = 0; i <= 16; i++) { const a = i / 16 * 2 * Math.PI; P.push([x, w * Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.8, h * Math.sin(a), r]); } return P; }; k.tube(loop(0.15, 0.3, 0, 0.034), 'brass', { n: 9 }).tube(loop(0.1, 0.22, 0.045, 0.018), 'brass').tube(loop(0.07, 0.15, 0.07, 0.013), 'brass'); k.round([0, 0.12, -0.24], [0, 0.03, 1], [[0, 0.045], [0.3, 0.062], [0.52, 0.085], [0.66, 0.125], [0.74, 0.18], [0.77, 0.225], [0.775, 0.21], [0.6, 0.1]], ['brass', 'brass', 'brass', 'brass', 'brass', 'brass', 'inside', 'inside'], { n: 14 }); k.tube([[0, -0.13, 0.12, 0.015], [-0.05, -0.12, 0.26, 0.011], [-0.12, -0.1, 0.3, 0.009]], 'silver').round([-0.12, -0.1, 0.3], [-1, 0.1, 0.2], [[-0.01, 0.009], [0.02, 0.018], [0.022, 0]], 'silver', { n: 8 }); valves(k, 0.09, -0.07, -0.02, 0.0, 0.016, 0.05); for (const y of [-0.03, 0.01, 0.05]) k.round([0.09, y, -0.02], [0, 0, 1], [[-0.06, 0], [-0.06, 0.016], [0.06, 0.016], [0.065, 0.006], [0.095, 0.006], [0.096, 0.012], [0.1, 0]], ['silver', 'brass', 'brass', 'silver', 'silver', 'silver'], { n: 7 }); }),
+  play: p => { const w = blowing(p), lean = [0.02, 0.03 * p.slow(8)], c = p.chest(lean), M = c(MOUTH[0], 0, MOUTH[2]), F0 = frameOf([0, 0, 0], V3.sub(c(1, 0, 0.02), c(0, 0, 0)), V3.sub(c(0.05, 0.12, 1), c(0, 0, 0))), F = { ...F0, O: V3.sub(M, way(F0, -0.135, -0.1, 0.305)) };
+    return { lean, nod: [0.05 + 0.02 * p.beat, 0], feet: { L: [0.38, 0.24], R: [0.38, -0.24] }, things: [['tuba', F]], L: grip(on(F, 0.03, 0.2, 0.0), way(F, 0.6, -0.4, 0.5), way(F, 0, -1, 0), [-0.3, 0.9, -0.4]), R: press(on(F, 0.09, 0.01, 0.082 - w.tip * 2), way(F, 0.25, 0.85, -0.15), way(F, 0, 0, -1), [-0.3, -0.85, -0.2]) }; } });
+// ----- Struck: a drum kit, and the drums that dances and marches have instead -----
+// What each drum in General MIDI is on a stage. A foot plays the kick drum and shuts the hi-hat; of the two hands, one keeps to its cymbal (the left on the hi-hat's side, the right on the ride's) and the other has the snare; they take turns when it goes fast.
+const ON = { 35: 'kick', 36: 'kick', 44: 'pedal', 42: 'hat', 46: 'hat', 70: 'hat', 54: 'hat', 69: 'hat', 82: 'hat', 51: 'ride', 53: 'ride', 59: 'ride', 81: 'ride', 80: 'ride', 49: 'crash', 57: 'crash', 55: 'crash', 52: 'crash', 37: 'snare', 38: 'snare', 39: 'snare', 40: 'snare', 50: 'tom1', 48: 'tom1', 47: 'tom2', 45: 'floor', 43: 'floor', 41: 'floor', 56: 'tom2', 76: 'tom1', 77: 'tom2', 75: 'tom1', 60: 'tom1', 61: 'tom2', 62: 'tom1', 63: 'tom1', 64: 'tom2' };
+// Which hand hits what: worked out once for a song. (Each is a line of its own, with the drum's name instead of a note.)
+const sticksFor = (line, where, only) => line.keep('sticks' + (only || ''), g => {
+  const L = [], R = [], foot = [], put = (l, q, on) => l.push({ t: q.on * Score.BEAT, d: 40, m: 60, v: q.v, on }); let last = R, then = -9, free = R;
+  for (const q of g) { const hits = [...new Set(q.all.map(m => ON[m] || 'snare'))]; if (hits.includes('kick')) put(foot, q, 'kick'); let hands = hits.filter(h => h !== 'kick' && h !== 'pedal').map(h => (where[h] ? h : 'snare')); if (hands.includes('crash')) hands = hands.filter(h => h !== 'hat' && h !== 'ride'); if (only === 'hands') hands = hits.length ? ['snare'] : [];
+    hands.sort((a, b) => where[b][1] - where[a][1]); if (hands.length > 1) { put(L, q, hands[0]); put(R, q, hands[hands.length - 1]); } else if (hands.length) { const h = hands[0], y = where[h][1], side = y > 0.25 ? L : y < -0.25 ? R : q.on - then < 0.3 ? (last === R ? L : R) : free; if (/hat|crash/.test(h)) free = R; else if (h === 'ride') free = L; put(side, q, h); last = side; then = q.on; } }
+  return [L, R, foot].map(l => { const line2 = new Line(l, line.beats); line2.g.forEach((q, i) => { q.on2 = l[i] ? l[i].on : 'snare'; }); return line2; });
+});
+const STICK = 0.36, stickShape = k => k.part('stick', () => k.tube([[-0.03, 0, 0, 0.0075], [STICK * 0.7, 0, 0, 0.0065], [STICK - 0.012, 0, 0, 0.004]], 'stick', { n: 5 }).ball([STICK - 0.005, 0, 0], 0.007, 'stick', 5));
+// A hand with a stick, over whichever drum is next.
+const drumming = (p, l, where, side, high = 0.17) => { const { b } = p, at = l.none ? where.rest || where.snare : [0, 1, 2].map(i => l.glide(b, q => (q ? where[q.on2] || where.snare : where.snare)[i], 0.35)), h = l.none ? 0.5 : l.lift(b), tip = [at[0], at[1] + side * 0.015, at[2] + 0.012 + high * h], low = p.hz > 0.7 ? p.hz + 0.12 : p.hz + 0.16, wrist = V3.add([0.16 + (tip[0] - 0.45) * 0.55, side * 0.17 + (tip[1] - side * 0.12) * 0.5, Math.max(low, tip[2] * 0.75 + low * 0.25 + 0.03)], [0, 0, high * 0.25 * h]), d = V3.norm(V3.sub(tip, wrist)), O = V3.add(tip, d, -STICK);
+  return { hand: grip(V3.add(O, d, 0.03), d, [0.15 * d[0], side * -0.25, -1], [-0.4, side * 0.6, -0.7]), F: frameOf(O, d, [0, 0, 1]) }; };
+const shell = (k, x, y, z, r, h, tilt = [0, 0, 1], m = 'shell') => k.round([x, y, z], tilt, [[-h / 2, 0], [-h / 2, r], [-h / 2 + 0.02, r * 1.03], [-h / 2 + 0.02, r], [h / 2 - 0.022, r], [h / 2 - 0.022, r * 1.03], [h / 2, r * 1.03], [h / 2, r * 0.96], [h / 2 - 0.004, r * 0.96], [h / 2 - 0.004, 0]], ['skin', 'rim', 'rim', m, m, 'rim', 'rim', 'rim', 'skin'], { n: 14, soft: 0.25 });
+const cymbal = (k, r) => k.round([0, 0, 0], [0, 0, 1], [[-0.012, r], [0, r * 0.28], [0.014, r * 0.14], [0.018, 0]], 'cymbal', { n: 14 }).round([0, 0, 0], [0, 0, 1], [[-0.0135, r], [-0.002, r * 0.3], [0, 0]], 'under', { n: 14 }), leg3 = (k, x, y, z) => { k.tube([[x, y, z, 0.009], [x, y, 0.25, 0.009]], 'metal', { n: 5 }); for (let i = 0; i < 3; i++) { const a = i / 3 * 2 * Math.PI + 0.5; k.tube([[x, y, 0.28, 0.008], [x + 0.2 * Math.cos(a), y + 0.2 * Math.sin(a), 0.01, 0.008]], 'metal', { n: 4 }); } };
+// A cymbal swings after it's hit.
+const swung = (p, at, name, tilt, lines) => { let s = 0; for (const l of lines) { const g = l.g; if (l.none) continue; let { i } = l.at(p.b); for (let k = 0; k < 6 && i >= 0; k++, i--) if (g[i].on2 === name) { const u = p.b - g[i].on; s += 0.3 * Math.exp(-u * 1.6) * Math.sin(u * 9); break; } } return frameOf(at, V3.norm([1, 0, tilt + s]), [-(tilt + s), 0, 1]); };
+const DRUM_PAINT = { shell: '#7d1f2c', skin: '#efeadd', rim: '#c9ccd3', metal: '#8d9199', cymbal: '#d8b24a', under: '#a5832c', seat: '#1f2024', stick: '#dcc08c' };
+const KIT_AT = { snare: [0.44, 0.13, 0.665], hat: [0.42, 0.46, 0.84], ride: [0.6, -0.5, 0.93], crash: [0.74, 0.4, 1.17], tom1: [0.7, 0.17, 0.83], tom2: [0.7, -0.17, 0.82], floor: [0.36, -0.46, 0.63] };
+instrument('drums', { sits: 0.48, stool: true, room: [1.5, 1.6], mid: 0.4, back: true, paint: DRUM_PAINT, shapes: k => { k.part('kit', () => {
+  k.round([0.82, -0.02, 0.29], [1, 0, 0], [[-0.21, 0], [-0.21, 0.275], [-0.19, 0.285], [-0.17, 0.27], [0.17, 0.27], [0.19, 0.285], [0.21, 0.275], [0.21, 0]], ['skin', 'rim', 'rim', 'shell', 'rim', 'rim', 'skin', 'skin'], { n: 18, soft: 0.25 }); shell(k, 0.44, 0.13, 0.605, 0.175, 0.13); shell(k, 0.7, 0.17, 0.75, 0.135, 0.17, [-0.35, 0, 1]); shell(k, 0.7, -0.17, 0.74, 0.15, 0.18, [-0.35, 0, 1]); shell(k, 0.36, -0.46, 0.46, 0.2, 0.34);
+  leg3(k, 0.44, 0.13, 0.54); leg3(k, 0.42, 0.46, 0.93); leg3(k, 0.6, -0.5, 0.94); leg3(k, 0.74, 0.4, 1.18); for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283; k.tube([[0.36 + 0.21 * Math.cos(a), -0.46 + 0.21 * Math.sin(a), 0.5, 0.008], [0.36 + 0.22 * Math.cos(a), -0.46 + 0.22 * Math.sin(a), 0.01, 0.008]], 'metal', { n: 4 }); } k.tube([[0.76, 0, 0.55, 0.012], [0.74, 0, 0.72, 0.012]], 'metal', { n: 5 });
+  k.round([-0.02, 0, 0.42], [0, 0, 1], [[0, 0], [0, 0.16], [0.05, 0.17], [0.06, 0]], 'seat', { n: 12 }).tube([[-0.02, 0, 0.43, 0.014], [-0.02, 0, 0.2, 0.014]], 'metal', { n: 5 }); for (let i = 0; i < 3; i++) { const a = i / 3 * 6.283; k.tube([[-0.02, 0, 0.24, 0.01], [-0.02 + 0.2 * Math.cos(a), 0.2 * Math.sin(a), 0.01, 0.01]], 'metal', { n: 4 }); } }); k.part('cymbal', () => cymbal(k, 0.2)); k.part('hats', () => { cymbal(k.bone(0), 0.165); cymbal(k.bone(1), 0.165); }); stickShape(k); },
+  play: p => { const [l, r, foot] = sticksFor(p.line, KIT_AT), L = drumming(p, l, KIT_AT, 1), R = drumming(p, r, KIT_AT, -1), lean = [0.09 + 0.015 * p.beat, 0.03 * p.slow(8)], kick = foot.none ? 1 : foot.lift(p.b, 0.2), hat = [0.42, 0.46, 0.85];
+    return { lean, gaze: 0.2 * p.slow(16), nod: [0.06 + 0.05 * p.beat, 0], feet: { L: [0.42, 0.33], R: [0.5, -0.05] }, taps: { L: null, R: 0.35 * kick }, things: [['kit', STANDING], ['hats', shifted(STANDING, ...hat), swung(p, [hat[0], hat[1], hat[2] + 0.03], 'hat', 0, [l, r])], ['cymbal', swung(p, [0.6, -0.5, 0.94], 'ride', -0.2, [l, r])], ['cymbal', swung(p, [0.74, 0.4, 1.18], 'crash', -0.25, [l, r])], ['stick', L.F], ['stick', R.F]], L: L.hand, R: R.hand }; } });
+// Electronic drums: eight pads on a stand.
+const PADS_AT = { snare: [0.42, 0.1, 1.0], hat: [0.42, -0.08, 1.0], ride: [0.55, -0.08, 1.04], crash: [0.55, 0.1, 1.04], tom1: [0.55, 0.26, 1.04], tom2: [0.42, 0.26, 1.0], floor: [0.42, -0.25, 1.0] };
+instrument('pads', { room: [0.95, 0.95], back: true, turn: 0.25, paint: { ...DRUM_PAINT, case: '#24262d', a: '#e0567a', b: '#5bc4e8', c: '#e8b84a', d: '#74d08a' }, shapes: k => k.part('pads', () => { k.slab([[0.33, -0.36], [0.64, -0.36], [0.64, 0.36], [0.33, 0.36]], 0.93, 0.965, 'case'); [0.42, 0.55].forEach((x, i) => [-0.25, -0.08, 0.1, 0.26].forEach((y, j) => k.block([x, y, 0.97 + i * 0.02], [0.055, 0.072, 0.02], 'abcd'[(i + j) % 4]))); for (const s of [1, -1]) { k.tube([[0.4, s * 0.3, 0.93, 0.012], [0.55, -s * 0.25, 0.01, 0.012]], 'metal', { n: 5 }); k.tube([[0.58, s * 0.3, 0.93, 0.012], [0.35, -s * 0.25, 0.01, 0.012]], 'metal', { n: 5 }); } }),
+  play: p => { const [l, r] = sticksFor(p.line, PADS_AT), L = drumming(p, l, PADS_AT, 1, 0.14), R = drumming(p, r, PADS_AT, -1, 0.14); return { lean: [0.08 + 0.02 * p.beat, 0.03 * p.slow(4)], nod: [0.12 + 0.06 * p.beat, 0], things: [['pads', STANDING], ['stick', L.F], ['stick', R.F]], L: L.hand, R: R.hand }; } });
+// A march's side drum, on a sling, and somebody beside it with the big one.
+const SIDE_AT = { snare: [0.36, 0.0, 0.905] };
+instrument('sidedrum', { room: [0.95, 1], back: true, friends: ['bigdrum'], paint: { ...DRUM_PAINT, shell: '#24407a', rim: '#c23b3b', cord: '#e9e4d6' }, shapes: k => k.part('sidedrum', () => { shell(k, 0.36, 0, 0.77, 0.185, 0.26, [-0.08, 0.06, 1]); for (let i = 0; i < 10; i++) { const a = i / 10 * 6.283, b = a + 0.314; for (const q of [a, a + 0.628]) k.wire([0.36 + 0.191 * Math.cos(q), 0.191 * Math.sin(q), q === a ? 0.88 : 0.88], [0.36 + 0.191 * Math.cos(b), 0.191 * Math.sin(b), 0.66], 0.003, 'cord'); } k.tube([[0.17, -0.06, 0.86, 0.012], [0.13, -0.12, 1.02, 0.014], [0.09, -0.12, 1.3, 0.014]], 'cord', { n: 5 }); }),
+  play: p => { const [l, r] = sticksFor(p.line, SIDE_AT), L = drumming(p, l, SIDE_AT, 1, 0.2), R = drumming(p, r, SIDE_AT, -1, 0.2); return { lean: [0.03, 0.02 * p.slow(4)], nod: [0.06, 0], things: [['sidedrum', STANDING], ['stick', L.F], ['stick', R.F]], L: L.hand, R: R.hand }; } });
+instrument('bigdrum', { room: [1.1, 1.1], back: true, paint: { ...DRUM_PAINT, shell: '#24407a', rim: '#c23b3b' }, shapes: k => { k.part('bigdrum', () => k.round([0.42, 0, 1.06], [0, 1, 0], [[-0.17, 0], [-0.17, 0.33], [-0.15, 0.345], [-0.13, 0.33], [0.13, 0.33], [0.15, 0.345], [0.17, 0.33], [0.17, 0]], ['skin', 'rim', 'rim', 'shell', 'rim', 'rim', 'skin', 'skin'], { n: 20, soft: 0.25 })); k.part('mallet', () => k.tube([[-0.02, 0, 0, 0.009], [0.3, 0, 0, 0.007]], 'stick', { n: 5 }).ball([0.31, 0, 0], 0.045, 'skin', 8)); },
+  play: p => { const [, , foot] = sticksFor(p.line, SIDE_AT), h = foot.none ? 1 : foot.lift(p.b, 0.15), arm = s => { const u = s < 0 ? h : 0.75, tip = [0.4, s * (0.22 + 0.22 * u), 1.02], O = [0.2, s * (0.34 + 0.1 * u), 0.96], d = V3.norm(V3.sub(tip, O)); return { F: frameOf(V3.add(tip, d, -0.31), d, [0, 0, 1]), hand: grip(V3.add(tip, d, -0.3), d, [0.2, -s, -0.4], [-0.5, s * 0.8, -0.3]) }; }, L = arm(1), R = arm(-1);
+    return { lean: [-0.04, 0.02 * p.slow(4)], gaze: -0.3, nod: [0, 0], things: [['bigdrum', STANDING], ['mallet', L.F], ['mallet', R.F]], L: L.hand, R: R.hand }; } });
+// The orchestra's: two kettledrums, and a cymbal and a snare drum to hand.
+const TIMP_AT = { floor: [0.5, 0.33, 0.86], tom1: [0.5, -0.33, 0.86], tom2: [0.5, -0.33, 0.86], snare: [0.5, 0.33, 0.86], hat: [0.5, -0.33, 0.86], ride: [0.72, -0.72, 1.12], crash: [0.72, -0.72, 1.12] };
+instrument('timpani', { room: [1.6, 1.3], mid: 0.35, back: true, paint: { ...DRUM_PAINT, shell: '#b8743a', puff: '#f3efe6' }, shapes: k => k.part('timpani', () => { for (const y of [0.34, -0.34]) { k.round([0.52, y, 0.84], [0, 0, 1], [[-0.4, 0], [-0.39, 0.1], [-0.3, 0.24], [-0.15, 0.31], [-0.02, 0.325], [-0.02, 0.335], [0.005, 0.335], [0.005, 0.31], [0.003, 0]], ['shell', 'shell', 'shell', 'shell', 'rim', 'rim', 'rim', 'skin', 'skin'], { n: 16 }); for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283 + 0.785; k.tube([[0.52 + 0.31 * Math.cos(a), y + 0.31 * Math.sin(a), 0.8, 0.011], [0.52 + 0.25 * Math.cos(a), y + 0.25 * Math.sin(a), 0.01, 0.013]], 'metal', { n: 5 }); } } leg3(k, 0.72, -0.72, 1.11); }),
+  play: p => { const [l, r] = sticksFor(p.line, TIMP_AT), L = drumming(p, l, TIMP_AT, 1, 0.2), R = drumming(p, r, TIMP_AT, -1, 0.2); return { lean: [0.08, 0.03 * p.slow(8)], nod: [0.08, 0], things: [['timpani', STANDING], ['cymbal', swung(p, [0.72, -0.72, 1.12], 'crash', -0.2, [l, r])], ['stick', L.F], ['stick', R.F]], L: L.hand, R: R.hand }; } });
+// Frame drums: the bodhrán, sitting, with a short beater; and a hand drum, struck with the fingers.
+const hoop = (k, r, m) => k.round([0, 0, 0], [0, 0, 1], [[-0.09, r * 0.94], [-0.09, r], [0.0, r], [0.004, r * 0.98], [0.004, 0]], [m, m, 'skin', 'skin'], { n: 20, soft: 0.2 }).round([0, 0, 0], [0, 0, 1], [[-0.09, r * 0.94], [-0.006, r * 0.94], [-0.006, 0]], [m, 'back', 'back'], { n: 20, soft: 0.2 });
+instrument('bodhran', { sits: 0.46, room: [1.05, 0.95], back: true, paint: { ...DRUM_PAINT, shell: '#4a2b1a', skin: '#e2cfa5', back: '#c4ab7b' }, shapes: k => { k.part('bodhran', () => hoop(k, 0.225, 'shell')); k.part('tipper', () => k.tube([[-0.09, 0, 0, 0.011], [-0.03, 0, 0, 0.007], [0.05, 0, 0, 0.007], [0.1, 0, 0, 0.012]], 'stick', { n: 6 })); },
+  play: p => { const { line, b, beat } = p, lean = [0.08 + 0.01 * beat, 0.05], c = p.chest(lean), F = frameOf(c(0.27, 0.2, 0.14), V3.sub(c(-0.1, 0.1, 1), c(0, 0, 0)), V3.sub(c(0.75, -0.8, 0.1), c(0, 0, 0))), up = line.awake(b), s = line.pick(b) * 0.07 * up, H = on(F, 0.0 + s, 0.03, 0.045 + 0.03 * (1 - up)), T = frameOf(H, way(F, s * 3, 0.95, -0.12), F.Z);
+    return { lean, gaze: 0.2, nod: [0.1 + 0.03 * beat, 0.05], things: [['bodhran', F], ['tipper', T]], R: grip(H, way(F, 0.3 + s * 4, 0.75, -0.2), way(F, -0.3, 0.2, -1), [-0.3, -0.85, 0.05]), L: grip(on(F, 0.02, 0.06, -0.05), way(F, 0.9, -0.25, 0.1), way(F, 0, 0, 1), [-0.7, 0.6, -0.3]) }; } });
+instrument('tabor', { room: [0.95, 0.85], back: true, paint: { ...DRUM_PAINT, shell: '#8c5a2c', skin: '#eadcb8', back: '#c9b78c' }, shapes: k => k.part('tabor', () => hoop(k, 0.19, 'shell')),
+  play: p => { const { line, b, beat } = p, lean = [0.04 + 0.01 * beat, 0.03 * p.slow(4)], c = p.chest(lean, 0.015 * p.slow(4)), F = frameOf(c(0.3, 0.13, 0.17), V3.sub(c(-0.1, 0.25, 1), c(0, 0, 0)), V3.sub(c(0.55, -0.75, 0.25), c(0, 0, 0))), h = line.lift(b), P = on(F, -0.02, -0.05, 0.008 + 0.09 * h);
+    return { lean, gaze: 0.15, nod: [0.06 + 0.03 * beat, 0], things: [['tabor', F]], R: press(P, way(F, 0.25, 0.75, -0.25 + 0.3 * h), way(F, 0, 0.1, -1), [-0.35, -0.8, -0.2]), L: grip(on(F, -0.19, 0.02, -0.045), way(F, 0.35, -0.5, 0.35), way(F, 1, 0, 0), [-0.4, 0.7, -0.6]) }; } });
+// ----- The harp, and singers -----
+instrument('harp', { sits: 0.46, room: [1, 1.35], mid: 0.35, back: true, turn: 0.35, paint: { wood: '#a8672f', gold: '#d9b04c', string: '#efe9da', red: '#c9483c' }, shapes: k => k.part('harp', () => {
+  // (Seen from its player: the box leans on the right shoulder, the pillar is farthest away, and the long strings are beside it.)
+  k.tube([[0.12, 0, 1.17, 0.035], [0.4, 0, 0.66, 0.055], [0.68, 0, 0.14, 0.085]], 'wood', { n: 8 }).tube([[0.72, 0, 0.1, 0.05], [0.77, 0, 0.5, 0.026], [0.8, 0, 1.0, 0.024], [0.79, 0, 1.42, 0.032]], 'gold', { n: 8 }).tube([[0.79, 0, 1.42, 0.034], [0.68, 0, 1.45, 0.03], [0.5, 0, 1.3, 0.027], [0.32, 0, 1.22, 0.027], [0.12, 0, 1.17, 0.036]], 'wood', { n: 8 }).block([0.68, 0, 0.05], [0.17, 0.13, 0.05], 'wood').ball([0.79, 0, 1.47], [0.035, 0.03, 0.04], 'gold', 7);
+  for (let i = 0; i < 20; i++) { const u = i / 19, x = 0.19 + 0.53 * u, top = x < 0.32 ? 1.19 + (x - 0.12) * 0.25 : x < 0.5 ? 1.22 + (x - 0.32) * 0.44 : 1.3 + (x - 0.5) * 0.83, low = 1.17 - (x - 0.12) * 1.835; k.wire([x, 0, low], [x + 0.008, 0, Math.min(top, 1.43)], 0.0018, i % 7 === 0 ? 'red' : 'string'); } }),
+  play: p => { const { b } = p, [lh, rh] = p.hands, lean = [0.03, 0.05], F = shifted(STANDING, 0.0, -0.14, 0), x = q => 0.72 - Math.max(0, Math.min(1, (q.mid - 40) / 50)) * 0.5;
+    const hand = (l, side, rest) => { const at = l.none ? rest : l.glide(b, q => (q ? x(q) : rest), 0.35), h = l.none ? 1 : l.lift(b), up = l.awake(b); return press([at - 0.02 * h, -0.14 + side * (0.012 + 0.05 * h * up + 0.05 * (1 - up)), 0.98 + 0.03 * h - (at - 0.4) * 0.35], [0.8, side * -0.45, 0.15], [0.35, -side, 0], [-0.4, side * 0.75, -0.4]); };
+    p.chest(lean); return { lean, gaze: -0.12, nod: [0.05, 0.08 + 0.02 * p.slow(8)], feet: { L: [0.42, 0.2], R: [0.36, -0.36] }, things: [['harp', F]], L: hand(lh.none && !rh.none ? rh : lh, 1, 0.5), R: hand(rh, -1, 0.35) }; } });
+// Singers, with their music in front of them.
+instrument('choir', { room: [0.8, 0.75], back: true, friends: ['choir', 'choir'], paint: { cover: '#24262d', page: '#f4f0e4', ink: '#8d8a83' }, shapes: k => k.part('folder', () => { for (const s of [1, -1]) k.bone(s > 0 ? 0 : 1).block([0, s * 0.082, 0], [0.12, 0.08, 0.002], 'cover').block([0, s * 0.08, 0.004], [0.11, 0.072, 0.0015], 'page'); for (const s of [1, -1]) { k.bone(s > 0 ? 0 : 1); for (let i = 0; i < 6; i++) k.face([-0.085 + i * 0.034, s * 0.08, 0.0062], [0.004, 0, 0], [0, 0.06, 0], 'ink', [0, 0, 0]); } }),
+  play: p => { const { line, b } = p, sing = line.sounding(b), lean = [0.02 + 0.03 * p.slow(8), 0.05 * p.slow(8, p.n)], c = p.chest(lean, 0.02 * p.slow(8, p.n)), X = V3.sub(c(0.75, 0, 0.62), c(0, 0, 0)), Z = V3.sub(c(-0.6, 0, 0.8), c(0, 0, 0)), O = c(0.34, 0, 0.24), Y = V3.cross(Z, X), F = s => frameOf(O, X, V3.add(Z, Y, -0.25 * s));
+    return { lean, gaze: 0.12 * p.slow(16), nod: [-0.02 - 0.05 * sing, 0.03 * p.slow(8)], things: [['folder', F(1), F(-1)]], L: grip(on(F(1), -0.03, 0.12, -0.014), way(F(1), 0.6, -0.5, 0.1), way(F(1), 0, 0, 1), [-0.4, 0.6, -0.8]), R: grip(on(F(-1), -0.03, -0.12, -0.014), way(F(-1), 0.6, 0.5, 0.1), way(F(-1), 0, 0, 1), [-0.4, -0.6, -0.8]) }; } });
+// ----- Where everybody in the band stands -----
+// `bandStage(hall)`: the hall's own stage, or null for a plain one. x across it from the middle of the band, y toward the wall behind, z up; `at` takes that to the hall's floor.
+const bandStage = hall => hall && { hall, at: hall.at, turn: hall.turn, x: (hall.h.beside || 0) * hall.W + (hall.h.bandAt || 0), y: hall.h.band == null ? 0.55 : hall.h.band, z: hall.h.deck };
+// Each hall's stage is full of its own things (a piano, chairs, loudspeakers), so where there's room is found by looking at what's built there: a new hall needs nothing said about it. How far every
+// spot is from anything in the way, or from the edge of the stage, on squares of 15 cm.
+const STAGE_X = 5.4, STAGE_Y = [-0.6, 3.6], SQUARE = 0.15, stagesSeen = new Map();
+function stageRoom(on, z = on.z) {
+  const { hall } = on, key = [hall.key, hall.W, on.y, z].join(), had = stagesSeen.get(key); if (had) return had;
+  const nx = Math.round(2 * STAGE_X / SQUARE) + 1, ny = Math.round((STAGE_Y[1] - STAGE_Y[0]) / SQUARE) + 1, full = new Uint8Array(nx * ny), under = new Uint8Array(nx * ny), v = hall.v || [], x0 = on.x - STAGE_X, y0 = on.y + STAGE_Y[0];
+  const cell = (x, y) => { const i = Math.round((x - x0) / SQUARE), j = Math.round((y - y0) / SQUARE); return i < 0 || j < 0 || i >= nx || j >= ny ? -1 : j * nx + i; };
+  for (const n in hall.groups || {}) { if (n === 'lines' || n === 'fan' || n === 'C') continue; const [from, count] = hall.groups[n];
+    for (let q = from; q < from + count; q += 3) {
+      const P = [0, 1, 2].map(k => [v[(q + k) * 6], v[(q + k) * 6 + 1], v[(q + k) * 6 + 2] - z]), lo = Math.min(P[0][2], P[1][2], P[2][2]), hi = Math.max(P[0][2], P[1][2], P[2][2]); if (hi < -0.05 || lo > 1.95) continue;
+      if (Math.max(P[0][0], P[1][0], P[2][0]) < x0 || Math.min(P[0][0], P[1][0], P[2][0]) > x0 + 2 * STAGE_X || Math.max(P[0][1], P[1][1], P[2][1]) < y0 || Math.min(P[0][1], P[1][1], P[2][1]) > on.y + STAGE_Y[1]) continue;
+      const floor = hi < 0.05, side = (a, b) => Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]), step = Math.max(1, Math.ceil(Math.max(side(0, 1), side(1, 2), side(0, 2)) / (SQUARE * 0.8)), Math.ceil((hi - lo) / 0.3));
+      for (let a = 0; a <= step; a++) for (let b = 0; a + b <= step; b++) { const u = a / step, w = b / step, at = k => P[0][k] + u * (P[1][k] - P[0][k]) + w * (P[2][k] - P[0][k]), i = cell(at(0), at(1)), h = at(2); if (i < 0) continue; if (floor) under[i] = 1; else if (h > 0.05 && h < 1.95) full[i] = 1; }
+    } }
+  // (On the floor there's floor everywhere, up to the walls, and not too near the dancers.)
+  const flat = z < 0.03 || !under.some(Boolean), bad = (i, j) => { if (i < 0 || j < 0 || i >= nx || j >= ny) return true; const y = y0 + j * SQUARE; return !!full[j * nx + i] || (flat ? y > -0.02 || y < -(hall.h.apron || 0) + 0.1 || Math.abs(x0 + i * SQUARE) > hall.W / 2 - 0.15 : !under[j * nx + i]); };
+  const R = 6, far = new Float32Array(nx * ny); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { let d = R * SQUARE; for (let a = -R; a <= R; a++) for (let b = -R; b <= R; b++) { const e = Math.hypot(a, b) * SQUARE; if (e < d && bad(i + a, j + b)) d = e; } far[j * nx + i] = d; }
+  const out = { free: (x, y) => { const i = cell(x + on.x, y + on.y); return i < 0 ? 0 : far[i]; } }; if (stagesSeen.size > 24) stagesSeen.clear(); stagesSeen.set(key, out); return out;
+}
+const PLAIN_STAGE = { x: 3.9, y0: -0.75, y1: 2.15 }, plainRoom = { free: (x, y) => Math.min(PLAIN_STAGE.x - Math.abs(x), y - PLAIN_STAGE.y0, PLAIN_STAGE.y1 - y) };
+// Who stands where: [{ x, y, z, a }] for each of `list` (null: there's no room for them, which only happens to the biggest bands on the smallest stages), `a` the way they face, `z` how far below the stage they are. The caller
+// has the middle. Those with the tune are in front, the others behind them where the stage is deep enough, and everybody's on the side they're heard from. From there each goes to the nearest spot with room.
+// If somebody's left over, whoever needs the most room chooses first, and then those left over stand on the floor beside the stage, as they do in small halls.
+function bandPlaces(on, list) {
+  let best = null; for (const big of [false, true]) { const out = placesFor(on, list, big), n = out.reduce((s, p) => s + (p ? (p.tight < 0.7 ? 1 : 0) : 10), 0); if (!best || n < best.n) best = { out, n }; if (!n) break; } return best.out;
+}
+function placesFor(on, list, big) {
+  const room = on ? stageRoom(on) : plainRoom, taken = [{ x: 0, y: 0, r: 0.42 }], out = list.map(() => null), rows = [list.map((p, i) => [p, i]).filter(([p]) => !p.kind.back), list.map((p, i) => [p, i]).filter(([p]) => p.kind.back)];
+  if (list.length < 3) { rows[0].push(...rows[1]); rows[1] = []; }
+  rows.forEach((row, back) => { const all = row.sort((a, b) => a[0].pan - b[0].pan || a[1] - b[1]), n = all.length, left = Math.ceil(n / 2 - (n % 2 && all[Math.floor(n / 2)][0].pan > 0 ? 0.6 : 0));
+    all.forEach((q, k) => { q.push(back ? (k - (n - 1) / 2) * Math.min(1.7, 5.2 / n) * (n === 1 ? 0 : 1) + (n % 2 ? 0.55 : 0) : k < left ? -1.2 - (left - 1 - k) * 1.1 : 1.2 + (k - left) * 1.1, back ? 1.15 : 0.12); }); });
+  const size = p => p.kind.room[0] + p.kind.room[1], turnAt = (p, x) => -Math.PI / 2 - Math.max(-1, Math.min(1, x / 0.4)) * ((p.kind.turn || 0) * Math.PI / 2 + 0.05 + 0.04 * Math.abs(x)), order = rows.flatMap(row => row.sort((a, b) => Math.abs(a[2]) - Math.abs(b[2])));
+  if (big) order.sort((a, b) => size(b[0]) - size(a[0]));
+  const put = ([p, i, wx, wy], room, z, squeeze = [1, 0.86, 0.74]) => { const r = size(p) / 4, mid = p.kind.mid ?? (p.kind.room[1] - 0.55) / 2; let best = null;
+    for (const tight of squeeze) { for (let y = STAGE_Y[0]; y <= STAGE_Y[1]; y += SQUARE) for (let x = -STAGE_X; x <= STAGE_X; x += SQUARE) {
+      if (!z && y < -0.15) continue; const a = turnAt(p, Math.abs(x) < 0.2 ? wx || 0.4 : x), cx = x + Math.cos(a) * mid, cy = y + Math.sin(a) * mid; if (room.free(cx, cy) < r * tight * 0.82 || room.free(x, y) < 0.3 * tight) continue;
+      if (taken.some(t => Math.hypot(t.x - cx, t.y - cy) < (t.r + r) * tight)) continue; const cost = Math.hypot(x - wx, 1.5 * (y - wy)) + (Math.sign(x) !== Math.sign(wx) ? 0.3 : 0) + (on && on.hall.h.open ? 3 * Math.max(0, Math.abs(x) - on.hall.h.open) : 0); if (!best || cost < best.cost) best = { cost, tight, x, y, z, a, cx, cy, r }; }
+      if (best) break; }
+    if (best) { out[i] = best; taken.push({ x: best.cx, y: best.cy, r: best.r }); } };
+  for (const q of order) put(q, room, 0); if (on && on.z > 0.03) for (const q of order) if (!out[q[1]]) put(q, stageRoom(on, 0), -on.z);
+  for (const q of order) if (!out[q[1]]) put(q, room, 0, [0.62, 0.52]);
   return out;
 }
+// ----- The band and the caller, on their stage at the top of the hall -----
+// The people who play the song you hear, each with the instrument you hear them on, playing the notes as they sound. `playing`, from the app: { song, band, at, silent, intro }: the song, whose band it is (in BANDS), the beat it has
+// come to, which of its tracks aren't heard just now, and, while the band counts the dancers in, the song that is ({ song, at }) instead. It's all worked out from the beat, so it stops, starts and goes back with the dance.
+//   bandAt(b, t, on, caller, playing): what to draw. `b`: where the dancers are; `on`: from bandStage; `caller`: false when you're watching from the caller's place, so you're the caller.
+const SHIRTS = ['#c9a15a', '#5fa88a', '#a06cc0', '#c4574b', '#4d7fb3', '#e3dccb', '#6d7f3a', '#d08a3c', '#3f4c66', '#b86a86'], KNOWN = id => (Object.hasOwn(PLAYERS, id) ? id : 'fiddle');
+// The people for a song, with what each hand has to play. Kept with the song, since songs are never changed in place.
+const troupes = new WeakMap();
+function troupeOf({ song, band, silent = [] }) {
+  const key = (band || '') + '|' + silent.join(), had = troupes.get(song); if (had && had.key === key) return had.all; const beats = Score.beatsOf(song), seen = {};
+  const all = playersOf(song, band).flatMap(p => { const id = KNOWN(p.as || p.inst), kind = PLAYERS[id], heard = p.parts.filter(i => !silent.includes(i)), line = new Line(heard.flatMap(i => song.tracks[i].notes), beats), hands = handsOf(kind, heard.map(i => song.tracks[i].notes), beats);
+    return [id, ...(kind.friends || [])].map((id, k, all) => { const n = seen[id] = (seen[id] || 0) + 1; return { id, kind: PLAYERS[id], inst: p.inst, n, line, hands, pan: song.tracks[p.parts[0]].pan + (k - (all.length - 1) / 2) * 12, look: lookOf(id, n, PLAYERS[id]) }; }); });
+  troupes.set(song, { key, all }); return all;
+}
+// The left hand has the lower part, if there are two, or else the lower notes, if they're far enough apart.
+function handsOf(kind, parts, beats) {
+  const mean = l => l.reduce((s, n) => s + n.m, 0) / (l.length || 1); if (parts.length > 1) { const by = [...parts].sort((a, b) => mean(a) - mean(b)); return [new Line(by[0], beats), new Line(by.slice(1).flat(), beats)]; }
+  const l = parts[0] || [], lo = l.reduce((m, n) => Math.min(m, n.m), 127), hi = l.reduce((m, n) => Math.max(m, n.m), 0); if (hi - lo < 22) return [new Line([], beats), new Line(l, beats)]; const mid = (lo + hi) / 2; return [new Line(l.filter(n => n.m < mid), beats), new Line(l.filter(n => n.m >= mid), beats)];
+}
+// The same player every time: whoever plays the banjo here always does. (No skirts sitting down, or behind something held against the legs.)
+function lookOf(id, n, kind) {
+  const own = [...id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7), i = own + n * 31, lark = i % 2 === 0, L = outfit(i, lark); const legs = kind.sits || id === 'bass' || /gown|dress|long/.test(L.kind) && i % 3 ? { kind: 'trousers', bottom: PANTS[i % PANTS.length], bottomPat: 'plain' } : {};
+  return outfit(i, lark, { top: SHIRTS[(own + n * 7) % SHIRTS.length], over: L.over === 'waistcoat' ? 'waistcoat' : 'none', head: L.head === 'crown' ? 'none' : L.head, ...legs });
+}
+const carried = (M, [x, y, z], a, s) => { const c = Math.cos(a) * s, n = Math.sin(a) * s, out = new Float32Array(BONES * 12); for (let i = 0; i < M.length; i += 12) for (let k = 0; k < 4; k++) { const X = M[i + k], Y = M[i + 4 + k]; out[i + k] = c * X - n * Y + (k === 3 ? x : 0); out[i + 4 + k] = n * X + c * Y + (k === 3 ? y : 0); out[i + 8 + k] = s * M[i + 8 + k] + (k === 3 ? z : 0); } return out; };
+const asBones = frames => { const M = new Float32Array(frames.length * 12); frames.forEach((F, i) => { for (let r = 0; r < 3; r++) { M[i * 12 + r * 4] = F.X[r]; M[i * 12 + r * 4 + 1] = F.Y[r]; M[i * 12 + r * 4 + 2] = F.Z[r]; M[i * 12 + r * 4 + 3] = F.O[r]; } }); return M; };
+const PLAIN = { threads: [1, 1, 1, 1, 1, 1], pat: [0, 0], arms: [], more: [], hair: null, skirt: null, dim: 0 };
+// Somebody with something to play (or a caller), as things to draw. `place`: { at: [x, y, z], a }; `line` and `hands`: what they play; b: the beat.
+function performer({ kind, look, line, hands, n = 1 }, b, place) {
+  const s = look.s, phase = n * 1.7 + kind.id.length, beat = Math.cos(2 * Math.PI * b), hz0 = kind.sits ? kind.sits + 0.09 : 0; let lean0 = [0, 0], sway0 = 0, hz = hz0, c0 = null;
+  // Time is kept with one foot: the heel stays down and the toes come up, and down again on the beat.
+  const left = n % 2 === 1, tap = -0.3 * wave(1 - Math.abs(((b % 1) + 1) % 1 * 2 - 1)), stand = kind.sits ? { L: [0.43, 0.14], R: [0.4, -0.14] } : { L: [0.03, 0.12], R: [-0.02, -0.12] };
+  const feet = (own, press = {}) => Object.fromEntries(['L', 'R'].map(h => { const [x, y] = (own || stand)[h], taps = press[h] === undefined && (h === 'L') === left; return [h, { x, y, a: (h === 'L' ? 1 : -1) * 0.2, up: 0, roll: taps ? tap : -(press[h] || 0), load: taps ? 0.2 : 0.8 }]; }));
+  if (!hz) hz = hipsOver(0, 0, 0, 1, feet()) - 0.018 - 0.013 * beat;
+  const p = { b, beat, line, hands, n, hz, back: () => { const o = c0(0, 0, 0); return frameOf(o, V3.sub(c0(1, 0, 0), o), V3.sub(c0(0, 0, 1), o)); }, slow: (beats, more = 0) => Math.sin(2 * Math.PI * b / beats + phase + more), chest: (lean, sway = 0) => { lean0 = lean; sway0 = sway; const C = chestOf({ x: 0, y: 0, a: 0, hz, lean, sway }); return (c0 = (x, y, z) => V3.add(V3.add(V3.add(C.W, C.X, x), C.Y, y), C.up, z)); } };
+  const r = kind.play(p), f = { x: 0, y: 0, a: 0, z: 0, s: 1, girth: look.girth, feet: feet(r.feet, r.taps), hz, sway: sway0, lean: r.lean || lean0, gaze: r.gaze || 0, nod: r.nod, hipTurn: 0, hold: { L: r.L, R: r.R }, hands: Object.fromEntries(['L', 'R'].map(h => { const [x, y, z] = r[h].at; return [h, { x, y, z, w: 1 }]; })) };
+  const M = new Float32Array(BONES * 12), still = place.at[2] > 0.1, put = M => carried(M, place.at, place.a, s); poseBones(M, f);
+  const W = put(M), out = [{ ...garments(look, look.top, W, { ...f, s, a: place.a }), more: [], dim: 0, still }];
+  for (const [part, ...frames] of r.things) out.push({ ...PLAIN, M: put(asBones(frames)), C: kind.C, parts: [part], made: true, still });
+  for (const [id, part, ...frames] of [...(r.also || []), ...(kind.sits && !kind.stool ? [['chair', 'chair', STANDING]] : [])]) out.push({ ...PLAIN, M: put(asBones(frames)), C: PLAYERS[id].C, parts: [part], made: true, still });
+  return out;
+}
+const placesKept = { key: null, song: null, all: null };
+function bandAt(b, t, on, caller = true, playing = null) {
+  bandMesh(); const cx = (b.minX + b.maxX) / 2, z = on ? on.z : 0.32, out = [], troupe = playing && playing.song ? troupeOf(playing) : [], turn = on ? on.turn : 0;
+  const key = on ? on.hall.key + '|' + on.y : '', K = placesKept; if (K.key !== key || K.troupe !== troupe) { if (troupe.length || K.key !== key) Object.assign(K, { key, troupe, all: bandPlaces(on, troupe) }); }
+  const spot = (x, y) => on ? on.at(x + on.x, y + on.y) : [cx + x, b.maxY + 2.6 + y];
+  if (!on) out.push({ ...PLAIN, M: carried(asBones([{ O: [0, 0, 0], X: [PLAIN_STAGE.x, 0, 0], Y: [0, (PLAIN_STAGE.y1 - PLAIN_STAGE.y0) / 2, 0], Z: [0, 0, 1] }]), [...spot(0, (PLAIN_STAGE.y0 + PLAIN_STAGE.y1) / 2), z], 0, 1), C: PLAYERS.caller.C, parts: ['stage'], made: true, still: true });
+  const now = playing ? playing.at : t, intro = playing && playing.intro, first = intro && (troupe.find(p => intro.song.tracks.some(q => q.inst === p.inst && q.notes.length)) || troupe[0]);
+  troupe.forEach((p, i) => { const w = K.all[i]; if (!w) return; const [x, y] = spot(w.x, w.y);
+    // (Before the dance, whoever counts it in plays the potatoes, and the rest are ready.)
+    const who = !intro ? p : { ...p, ...introLines(intro.song, p === first) }; out.push(...performer(who, intro ? intro.at : now, { at: [x, y, z + w.z], a: w.a + turn })); });
+  if (caller) { const [x, y] = spot(0, 0); out.push(...performer({ kind: PLAYERS.caller, look: CALLER_LOOK(), line: new Line([], 1), hands: [] }, t, { at: [x, y, z], a: -Math.PI / 2 + turn })); }
+  return out;
+}
+const introLines = (song, plays) => { const kept = troupes.get(song) || troupes.set(song, {}).get(song), beats = Score.beatsOf(song); if (!kept.line) { const notes = song.tracks.flatMap(q => q.notes); Object.assign(kept, { line: new Line(notes, beats), none: new Line([], beats) }); kept.hands = handsOf({}, [notes], beats); } return plays ? { line: kept.line, hands: kept.hands } : { line: kept.none, hands: [kept.none, kept.none] }; };
+
+// A folding chair, for those who sit.
+instrument('chair', { paint: { metal: '#5d6068', seat: '#6e4a2c' }, shapes: k => k.part('chair', () => { k.block([-0.03, 0, 0.45], [0.19, 0.2, 0.012], 'seat').block([-0.255, 0, 0.8], [0.01, 0.2, 0.075], 'seat'); for (const s of [1, -1]) { k.tube([[0.15, s * 0.19, 0.45, 0.011], [-0.2, s * 0.19, 0.01, 0.011]], 'metal', { n: 5 }); k.tube([[-0.265, s * 0.19, 0.87, 0.011], [-0.2, s * 0.19, 0.46, 0.011], [0.17, s * 0.19, 0.01, 0.011]], 'metal', { n: 5 }); } }) });
+// The caller, with a microphone: nobody's instrument, but made and held the same way.
+let callerLook = null; const CALLER_LOOK = () => callerLook || (callerLook = outfit(11 * 13, false, { top: '#5fa88a' }));
+instrument('caller', { room: [0.84, 0.84], paint: { metal: '#9aa0aa', dark: '#1d1d22', wood: '#8c4f29', card: '#f1ead9' }, shapes: k => {
+  k.part('mic', () => k.round([0.36, 0, 0], [0, 0, 1], [[0, 0], [0, 0.13], [0.015, 0.13], [0.03, 0.013], [0.03, 0]], 'metal', { n: 12, soft: 0.3 }).tube([[0.36, 0, 0.02, 0.007], [0.36, 0, 1.44, 0.007]], 'metal').tube([[0.36, 0, 1.43, 0.012], [0.27, 0, 1.475, 0.014]], 'dark').ball([0.25, 0, 1.485], 0.026, 'metal', 7));
+  k.part('card', () => k.block([0.05, 0, 0], [0.075, 0.052, 0.0015], 'card')); k.part('stage', () => k.block([0, 0, -0.16], [1, 1, 0.16], 'wood')); },
+  play: p => { const wave1 = p.slow(8), lean = [0.02, 0.02 * p.slow(8)], c = p.chest(lean, 0.015 * p.slow(8)), H = c(0.26, 0.14, 0.2), F = frameOf(H, [0.5, -0.5, 0.25], [-0.8, 0, 0.6]); return { lean, sway: 0.015 * p.slow(8), gaze: 0.25 * p.slow(16), things: [['mic', STANDING], ['card', F]], L: press(on(F, 0.03, 0, 0), way(F, 0.7, -0.4, -0.1), way(F, 0, 0, 1), [-0.4, 0.6, -0.7]), R: grip(c(0.28 + 0.03 * p.beat, -0.27 - 0.05 * wave1, 0.1 + 0.05 * wave1), [0.75, -0.35, 0.45], [-0.25, 0.4, 0.9], [-0.4, -0.5, -0.75]) }; } });
 // ----- What's drawn on the floor under the dancers -----
 // Where they've just been, as ribbons, and a ring round whoever is followed: one long strip of triangles, each point its place (3) and its colour, see-through or not (4).
 // `q`: trail (how many beats back) or trailFrom (since when), focus, trailOf; paint: a strip to begin with; ink, lark, robin: colours, as red, green and blue from 0 to 1.
@@ -25326,7 +25764,7 @@ function sceneAt(c, t, q, camera, { size, gap, colors, roles = false, stage = tr
   const how = { colors, hats: q.hats, roles, focus: eyes ? null : q.focus }, alone = crowd ? people.filter(f => f.look.folk || goal.who && goal.who.d.id === f.d.id) : people, dancers = dressed(crowd ? posed(alone.map(f => f.alone())) : people, how); if (goal.who) for (const k of dancers) k.hide = k.person.d.id === goal.who.d.id;   // (not your own face, from inside it)
   // (In a crowd, with nobody followed, the trails of one line are drawn again beside each of the others.)
   const inks = { ink: rgb1(colors.ink), lark: rgb1(colors.lark), robin: rgb1(colors.robin) }, every = crowd && !q.focus && !q.trailOf, trailed = every ? { trails: trailsAt(c.one, t, people.crowd.now.slice(0, c.one.dancers.length), q, inks), trailsAt: c.copyMoves.map(l => l.dx) } : { trails: trailsAt(c, t, people, q, inks) };
-  return { c, t, q, size, gap, colors, roles, view: camera.view, bounds, stage: room, hall, people, dancers, band: room ? bandAt(bounds, t, bandStage(hall), camera.view !== 'caller') : [], ...trailed, camera: at, crowd: crowd ? dressedCrowd(people, how, alone) : null };
+  return { c, t, q, size, gap, colors, roles, view: camera.view, bounds, stage: room, hall, people, dancers, band: room ? bandAt(bounds, t, bandStage(hall), camera.view !== 'caller', q.band) : [], ...trailed, camera: at, crowd: crowd ? dressedCrowd(people, how, alone) : null };
 }
 // ---------- The temporary hands-fours ----------
 // For each figure, the dancers it has dancing together (Contra.compile's `fours`: the hands-four, or the four they make visiting the 2nd or 3rd neighbors, on a diagonal, in a wave across
@@ -26077,8 +26515,8 @@ class Renderer3D {
     const { cv } = this, compile = this.compile; let gl = this.gl;
     // (Not `alpha: false`: Chromium then shows a black floor on phones while a window that scrolls is over it. Nothing see-through is ever drawn, see `colorMask`.)
     gl = gl || cv.getContext('webgl', { antialias: true, alpha: true, stencil: true, powerPreference: this.chosen === 0 || this.chosen === 1 || this.small ? 'low-power' : 'high-performance' }); if (!gl) return false; this.gl = gl; this.auto = this.auto || GFX.begin(gl, this.settledAt);
-    const mesh = bodyMesh(), skirt = clothMesh(), buf = (kind, data) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); if (data) gl.bufferData(kind, data, gl.STATIC_DRAW); return b; };
-    const G = this.G = { body: compile(SHADERS.body), floor: compile(SHADERS.floor), flat: compile(SHADERS.flat), room: compile(SHADERS.room), v: buf(gl.ARRAY_BUFFER, mesh.v), i: buf(gl.ELEMENT_ARRAY_BUFFER, mesh.i), quad: buf(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1])), strip: buf(gl.ARRAY_BUFFER), parts: mesh.parts, cloth: compile(SHADERS.cloth), cv: buf(gl.ARRAY_BUFFER, skirt.v), ci: buf(gl.ELEMENT_ARRAY_BUFFER, skirt.i), cn: skirt.i.length }; G.fine = fineKit(gl, compile, G.quad); G.lit = {};
+    const mesh = bodyMesh(), skirt = clothMesh(), things = bandMesh(), buf = (kind, data) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); if (data) gl.bufferData(kind, data, gl.STATIC_DRAW); return b; };
+    const G = this.G = { body: compile(SHADERS.body), floor: compile(SHADERS.floor), flat: compile(SHADERS.flat), room: compile(SHADERS.room), v: buf(gl.ARRAY_BUFFER, mesh.v), i: buf(gl.ELEMENT_ARRAY_BUFFER, mesh.i), quad: buf(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1])), strip: buf(gl.ARRAY_BUFFER), parts: mesh.parts, cloth: compile(SHADERS.cloth), cv: buf(gl.ARRAY_BUFFER, skirt.v), ci: buf(gl.ELEMENT_ARRAY_BUFFER, skirt.i), cn: skirt.i.length, bv: buf(gl.ARRAY_BUFFER, things.v), bi: buf(gl.ELEMENT_ARRAY_BUFFER, things.i), bparts: things.parts }; G.fine = fineKit(gl, compile, G.quad); G.lit = {};
     return true;
   }
 
@@ -26102,8 +26540,9 @@ class Renderer3D {
     const lamps = fine && (p => { gl.uniform3fv(p.u.warm, lampLook.warm); gl.uniform3fv(p.u.cool, lampLook.cool); });
     // (soft: the shadows for High and Best, from light number `soft.n`, into a picture of the floor)
     const all = (shadow, mirror, soft) => { view = soft ? soft.VP : VP; const each = fine && (soft ? (p, k) => { gl.uniform2fv(p.u.fall, k.lit.falls[soft.n]); gl.uniform2f(p.u.mode2, 2, k.lit.dark[soft.n]); } : (p, k) => { gl.uniform4fv(p.u.L, k.lit.L); gl.uniform4fv(p.u.around, k.lit.around); }), skip = k => shadow && k.still && !(soft && k.M[11] < 0.1); const set = p => { gl.uniform2f(p.u.mode, soft ? 2 : shadow ? 1 : 0, mirror ? -1 : 1); if (lamps) lamps(p); gl.uniform2fv(p.u.fall, hall && hall.h.fall || [0.42, 0.3]); gl.uniform3fv(p.u.glow, hall && hall.h.glow || [0, 0, 0]); gl.uniform3fv(p.u.from, hall && hall.h.from || [0, 0, 1]); gl.uniform3fv(p.u.shade, hall && hall.h.shade || [1, 1, 1]); gl.uniform2f(p.u.mode2, soft ? 2 : shadow ? 1 : 0, dark ? 0.42 : 0.24); }, only = k => k.hide && !shadow && !mirror;
-      use(P, G.v, G.i, POINT * 4, [['p', 3, 0], ['n', 3, 12], ['m', 4, 24], ['q', 3, 40], ['s', 1, 52]]); set(P);
-      for (const k of cast) { if (skip(k)) continue; if (each) each(P, k); gl.uniform4fv(P.u.B, k.M); gl.uniform3fv(P.u.C, k.C); gl.uniform3fv(P.u.T, k.threads); gl.uniform2fv(P.u.pat, k.pat); gl.uniform4f(P.u.fade, ...ground, k.dim); for (const n of only(k) ? k.arms : [...k.parts, ...(k.hair ? [k.hair] : []), ...k.more]) gl.drawElements(gl.TRIANGLES, G.parts[n][1], gl.UNSIGNED_SHORT, G.parts[n][0] * 2); }
+      // (First the people, then what the band plays, which is a model of its own.)
+      for (const made of [false, true]) { if (made && !cast.some(k => k.made)) continue; const parts = made ? G.bparts : G.parts; use(P, made ? G.bv : G.v, made ? G.bi : G.i, POINT * 4, [['p', 3, 0], ['n', 3, 12], ['m', 4, 24], ['q', 3, 40], ['s', 1, 52]]); set(P);
+      for (const k of cast) { if (!!k.made !== made || skip(k)) continue; if (each) each(P, k); gl.uniform4fv(P.u.B, k.M); gl.uniform3fv(P.u.C, k.C); gl.uniform3fv(P.u.T, k.threads); gl.uniform2fv(P.u.pat, k.pat); gl.uniform4f(P.u.fade, ...ground, k.dim); for (const n of only(k) ? k.arms : [...k.parts, ...(k.hair ? [k.hair] : []), ...k.more]) gl.drawElements(gl.TRIANGLES, parts[n][1], gl.UNSIGNED_SHORT, parts[n][0] * 2); } }
       for (const n in P.a) gl.disableVertexAttribArray(P.a[n]); use(Q2, G.cv, G.ci, 16, [['g', 4, 0]]); set(Q2); gl.uniform1f(Q2.u.t, t % 100);
       for (const k of cast) { const s = k.skirt; if (!s || skip(k) || only(k)) continue; if (each) each(Q2, k); gl.uniform4fv(Q2.u.B, k.M.subarray(0, 12)); gl.uniform3fv(Q2.u.C, s.color); gl.uniform3fv(Q2.u.T, k.threads); gl.uniform1f(Q2.u.pat, k.pat[1]); gl.uniform2fv(Q2.u.weave, s.weave); gl.uniform3fv(Q2.u.cut, s.cut); gl.uniform4fv(Q2.u.hem, s.hem); gl.uniform3fv(Q2.u.leg, s.legs); gl.uniform4f(Q2.u.fade, ...ground, k.dim); gl.drawElements(gl.TRIANGLES, G.cn, gl.UNSIGNED_SHORT, 0); }
       for (const n in Q2.a) gl.disableVertexAttribArray(Q2.a[n]); if (crowd) crowd.draw({ use, set, fall: hall && hall.h.fall || [0.42, 0.3], plainer: soft ? 2 : shadow || mirror ? 1 : 0, ground, t, n: soft ? soft.n : 0 }); if (gpu) gpu.draw(cast, { VP: view, soft: !!soft, lamps, each, eye: A.eye, px: 2 * A.tan / Hh, shadow, mirror, dark: dark ? 0.42 : 0.24, ground, t, hall: hall && hall.h }); };
@@ -28360,7 +28799,7 @@ const waltz = (() => {
     const t = tuneOf(v); if (!t) return null; let song, players = null;
     if (t.tracks) { song = t; players = BANDS[t.band] && BANDS[t.band].players; } else { const b = BANDS[band] || BANDS[t.band] || (t.players ? t : BANDS.small); players = b.players; song = arrange(t, { ...b, players: b.players.map(p => [p[0], p[1], { ...p[2], on: null }]) }); }
     let first = true; const layers = song.tracks.map(q => { const p = players && q.part && (q.auto || !t.tracks) && players[q.part - 1]; if (!p) return 0; if (p[1] === 'tune' && first) { first = false; return 0; } return LAYER[p[1]] || 0; });
-    return { song, layers, start: t.tracks ? songLayout(t).lead : tuneLayout(t).lead, name: t.name, about: t.tracks ? 'One of yours.' : `${t.by ? t.by + '. ' : ''}${t.about || ''}` };
+    return { song, layers, band: t.tracks ? t.band : BANDS[band] ? band : BANDS[t.band] ? t.band : t.players ? '' : 'small', start: t.tracks ? songLayout(t).lead : tuneLayout(t).lead, name: t.name, about: t.tracks ? 'One of yours.' : `${t.by ? t.by + '. ' : ''}${t.about || ''}` };
   }
 
   // ----- The sound, and the time by it -----
@@ -28584,10 +29023,16 @@ const waltz = (() => {
     else if (me.mode === 'pause') me.beat = me.held; else if (me.mode === 'done') me.beat = Math.min(me.beat + dt * me.bps, me.read.end + 30); else me.beat = (now - me.t0) / 1000 * me.bps;
     if (me.mode === 'tap') tapping(now); picture(dt);
   }
+  // The band on the stage: whoever you can hear is playing, and the rest join in as you do well.
+  const stand = { key: '', tune: null };
+  function stageBand(t) {
+    if (!me.tune && stand.key !== kept.tune + kept.band) { stand.key = kept.tune + kept.band; stand.tune = songFor(tuneOf(kept.tune) ? kept.tune : pieces()[0].id, kept.band); } const tune = me.tune || stand.tune; if (!tune) return null;
+    const live = /count|play|pause/.test(me.mode) && me.g, level = live && !me.walk ? me.g.tier() : 9; return { song: tune.song, band: tune.band, at: live ? t : -9, silent: tune.layers.flatMap((l, i) => (l > level ? [i] : [])) };
+  }
   function picture(dt) {
     const t = me.beat; plan(t); const r = el.getBoundingClientRect(), w = Math.max(2, r.width), h = Math.max(2, r.height), dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(w * dpr), H = Math.round(h * dpr); if (ink.width !== W || ink.height !== H) { ink.width = W; ink.height = H; }
     const game = /count|play|pause/.test(me.mode), g = ink.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-    if (three && three.on) three.draw(room.c, t, { people: people(t), place: camera(t, dt, w / h, game ? (w < 640 ? 0.27 : 0.17) : w < 640 ? 0.42 : me.mode === 'setup' ? -0.3 : 0, me.mode === 'setup' && w > 640 ? 440 / w : 0), hall: room.id, night: settings.hallNight, bounds: room.c.bounds, paint: paint(t), names: false }); else flat(g, w, h, t);
+    if (three && three.on) three.draw(room.c, t, { people: people(t), place: camera(t, dt, w / h, game ? (w < 640 ? 0.27 : 0.17) : w < 640 ? 0.42 : me.mode === 'setup' ? -0.3 : 0, me.mode === 'setup' && w > 640 ? 440 / w : 0), hall: room.id, night: settings.hallNight, bounds: room.c.bounds, paint: paint(t), names: false, band: stageBand(t) }); else flat(g, w, h, t);
     glow(g, w, h, t); if (game) hud(g, w, h, t); if (game) $('wzBar').style.transform = `scaleX(${clamp((t - me.read.start) / (me.read.end - me.read.start), 0, 1).toFixed(4)})`;
   }
   me.picture = picture; me.step = step; me.track = track; me.plan = plan; me.camera = camera;
