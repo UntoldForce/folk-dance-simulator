@@ -2364,3 +2364,23 @@ Ryan: "I would like to be able to render up to 1000 dancers at large events such
 - **The flat floor**: dancers get as small as they need to be to stay apart, without numbers and hats until there's room (＋ comes closer). Trails are one stroke for everybody of an age and role.
 - **How many a hall holds, and whether it grows**: HALLS.md, "How many fit".
 - **Not known**: how fast it goes on a real graphics card. The computer it was made on has none, so only the page's own share was measured: some 12 ms a picture for 1,000 dancers.
+
+## The band on the stage (December 2026)
+
+Ryan: "there usually aren't drums in most contra bands", and "the different bands should be animated along with the music, and each version of the band should have the correct instruments."
+
+- **No drums in a contra band.** `contra` is fiddle, accordion, mandolin, piano, guitar and bass. The one with drums is still there, by its own name (`drummer`), and there are more of the small line-ups dances really have
+  (`pair`, `trio`, `flutes`). A band's id is saved in settings, songs and medleys, so none is ever renamed.
+- **Who's playing comes from the song** (`playersOf`, `src/music/players.js`), not from a list beside it: one person for the parts one person would play (a piano's bass and chords; a guitar's). So your own tunes, MIDI files and medleys have
+  the right people on the stage too. `as` in `BANDS` says what it's called on a stage when that's not the sound's name: the session's drum is a bodhrán, the march's a side drum and a bass drum.
+- **What they do comes from the notes** (`Line`, `src/scene/band/timing.js`): bow strokes change on the strong beats and are longer for long notes; the left hand goes up the neck for high notes and gets to a chord just before it; a
+  strum goes down through the strings as the chord sounds; bellows and lungs only move air while there's something to hear; each drum hit in the music is hit on the kit. All of it is worked out from the beat alone, so it's right at any
+  moment, paused, stepped, or backwards. Whoever isn't heard ("beat only", or a band that builds) stands ready.
+- **An instrument is one entry** (`instrument(id, facts)`, `src/scene/band/kit.js`): its colours, its shapes, how much room it needs, whether it's played sitting, and `play`, which says where it is, where each hand goes, and how its player
+  leans. Hands go exactly there (`hold` in `poseBones`), so a hand is on the string and not near it. A new sound in `Score.INSTRUMENTS` needs an entry here with the same id; the test fails without one.
+- **A model of its own** (`bandMesh`): the dancers' body is nearly as big as one model can be (65,535 points). Moving pieces (a bow, bellows, a trombone's slide, cymbals) are bones of it.
+- **Room in every hall** (`src/scene/band/room.js`): halls have pianos, chairs and loudspeakers on their stages, so the free floor is found by looking at what's built there, and a new hall needs nothing said. Those with the tune are in
+  front, on the side they're heard from. Whoever doesn't fit on a small stage stands on the floor beside it, as they do in real ones. `open` in a hall's facts is for a stage with curtains (Amherst). Two chairs at Avonworth and
+  Amherst's lectern were taken away to make room.
+- **The Band view** is from just in front of the stage. In Waltz Break! the players join in as you do well, as you hear them do.
+- **Not checked**: by a player of each instrument. The holds are from how they're usually played, simplified.

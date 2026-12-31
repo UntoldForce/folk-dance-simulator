@@ -22,6 +22,9 @@ class Camera {
     }
     if (this.view === 'door' && hall) {   // (a few steps in, past the end of the dancers, looking up the room to the band)
       const rx = hall.W * 0.3, ry = Math.max(0.6 - hall.L, -hall.deep - 6.5), [x, y] = hall.at(rx, ry), a = Math.atan2(1 - ry, -hall.W * 0.42) + hall.turn + this.yaw, e = [x, y, 2.3]; return { eye: e, at: [x + Math.cos(a), y + Math.sin(a), 2.3 + 0.03 + this.tip], tan: Math.min(1.05, Math.max(0.46, 0.62 / asp)) / Math.sqrt(this.zoom), asp }; }
+    if (this.view === 'band') {   // (just in front of the stage; and on a narrow screen farther back and higher, over the dancers' heads, so that the band fits)
+      const on = bandStage(hall || null), [x, y] = on ? on.at(on.x, on.y + 0.3) : [(b.minX + b.maxX) / 2, b.maxY + 2.9], wideAs = 0.52, d = Math.max(3.1, Math.min(8.5, 2.75 / (wideAs * asp))) / this.zoom, yaw = (on ? on.turn : 0) - Math.PI / 2 + this.yaw, tip = Math.max(0.03, Math.min(1.5, 0.16 + 0.05 * Math.max(0, d * this.zoom - 3.1) + this.tip)), m = [x, y, (on ? on.z : 0.32) + 0.92];
+      return { eye: V3.add(m, [Math.cos(yaw) * Math.cos(tip), Math.sin(yaw) * Math.cos(tip), Math.sin(tip)], d), at: m, tan: wideAs, asp }; }
     if (this.view === 'sea' && hall && hall.h.scene) return hall.h.scene.from(hall, this, tan, asp);
     const cx = (b.minX + b.maxX) / 2, cy = (b.minY + b.maxY) / 2, wide = asp > 1.15, long = b.maxY - b.minY > b.maxX - b.minX; let base = { hall: wide && long ? [-0.22, 0.44] : [-Math.PI / 2 + 0.35, 0.55], caller: [Math.PI / 2, 0.4], above: [-Math.PI / 2, 1.42] }[this.view] || [-1.2, 0.5];
     if (hall && hall.side) base = { hall: wide ? [Math.PI + 0.24, 0.29] : [-Math.PI / 2 - 0.4, 0.55], caller: [0, 0.4], above: [wide ? Math.PI : -Math.PI / 2, 1.42] }[this.view] || base;   // (sideways: facing the band, so that the head of the set is on the left)

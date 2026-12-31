@@ -31,10 +31,11 @@ const songOf = v => (v.startsWith('song:') ? musicBox.get(v.slice(5)) : null), p
 // Where the dance balances: both steps of each, in beats from the start of a time through.
 const balances = () => (floorDance.danced ? floorDance.danced.calls.filter(k => k.pass === 0 && /^balance/.test(k.fig || '')).flatMap(k => { const out = []; for (let t = k.t0; t < k.t1; t += 2) out.push(t); return out; }) : []);
 const DEFAULT_BAND = 'contra', played = new Map();
-function danceSong(pass) {
-  const set = mySet(), q = set && medleyAt(set, pass, x => passesOf(x.tune)).item, v = q ? q.tune : settings.tune, band = q && q.band || settings.band;
-  const mine = songOf(v), melody = settings.melody; if (mine && (melody || mine.tracks.some(q => RHYTHM.includes(q.inst) && q.notes.length))) return mine;
-  const t = tuneFor(pass, v), hits = settings.bigHits ? balances() : [], key = `${t.id} ${band} ${melody} ${hits}`; if (!played.has(key)) { if (played.size > 60) played.clear(); played.set(key, arrange(t, BANDS[band] || BANDS[DEFAULT_BAND], { melody, hits })); } return played.get(key);
+const chosenFor = pass => { const set = mySet(), q = set && medleyAt(set, pass, x => passesOf(x.tune)).item, band = q && q.band || settings.band; return { v: q ? q.tune : settings.tune, band: Object.hasOwn(BANDS, band) ? band : DEFAULT_BAND }; };
+function danceSong(pass, melody = settings.melody) {
+  const { v, band } = chosenFor(pass);
+  const mine = songOf(v); if (mine && (melody || mine.tracks.some(q => RHYTHM.includes(q.inst) && q.notes.length))) return mine;
+  const t = tuneFor(pass, v), hits = settings.bigHits ? balances() : [], key = `${t.id} ${band} ${melody} ${hits}`; if (!played.has(key)) { if (played.size > 60) played.clear(); played.set(key, arrange(t, BANDS[band], { melody, hits })); } return played.get(key);
 }
 // Before the first step, if you like (☰ Menu › Music › Before it starts): the band's potatoes, while the dancers wait.
 const countIn = () => (settings.music ? settings.countIn || 0 : 0);
@@ -48,6 +49,13 @@ function playBeat(b, when, beatsPerSec) {
 // The band gets ready when it's chosen, or as the dance starts, so it doesn't stumble.
 const bandReady = () => { if (music.ctx && dancePlayer.lead > 0) Band.ready(music.ctx, countSong()); if (music.ctx && settings.music) return Band.ready(music.ctx, danceSong(floorDance.danced && floorDance.danced.perPass ? Math.floor(dancePlayer.beat / floorDance.danced.perPass) : 0)); };
 
+// Who's on the stage, and what they're playing at a beat of the dance (`playing` for bandAt, in src/scene/band/). They play whether or not you have the sound on. With "beat only", those who aren't heard stand by.
+function bandNow(beat) {
+  const c = floorDance.danced, per = (c && c.perPass) || 64, pass = Math.max(0, Math.floor(Math.min(beat, (c && c.total || 1e9) - 1e-6) / per)), heard = danceSong(pass), full = settings.melody ? heard : danceSong(pass, true), b = beat - pass * per, set = mySet();
+  const { v, band } = chosenFor(pass), own = songOf(v), from = own === heard ? own : full, silent = settings.melody ? [] : from.tracks.flatMap((t, i) => (from === own ? RHYTHM.includes(t.inst) : heard.tracks.some(q => q.part === t.part)) ? [] : [i]);
+  const lead = dancePlayer.lead > 0 ? countSong() : null, at = beatIn(from, b, set ? medleyAt(set, pass, x => passesOf(x.tune)).pass : pass, per);
+  return { song: from, band: own ? own.band : band, at, silent, intro: lead && { song: lead, at: Score.beatsOf(lead) - dancePlayer.lead }, toJSON: () => [from.id || from.name, band, at, silent, dancePlayer.lead] };   // (toJSON: what makes one picture differ from the next)
+}
 function scheduleMusic(beatsPerSec) {
   if (!music.ctx || music.ctx.state !== 'running') return;
   const at = dancePlayer.lead > 0 ? -dancePlayer.lead : dancePlayer.beat, ahead = at + 0.25 * beatsPerSec;   // (while the band counts in, we're before the beginning)

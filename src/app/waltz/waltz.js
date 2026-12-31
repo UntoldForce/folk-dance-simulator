@@ -17,7 +17,7 @@ const waltz = (() => {
     const t = tuneOf(v); if (!t) return null; let song, players = null;
     if (t.tracks) { song = t; players = BANDS[t.band] && BANDS[t.band].players; } else { const b = BANDS[band] || BANDS[t.band] || (t.players ? t : BANDS.small); players = b.players; song = arrange(t, { ...b, players: b.players.map(p => [p[0], p[1], { ...p[2], on: null }]) }); }
     let first = true; const layers = song.tracks.map(q => { const p = players && q.part && (q.auto || !t.tracks) && players[q.part - 1]; if (!p) return 0; if (p[1] === 'tune' && first) { first = false; return 0; } return LAYER[p[1]] || 0; });
-    return { song, layers, start: t.tracks ? songLayout(t).lead : tuneLayout(t).lead, name: t.name, about: t.tracks ? 'One of yours.' : `${t.by ? t.by + '. ' : ''}${t.about || ''}` };
+    return { song, layers, band: t.tracks ? t.band : BANDS[band] ? band : BANDS[t.band] ? t.band : t.players ? '' : 'small', start: t.tracks ? songLayout(t).lead : tuneLayout(t).lead, name: t.name, about: t.tracks ? 'One of yours.' : `${t.by ? t.by + '. ' : ''}${t.about || ''}` };
   }
 
   // ----- The sound, and the time by it -----
@@ -241,10 +241,16 @@ const waltz = (() => {
     else if (me.mode === 'pause') me.beat = me.held; else if (me.mode === 'done') me.beat = Math.min(me.beat + dt * me.bps, me.read.end + 30); else me.beat = (now - me.t0) / 1000 * me.bps;
     if (me.mode === 'tap') tapping(now); picture(dt);
   }
+  // The band on the stage: whoever you can hear is playing, and the rest join in as you do well.
+  const stand = { key: '', tune: null };
+  function stageBand(t) {
+    if (!me.tune && stand.key !== kept.tune + kept.band) { stand.key = kept.tune + kept.band; stand.tune = songFor(tuneOf(kept.tune) ? kept.tune : pieces()[0].id, kept.band); } const tune = me.tune || stand.tune; if (!tune) return null;
+    const live = /count|play|pause/.test(me.mode) && me.g, level = live && !me.walk ? me.g.tier() : 9; return { song: tune.song, band: tune.band, at: live ? t : -9, silent: tune.layers.flatMap((l, i) => (l > level ? [i] : [])) };
+  }
   function picture(dt) {
     const t = me.beat; plan(t); const r = el.getBoundingClientRect(), w = Math.max(2, r.width), h = Math.max(2, r.height), dpr = Math.min(2, window.devicePixelRatio || 1), W = Math.round(w * dpr), H = Math.round(h * dpr); if (ink.width !== W || ink.height !== H) { ink.width = W; ink.height = H; }
     const game = /count|play|pause/.test(me.mode), g = ink.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
-    if (three && three.on) three.draw(room.c, t, { people: people(t), place: camera(t, dt, w / h, game ? (w < 640 ? 0.27 : 0.17) : w < 640 ? 0.42 : me.mode === 'setup' ? -0.3 : 0, me.mode === 'setup' && w > 640 ? 440 / w : 0), hall: room.id, night: settings.hallNight, bounds: room.c.bounds, paint: paint(t), names: false }); else flat(g, w, h, t);
+    if (three && three.on) three.draw(room.c, t, { people: people(t), place: camera(t, dt, w / h, game ? (w < 640 ? 0.27 : 0.17) : w < 640 ? 0.42 : me.mode === 'setup' ? -0.3 : 0, me.mode === 'setup' && w > 640 ? 440 / w : 0), hall: room.id, night: settings.hallNight, bounds: room.c.bounds, paint: paint(t), names: false, band: stageBand(t) }); else flat(g, w, h, t);
     glow(g, w, h, t); if (game) hud(g, w, h, t); if (game) $('wzBar').style.transform = `scaleX(${clamp((t - me.read.start) / (me.read.end - me.read.start), 0, 1).toFixed(4)})`;
   }
   me.picture = picture; me.step = step; me.track = track; me.plan = plan; me.camera = camera;

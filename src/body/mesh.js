@@ -112,12 +112,6 @@ function bodyMesh() {
   part('bells', () => { for (const [, h] of sides) { loft([[-0.09, 0.05, 0.056, 0.05], [-0.09, 0.0605, 0.0675, 0.059], [-0.2, 0.0595, 0.066, 0.058], [-0.2, 0.048, 0.056, 0.046]], { bone: h.shin, mat: C.trim, n: 8, ends: false }); for (const z of [-0.108, -0.145, -0.182]) for (let i = 0; i < 6; i++) { const a = (i + (z === -0.145 ? 0.5 : 0)) / 6 * 2 * Math.PI; gem([(Math.cos(a) > 0 ? 0.063 : 0.069) * Math.cos(a), 0.061 * Math.sin(a), z], [0.0125, 0.0125, 0.0125], { bone: h.shin, mat: C.gold, n: 5, rows: 3 }); } } });
   // (The sporran hangs on the cloth, so it's made round its own middle and put there by `garments`.)
   part('sporran', () => { const o = { bone: B.hips, mat: C.eye }; loft([[-0.062, 0.01, 0.004, 0.045], [-0.042, 0.022, 0.004, 0.062], [0.018, 0.024, 0.004, 0.06], [0.053, 0.014, 0.004, 0.046]], { ...o, n: 8 }); loft([[0.026, 0.028, 0.004, 0.055], [0.058, 0.02, 0.004, 0.05], [0.066, 0.008, 0.004, 0.038]], { ...o, mat: C.metal, n: 8 }); for (const y of [-0.03, 0, 0.03]) rope([[0.026, y, 0.008, 0.005], [0.03, y, -0.012, 0.007], [0.028, y, -0.054, 0.011], [0.027, y, -0.058, 0.001]], { ...o, mat: C.white, n: 5 }); });
-  // The band: a fiddle under the chin, its bow, a guitar, and a caller's microphone; and the stage they stand on.
-  part('fiddle', () => { const o = { bone: B.chest, mat: C.wood, n: 8, rows: 4 }; gem([0.2, 0.11, 0.42], [0.1, 0.055, 0.02], o); gem([0.3, 0.145, 0.42], [0.075, 0.046, 0.019], o); box(B.chest, C.eye, [0.42, 0.18, 0.425], [0.075, 0.01, 0.009]); });
-  part('bow', () => box(B.R.fore, C.wood, [0.2, 0, -0.29], [0.3, 0.004, 0.004]));
-  part('guitar', () => { const o = { bone: B.chest, mat: C.wood, n: 8, rows: 4 }; gem([0.16, -0.08, 0.02], [0.055, 0.15, 0.13], o); gem([0.16, 0.08, 0.06], [0.05, 0.11, 0.1], o); box(B.chest, C.eye, [0.17, 0.36, 0.14], [0.012, 0.24, 0.02]); });
-  part('mic', () => { box(0, C.metal, [0.36, 0, 0.72], [0.007, 0.007, 0.72]); gem([0.33, 0, 1.46], [0.03, 0.03, 0.03], { bone: 0, mat: C.eye, n: 6 }); loft([[0, 0.13, 0.13, 0.13, 0.36], [0.015, 0.13, 0.13, 0.13, 0.36], [0.03, 0.012, 0.012, 0.012, 0.36]], { bone: 0, mat: C.metal, n: 10 }); });
-  part('stage', () => box(0, C.wood, [0, 0, -0.16], [0.75, 1, 0.16]));
   return (bodyMade = { v: new Float32Array(k.V), i: new Uint16Array(k.I), parts: k.parts, points: k.V.length / POINT });
 }
 

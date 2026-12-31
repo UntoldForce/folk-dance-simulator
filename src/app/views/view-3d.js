@@ -19,7 +19,7 @@ class View3D {
     this.hear(); const kept = o.keep && recall(o.keep); this.look(this.views.some(v => v[0] === kept) ? kept : 'hall');
   }
   // Where it can be watched from. (Without a hall there's no caller, door or sea.)
-  get views() { return V3_VIEWS.filter(v => this.o.stage !== false || !/caller|door|sea/.test(v[0])); }
+  get views() { return V3_VIEWS.filter(v => this.o.stage !== false || !/caller|band|door|sea/.test(v[0])); }
   // What the last picture came to: where each dancer is on it, and the way from the hall to the picture.
   get spots() { return this.renderer.spots; }
   get VP() { return this.renderer.VP; }
