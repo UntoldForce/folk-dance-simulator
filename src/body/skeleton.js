@@ -20,7 +20,7 @@ function chestOf(q) {
 // wrist has got to, keeps it on the outside of them, and says which way the fingers go, along their back and never into it.
 // (`wide` and `broad`: how big they are front to back, and side to side.)
 function armRound({ mate, wide = 1, broad = wide }, s) {
-  const C = chestOf(mate), z = mate.s || 1, g = z * (mate.girth || 1), A = 0.105 * g * wide, B = 0.155 * g * broad, t = 0.06, at = (f, l, u) => V3.add(V3.add(V3.add(C.W, C.X, f), C.Y, l), C.up, u);
+  const C = chestOf(mate), z = mate.s || 1, g = z * (mate.girth || 1), A = 0.105 * g * wide, B = 0.155 * g * broad, t = 0.1, at = (f, l, u) => V3.add(V3.add(V3.add(C.W, C.X, f), C.Y, l), C.up, u);
   const off = (f, l, pad) => (Math.abs(f / (A + pad)) ** 2.5 + Math.abs(l / (B + pad)) ** 2.5) ** 0.4;   // (1 on their outline, `pad` out from it; more outside)
   const lay = end => {
     const d = V3.sub(end, C.W), u = V3.dot(d, C.up); let f = V3.dot(d, C.X), l = V3.dot(d, C.Y); const o = off(f, l, 0.03 * s); if (o < 1) { f /= o; l /= o; }
@@ -57,9 +57,9 @@ function armOf(q, h, { X, Y, up, W }) {
   // from it with the fingers up, and the palm faces the side, flat against the other dancer's.)
   if (rise) pole = V3.norm(pole.map((n, i) => lerp3(n, i === 2 ? -1 : 0, rise)));
   if (own && own.elbow) pole = V3.norm(own.elbow);
-  const by = q.clear ? q.clear[h] * k : 0; if (by && !own) { const n = V3.norm(V3.sub(end, S0)), out = V3.norm(V3.add(pole, n, -V3.dot(pole, n))); pole = V3.add(V3.add([0, 0, 0], out, Math.cos(by)), V3.cross(n, out), Math.sin(by)); }
+  const held = [-pole[0], -pole[1], -pole[2]], by = q.clear ? q.clear[h] * k : 0; if (by && !own) { const n = V3.norm(V3.sub(end, S0)), out = V3.norm(V3.add(pole, n, -V3.dot(pole, n))); pole = V3.add(V3.add([0, 0, 0], out, Math.cos(by)), V3.cross(n, out), Math.sin(by)); }
   const E = bend(S0, end, D.arm * s * k2, fore * s * k2, pole), fwd = [-pole[0], -pole[1], -pole[2]];
-  return { S0, E, end, fore, fwd, hug, on, own };
+  return { S0, E, end, fore, fwd, held, hug, on, own };
 }
 function poseBones(M, q) {
   const { x, y, a, z = 0, s = 1, feet, lean = [0, 0], gaze = 0, swing = 0, girth = 1 } = q, D = BODY;
@@ -81,16 +81,17 @@ function poseBones(M, q) {
   // The arms: hanging and swinging a little with the step, or out to a hand.
   const flatOf = q.palm ? Math.min(1, Math.hypot(q.palm[0], q.palm[1])) : 0;
   for (const [h, k] of [['L', 1], ['R', -1]]) {
-    const { S0, E, end, fore, fwd, hug, on, own } = armOf(q, h, { X, Y, up, W });
-    bone(BONE[h].arm, S0, E, fwd, D.arm); bone(BONE[h].fore, E, end, fwd, fore); const f0 = BONE[h].fore * 12, h0 = BONE[h].hand * 12; M.copyWithin(h0, f0, f0 + 12);
+    const { S0, E, end, fore, fwd, held, hug, on, own } = armOf(q, h, { X, Y, up, W });
+    bone(BONE[h].arm, S0, E, fwd, D.arm); bone(BONE[h].fore, E, end, fwd, fore); const h0 = BONE[h].hand * 12, col = n => V3.norm([M[h0 + n], M[h0 + 4 + n], M[h0 + 8 + n]]);
+    bone(BONE[h].hand, E, end, held, fore);   // (An elbow swung out of somebody's way takes the forearm with it; the palm stays as it was.)
     // (A palm turned up or down: the hand turns at the wrist, round the line of the forearm.)
     const by = q.turn ? q.turn[h] : 0;
-    if (by) { const col = n => V3.norm([M[f0 + n], M[f0 + 4 + n], M[f0 + 8 + n]]), Z = col(2), Y0 = col(1), up0 = [0, 0, by > 0 ? -k : k], want = V3.norm(V3.add(up0, Z, -V3.dot(up0, Z))), turn = Math.atan2(V3.dot(V3.cross(Y0, want), Z), V3.dot(Y0, want)) * Math.min(1, Math.abs(by)), c = Math.cos(turn), n = Math.sin(turn);
+    if (by) { const Z = col(2), Y0 = col(1), up0 = [0, 0, by > 0 ? -k : k], want = V3.norm(V3.add(up0, Z, -V3.dot(up0, Z))), turn = Math.atan2(V3.dot(V3.cross(Y0, want), Z), V3.dot(Y0, want)) * Math.min(1, Math.abs(by)), c = Math.cos(turn), n = Math.sin(turn);
       for (let r = 0; r < 3; r++) { const i = h0 + r * 4, X1 = M[i], Y1 = M[i + 1]; M[i] = c * X1 + n * Y1; M[i + 1] = c * Y1 - n * X1; } }
-    if (hug) { const col = n => V3.norm([M[f0 + n], M[f0 + 4 + n], M[f0 + 8 + n]]), mix = (a, b) => a.map((v, i) => lerp3(v, b[i], hug.w)), Z = V3.norm(mix(col(2), on.fingers.map(v => -v))), y0 = mix(col(1), hug.palm.map(v => -k * v)), Y2 = V3.norm(V3.add(y0, Z, -V3.dot(y0, Z)));
+    if (hug) { const mix = (a, b) => a.map((v, i) => lerp3(v, b[i], hug.w)), Z = V3.norm(mix(col(2), on.fingers.map(v => -v))), y0 = mix(col(1), hug.palm.map(v => -k * v)), Y2 = V3.norm(V3.add(y0, Z, -V3.dot(y0, Z)));
       put(BONE[h].hand, V3.cross(Y2, Z), Y2, Z, V3.add(end, Z, fore * s), s, s, s); }
     if (own) { const Z = own.f.map(v => -v), Y2 = own.p.map(v => -k * v); put(BONE[h].hand, V3.cross(Y2, Z), Y2, Z, V3.add(end, Z, fore * s), s, s, s); }
-    if (flatOf > 0) { const N = V3.norm([q.palm[0], q.palm[1], 0]), col = n => V3.norm([M[f0 + n], M[f0 + 4 + n], M[f0 + 8 + n]]), mix = (a, b) => a.map((v, i) => lerp3(v, b[i], flatOf)), Z = V3.norm(mix(col(2), [0, 0, -1])), y0 = mix(col(1), N.map(v => -k * v)), Y2 = V3.norm(V3.add(y0, Z, -V3.dot(y0, Z)));
+    if (flatOf > 0) { const N = V3.norm([q.palm[0], q.palm[1], 0]), mix = (a, b) => a.map((v, i) => lerp3(v, b[i], flatOf)), Z = V3.norm(mix(col(2), [0, 0, -1])), y0 = mix(col(1), N.map(v => -k * v)), Y2 = V3.norm(V3.add(y0, Z, -V3.dot(y0, Z)));
       put(BONE[h].hand, V3.cross(Y2, Z), Y2, Z, V3.add(end, Z, fore * s), s, s, s); }
   }
   const N = V3.add(W, up, D.neck * s), nod = q.nod || [0, 0], hu = V3.norm([lean[0] * 0.4 + nod[0], lean[1] * 0.4 + nod[1], 1]); put(BONE.head, ...flat(a + gaze, hu), N, s * BODY.head, s * BODY.head, s * BODY.head);
