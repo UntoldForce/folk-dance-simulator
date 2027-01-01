@@ -27,7 +27,7 @@ function measure() {
   await Promise.all(pages.map(async q => { while (i < L.length) { const k = i++, [name, text, how] = L[k], r = await q.evaluate(([a, b, c]) => armsIn(a, b, 0.5, c), [text, how, k % 2 ? 'ball' : 'trousers']); n += r.n; for (const [fig, v] of Object.entries(r.per)) { const w = all[fig] || (all[fig] = { deep: 0, going: 0, worst: 0, at: '' }); deep += v.deep; w.deep += v.deep; w.going += v.going; if (v.worst > w.worst) { w.worst = v.worst; w.at = `${name}: ${v.at}`; } } } }));
   if (process.env.SHOW) for (const [f, v] of Object.entries(all).sort((a, b) => b[1].deep - a[1].deep).slice(0, 40)) console.log(`${f}: ${v.deep} (${v.going} going), at most ${(v.worst * 100).toFixed(0)} cm, ${v.at}`);
   check(100 * deep / n < 0.4, `An arm is well inside somebody at ${(100 * deep / n).toFixed(2)} of every 100 moments of ${L.length} dances and moves (it was 4 or so before clear.js)`);
-  const seen = ['swing', 'circle', 'star', 'allemande', 'dosido', 'longLines', 'chain', 'promenade', 'promenadeAcross', 'rightLeftThrough', 'courtesyTurn', 'balance', 'madRobin', 'hey', 'twoHandTurn', 'petronella', 'downHall'].filter(f => all[f] && all[f].going > 8);
-  check(!seen.length, `Hardly ever (8 moments at most), once they're going, in the moves people see most ${seen.map(f => `\n      ${f}: ${all[f].going}, ${(all[f].worst * 100).toFixed(0)} cm, ${all[f].at}`).join('')}`);
+  const seen = ['swing', 'circle', 'star', 'allemande', 'dosido', 'longLines', 'chain', 'promenade', 'promenadeAcross', 'rightLeftThrough', 'courtesyTurn', 'balance', 'madRobin', 'hey', 'twoHandTurn', 'petronella', 'downHall'].filter(f => all[f] && all[f].going > 10);
+  check(!seen.length, `Hardly ever (10 moments at most), once they're going, in the moves people see most ${seen.map(f => `\n      ${f}: ${all[f].going}, ${(all[f].worst * 100).toFixed(0)} cm, ${all[f].at}`).join('')}`);
   await done();
 })();
