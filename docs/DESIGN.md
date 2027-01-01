@@ -2397,3 +2397,27 @@ Ryan: "there usually aren't drums in most contra bands", and "the different band
   Amherst's lectern were taken away to make room.
 - **The Band view** is from just in front of the stage. In Waltz Break! the players join in as you do well, as you hear them do.
 - **Not checked**: by a player of each instrument. The holds are from how they're usually played, simplified.
+
+## At a human pace (January 2027)
+Ryan asked for every dance to be gone through for anyone turning more than 180° in a beat, and for accelerations that aren't reasonable. Measured twenty times a beat, over the 20 dances
+here, the 402 shared ones and every move on its own (8,479 moves danced):
+
+| | Before | After |
+|---|---|---|
+| Moves where somebody turns more than half a turn in a beat | about 730 (9%) | 0 |
+| The most anybody turns in a beat | 433° | 173° |
+| The quickest moment, while everyone knows where they're going | 953° a beat | 258° a beat |
+| Moves with a jolt (over 3.5 m a beat, each beat), in dances that work | 403 | 148 or so |
+
+Speeds were fine: 99% of moves stay under 1.9 m a beat (a brisk walk is about 1), and the rest are nearly all dances where the simulator loses somebody. The turning came from the joins between moves,
+above all the end of a swing: its last bit of spin, opening out, and turning to face whatever comes next, one on top of another. In one, a robin whirled 450° to face a way that was 96° off.
+
+**Options**: (1) redraw the end of each move by hand, which is over a hundred moves and would have to be done again for each new one; (2) carry less pace from one move into the next, which brings back the
+stopping and starting that Smooth flow took away; (3) look over the finished motion and spread out whatever's too fast. We took the third (`src/engine/human-pace.js`), since it holds for every move, now and later:
+- **Turning** (`TURNING`): a turn that's too fast is spread evenly over the moments around it, for no longer than it needs (2½ beats either side at most), keeping as near as it can to the way they'd have faced. Where even that would be
+  a whirl, a full turn is left out. That's rare (24 of some 3,500), and never a twirl or a spin that's part of the move.
+- **Jolts** (`STEADY`): where anyone would be thrown about, everyone in the line is drawn at the middle of where they are over a slightly longer moment. The same for everyone, so couples, rings and held hands keep their shape. Nobody ends up more than 9 cm from
+  where they were. Not where it would push two people together, unless the jolt is much the worse of the two. Never closer than 41 cm, if they weren't already.
+- **Left alone**: the plan (`planAt`), so the checks, the ratings and who dances with whom; a move somebody made; everything, with Smooth flow off. Someone who's set the swing faster than usual gets the swing they asked for.
+- What's left are dances where somebody has to be somewhere they can't get to in time. That's for the dance's own fix, not for smoothing.
+- `tests/human-pace.js` holds every dance and move to it: 180° in a beat, 270° a beat at any moment, 6 m a beat each beat.

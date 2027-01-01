@@ -10,6 +10,10 @@
     if (c.one) return copyPose(c, id, t);
     if (!c.calls.length) return c.start[id];
     t = Math.max(0, Math.min(c.total, t));
+    return atHumanPace(c, id, t);
+  }
+  // (Before anybody who'd turn faster than a person can, or be jolted, is steadied: human-pace.js.)
+  function poseDrawn(c, id, t) {
     const i = callIndexAt(c, t), fl = flowOf(c), k = fl && (fl.outs[i] && t < c.calls[i].t0 + OPEN.b ? i : fl.outs[i + 1] && t > c.calls[i + 1].t0 - OPEN.a ? i + 1 : 0);
     if (k) return openAt(c, fl, id, k, t);
     const p = drawnAt(c, fl, id, i, t), b = fl && (fl.coming[i] ? i : fl.coming[i + 1] ? i + 1 : 0);

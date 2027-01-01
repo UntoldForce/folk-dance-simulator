@@ -195,6 +195,7 @@ paste in dances from ContraDB or anyone's website.
 node tests/figure-files.js        # nothing missing, and its own wording is read back
 node tests/figures.js             # smooth, not too fast, nobody jumps
 node tests/collisions.js          # nobody bumps
+node tests/human-pace.js          # nobody turns faster than a person can
 node tests/run.js                 # everything else still dances
 node tests/learn-browser.js       # every hand its lesson mentions is one the simulator uses
 node tests/editor-browser.js 1    # its picture agrees with how it's danced
