@@ -9,9 +9,10 @@
       const c = centroid(dancers);
       return dancers.map(d => {
         const a0 = angleTo(c, d), r = dist(c, d), f0 = a0 + Math.PI;
-        const dir = move.left ? -1 : 1;
-        return u => { const s = mj(u), ang = a0 + dir * (Math.PI / 2) * s;
-          return { x: c.x + r * Math.cos(ang), y: c.y + r * Math.sin(ang), a: settle(d.a, f0, u, 0.15) - dir * 1.5 * Math.PI * mj((u - 0.1) / 0.9) }; };
+        // ("And halfway more": on past the next place, to halfway to the one after. The spin is that much less, to face in again.)
+        const dir = move.left ? -1 : 1, far = (Math.PI / 2) * (1 + (move.more || 0));
+        return u => { const s = mj(u), ang = a0 + dir * far * s;
+          return { x: c.x + r * Math.cos(ang), y: c.y + r * Math.sin(ang), a: settle(d.a, f0, u, 0.15) - dir * (TAU - far) * mj((u - 0.1) / 0.9) }; };
       });
     },
     hands: 'none',

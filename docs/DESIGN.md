@@ -2458,3 +2458,12 @@ Nicole's idea, from the backlog: some dances want more room along the set and so
 - What it finds is what a dancer would say: petronellas, pull bys, contra corners and diagonals want room along the set; lines of four and waves want it between the sets.
 - It shows in Checks, under the ratings, for the dance on the floor ("In a full hall: …"), worked out in the background with them. Only for longways sets that progress. It isn't a rating, and changes none. `tests/library.js` lists the dances that want most each way.
 - How much people have to hurry hardly changed with the room, so it isn't counted. Stretched hands weren't looked at.
+
+## Three more moves from the cards (January 2027)
+From NOT-YET.md, the ones that could be read as something the simulator already dances, a little changed:
+
+- **Petronella and halfway more** (`more` on a petronella): a place and a half round the ring. The spin is that much less, so everyone still faces in, and arrives between two places, ready to meet somebody in the middle.
+- **Mirror mad robin** (`front` on a mad robin, by couple): the two sides go opposite ways, so one couple passes through the middle together and then the other. The card says who's first; the ones, if it doesn't.
+- **Sashay in and out** (`sideways` on a forward and back), for a circle: partners face, both hands joined, and slip into the middle and out.
+
+Following numbered neighbors far down a Becket set was tried and put back: NOT-YET.md says why.

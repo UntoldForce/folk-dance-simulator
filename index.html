@@ -4653,9 +4653,10 @@ const Contra = (() => {
       const c = centroid(dancers);
       return dancers.map(d => {
         const a0 = angleTo(c, d), r = dist(c, d), f0 = a0 + Math.PI;
-        const dir = move.left ? -1 : 1;
-        return u => { const s = mj(u), ang = a0 + dir * (Math.PI / 2) * s;
-          return { x: c.x + r * Math.cos(ang), y: c.y + r * Math.sin(ang), a: settle(d.a, f0, u, 0.15) - dir * 1.5 * Math.PI * mj((u - 0.1) / 0.9) }; };
+        // ("And halfway more": on past the next place, to halfway to the one after. The spin is that much less, to face in again.)
+        const dir = move.left ? -1 : 1, far = (Math.PI / 2) * (1 + (move.more || 0));
+        return u => { const s = mj(u), ang = a0 + dir * far * s;
+          return { x: c.x + r * Math.cos(ang), y: c.y + r * Math.sin(ang), a: settle(d.a, f0, u, 0.15) - dir * (TAU - far) * mj((u - 0.1) / 0.9) }; };
       });
     },
     hands: 'none',
@@ -7068,13 +7069,21 @@ const Contra = (() => {
     path(dancers, move, around) {
       // Only the larks or only the robins when named ("robins to the middle and back"); in a contra they go in
       // across the set rather than toward the middle of the group.
-      const c = centroid(dancers), only = move.who === 'larks' ? 'L' : move.who === 'robins' ? 'R' : null;
+      const c = centroid(dancers);
+      // Sideways, for couples in a circle: partners face, both hands joined, and slip four steps into the middle and four out. They draw
+      // close on the way in, as the circle gets smaller, and go no further than there's room for everybody side by side.
+      if (move.sideways) { const out = dancers.map(d => () => d), pairs = partnerPairs(around), CLOSE = 0.3;
+        for (const [i, j] of pairs) { const m = mid(dancers[i], dancers[j]), f = angleTo(m, c), r = dist(m, c), half = dist(dancers[i], dancers[j]) / 2,
+          full = pairs.length > 1 ? (2 * CLOSE + 0.6) / (2 * Math.sin(Math.PI / pairs.length)) : 0, step = Math.min(0.9, 0.35 * r, Math.max(0.25, r - full));
+          for (const [n, o] of [[i, j], [j, i]]) { const d = dancers[n], a = angleTo(d, dancers[o]); out[n] = u => { const s = bump(u), near = Math.max(0, half - CLOSE) * s; return { x: d.x + step * s * Math.cos(f) + near * Math.cos(a), y: d.y + step * s * Math.sin(f) + near * Math.sin(a), a: settle(d.a, a, u) }; }; } }
+        return out; }
+      const only = move.who === 'larks' ? 'L' : move.who === 'robins' ? 'R' : null;
       return dancers.map((d, i) => { if (only && (around.keys[i] || '')[0] !== only) return () => ({ ...d });
         const f = only && !around.sq ? (d.x > around.cx ? Math.PI : 0) : angleTo(d, c), step = only && !around.sq ? Math.max(0, Math.abs(d.x - around.cx) - 0.3) : Math.min(0.9, 0.35 * dist(d, c));
         return u => { const s = step * bump(u); return { x: d.x + s * Math.cos(f), y: d.y + s * Math.sin(f), a: settle(d.a, f, u) }; }; });
     },
     // Forward and back: a whole ring holds hands all round; couples (heads, sides) hold inside hands.
-    hands: (dancers, move, around) => (dancers.length > 4 ? ringHolds(dancers, 0, 1) : partnerPairs(around).map(([l, r]) => hold(l, 'near', r, 'near'))),
+    hands: (dancers, move, around) => move.sideways ? partnerPairs(around).flatMap(([l, r]) => [hold(l, 'L', r, 'R'), hold(l, 'R', r, 'L')]) : (dancers.length > 4 ? ringHolds(dancers, 0, 1) : partnerPairs(around).map(([l, r]) => hold(l, 'near', r, 'near'))),
     how: 'Four steps forward and four steps back.',
 
     beats: 8,
@@ -9042,6 +9051,8 @@ const Contra = (() => {
     if (/spin the top/.test(t)) return { fig: 'spinTop', who: 'all' };
     // ("Balance forward and back" is a balance: in a wave, the wave's balance.)
     if (/^(?:\S+ )?balance forward (and|&) back\b/.test(t)) return { fig: 'balance', who: who || 'all' };
+    // Partners face, with both hands joined, and slip sideways into the middle of the circle and out again.
+    if (/^(?:partners? )?(?:sashay|chass[eé]|slip|slide) in (?:and|&) (?:back )?out\b/.test(t)) return { fig: 'forwardBack', who: 'all', sideways: true };
     if (/forward (and|&) back/.test(t)) return { fig: 'forwardBack', who: ['heads', 'sides', 'larks', 'robins'].includes(who) ? who : 'all' };
     // "Robins to the middle and back (out)": one role forward and back.
     if (/\b(in)?to (the )?(middle|center|centre) (and|&) back\b|\b(in)?to (the )?(middle|center|centre) (and|&) (back )?out\b/.test(t)) return { fig: 'forwardBack', who: who === 'larks' || who === 'robins' ? who : 'all' };
@@ -9153,7 +9164,8 @@ const Contra = (() => {
     // unless the card puts a name first ("partners mad robin"). "Larks in front" says which of the two passes
     // through the middle of the set first; clockwise or counter-clockwise says it outright.
     if (/mad-rbn/.test(t)) {
-      const front = (t.match(/\b(larks?|robins?|gents?|ladies|lady|men|man|women|woman|ones|twos|1s|2s)\s+(go |pass )?in front\b/) || [])[1];
+      // (A mirror mad robin goes opposite ways on the two sides, so one couple passes through the middle together, nose to nose, and then the other: "twos beak to beak then ones". The ones first, if it doesn't say.)
+      const mirror = /\bmirror\b/.test(t), front = mirror ? (t.match(/\b(ones|twos|1s|2s)\b/) || ['', 'ones'])[1] : (t.match(/\b(larks?|robins?|gents?|ladies|lady|men|man|women|woman|ones|twos|1s|2s)\s+(go |pass )?in front\b/) || [])[1];
       return { fig: 'madRobin', who: /^(partners?) /.test(t) ? 'partners' : /^(neighbou?rs?) /.test(t) ? 'neighbors' : 'along',
         side: /counter-?clockwise|\bccw\b|clockwise|\bcw\b/.test(t) ? rot() : undefined, turns: amount(1),
         front: front ? (/^(lark|gent|men|man)/.test(front) ? 'L' : /^(1|one)/.test(front) ? '1' : /^(2|two)/.test(front) ? '2' : 'R') : undefined };
@@ -9190,7 +9202,7 @@ const Contra = (() => {
     if (/(^|\s)star (right|left)|hands across/.test(t)) return { fig: 'star', who: who === 'larks' || who === 'robins' ? who : 'all', side: lr(), turns: amount(1) };
     // ("Petronella spin LEFT" (The Wrong Way): each dancer turns to the left and moves one place to the left, clockwise
     // round the ring, so the dance progresses the other way.)
-    if (/petronella/.test(t)) return { fig: 'petronella', who: 'all', ...(/petronella(?: (?:spin|turn|twirl))?,? (?:to (?:the |your )?)?left\b(?! hand)/.test(t) ? { left: true } : {}) };
+    if (/petronella/.test(t)) return { fig: 'petronella', who: 'all', ...(/petronella(?: (?:spin|turn|twirl))?,? (?:to (?:the |your )?)?left\b(?! hand)/.test(t) ? { left: true } : {}), ...(/\b(?:and|&|plus) (?:a )?(?:half ?way|half|1\/2|½)(?: a? ?(?:place|way))? more\b/.test(t) ? { more: 0.5 } : {}) };
     // "Half poussette - robins pull partners back then left": the robins walk backward, drawing their partners after
     // them, then the couples go to the robins' left round each other. (A Thing of Trust's "larks pull partners back
     // then left clockwise" and Songbird's two poussettes agree with this.)
@@ -9274,7 +9286,7 @@ const Contra = (() => {
   // dancers if they don't name their own ("…balance & swing" is the neighbors' swing), and share out the beats: each
   // but the last gets its usual length, the last gets the rest. Names with "and" in them stay whole, and so does
   // "larks back out and robins walk in…" (one move: the one coming in, the others making room).
-  const KEEP = /\bdown the (?:center|centre|middle),?(?: (?:and|&))? split (?:the |that )?(?:ring|couple)\b[^;]*|\bsplit (?:the |that )?(?:ring|couple),? (?:(?:and|&) )?separate\b[^;]*|\bset (?:right|left) (?:and|&) (?:right|left)\b|\brip\W+(?:and|&|'?n'?)\W+snort\b|\b(?:forward|fall back)(?: a double)? (?:and|&) (?:(?:fall|come|go|move) )?(?:back|forward|together)\b|\blead (?:up|down|through|between|out|away)\b[^,;&]*? (?:and|&) (?:cast|lead|come) (?:back|round|around|off)\b|\b(?:through|round|around) that couple (?:and|&) (?:through|round|around) that couple\b|\bcouples? \S+ (?:and|&) (?:couple )?(?:one|two|three|four|[1-4])\b|\blady (?:and|&) the gent\b|\b(forward|up|down|in|out|back|across|turn) (and|&) (back|out|forth|in|turn|down)\b|\bwith (?:(?:the|your|next|new|old|original|first|second|1st|2nd)\s+)*(?:neighbou?rs?|partners?|shadows?|corners?) (?:and|&) (?:(?:the|your|next|new|old|original)\s+)*(?:neighbou?rs?|partners?|shadows?|corners?)\b|\brights? (and|&) lefts?\b|\bright (and|&) left\b|\bgive (and|&) take\b|\bwalk (and|&) dodge\b|\bdip (and|&) dive\b|\barch (and|&) dive\b|\b(and|&) thread the needle\b|\bchase (and|&) |\bsplit (and|&) |\b(?:and|&) (?:back|return)\b|\b(?:\d+|once|twice)\s*(?:and|&)\s*(?:an?\s+)?(?:\d+\s*\/\s*\d+|half|quarter|three[- ]quarters?)\b|\b(?:backs?|dances?|steps?|walks?|goes?) out (?:and|&) (?=(?:the )?\S+ (?:walk|dance|step|come|go|move)s? in\b)|\bback,? (?:and )?then (?:left|right)\b|\bveer (?:left|right),? (?:and |then )*(?:veer )?(?:left|right)\b|\b\w+ (?:by|with) (?:the )?(?:right|left) hands? (?:and|&) \w+ (?:by|with) (?:the )?(?:right|left) hands?\b|\([^()]*\)/gi;
+  const KEEP = /\bmirror mad robin\b[^;&]*|\bpetronella\b(?: (?:spin|turn|twirl|left|right)){0,2},? (?:and|&|plus) (?:a )?(?:half ?way|half|1\/2|½)(?: a? ?(?:place|way))? more\b|\bdown the (?:center|centre|middle),?(?: (?:and|&))? split (?:the |that )?(?:ring|couple)\b[^;]*|\bsplit (?:the |that )?(?:ring|couple),? (?:(?:and|&) )?separate\b[^;]*|\bset (?:right|left) (?:and|&) (?:right|left)\b|\brip\W+(?:and|&|'?n'?)\W+snort\b|\b(?:forward|fall back)(?: a double)? (?:and|&) (?:(?:fall|come|go|move) )?(?:back|forward|together)\b|\blead (?:up|down|through|between|out|away)\b[^,;&]*? (?:and|&) (?:cast|lead|come) (?:back|round|around|off)\b|\b(?:through|round|around) that couple (?:and|&) (?:through|round|around) that couple\b|\bcouples? \S+ (?:and|&) (?:couple )?(?:one|two|three|four|[1-4])\b|\blady (?:and|&) the gent\b|\b(forward|up|down|in|out|back|across|turn) (and|&) (back|out|forth|in|turn|down)\b|\bwith (?:(?:the|your|next|new|old|original|first|second|1st|2nd)\s+)*(?:neighbou?rs?|partners?|shadows?|corners?) (?:and|&) (?:(?:the|your|next|new|old|original)\s+)*(?:neighbou?rs?|partners?|shadows?|corners?)\b|\brights? (and|&) lefts?\b|\bright (and|&) left\b|\bgive (and|&) take\b|\bwalk (and|&) dodge\b|\bdip (and|&) dive\b|\barch (and|&) dive\b|\b(and|&) thread the needle\b|\bchase (and|&) |\bsplit (and|&) |\b(?:and|&) (?:back|return)\b|\b(?:\d+|once|twice)\s*(?:and|&)\s*(?:an?\s+)?(?:\d+\s*\/\s*\d+|half|quarter|three[- ]quarters?)\b|\b(?:backs?|dances?|steps?|walks?|goes?) out (?:and|&) (?=(?:the )?\S+ (?:walk|dance|step|come|go|move)s? in\b)|\bback,? (?:and )?then (?:left|right)\b|\bveer (?:left|right),? (?:and |then )*(?:veer )?(?:left|right)\b|\b\w+ (?:by|with) (?:the )?(?:right|left) hands? (?:and|&) \w+ (?:by|with) (?:the )?(?:right|left) hands?\b|\([^()]*\)/gi;
   function splitLine(text, beats) {
     // ("… - balance the wave": a balance after a dash is a figure of its own; other dashes start notes.)
     // ("Form an ocean wave & balance - larks by right hands and partners by left hands" (ContraDB): the hands say how the
@@ -16936,7 +16948,7 @@ class FloorDance {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 136, date: '2027-01-01', commit: '' };
+const BUILD = { number: 137, date: '2027-01-01', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];

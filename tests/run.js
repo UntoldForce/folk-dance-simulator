@@ -1662,6 +1662,17 @@ for (const k of c.calls) {
   }
 }
 
+// Three moves from cards in the library that were "not read yet": a petronella that goes halfway further, a mad robin that mirrors across the set, and partners slipping in and out of a circle.
+{
+  const at = (lead, line, form = 'Improper') => { const c = Contra.compile(Contra.parseDance(`T\nFormation: ${form}\nA1\n${lead}\n${line}`), { lines: 1, sets: form === 'Improper' ? 1 : 2, passes: 1, loop: false }), k = c.calls[c.calls.length - 1]; return { c, k, p: u => c.dancers.map(d => Contra.planAt(c, d.id, k.t0 + u * k.beats - 1e-6)) }; };
+  const far = at('(4) Balance the ring', '(4) Petronella and halfway more'), P0 = far.p(0.001), P1 = far.p(1), swept = P0.map((p, i) => Math.round((Math.atan2(P1[i].y, P1[i].x) - Math.atan2(p.y, p.x) + 4 * Math.PI) % (2 * Math.PI) * 180 / Math.PI));
+  check(far.k.fig === 'petronella' && swept.every(a => a === 135) && P1.every(p => Math.cos(p.a - Math.atan2(-p.y, -p.x)) > 0.99), `petronella and halfway more: a place and a half round, facing in (${swept.join(', ')} degrees)`);
+  for (const [line, first] of [['(8) Mirror mad robin - twos beak-to-beak then ones beak-to-beak', '2'], ['(8) Mirror mad robin', '1']]) { const m = at('(8) Long lines forward and back', line), mid = u => m.c.dancers.filter(d => d.couple.endsWith(first)).every((d, i, all) => Math.abs(Contra.planAt(m.c, d.id, m.k.t0 + 8 * u).x) < 0.35);
+    check(m.k.fig === 'madRobin' && mid(0.25) && !mid(0.75), `“${line}”: the ${first === '1' ? 'ones' : 'twos'} through the middle together first`); }
+  const s = at('(8) Partner do-si-do', '(8) Sashay in & out', 'Circle Mixer'), r = u => s.p(u).reduce((t, p) => t + Math.hypot(p.x, p.y), 0) / s.c.dancers.length, pairs = s.k.holds.length / (s.c.dancers.length / 2);
+  check(s.k.fig === 'forwardBack' && r(0.5) < r(0.001) - 0.4 && Math.abs(r(1) - r(0.001)) < 0.02 && pairs === 2, `sashay in and out: both hands, ${(r(0.001) - r(0.5)).toFixed(2)} m in and back out`);
+}
+
 // Room in a full hall (Nicole): a petronella spins out along the set, and a line of four reaches past its sides; a plain dance needs neither. Only for longways sets.
 {
   const of = (a2, a1 = '(8) Neighbors do-si-do\n(8) Neighbors swing') => Contra.roomFor(Contra.parseDance(`Room\nFormation: Improper\nA1\n${a1}\nA2\n${a2}\nB1\n(8) Circle left 3/4\n(8) Partners swing\nB2\n(8) Circle left 3/4\n(8) Balance the ring, pass through to new neighbors`));
