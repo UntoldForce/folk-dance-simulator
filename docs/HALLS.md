@@ -21,6 +21,7 @@ Dance floor, or travel to it on the dance map (the pin on the floor) and press *
 | Bryson Gym (the Old Farmers' Ball) | Warren Wilson College, Swannanoa, near Asheville, North Carolina (1920, William H. Lord) | 15.55 × 24.8 m, 6 m high at the walls, 9.6 m at the ridge | The college's photos of [the empty gym](https://www.warren-wilson.edu/about/conferences-events/event-spaces/) and [a Thursday dance](https://www.warren-wilson.edu/student-life/campus-photos/), its student paper's [story on the dance](https://wwcecho.squarespace.com/photostories/oldfarmersball), and [Atlas Obscura](https://www.atlasobscura.com/places/the-old-farmers-ball-swannanoa-north-carolina), looked at and not copied. Measured from the first two (below). History: [North Carolina Architects & Builders](https://ncarchitects.lib.ncsu.edu/buildings/B003347). |
 | The gym under the Church of the Village | Greenwich Village, New York (1931–32, Louis E. Jallade) | 12.5 × 17.3 m, 5.5 m high | Photos taken at Country Dance New York's dances: on [its own pages](https://cdny.org/what-is-contra), on its YouTube channel (2024 to 2026), and in a video by Sdkb on Wikimedia Commons ("CDNY contra dance, December 2022", CC BY-SA 4.0). All looked at only. Measured from them (below). |
 | Camp Friendship | Park Slope, Brooklyn, New York (the 1880s) | 11.2 × 22.4 m, 7.15 m high | Photos looked at only: Brooklyn Contra's, on [its site](https://www.brooklyncontra.org/about-bkc) and in [Make It Cute](https://brooklyncontra.substack.com/p/make-it-cute-an-argument-for-beautiful) (2024 and 2025); the Brooklyn Arts Council's, [2015](https://www.flickr.com/photos/brooklynartscouncil/21103486112/); BK Reader's, [2026](https://www.bkreader.com/arts-entertainment/contra-folk-dancing-brings-brooklyn-to-its-feet-11899071); and the [front of the building](https://commons.wikimedia.org/wiki/File:Camp_Friendship_Park_Slope.jpg). Measured from them and from the city's outline of the building (below). |
+| Flurry Festival, Rosenberg Hall (Room D of the Saratoga Springs City Center) | Saratoga Springs, New York (1984; the festival has been there since 1994) | 30.5 × 37.5 m, 6.1 m high | Its size, 123 × 100 feet with a 20-foot ceiling, is the City Center's own, on [its overview](https://saratogacitycenter.org/plan/overview/) and [floor plans](https://saratogacitycenter.org/plan/floor-plans/). The festival says [which room it is](https://www.flurryfestival.org/about/faq/) and [what its floor is made of](https://www.flurryfestival.org/floor/). The rest is measured from photos on those pages, and pictures of the contra dances there on YouTube (2015 to 2026), looked at only (below). |
 | Erin Ballroom | Irish American Heritage Center, Chicago, Illinois (1927, Henry J. Schlacks, as a public school) | 20.9 × 25 m, 4.8 m high | Photos on [The Vendry](https://thevendry.com) and [Wedding Spot](https://www.wedding-spot.com), by Angela Garbot, on [CDSS's page for the dance](https://cdss.org/organizer/chicago-barn-dance-company/) and on event listings, looked at only. The size is measured from them (below). |
 | Odd Fellows Hall | Santa Fe, New Mexico (the 1950s) | 9.8 × 15.7 m, 3 m high | The lodge's own photos, on [its site](https://www.ioofsfnm.org/), and those in the [Santa Fe New Mexican](https://www.santafenewmexican.com/news/local_news/the-odd-fellows-the-original-social-network/article_018c4242-6d7e-11ec-9ca6-0fe56aa0f625.html) (January 2022) and [Local Flavor](https://folkmads.org/2015/04/15/folkmads-in-localflavor-magazine) (April 2015, taken at a contra dance), looked at only. The size is measured from them (below). |
 | Irish Cultural Center, the Great Hall (An Halla Mór) | Phoenix, Arizona (2002, Paul Ahern) | 9.1 × 18.3 m, 6.9 m high at the ridge | Its size, 60 × 30 feet, is on [the Phoenix International Folk Dancers' page](https://www.phxfolkdancers.org/irish-cultural-center.html); [Eventective](https://www.eventective.com)'s 1,800 square feet agrees. The rest is measured from photos on Eventective, WeddingWire, YouTube (contra dances there in 2009 and 2011) and [the center's own site](https://www.azirish.org/about-2/irish-cultural-center/) (below). |
@@ -42,6 +43,7 @@ Dance floor, or travel to it on the dance map (the pin on the floor) and press *
 ![Bryson Gym near Asheville, from the door](pictures/hall-asheville.jpg)
 ![The gym under the Church of the Village, from the door](pictures/hall-new-york.jpg)
 ![Camp Friendship in Brooklyn, from the door](pictures/hall-brooklyn.jpg)
+![The Flurry Festival's big contra hall, from the door](pictures/hall-flurry.jpg)
 ![The Erin Ballroom in Chicago, from the door](pictures/hall-chicago.jpg)
 ![The Odd Fellows Hall in Santa Fe, from the door](pictures/hall-santa-fe.jpg)
 ![The Irish Cultural Center, from the door](pictures/hall-phoenix.jpg)
@@ -89,6 +91,15 @@ the piano, the exit doors, and at the far end a door, the wide way through and t
 lines run up to it: Local Flavor's photos show both. *Guessed:* the last few yards of the wall on the right as you face the band, which no photo shows; the front room, seen only
 through its opening; and how the framed papers look close to. *Left out:* the folk dancers' name on their cabinet, and the quilts hung behind the band in 2015. The room grew no Southwestern
 decoration, because the photos show none: the adobe color is on the outside.
+
+**How the Flurry was measured.** The festival's main contra room is Room D of the City Center, which it calls Rosenberg Hall. *On record:* 123 × 100 feet, 12,400 square feet, a 20-foot ceiling (the City Center's own plan; one
+tourist page has 123 × 200, a misprint), and a floor of plywood squares, five feet on a side, laid over cardboard for the weekend. Everywhere else the floor is tile. *Measured,* by lining up the festival's photo of the floor being laid with
+the room's known length and width: the stage is at the middle of a short wall, a yard nearer the side with the risers, and about 32 feet wide; the tan panels are some 20 feet wide and 15 high, four to a long wall, with 5 to 6 feet of white between them; the
+ceiling has three rows of four deep panels; and the laid floor stops about 17 feet short of the risers. *Guessed:* how big the laid floor is (16 × 18 squares here, 80 × 90 feet), the stage's height (3 feet) and depth (17), how long and high the risers are,
+how many chairs, coat racks and tables, where the lights and the mirror ball hang, and what's behind the doors. The name on the banner is real, in letters of our own; the festival's logo isn't used, and the snowflakes, quilted ones in the real room,
+are our own designs.
+
+**Good to hear about from anybody who dances there:** how many lines there are at the fullest dance of the weekend, and how far the wooden floor reaches now. More of it is being made for 2027.
 
 **How Chicago was measured.** *On record:* the ballroom is on the fourth floor and holds 300 people. No size for it was found. *Measured,* by lining up the photos with each other, with the ceiling's
 two-foot tiles as the ruler: 68½ feet wide (give or take 2), 82 long (give or take 2), 14 feet 9 to the ceiling and nearly 16 inside its sunken panels. One photo taken straight at a side wall agrees: it makes the
@@ -327,6 +338,8 @@ fewer ripples and no reflections (`low`), as it gets less of everything.
   isn't drawn, nor the ceiling from above, like a doll's house. So put a thing in the group of the wall it stands against.
 - **Light.** `k.lamp` (or `w.lamp`) puts a light somewhere. How it falls on the walls is worked out once, when the room is made, so
   more lamps don't slow the dancing. Things that shine themselves have a last number, `glow`, of about 1.
+- **A floor that's laid (the Flurry).** `laid: { x, W, L }` is a dance floor put down in part of a bigger room: how far its middle is from the room's, and its size. The dancers keep to it, and how many
+  fit is worked out from it. `planks: 1.524` makes the floor of sheets that wide, where others have boards of 0.1 m.
 - **Boards that turn (Amherst).** `rings: 4.3` lays the floorboards along the nearest wall, so they meet at the corners, as far in as
   4.3 m; beyond that they run the length of the room. The floor's shader does it, from the same number.
 - **Curved ceilings**: `k.face` makes a face through any corners; `under` in `HALLS` says how high the ceiling is at x (see `vaultOf`). Things painted
@@ -339,6 +352,8 @@ Ryan, December 2026: "add a measurement for a comfortable number of dancers base
 
 - **Comfortable** is worked out from the hall's own facts (its size, the stage, which way the lines run), so a new hall has its number by itself. It's the most dancers for which all of these are true (`ROOM_FOR.roomy`
   in `src/scene/halls/kit.js`): 1.5 m between the outside lines and the walls, 1.1 m at the foot, and 1.86 m² (20 square feet) of floor for each dancer, with room at both ends for couples waiting out.
+- **On a laid floor** (the Flurry) they stay on the floor, 0.6 m from its edge to be comfortable and 0.3 m at the most, because the way round them is off it. That makes 352 dancers comfortable there in a contra, and 416 a squeeze. Wikipedia has
+  up to about 500 in one dance, so a real Flurry is fuller yet.
 - **Full** is the most that go in at all (`tight`): 0.9 m at the sides and 0.7 m at the foot. Between the two it's "a squeeze".
 - It depends on the dance: squares and Tempests take more floor than a contra. The number in the menu is for the dance that's open.
 - **Where the numbers come from.** There is no official rule for contra dances. These are rules of thumb: organizers' own advice on
@@ -391,6 +406,7 @@ Read in December 2026, for `NOTES`. (The dances added to the map without a hall 
 | Portland, Maine | [Mechanics' Hall's events](https://mechanicshallmaine.org) (contra, line dancing, the Prismatic Ball, Dancing Home) and its yearly reports (flamenco, dancers in residence), [Maine Public's calendar](https://www.mainepublic.org/community-calendar/), a listing on Oazis (Waltz Night, December 30, 2026), Portland Press Herald, December 2022 (swing every month) | [Mechanics' Hall](https://mechanicshallmaine.org), [Greater Portland Landmarks](https://www.portlandlandmarks.org) (the carvings, 1943 to 2015), Maine Home + Design (Stevens and Gilbert), Down East, 2023 (velocipedes, the library), Bangor Daily News and Portland Press Herald (city hall, no stage) |
 | Toronto | [Toronto Contra Dance](https://sites.google.com/view/toronto-contra-dance) | The same |
 | Ann Arbor | [AACTMAD](https://aactmad.org) | [Pittsfield Union Grange](https://pittsfieldgrange.org/) |
+| The Flurry | The 2026 schedule for [Friday](https://www.flurryfestival.org/wp-content/uploads/2026/01/Flurry-2026-Schedule__1-7-26__FRI-SideBySide.pdf) and [Saturday](https://www.flurryfestival.org/wp-content/uploads/2026/01/Flurry-2026-Schedule__1-7-26__SAT-SideBySide.pdf), with a column for each room, and the dates for 2027 on [its front pages](https://www.flurryfestival.org/about/) | The festival on [its floor](https://www.flurryfestival.org/floor/) and on [its history](https://www.flurryfestival.org/?p=4930) (1988, the burst pipes, 2021, whose name the hall has), and [Paul Rosenberg's letter](https://www.flurryfestival.org/?p=6416) (how many came in 2026); the City Center on [itself](https://saratogacitycenter.org/plan/overview/) |
 | Chicago | [CDSS](https://cdss.org/organizer/chicago-barn-dance-company/) (contra), [the Francis O'Neill Club](https://www.francisoneillclub.org/Events) (céilí and set dancing), [Celtic Social Dance](https://irish-american.org/celtic-social-dance/), [Trinity Irish Dance](https://trinityirishdance.com/iahc) | [Open House Chicago](https://openhousechicago.org) (the building), the Center on [itself](https://irish-american.org/about) and on [the O'Neill Club](https://irish-american.org/francis-oneill-club), the dance's own listings on [Happening Next](https://happeningnext.com) (how many come, birthdays, shoes), [Wikipedia](https://en.wikipedia.org/wiki/Irish_American_Heritage_Center) (1976, the Presidents). It says the Center opened in 1985; the Center says it bought the school then and opened it to the public in 1991, so the card says 'bought' |
 | Tapestry | [DanceMN](https://dancemn.org/submissions/tapestry-folkdance-center-dances-and-classes/) (a few years old: worth checking) | [Wikipedia](https://en.wikipedia.org/wiki/Tapestry_Folkdance_Center) |
 | St. Louis | [Childgrove](https://www.childgrove.org) | The same |
@@ -413,18 +429,14 @@ has them under a heading of their own. How hard: **1** simple (plain walls, few 
 
 | Place | How hard | What it's like | What's missing |
 |---|---|---|---|
-| Flurry Festival, Saratoga Springs, New York | 2 | [A conference center's](https://www.flurryfestival.org/about/) big square hall. Easy to build; what makes it the Flurry is the people | A way to draw a crowd (below) |
-| NEFFA, Marlborough, Massachusetts | 2 | [A hotel's](https://neffa.org/) exhibition hall | The crowd again, and which room |
+| NEFFA, Marlborough, Massachusetts | 2 | [A hotel's](https://neffa.org/) exhibition hall | Which room. The Flurry shows how a big plain room is done |
 | Sugar Hill Dance Weekend, Lake Monroe, Indiana | 3 | [A scout camp by a lake](https://cdss.org/event/sugar-hill-dance-weekend). (Taken to be the Sugar Hill Ryan meant: check first) | Nearly everything: we found no plans and few pictures |
 | Peterborough Town House, New Hampshire | 2 | A brick town house of 1918; the dancing is upstairs, between tall windows with fanlights. The best described: [the National Register's papers](https://npgallery.nps.gov/AssetDetail/NRIS/96000194) go window by window | Photos of the inside, its size |
 | Concord Scout House, Massachusetts | 2 | [An old barn](https://neffa.org/locations/concord-scout-house) with its beams showing | How the beams join |
 | John C. Campbell Folk School, North Carolina | 2 | A long timber room with a stage | Its size |
 | Pinewoods Camp, Massachusetts | 3 | Pavilions among pines, with no walls. Avonworth shows how trees and sky are made | Which pavilion, photos all round |
 
-**A good order.** Peterborough next. The Flurry and NEFFA go together, once there's a crowd.
-
-**A crowd** would be the one new thing the engine room needs: other sets dancing the same dance further down the hall. Every dancer costs
-drawing time, so distant ones would have to be much simpler shapes.
+**A good order.** Peterborough next. NEFFA can follow the Flurry: the crowd they were waiting for is here (up to 12 lines of 25; see "How many fit").
 
 **The most useful thing anybody can send** is their own photos: one from each end, one along each side, one of the stage and one of the
 ceiling, with the room's length and width, even if only counted in steps.
