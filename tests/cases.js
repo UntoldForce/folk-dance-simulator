@@ -48,6 +48,9 @@ const LEADINS = [
   ['Duple Minor - Improper', '(8) Neighbor swing', 4, 'Box circulate, larks cross'],
   ['Duple Minor - Improper', '(8) In long lines, go forward and back', 4, 'Twos arch, ones dive'],
   ['Duple Minor - Improper', '(8) In long lines, go forward and back', 4, 'Cross trails'],
+  ['Duple Minor - Improper', '(8) In long lines, go forward and back', 8, 'Mirror mad robin, twos first'],
+  ['Duple Minor - Improper', '(4) Balance the ring', 4, 'Petronella and halfway more'],
+  ['Circle Mixer', '(8) Partner do-si-do', 8, 'Sashay in and out'],
   // Chorus Jig's moves (The Caller's Box): down and up the outside, the ones alone turning, leading back up, casting
   // off from the middle, contra corners reaching into the next hands-four, and a gate after leading up.
   ['Duple Minor - Proper', '(2) Long lines forward & back', 8, 'Ones go down the outside'],

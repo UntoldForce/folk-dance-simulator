@@ -27,10 +27,15 @@ correctly and have no bumps, hand problems or moves that don't make sense.
 - **Promenade "along the set"** (23 lines in the test set) is read as a plain promenade; "along the set on the right,
   past old neighbors and on to new" is a detail not used yet (Huckleberry Friend, Kimmswick Express, Which Side is Up?
   and others).
-- **Moves not read yet**, each seen once or twice: the wizard's walk, the revolving door, invert the star, mirror mad
-  robin, slide the doors, "petronella and halfway more", "sashay in and out", larks or robins "drop out" / "dance in".
-- **Numbered neighbors far down the set** (3rd neighbors, sometimes 2nd) where the set is too short or the dance
-  reaches past where the simulator expects: The Emptied Crack, Four Have Sprung, One Shy of Twenty, Leave the Wine.
+- **Moves not read yet**, each seen once or twice: the wizard's walk, one long way of writing the revolving door (named, or in
+  parts, it's read), invert the star, slide the doors, larks or robins "drop out" / "dance in" as a move of their own. (January 2027: mirror mad robin,
+  "petronella and halfway more" and "sashay in and out" are read now.)
+- **Numbered neighbors far down a Becket set** ("1st, 2nd, 3rd, 4th neighbors", out and back): Four Have Sprung, One Shy of
+  Twenty, Salute to Larry Jennings. In a duple improper set they're followed (3, 33-33). Tried for Becket in January 2027 by following everyone
+  round the set as a loop: the right people meet, but where the chain ends in a wave or a swing the hands-fours around them don't follow, and Four Have Sprung, which
+  arrives now (with the wrong people on the way), then got lost. In Larry Jennings the 1st neighbor is in the next hands-four to begin with. So it needs the hands-fours to move
+  with the chain, not only the pairs.
+- **Two or three neighbors along and back** in an improper set, with swings on the way: The Emptied Crack, Leave the Wine (whose "weave the line" also goes two places).
 - **Progression lost** in about 40 dances whose figures are all read; these are the main to-do list in
   `library/report.txt`, and each fix tends to help several at once.
 
