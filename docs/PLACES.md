@@ -1,10 +1,10 @@
 # The places on the map, and where they were read
 
-Ryan, December 2026: "I would like to show every major dance weekend, definitely every weekly contra, and try to find all of the monthly or better contras." These are the 328 dances in
-`MORE_PLACES` (`src/places/more-places.js`): 216 regular dances (14 weekly, 42 two or three times a month, 160 monthly) and 112 weekends, festivals and camps. The places
+Ryan, December 2026: "I would like to show every major dance weekend, definitely every weekly contra, and try to find all of the monthly or better contras." These are the 327 dances in
+`MORE_PLACES` (`src/places/more-places.js`): 215 regular dances (14 weekly, 41 two or three times a month, 160 monthly) and 112 weekends, festivals and camps. The places
 that were there before, and the halls that are built, are in [HALLS.md](HALLS.md). The 50 across the oceans are [further down](#outside-north-america).
 
-**Dances and places.** Since build 126 a weekend held where there's a place already isn't a place of its own: it has a `host`, and is on that place's card. So the 328 here are 277 places, with 52 weekends at them or at the famous ones, and the 50 abroad are 46, with 5 weekends at Halsway Manor. (Camp Sealth and Halsway Manor are places for their weekends' sake.) The tables have them all, with where each was read.
+**Dances and places.** Since build 126 a weekend held where there's a place already isn't a place of its own: it has a `host`, and is on that place's card. So the 327 here are 276 places, with 52 weekends at them or at the famous ones, and the 50 abroad are 46, with 5 weekends at Halsway Manor. (Camp Sealth and Halsway Manor are places for their weekends' sake.) The tables have them all, with where each was read.
 
 **How they were chosen.** On the map: a public hall, with a date in fall 2026 or later, and at least about eight dances a year (monthly, with summer off). For a weekend: a 2026 or 2027 edition of two days or more, with contra a main part.
 Three had only the organizers' undated word that they're running: Birmingham, North Little Rock and Indianapolis.
@@ -40,7 +40,6 @@ Leads came from [TryContra](https://trycontra.com) (Jeff Kaufman and others, MIT
 | [San Diego Folk Heritage Third Wednesday Contra](https://sdfolkheritage.org/contradance/) | Balboa Park Club, San Diego, California | Third Wednesdays | [1](https://sdfolkheritage.org/contradance/) [2](https://sandiego.gov/park-and-recreation/parks/regional/balboa/balboaparkclub) | own page |
 | [Central Coast Country Dance Society](https://cccds.org/) | Odd Fellows Hall, San Luis Obispo, California | Second Saturdays | [1](http://www.cccds.org/) [2](https://cccds.org/event/contra-dance/) | own page |
 | [NBCDS San Rafael Contra Dance](https://nbcds.org/contra-dance/) | Unitarian Universalist Congregation of Marin, San Rafael, California | Second Saturdays | [1](https://nbcds.org/events/list/) [2](http://www.nbcds.org/) | own page |
-| [Santa Barbara Country Dance Society](https://www.sbcds.org/contradance/schedule/) | Carrillo Ballroom, Santa Barbara, California | First and third Sundays | [1](http://www.sbcds.org/contradance/schedule/) [2](https://www.sbcds.org/directions/) [3](https://sbparksandrec.santabarbaraca.gov/venues/carrillo-ballroom) | own page |
 | [Santa Cruz Contra Dance](https://santacruzcontra.com/) | Live Oak Grange, Santa Cruz, California | Fourth Fridays and second Sundays | [1](https://www.santacruzcontra.com/) [2](https://localwiki.org/santacruz/Live_Oak_Grange_Hall) | own page |
 | [NBCDS Santa Rosa Contra Dance](https://nbcds.org/contra-dance/) | Monroe Hall, Santa Rosa, California | Third Saturdays | [1](https://nbcds.org/events/list/) [2](http://www.nbcds.org/) | own page |
 | [SCCDC Second Saturday Contra Dance](https://www.sccdc.org/contra/) | St. James Episcopal Church, South Pasadena, California | Second Saturdays | [1](https://www.sccdc.org/events/event/2nd-saturday-contra-dance-in-south-pasadena-ca-4/) [2](https://www.sccdc.org/contra/) | own page |
