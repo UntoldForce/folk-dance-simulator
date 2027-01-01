@@ -2441,3 +2441,7 @@ It also showed up a mistake in the dancing: promenading in a big circle, couples
 
 ## Opening another dance while one plays (January 2027)
 From the backlog: the new dance started from the top, but the band kept quiet until the beat the old one had got to. Going back to the start for a new dance (`dancePlayer.rewind`) is now a seek like any other, so everything that listens to the player hears of it: the band drops what it was about to play and starts with the dancers.
+
+## A Becket that turns out to go counter-clockwise (January 2027)
+From the backlog: a card that says only "Becket", where the dancing shows it must go counter-clockwise, said "clockwise" in the line Formation folds under, and counter-clockwise in the menu below. Both now say what's danced. There's still one Becket picture, lit for both ways, as it shows where everyone stands and
+that's the same; the menu says which way. Pressing the picture when it's lit changes nothing, so it can't turn a counter-clockwise dance round by accident.

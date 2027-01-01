@@ -444,6 +444,10 @@ let PAGE;
   await p.click('.fpick[data-key="becketCW"]'); await p.waitForTimeout(100);
   check(await p.evaluate(() => $('formation').value === 'becketCW' && /Becket/.test($('danceText').value) && document.querySelector('.fpick[aria-pressed="true"]').dataset.key === 'becketCW'), 'clicking the Becket picture sets the formation and marks it');
   check(await p.textContent('#setupSum') === 'Becket (clockwise) · single progression', 'and the folded line says so');
+  // A card that says only "Becket", danced counter-clockwise: the line, the picture and the menu all say what's danced. Pressing the lit picture leaves it so.
+  { const was = await p.evaluate(() => $('danceText').value), text = require('fs').readFileSync(require('path').join(__dirname, '../dances/becket-in-the-kitchen.txt'), 'utf8').replace('Becket - CCW', 'Becket');
+    await p.evaluate(t => openDance(t), text); const now = () => p.evaluate(() => [$('setupSum').textContent.split(' · ')[0], $('formation').value, ...[...document.querySelectorAll('.fpick[aria-pressed="true"]')].map(b => b.dataset.key)].join('; ')), a = await now(); await p.click('.fpick[data-key="becketCW"]'); const b = await now();
+    check(a === 'Becket (counter-clockwise); becketCCW; becketCW' && b === a, `a Becket found to go counter-clockwise says so everywhere (${a}; then ${b})`); await p.evaluate(t => openDance(t), was); }
   await p.selectOption('#progression', '2'); await p.waitForTimeout(100);
   check(/double progression/.test(await p.textContent('#setupSum')) && /Progression:\s*Double/.test(await p.evaluate(() => $('danceText').value)), 'changing the progression updates the dance and the line');
   await p.selectOption('#progression', '1');
