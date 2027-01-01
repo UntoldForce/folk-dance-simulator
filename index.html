@@ -16832,8 +16832,8 @@ class Player {
 
   // A dance of this many beats is on the floor. It stays at the beat it was at, if there is one.
   load(total) { this.#total = total; this.#beat = Math.min(this.#beat, total); }
-  // Back to the first beat, for a new dance, playing on if it was playing.
-  rewind() { this.#beat = 0; }
+  // Back to the first beat, for a new dance, playing on if it was playing. (While the band counts in, it's there already.)
+  rewind() { if (this.#beat > 0) this.seek(0); }
   seek(beat) { this.#beat = Math.max(0, Math.min(this.#total, beat)); this.#lead = 0; this.#tell('seek'); }
   play(now = performance.now()) {
     const count = this.#beat < 1e-6 && this.#total ? this.#asks.countIn() : 0;
@@ -16910,7 +16910,7 @@ class FloorDance {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 132, date: '2027-01-01', commit: '' };
+const BUILD = { number: 133, date: '2027-01-01', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];

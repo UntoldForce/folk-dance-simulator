@@ -50,7 +50,7 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), near = (a, b, e 
   q = at(); q.p.seek(70); check(q.p.beat === 64, 'never past the end'); q.p.seek(-3); check(q.p.beat === 0, 'nor before the beginning');
   q.p.seek(10.4); q.p.play(0); q.p.forward(); check(q.p.beat === 11 && !q.p.playing, 'forward: on to the next beat, and stops'); q.p.forward(); q.p.back(); q.p.back(); check(q.p.beat === 10, 'and back');
   q.p.seek(10.4); q.p.back(); check(q.p.beat === 10, 'back from the middle of a beat goes to its start');
-  q.p.seek(60); q.p.load(32); check(q.p.beat === 32, 'a shorter dance: no further than its end'); q.p.rewind(); check(q.p.beat === 0, 'a new dance is from the top');
+  q.p.seek(60); q.p.load(32); check(q.p.beat === 32, 'a shorter dance: no further than its end'); q.w.heard.length = 0; q.p.rewind(); check(q.p.beat === 0 && q.w.heard.join() === 'seek', 'a new dance is from the top, and the band hears of it');
 
   q = at({ span: [16, 24] }); q.p.seek(23.9); q.p.play(0); q.w.heard.length = 0; run(q, 0, 100); check(near(q.p.beat, 16.1) && same(q.w.heard, ['again 8']), 'round and round a stretch, saying so');
   q = at(); q.p.load(0); q.p.play(0); run(q, 0, 500); check(q.p.beat === 0, 'an empty dance has nothing to play');
