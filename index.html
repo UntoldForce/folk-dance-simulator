@@ -8948,14 +8948,16 @@ const Contra = (() => {
     if (/\bcircular hey\b|\brights and lefts\b/.test(t) && /\b(?:for (?:six|three couples|eight)|all (?:the way )?round)\b/.test(t)) return { fig: 'squareThrough', who: 'all', turns: 6, round: true };
     if (couple && (/\b(?:cast|go|lead|dance)\b.*\bto (?:the )?(?:bottom|third place|3rd place|last place|foot)\b/.test(t))) return { fig: 'toBottom', who, couple: { ones: 1, twos: 2, threes: 3 }[who], ...(/\blead\b|\bmiddle\b|\bcent/.test(t) ? { inside: true } : {}) };
     if (couple && /\blead (?:up |down )?(?:through|between)\b.*\bcast\b/.test(t)) return { fig: 'leadThrough', who };
+    // (These say who casts, or "mirror hey", along the way: so before the rules for those.)
+    if (/\bhalf (?:a )?double figure.?(?:8|eight)|\bdouble half figure.?(?:8|eight)/.test(t)) return { fig: 'doubleFigureEight', who: 'all', castFirst: /\b(1s|ones|first couples?) cross/.test(t) ? '2' : '1', turns: 0.5 };
+    if (/double (full )?figure.?(8|eight)/.test(t)) return { fig: 'doubleFigureEight', who: 'all', castFirst: /\b(1s|ones|first couples?) cross/.test(t) ? '2' : '1' };
+    if (/\bcrossover (?:mirror )?hey\b/.test(t)) return { fig: 'crossoverMirrorHey', who: who === 'twos' || who === 'threes' ? who : 'ones', side: side || 'R', turns: 1 };
     if ((m = t.match(/\b(ones|twos|threes|1s|2s|3s) (?:long )?cast (up|down)\b/))) return { fig: 'castOff', who: /2|two/.test(m[1]) ? 'twos' : /3|three/.test(m[1]) ? 'threes' : 'ones', up: m[2] === 'up', long: /long cast/.test(t) };
     if (couple && /\bgo below\b/.test(t)) return { fig: 'castOff', who, long: false };
     if (couple && (m = t.match(/^(?:the )?\S+ (?:go |lead |dance )?(down|up) (?:the )?(?:(?:middle|center|centre) )?(?:and (?:lead |come )?back|and return)\b(?! up| to)/)) && !/outside/.test(t)) return { fig: 'leadDown', who: who === 'twos' ? 'twos' : 'ones', dir: m[1], back: true };
     if (/\blead (?:out|away|back in)\b/.test(t)) return { fig: 'leadAway', who: 'all', ...(/\band (?:lead |come )?back\b/.test(t) ? {} : { oneWay: true }), ...(/back in\b/.test(t) && !/\bout\b|\baway\b/.test(t) ? { inward: true } : {}) };
-    if (/\bhalf (?:a )?double figure.?(?:8|eight)|\bdouble half figure.?(?:8|eight)/.test(t)) return { fig: 'doubleFigureEight', who: 'all', castFirst: /\b(1s|ones|first couples?) cross/.test(t) ? '2' : '1', turns: 0.5 };
     if (/\bcorners?,? (?:and |then )?partners?,? (?:and |then )?(?:second |other |2nd )?corners?\b/.test(t) && /\bturn\b/.test(t)) return { fig: 'contraCorners', who: who === 'twos' ? 'twos' : 'ones' };
     if (/\b(?:waltz|polka|dance) (?:a)?round(?: the (?:other couple|set))?(?: (?:once|half ?way|half|1\/2))?$|\bdance-?round\b/.test(t)) return { fig: 'coupleRound', who: 'partners', spin: true, turns: /half|1\/2/.test(t) ? 0.5 : 1 };
-    if (/\bcrossover hey\b/.test(t)) return { fig: 'crossoverMirrorHey', who: who === 'twos' || who === 'threes' ? who : 'ones', side, turns: 1 };
     if (/\bheys for (?:three|3)\b|\bmorris hey\b|\b(?:mirror|parallel) heys?\b/.test(t) && !/\bacross\b/.test(t)) return { fig: 'heyThree', who: 'all', side, turns: half ? 0.5 : 1, ...(/\bparallel\b/.test(t) ? { parallel: true } : {}) };
     if (/\bhey for (?:three|3) across\b|\bsheepskin hey\b/.test(t)) return { fig: null, who };
     if (/\bhands (?:six|eight|6|8)\b|\bcircle (?:six|eight)\b/.test(t)) return { fig: 'circle', who: 'all', dir: /\bright\b/.test(t) ? 'R' : 'L', turns: amount(1) };
@@ -9037,7 +9039,6 @@ const Contra = (() => {
     if (/scoot back/.test(t)) return { fig: 'scootBack', who: 'all' };
     if (/\bcirculate\b/.test(t)) return { fig: 'circulate', who: 'all' };
     if (/spin the top/.test(t)) return { fig: 'spinTop', who: 'all' };
-    if (/double (full )?figure.?(8|eight)/.test(t)) return { fig: 'doubleFigureEight', who: 'all', castFirst: /\b(1s|ones|first couples?) cross/.test(t) ? '2' : '1' };
     // ("Balance forward and back" is a balance: in a wave, the wave's balance.)
     if (/^(?:\S+ )?balance forward (and|&) back\b/.test(t)) return { fig: 'balance', who: who || 'all' };
     if (/forward (and|&) back/.test(t)) return { fig: 'forwardBack', who: ['heads', 'sides', 'larks', 'robins'].includes(who) ? who : 'all' };
@@ -9223,7 +9224,6 @@ const Contra = (() => {
     if (/give.and.take/.test(t)) return { fig: 'giveAndTake', who: who === 'larks' ? 'larks' : 'robins' };
     if ((who === 'larks' || who === 'robins') && (m = t.match(/\btakes? (?:the |your |their )?(?:next |new |current )?(partners?|neighbou?rs?)\b/)))
       return { fig: 'giveAndTake', who, whom: /^p/.test(m[1]) ? 'partners' : 'neighbors' };
-    if (/crossover mirror hey/.test(t)) return { fig: 'crossoverMirrorHey', who: who === 'twos' || who === 'threes' ? who : 'ones', side: /\bleft\b/.test(t) ? 'L' : 'R', turns: 1 };
     // Hey for three on the side, with one named dancer crossing over ("1st lark ...", "first man crosses ...").
     if ((m = t.match(/\b(1st|first|2nd|second) (larks?|gents?|men|man|robins?|ladies|lady|women|woman)\b/)) && /hey for (three|3)|reel of three/.test(t))
       return { fig: 'heyThreeSide', who: 'all', active: (/lark|gent|man|men/.test(m[2]) ? 'L' : 'R') + (/1st|first/.test(m[1]) ? '1' : '2'), side: /\bleft\b/.test(t) ? 'L' : 'R', turns: 1 };
@@ -16910,7 +16910,7 @@ class FloorDance {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 134, date: '2027-01-01', commit: '' };
+const BUILD = { number: 135, date: '2027-01-01', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
