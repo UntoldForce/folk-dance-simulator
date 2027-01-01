@@ -2189,7 +2189,7 @@ scene… I would love for dynamics graphics quality, with higher-end computers s
 
 **What was decided**
 
-- **Four levels** (`GFX.levels`; ☰ Menu › Dance floor › Graphics). *Simple* and *Standard* draw as the page always did. *High* and *Best* add reflections that soften with height, light from
+- **Four levels** (`GFX.levels`; ☰ Menu › Dance floor › Graphics). *Standard* draws as the page always did, and *Simple* leaves out all it can (below). *High* and *Best* add reflections that soften with height, light from
   where the lamps really are, soft shadows and a glow. Learn and the move editor stay at Standard: there it's the move that matters.
 - **Automatic** is usual. It begins from what the device is (`GFX.begin`: High on most, Standard on a small one or where the browser has no graphics card to draw with), times a few whole pictures, and
   goes up if they take under `FAST` thousandths of a second or down if over `SLOW`. It also steps down if the dancing itself turns slow, one level at a time. Phones and tablets stop at High.
@@ -2208,6 +2208,19 @@ scene… I would love for dynamics graphics quality, with higher-end computers s
 - The floor's shader is made from `SHADERS.floor` by swapping its last line, and the dancers' by `LIGHTS`, so the boards are the same boards and the clothes the same clothes. `FINE.floor` says so if that line changes.
   Saved dancers' shaders are made from the same ones (`folkShaders`), so they're lit the same way.
 - If a device can't make any of it, `me.plainer` is set and it's Standard from then on.
+
+**Simple, for slow computers (January 2027).** Ryan tried the 3D view on a low-end computer, and it was "very laggy": "turn off shadows, turn off reflections, and make the shaders as simple as possible."
+
+- *What goes:* shadows (everybody drawn a second time), reflections (already gone), patterns in cloth (each becomes the colour it makes from far away), the grain of the floor, bright edges, the glow round small
+  lights, and the smoothing of edges. On the ship: foam, ripples, clouds, planks, and whatever was reflected in the sea. *What stays:* everyone's shape, colours, face and place, the halls, the band, and the dance.
+- *How:* a graphics card works once for each corner of a shape and once for each dot on the screen, and there are far more dots. So the light is worked out at the corners, and a dot is only given its colour (`SIMPLE` in
+  `simple.js`, `SIMPLE_SEA` in `simple-sea.js`). The dancers are made of flat faces, each lit one way, so they look nearly the same. Each of these shaders is made from the usual one, so a change to how bodies are put
+  together is in both. The usual ones aren't made at all on a computer that starts in Simple.
+- *Edge smoothing* took about as long as all the rest, and a canvas either has it or hasn't, from the first time it's drawn on. So going to or from Simple takes a new canvas and renderer (`misfit`, `View3D.swap`).
+- *Automatic* now remembers when it has come down to Simple, and begins there next time. It only leaves if a picture takes a quarter of `FAST`, since Standard takes some four times as long.
+- *Measured* on a computer with no graphics card, 24 dancers, thousandths of a second for the card to draw a picture (before, now; Standard for comparison): plain floor 58, 20 (89); Nelson 66, 23 (112); Avonworth at night 71, 24
+  (136); the ship 119, 42 (119). 448 dancers at Glen Echo: 141, where Standard takes 598.
+- *For every level*, keeping arms out of bodies (`clear.js`) takes two-fifths of the time it did, with exactly the same answers: it now sees at once when a body is nowhere near.
 
 `tests/graphics-browser.js` draws every level in every kind of place, and tries Automatic with made-up speeds.
 

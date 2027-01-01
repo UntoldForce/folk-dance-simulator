@@ -7,20 +7,27 @@
 
 // A body from below the hips to the neck: how high above the waist (m), how far out in front or behind, and to the side. As wide as the widest top, over trousers, and a little more.
 const OUTLINE = [[-0.3, 0.115, 0.165], [-0.1, 0.125, 0.175], [-0.03, 0.118, 0.164], [0.05, 0.107, 0.148], [0.13, 0.11, 0.152], [0.225, 0.122, 0.168], [0.295, 0.116, 0.178], [0.345, 0.098, 0.172], [0.378, 0.08, 0.144], [0.408, 0.068, 0.09], [0.46, 0.05, 0.055]];
+const ALONG = [0.45, 0.72, 0.9, 0, 0.2, 0.4, 0.6, 0.8];   // (where on the upper arm, three, and on the forearm, five, it's asked about)
 const CLEAR = { arm: 0.036, fore: 0.03, hand: 0.02, near: 0.4, wide: 0.5, turns: 26, most: 2.7, least: -0.7, back: 1.5, up: 15, slip: 5, front: 0.22, reach: 2000, long: 0.6 };
-// How far inside somebody's body a point is (m; less than 0, outside), and which way is out, level with the floor. `b`: from bodyOf.
-function insideOf(b, p, r) {
-  const d = V3.sub(p, b.W), z = V3.dot(d, b.up) / b.s; if (z <= OUTLINE[0][0] || z >= OUTLINE[OUTLINE.length - 1][0]) return null;
-  let i = 0; while (z > OUTLINE[i + 1][0]) i++; const A = OUTLINE[i], B = OUTLINE[i + 1], u = (z - A[0]) / (B[0] - A[0]), g = b.s * b.girth, f = V3.dot(d, b.X), l = V3.dot(d, b.Y), far = Math.hypot(f, l) || 1e-6, e = (Math.abs(f / lerp3(A[1], B[1], u) / g) ** 2.5 + Math.abs(l / lerp3(A[2], B[2], u) / g) ** 2.5) ** 0.4 || 1e-6;
-  return { by: far / e - far + r, f: f / far, l: l / far };
+// How far inside somebody's body a point is (m; less than 0, or null, outside), and which way is out, level with the floor. `b`: from bodyOf.
+// (It's asked this more than anything else, and mostly about places nowhere near: those are answered first, with null. OUTLINE_MOST: further from the middle than any of it. `depthIn` is the same without making anything, for where speed counts.)
+const OUTLINE_MOST = 1.1 * Math.max(...OUTLINE.map(o => o[2]));
+const wayOut = { f: 0, l: 0 };   // (which way is out, from the last time `depthIn` was asked)
+function depthIn(b, px, py, pz, r) {
+  const { W, X, Y, up } = b, x = px - W[0], y = py - W[1], h = pz - W[2], z = (x * up[0] + y * up[1] + h * up[2]) / b.s; if (z <= OUTLINE[0][0] || z >= OUTLINE[OUTLINE.length - 1][0]) return null;
+  const g = b.s * b.girth, f = x * X[0] + y * X[1] + h * X[2], l = x * Y[0] + y * Y[1] + h * Y[2], most = OUTLINE_MOST * g + r; if (f * f + l * l > most * most) return null;
+  let i = 0; while (z > OUTLINE[i + 1][0]) i++; const A = OUTLINE[i], B = OUTLINE[i + 1], u = (z - A[0]) / (B[0] - A[0]), far = Math.hypot(f, l) || 1e-6, e = (Math.abs(f / lerp3(A[1], B[1], u) / g) ** 2.5 + Math.abs(l / lerp3(A[2], B[2], u) / g) ** 2.5) ** 0.4 || 1e-6;
+  wayOut.f = f / far; wayOut.l = l / far; return far / e - far + r;
 }
+const insideOf = (b, p, r) => { const by = depthIn(b, p[0], p[1], p[2], r); return by == null ? null : { by, f: wayOut.f, l: wayOut.l }; };
 // The same for a head.
-function inHead(b, p, r) { const v = V3.sub(p, b.head), far = Math.hypot(...v) || 1e-6, e = Math.hypot(Math.hypot(v[0], v[1]) / 0.108, v[2] / 0.15) / b.s || 1e-6; return far / e - far + r; }
+function inHead(b, px, py, pz, r) { const x = px - b.head[0], y = py - b.head[1], z = pz - b.head[2]; if (x * x + y * y + z * z > 0.09 * b.s * b.s) return -1; const far = Math.hypot(x, y, z) || 1e-6, e = Math.hypot(Math.hypot(x, y) / 0.108, z / 0.15) / b.s || 1e-6; return far / e - far + r; }
 // How near two lines come to each other.
 function lineGap(p1, q1, p2, q2) {
-  const d1 = V3.sub(q1, p1), d2 = V3.sub(q2, p2), r = V3.sub(p1, p2), a = V3.dot(d1, d1) || 1e-9, e = V3.dot(d2, d2) || 1e-9, f = V3.dot(d2, r), c = V3.dot(d1, r), b = V3.dot(d1, d2), k = a * e - b * b, in1 = x => Math.max(0, Math.min(1, x));
-  let u = k > 1e-9 ? in1((b * f - c * e) / k) : 0, v = (b * u + f) / e; if (v < 0) { v = 0; u = in1(-c / a); } else if (v > 1) { v = 1; u = in1((b - c) / a); }
-  return { gap: Math.hypot(...V3.sub(V3.add(p1, d1, u), V3.add(p2, d2, v))), u, v };
+  const ax = q1[0] - p1[0], ay = q1[1] - p1[1], az = q1[2] - p1[2], bx = q2[0] - p2[0], by = q2[1] - p2[1], bz = q2[2] - p2[2], rx = p1[0] - p2[0], ry = p1[1] - p2[1], rz = p1[2] - p2[2];
+  const a = ax * ax + ay * ay + az * az || 1e-9, e = bx * bx + by * by + bz * bz || 1e-9, f = bx * rx + by * ry + bz * rz, c = ax * rx + ay * ry + az * rz, b = ax * bx + ay * by + az * bz, k = a * e - b * b;
+  let u = k > 1e-9 ? Math.max(0, Math.min(1, (b * f - c * e) / k)) : 0, v = (b * u + f) / e; if (v < 0) { v = 0; u = Math.max(0, Math.min(1, -c / a)); } else if (v > 1) { v = 1; u = Math.max(0, Math.min(1, (b - c) / a)); }
+  return { gap: Math.hypot(p1[0] + ax * u - (p2[0] + bx * v), p1[1] + ay * u - (p2[1] + by * v), p1[2] + az * u - (p2[2] + bz * v)), u, v };
 }
 const bodyOf = q => { const C = chestOf(q), s = q.s; return { ...C, s, girth: q.girth || 1, q, head: V3.add(C.W, C.up, (BODY.neck + 0.145) * s) }; };
 // What to change at one moment, for everybody (`people`, as personAt gives them): for each, { L, R }: { by: how far round the elbow swings, f, l, z: where the hand goes instead, forward, left and up }.
@@ -38,12 +45,15 @@ function clearArms(people) {
     for (let k = 0; k < 4; k++) { let done = true; for (const b of who) { const g = insideOf(b, m, CLEAR.hand); if (!g || g.by <= 0) continue; done = false; const d = V3.sub(m, b.W), f = V3.dot(d, b.X) + (all.some(a => B[a.i] === b && across(a, b, m)) ? CLEAR.front : 0.05), l = V3.dot(d, b.Y), far = Math.hypot(f, l) || 1; for (const n of [0, 1, 2]) m[n] += (b.X[n] * f + b.Y[n] * l) / far * Math.min(0.16, g.by); } if (done) break; }
     const go = V3.sub(m, from); if (Math.hypot(...go) > 1e-6) for (const b of all) b.p = V3.add(b.p, go); }
   // 2. The elbows.
-  const armAt = a => { const q = { ...people[a.i], hands: { ...people[a.i].hands, [a.h]: { ...people[a.i].hands[a.h], x: a.p[0], y: a.p[1], z: a.p[2] } } }, b = B[a.i], A = armOf(q, a.h, b); return Object.assign(a, { b, k: a.h === 'L' ? 1 : -1, S: A.S0, E0: A.E, E: A.E, T: A.end, own: A.own, stiff: CLEAR.back * (close[a.i].some(o => Math.hypot(o.W[0] - b.W[0], o.W[1] - b.W[1]) < CLEAR.near) ? 5 : 1), free: Math.max(0.02, 1 - (people[a.i].up ? people[a.i].up[a.h] : 0)), by: 0, l1: A.fore * b.s, tip: armTip(A), hug: A.hug }); }, arms = hands.map(armAt);
-  const turned = (a, by) => { const n = V3.norm(V3.sub(a.T, a.S)), v = V3.sub(a.E0, a.S), along = V3.dot(v, n), o = V3.add(v, n, -along); return V3.add(V3.add(V3.add(a.S, n, along), o, Math.cos(by * a.k)), V3.cross(n, o), Math.sin(by * a.k)); };
+  const armAt = a => { const q = { ...people[a.i], hands: { ...people[a.i].hands, [a.h]: { ...people[a.i].hands[a.h], x: a.p[0], y: a.p[1], z: a.p[2] } } }, b = B[a.i], A = armOf(q, a.h, b); return Object.assign(a, { ring: null, b, k: a.h === 'L' ? 1 : -1, S: A.S0, E0: A.E, E: A.E, T: A.end, own: A.own, stiff: CLEAR.back * (close[a.i].some(o => Math.hypot(o.W[0] - b.W[0], o.W[1] - b.W[1]) < CLEAR.near) ? 5 : 1), free: Math.max(0.02, 1 - (people[a.i].up ? people[a.i].up[a.h] : 0)), by: 0, l1: A.fore * b.s, tip: armTip(A), hug: A.hug }); }, arms = hands.map(armAt);
+  // (What doesn't depend on how far it swings is kept in `a.ring`, until the arm is somewhere else.)
+  const turned = (a, by) => { let q = a.ring; if (!q) { const n = V3.norm(V3.sub(a.T, a.S)), v = V3.sub(a.E0, a.S), along = V3.dot(v, n), o = V3.add(v, n, -along); q = a.ring = { at: V3.add(a.S, n, along), o, x: V3.cross(n, o) }; } const c = Math.cos(by * a.k), s = Math.sin(by * a.k), { at, o, x } = q; return [at[0] + o[0] * c + x[0] * s, at[1] + o[1] * c + x[1] * s, at[2] + o[2] * c + x[2] * s]; };
   const costOf = (a, by, others) => {
-    const E = by ? turned(a, by) : a.E0, up = [0.45, 0.72, 0.9].map(u => [lerpV(a.S, E, u), CLEAR.arm]), low = [0, 0.2, 0.4, 0.6, 0.8].map(u => [lerpV(E, a.T, u), CLEAR.fore]), pts = [...up, ...low]; let c = 0;
-    for (const b of [a.b, ...close[a.i]]) pts.forEach(([p, r], n) => { if (b === a.b && n === 0) return; const near = a.hug && b !== a.b && n > 5 ? 0.012 : 0, g = insideOf(b, p, r - near); let d = g ? g.by + (b === a.b ? 0 : 0.004) : 0; if (p[2] > b.head[2] - 0.2 * b.s) d = Math.max(d, inHead(b, p, r)); if (d > 0) c += d * d; });
-    for (const o of others || []) { for (const [p, q, r, fore] of [[lerpV(a.S, E, 0.35), E, CLEAR.arm, 0], [E, a.T, CLEAR.fore, 1]]) for (const [p2, q2, r2, f2] of [[lerpV(o.S, o.E, 0.35), o.E, CLEAR.arm, 0], [o.E, o.T, CLEAR.fore, 1]]) { const m = lineGap(p, q, p2, q2); if (o.meet && fore && f2 && m.u > 0.6 && m.v > 0.6) continue; const d = r + r2 - m.gap; if (d > 0) c += 4 * d * d; } }
+    const E = by ? turned(a, by) : a.E0, { S, T } = a; let c = 0;
+    for (let w = -1; w < close[a.i].length; w++) { const b = w < 0 ? a.b : close[a.i][w], own = b === a.b, top = b.head[2] - 0.2 * b.s;
+      for (let n = own ? 1 : 0; n < 8; n++) { const u = ALONG[n], P = n < 3 ? S : E, Q = n < 3 ? E : T, x = P[0] + (Q[0] - P[0]) * u, y = P[1] + (Q[1] - P[1]) * u, z = P[2] + (Q[2] - P[2]) * u, r = n < 3 ? CLEAR.arm : CLEAR.fore, g = depthIn(b, x, y, z, r - (a.hug && !own && n > 5 ? 0.012 : 0)); let d = g != null ? g + (own ? 0 : 0.004) : 0; if (z > top) d = Math.max(d, inHead(b, x, y, z, r)); if (d > 0) c += d * d; } }
+    if (others && others.length) { const M = lerpV(S, E, 0.35); for (const o of others) { const M2 = lerpV(o.S, o.E, 0.35);
+      for (let fore = 0; fore < 2; fore++) for (let f2 = 0; f2 < 2; f2++) { const m = lineGap(fore ? E : M, fore ? T : E, f2 ? o.E : M2, f2 ? o.T : o.E); if (o.meet && fore && f2 && m.u > 0.6 && m.v > 0.6) continue; const d = (fore ? CLEAR.fore : CLEAR.arm) + (f2 ? CLEAR.fore : CLEAR.arm) - m.gap; if (d > 0) c += 4 * d * d; } } }
     const high = Math.max(0, E[2] - Math.max(a.S[2], a.T[2])); return c * 1e4 + a.stiff * (by / 0.8) ** 2 + CLEAR.up * high * 10;
   };
   const best = (a, others) => { const N = CLEAR.turns, step = CLEAR.most * a.free / N, low = Math.round(CLEAR.least * a.free / step), C = []; const at = i => (C[i - low + 1] ??= costOf(a, i * step, others)); let i = 0; for (let k = 1; k <= N; k++) { if (a.stiff * (k * step / 0.8) ** 2 >= at(i)) break; for (const s of [k, -k]) if (s >= low && at(s) < at(i)) i = s; }

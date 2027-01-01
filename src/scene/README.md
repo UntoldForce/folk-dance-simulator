@@ -22,7 +22,7 @@ Plain facts for a renderer to draw: where everyone is, the hall, the band, the l
 | `trails.js` | The trails on the floor |
 | `fours.js` | Hands-fours, and when they change |
 | `halls/` | A file for each hall; `halls.js` says what goes in one, and `kit.js` is what they're built with (docs/HALLS.md) |
-| `ship/` | The Kalmar Nyckel, her sea, and her guns |
+| `ship/` | The Kalmar Nyckel, her sea (and a plain one, `simple-sea.js`, for Simple graphics), and her guns |
 
 ## What others may use
 

@@ -126,7 +126,8 @@ function kalmarArt() {
 
 // ----- The scene: what Renderer3D calls. draw: the sky, the sea and the ship, before the dancers; after: ropes, spray and lamplight, over them. -----
 function kalmarScene(gl, compile) {
-  const P = {}, buf = (d, kind = gl.ARRAY_BUFFER, use = gl.STATIC_DRAW) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); if (d) gl.bufferData(kind, d, use); return b; }; for (const n in SEA_SHADERS) P[n] = compile(SEA_SHADERS[n]);
+  // (Two sets of shaders, the plain one for Simple, each made when it's first wanted.)
+  let P = null; const sets = {}, dressFor = low => { const n = low ? 'low' : 'usual'; if (!sets[n]) { const all = low ? SIMPLE_SEA() : SEA_SHADERS, s = {}; for (const k in all) s[k] = compile(all[k]); sets[n] = s; } P = sets[n]; }, buf = (d, kind = gl.ARRAY_BUFFER, use = gl.STATIC_DRAW) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); if (d) gl.bufferData(kind, d, use); return b; };
   // The sea's sheet: rings, each a little farther out than the last.
   const RINGS = 74, ROUND = 112, seaV = [], seaI = []; for (let i = 0; i <= RINGS; i++) for (let j = 0; j <= ROUND; j++) { const t = i / RINGS; seaV.push(i ? 1.2 * i + 1.4 * (Math.exp(7.7 * t) - 1) : 0, j / ROUND * 2 * Math.PI); if (i < RINGS && j < ROUND) { const a = i * (ROUND + 1) + j, b = a + ROUND + 1; seaI.push(a, b, a + 1, a + 1, b, b + 1); } }
   const G = { quad: buf(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1])), sea: buf(new Float32Array(seaV)), seaI: buf(new Uint16Array(seaI), gl.ELEMENT_ARRAY_BUFFER), n: seaI.length, drops: buf() };
@@ -148,7 +149,7 @@ function kalmarScene(gl, compile) {
     if (progressBeats(o.c).some(m => m > was.t && (step > 0 ? step < 1.5 && m <= o.t : m - was.t < 1.5))) me.shots.push({ at: o.now, pair: 1 }, { at: o.now + Math.min(1.2, o.beatFor), pair: 0 }); };
   me.rock = o => { salute(o); const [ax, ay] = o.hall.at(0, 0), t = tiltAt(o.now, o.still), V = o.VP; o.tilt = t; o.level = o.view === 'sea'; o.eye = [o.A.eye[0] - ax, o.A.eye[1] - ay, o.A.eye[2]]; if (!o.level) return; o.eye[2] += t[0] * o.eye[0] + t[1] * o.eye[1] + t[2]; for (let i = 0; i < 4; i++) { const z = V[8 + i]; V[i] -= z * t[0]; V[4 + i] -= z * t[1]; V[12 + i] += z * (t[0] * ax + t[1] * ay - t[2]); } };
   me.draw = o => {
-    const { VP, A, hall, now, still, view, low, b, H } = o; load(hall); const [ax, ay] = hall.at(0, 0), eye = o.eye, M = new Float32Array(VP); for (let i = 0; i < 4; i++) M[12 + i] += VP[i] * ax + VP[4 + i] * ay;   // (from here on, everything is measured from the mainmast)
+    const { VP, A, hall, now, still, view, low, b, H } = o; dressFor(low); load(hall); const [ax, ay] = hall.at(0, 0), eye = o.eye, M = new Float32Array(VP); for (let i = 0; i < 4; i++) M[12 + i] += VP[i] * ax + VP[4 + i] * ay;   // (from here on, everything is measured from the mainmast)
     const Z = made.Z, tilt = o.tilt, px = 2 * A.tan / H, f = V3.norm(V3.sub(A.at, A.eye)), r = V3.norm(V3.cross(f, [0, 0, 1])), u = V3.cross(r, f), fine = low ? 1 : 3; me.now = { M, eye, tilt, px, Z, ax, ay, fine };
     gl.disable(gl.BLEND); gl.depthFunc(gl.LESS); const box = [b.minX - ax - 0.5, b.minY - ay - 0.5, b.maxX - ax + 0.5, b.maxY - ay + 0.5], cut = /hall|caller|above/.test(view) ? 1 : 0; me.box = box; me.cut = cut;
     // The ship first: she hides the most.
@@ -186,7 +187,7 @@ function kalmarScene(gl, compile) {
       const live = near ? 2.6 : 6.8, much = near ? 26 : o.low ? 34 : 64; if (t < live) for (let i = 0; i < much; i++) { const a = rnd(i * 1.7 + seed), c = rnd(i * 5.3 + seed + 9), w = rnd(i * 3.1 + seed + 5) * 6.283, u = Math.max(0, t - (i % 3 ? 0 : 0.18 * c)), go = (0.2 + 7.4 * a ** 1.15) * (1 - Math.exp(-u * 3.1)), wide = (0.2 + go * 0.3) * (0.35 + 0.65 * rnd(i * 2.3 + seed)), grow = 1 - Math.exp(-u * 1.5), r = (0.3 + 0.3 * c + (0.7 + 0.9 * c) * grow + 0.16 * u) * (near ? 0.62 : 1), blow = u * u / (u + 0.9);
         const fade = Math.min(1, u * 16) * Math.max(0, 1 - t / (live * (0.6 + 0.4 * c))) ** 1.3 * (near ? 0.24 : 0.62), warm = Math.max(0, 1 - u / 0.2), z = gz + wide * Math.sin(w) + (near ? 0.04 : 0.3 + 0.42 * c) * u + (near ? 0 : 0.35 * go * grow * c), sun = Math.min(1, 0.45 + 0.3 * Math.sin(w) + 0.14 * grow + (side < 0 ? 0.12 : 0));
         d.push(side * (gx + 0.2 + go) - (near ? 0 : 0.2 * blow), gy + wide * Math.cos(w) - 1.15 * blow, Math.max(z, Z.water + 0.4), r, fade, 2 + 0.9 * rnd(i + seed), Math.min(1, 0.7 + 0.32 * sun + 0.3 * warm), 0.63 + 0.27 * sun, Math.max(0.25, 0.66 + 0.12 * sun - 0.35 * warm)); } }
-    for (const [x, y, z, r] of made.bulbs) { if (hides(x, y, z)) continue; d.push(x, y, z, r * 1.5, 1, 0, 1, 0.9, 0.62); glow.push(x, y, z, r * 9, 0.32, 1, 1, 0.68, 0.3); }
+    for (const [x, y, z, r] of made.bulbs) { if (hides(x, y, z)) continue; d.push(x, y, z, r * 1.5, 1, 0, 1, 0.9, 0.62); if (!o.low) glow.push(x, y, z, r * 9, 0.32, 1, 1, 0.68, 0.3); }
     const p = P.drop, put = l => { if (!l.length) return; gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(l), gl.DYNAMIC_DRAW); on(p, [['p', 3, 0], ['e', 3, 12], ['c', 3, 24]], 36); gl.drawArrays(gl.POINTS, 0, l.length / 9); }; gl.useProgram(p.p); gl.bindBuffer(gl.ARRAY_BUFFER, G.drops); gl.uniformMatrix4fv(p.u.VP, false, M); gl.uniform1f(p.u.size, H / (2 * o.A.tan) * 1); put(d); gl.blendFunc(gl.SRC_ALPHA, gl.ONE); put(glow); off(p);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true); gl.disable(gl.BLEND);
   };
