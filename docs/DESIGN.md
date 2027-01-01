@@ -1664,6 +1664,18 @@ Every part of the page can be moved, resized and closed, and it all works one wa
 - **On a phone** there's no room to float. The bar under the floor sets its height, and a window's title pulls it down (to see the dance behind it) or away.
 - Everything is remembered on the device and kept within reach on a smaller screen. Settings › Windows puts everything back. The keyboard can do all of it.
 
+## Short screens (January 2027)
+Ryan, with a photo of a laptop: "The dance floor is far too small. Can we make the editor smaller in the vertical sense, and can we simplify the play bar options on lower resolution screens? It tends to spill into a new row."
+A laptop's browser shows about 1536 × 735 of page, or 1366 × 620. There the floor was at its least (160), and a dance of six parts ran off the bottom. Three things had taken the room:
+- **The bars.** The top bar is one line from 1001 wide, and it's the dance's name that gives way. The play bar is one row at every width but a phone's (`play-bar.js`): what doesn't fit moves into **More ▾**, in the order
+  people need it least: Stats for nerds, Next end effect, Hands, Loop, Parts and Journey. They're the same controls, moved, so everything that presses them still does. Under 820 tall, the times through share the row
+  (never with less than 150 for them: then they keep a row of their own).
+- **The rows of moves.** A row's height was fixed, so more parts meant less floor. Now all the rows together have a share of the screen's height (`--n` parts; `short-screens.css`), from 38 up to what they always were.
+  A height somebody has dragged is still theirs. Over eight parts, the rows scroll.
+- **The editor beside it.** Under 820 tall, what comes before the moves is closer together, and there are four moves across.
+
+With four parts and the editor open, the floor went from 160 to about 385 at 1536 × 735, and to 322 at 1366 × 620. `tests/windows-browser.js` measures six sizes of screen, with four parts and with six.
+
 ## One menu (December 2026, Ryan)
 The menu had grown into three things that didn't match: a list of buttons, a Settings panel of boxes, and a Fun stuff panel. They're one window now:
 

@@ -1,7 +1,7 @@
 floorDance.on('dance', renderRows);
 function renderRows() {
   const rows = $('rows'), d = floorDance.written, c = floorDance.danced;
-  rows.innerHTML = '';
+  rows.innerHTML = ''; rows.style.setProperty('--n', d.parts.length); rows.classList.toggle('many', d.parts.length > 8);   // (how tall each may be: short-screens.css)
   let flat = 0;
   const to = editor.sel ? null : d.parts[editor.addTo], room = to && to.calls.reduce((n, k) => n + k.beats, 0) < 16;
   $('poolNow').hidden = !room; $('poolNow').textContent = room ? `Adding to ${to.name}: choose a move below.` : '';

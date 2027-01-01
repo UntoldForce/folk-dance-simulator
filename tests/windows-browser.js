@@ -3,6 +3,19 @@
   const { page, done, check, devices } = await require('./page')();
   const q = await page();
   const h = sel => q.box(sel).then(r => Math.round(r.height)), wide = sel => q.box(sel).then(r => Math.round(r.width));
+  // A laptop's screen isn't tall (Ryan: "the dance floor is far too small"): each bar is one line, every row of moves is on the screen, the floor gets its share, and nothing is lost: what isn't in the play bar is under More.
+  { const z = await page({ viewport: { width: 1536, height: 735 } }), bad = [], seen = []; await z.evaluate(() => { setPlaying(false); settings.set('view3d', false); });
+    const six = await z.evaluate(() => EXAMPLES.findIndex(t => /Penguin Pam/.test(t))), loose = ['nerdsBtn', 'nextEnd', 'hands', 'loop', 'viewJourney'];
+    for (const [w, h, part] of [[1536, 735, 0.44], [1366, 620, 0.35], [1280, 600, 0.35], [1100, 700, 0.35], [1440, 800, 0.4], [1920, 970, 0.4]]) { await z.setViewportSize({ width: w, height: h }); for (const [which, n] of [[0, 4], [six, 6]]) for (const mode of ['edit', 'watch', 'call']) {
+      await z.evaluate(([which, mode]) => { loadDance(EXAMPLES[which]); setMode(mode); }, [which, mode]); await z.waitForTimeout(160);
+      const r = await z.evaluate(loose => { const b = e => $(e).getBoundingClientRect(), H = s => document.querySelector(s).offsetHeight; return { top: H('.topbar'), bar: H('.tbar'), floor: H('.floorwrap'), low: b('timeline').bottom, n: document.querySelectorAll('.rows .prow').length, wide: document.querySelector('.tbar').scrollWidth - document.querySelector('.tbar').clientWidth, out: document.documentElement.scrollWidth - innerWidth, tight: $('rows').classList.contains('tight'), times: $('passStrip').clientWidth, lost: loose.filter(id => !b(id).width && !($('tbPop').contains($(id)) && b('tbMore').width)) }; }, loose);
+      if (r.top > 40 || r.bar > 40 || r.wide > 1 || r.out > 0 || r.low > h || r.n !== n || r.times < 100 || r.lost.length || r.floor < h * (n === 6 ? part - 0.02 : part) || (r.tight && w > 1200)) bad.push(`${w}×${h} ${mode} ${n}: ${JSON.stringify(r)}`); if (mode === 'edit') seen.push(`${w}×${h}: ${r.floor}`); } }
+    check(!bad.length, `On a screen that isn’t tall, one line for each bar, every row of moves, and room for the floor (${seen.join(', ')}) ${bad.slice(0, 3).join(' ')}`);
+    await z.setViewportSize({ width: 1366, height: 620 }); await z.evaluate(() => { loadDance(EXAMPLES[0]); setMode('edit'); }); await z.waitForTimeout(200); await z.click('#tbMore'); const r = await z.evaluate(() => { const b = $('tbPop').getBoundingClientRect(); return b.width > 100 && b.top >= 0 && b.bottom <= innerHeight && b.right <= innerWidth && $('tbPop').contains(document.activeElement); });
+    await z.click('#hands'); const hands = await z.evaluate(() => !settings.hands && !$('tbPop').hidden); await z.click('#hands'); await z.click('#viewJourney'); check(r && hands && await z.isHidden('#tbPop') && await z.isVisible('#journeyView'), 'More opens beside its button, and what’s in it works'); await z.click('#tbMore'); await z.click('#viewParts');
+    await z.click('#tbMore'); await z.keyboard.press('Escape'); const esc = await z.isHidden('#tbPop') && await z.evaluate(() => document.activeElement === $('tbMore')); await z.click('#tbMore'); await z.mouse.click(300, 200); check(esc && await z.isHidden('#tbPop'), 'Escape closes it, and so does a click anywhere else');
+    await z.setViewportSize({ width: 1920, height: 1080 }); await z.evaluate(() => setMode('watch')); await z.waitForTimeout(250); check(await z.isHidden('#tbMore') && await z.isVisible('#nerdsBtn') && await z.evaluate(() => document.querySelector('.passrow').parentElement === $('timeline')), 'On a big screen it’s all in the bar, as before'); await z.close(); }
+
   // The bars that share out the room.
   await q.click('#modeEdit'); await q.waitForTimeout(200);
   const f0 = await h('.floorwrap'), t0 = await h('.ptrack');
@@ -10,7 +23,7 @@
   check(await h('.floorwrap') < f0 - 40 && await h('.ptrack') > t0 + 10, `dragging the bar under the floor up makes the moves taller and the floor shorter (moves ${t0} to ${await h('.ptrack')})`);
   await q.pull('#splitFloor', 0, 200);
   const small = await h('.ptrack');
-  check(small < t0 && small >= 44, `and dragging it down does the opposite (moves ${small})`);
+  check(small < t0 && small >= 38, `and dragging it down does the opposite (moves ${small})`);
   check(await q.evaluate(() => [...document.querySelectorAll('.fblk')].every(b => { const w = b.querySelector('.words'); return w.offsetHeight <= b.clientHeight; })), 'the names still fit in the shortest rows');
   await q.pull('#splitFloor', 0, 260);
   check(await q.isHidden('#rows') && await q.isVisible('#play') && await q.isVisible('#rowsOpen'), 'pulled right down, the moves close; the play buttons stay');
