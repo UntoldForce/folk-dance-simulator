@@ -18,7 +18,7 @@ const rateText = (text, swing) => {
 };
 // (Which yardstick the stars were measured with: a card's stars are worked out again when it changes.)
 const hashText = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
-const SIM_V = hashText(JSON.stringify([5, Contra.STAR_AT, Object.entries(Contra.MOVE_SKILL).sort()]));
+const SIM_V = hashText(JSON.stringify([6, Contra.STAR_AT, Object.entries(Contra.MOVE_SKILL).sort()]));
 const levelWorker = (() => {
   let w = null, failed = false, next = 0, lastTouch = 0, busy = null;
   const waiting = new Map(), line = [];   // (one at a time, and the dance on the floor goes to the front)

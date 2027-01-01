@@ -18,7 +18,7 @@ they work, how they were checked, and what they can't do. (The first version, an
    and are checked on dances they rated or wrote.
 
 ## How they work
-All three look at the second time through, on a standard floor (three hands-fours), at the dancers who aren't waiting out.
+All three look at the second time through, on a standard floor (three hands-fours), at the dancers who aren't waiting out. (If the dancers get so lost that everybody is waiting out by then, the first time through is rated instead, and the stars are marked as a rough guess.)
 
 ### Difficulty: a crowd that can get lost, and be found again
 A crowd of one experience dances the dance. At each move, some slip: more, the further the move is beyond them. A move

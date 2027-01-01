@@ -14267,8 +14267,9 @@ const Contra = (() => {
   // What the ratings are worked out from, over one time through (the second, once the dance has settled), for the
   // dancers who aren't waiting out at an end.
   function rateMeasures(c) {
-    const p = c.passes.length > 1 ? 1 : 0, P0 = c.passes[p].t0, per = c.perPass, dt = 0.25;
-    const out = new Set((c.passes[p].outs || []).map(o => o.couple)), ids = c.dancers.filter(d => !out.has(d.couple)).map(d => d.id);
+    // (Where dancers lose their places everybody can be waiting out the second time through: then the first time is rated, never nobody.)
+    const going = i => { const out = new Set((c.passes[i].outs || []).map(o => o.couple)); return c.dancers.filter(d => !out.has(d.couple)).map(d => d.id); };
+    const p = c.passes.length > 1 && going(1).length ? 1 : 0, P0 = c.passes[p].t0, per = c.perPass, dt = 0.25, ids = going(p);
     const calls = c.calls.filter(k => k.pass === p && k.t1 > k.t0 + 1e-9);
     // Moves danced at the same time are one moment.
     const moments = [];
@@ -16948,7 +16949,7 @@ class FloorDance {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 137, date: '2027-01-01', commit: '' };
+const BUILD = { number: 138, date: '2027-01-01', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -18587,7 +18588,7 @@ const rateText = (text, swing) => {
 };
 // (Which yardstick the stars were measured with: a card's stars are worked out again when it changes.)
 const hashText = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
-const SIM_V = hashText(JSON.stringify([5, Contra.STAR_AT, Object.entries(Contra.MOVE_SKILL).sort()]));
+const SIM_V = hashText(JSON.stringify([6, Contra.STAR_AT, Object.entries(Contra.MOVE_SKILL).sort()]));
 const levelWorker = (() => {
   let w = null, failed = false, next = 0, lastTouch = 0, busy = null;
   const waiting = new Map(), line = [];   // (one at a time, and the dance on the floor goes to the front)
