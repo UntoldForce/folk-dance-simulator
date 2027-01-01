@@ -25,7 +25,7 @@ const playBar = (() => {
     if (together) bar.append(times); else if (times.parentElement === bar) under.after(times);
     bar.classList.toggle('one', !phone); more.classList.toggle('on', false); if (phone) return;
     const strip = $('passStrip'), gap = parseFloat(getComputedStyle(bar).columnGap) || 0;
-    const wide = (most = TIMES) => { const all = [...bar.children].filter(e => e.offsetWidth); return all.reduce((n, e) => n + (e === times ? Math.min(most, strip.scrollWidth) + $('rowsBar').offsetWidth + 8 : e.offsetWidth), 0) + gap * (all.length - 1); };
+    const wide = (most = TIMES) => { const all = [...bar.children].filter(e => e.getClientRects().length); return all.reduce((n, e) => n + (e === times ? Math.min(most, strip.scrollWidth) + $('rowsBar').offsetWidth + 8 : e.offsetWidth), 0) + gap * (all.length - 1); };
     for (const e of goes) { if (wide() <= room) break; more.classList.add('on'); box.prepend(e); }
     if (together && wide(FEW) > room) under.after(times);
     if (open1 && more.classList.contains('on')) { open(); if (held) more.focus({ preventScroll: true }); }
