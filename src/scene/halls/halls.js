@@ -10,7 +10,7 @@
 //   scene: it draws itself, and what's round it (the ship at sea): see kalmarScene. far: how far you can see. look: where to watch from, if not the usual places. fall, glow, from: which way shadows fall, and a low sun's light round the dancers' edges. salute: called for every beat the music plays.
 //   seats: when the dancers take up no more than this across, k.near is true: the chairs stand in from the walls (see irishBallroom).
 //   laid: the floor they dance on is laid in part of a bigger room: how far its middle is from the room's (x), and its size (W, L). The dancers keep to it. planks: how wide the floor's boards are, if they aren't boards but sheets.
-//   rings: the floor's boards run round the room, along the nearest wall, and meet at the corners: all the way in if it's true, or as far in as this (metres), with boards the length of the room beyond.
+//   rings: the floor's boards run round the room, along the nearest wall, and meet at the corners: all the way in if it's true, or as far in as this (metres), with boards the length of the room beyond. 'octagon': in eight-sided rings round the middle of the floor.
 //   aisle: if there's a low aisle down each side: its height, its depth, and how far in from the outer wall things reach above it (flags on poles).
 //   Higher up than the aisle, a wall is in your way from there on.
 //   apron: how far the stage comes out from its wall; deck: how high it is; open: how far across from its middle you can see it, if there are curtains (the band keeps to that). lamps: [x, y, z, how far it reaches, how bright]. build: the room.

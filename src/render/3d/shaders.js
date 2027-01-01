@@ -61,7 +61,10 @@ void main() { vec3 p = at(g.x, g.y), n = cross(at(g.z, g.w + 0.03) - at(g.z, g.w
   `precision mediump float; varying vec2 q; varying float away; uniform vec3 wood; uniform vec3 back; uniform vec4 set; uniform float gloss; uniform vec2 plank; uniform float across;
 float r(vec2 v) { return fract(sin(dot(v, vec2(12.99, 78.23))) * 437.58); }
 void main() { vec2 e = min(q - set.xy, set.zw - q), l = set.zw - set.xy; bool up = across > 1.5 ? min(e.x, e.y) + 5.0 > across ? l.y > l.x : e.x < e.y : across < 0.5;   // (the walls are 3 m outside the set)
-  vec2 b = up ? q : q.yx; float w = plank.x, i = floor(b.x / w), y = b.y / 2.2 + r(vec2(i, 3.0)) * 7.0, j = floor(y); float tone = 0.9 + 0.2 * r(vec2(i, j)) + 0.03 * sin(b.y * 9.0 + 40.0 * r(vec2(i, j)) + sin(b.x * 60.0) * 1.5);
+  vec2 b = up ? q : q.yx;
+  // (across < 0: the boards go round in eight-sided rings. b: how far out a board is, and how far along it; each side has boards of its own.)
+  if (across < -0.5) { vec2 c = q - 0.5 * (set.xy + set.zw), a = abs(c); float s = (a.x + a.y) * 0.70711, n = step(0.0, c.x) + 2.0 * step(0.0, c.y); b = s > max(a.x, a.y) ? vec2(s, (a.x - a.y) * 0.70711 + 3.7 * n + 1.1) : a.x > a.y ? vec2(a.x, c.y + 5.3 * step(0.0, c.x)) : vec2(a.y, c.x + 5.3 * step(0.0, c.y) + 2.9); }
+  float w = plank.x, i = floor(b.x / w), y = b.y / 2.2 + r(vec2(i, 3.0)) * 7.0, j = floor(y); float tone = 0.9 + 0.2 * r(vec2(i, j)) + 0.03 * sin(b.y * 9.0 + 40.0 * r(vec2(i, j)) + sin(b.x * 60.0) * 1.5);
   float gx = smoothstep(0.0, min(0.05, 0.012 / w), abs(fract(b.x / w) - 0.5) * -1.0 + 0.5), gy = smoothstep(0.0, 0.004, min(fract(y), 1.0 - fract(y)));
   float near = 1.0 - 0.85 * smoothstep(7.0, 20.0, away); vec3 c = wood * mix(0.96, tone * (0.8 + 0.2 * gx * gy), near);   // (far-off boards are evened out, or they'd shimmer)
   vec2 d = max(max(set.xy - q, q - set.zw), 0.0); float f = 1.0 - smoothstep(0.2, 3.2, length(d)); gl_FragColor = vec4(mix(mix(back, back * c, plank.y), c, f), mix(1.0, gloss, max(f, plank.y))); }`],
