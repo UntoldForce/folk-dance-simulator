@@ -7,7 +7,7 @@ A scene goes in, a picture comes out. A renderer is told everything, and looks n
 | File | |
 |---|---|
 | `2d/` | From above, on a plain canvas |
-| `3d/` | In 3D, with WebGL: `renderer.js` draws, `shaders.js` is for the graphics card, `graphics.js` is how fine it is, `simple.js` is the plain picture for slow computers, `crowd.js` draws hundreds of dancers at once |
+| `3d/` | In 3D, with WebGL: `renderer.js` draws, `shaders.js` is for the graphics card, `graphics.js` is how fine it is, `lowest.js` is the plain picture for the slowest computers, `crowd.js` draws hundreds of dancers at once |
 | `lettering.js` | The words over both |
 
 ## What others may use

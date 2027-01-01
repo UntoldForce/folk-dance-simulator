@@ -1,8 +1,8 @@
-// ----- The ship, the sea and the sky, as plain as can be: for Simple (render/3d/simple.js says why) -----
+// ----- The ship, the sea and the sky, as plain as can be: for VERY low graphics (render/3d/lowest.js says why) -----
 // As there, the light is worked out at the corners of things, and each dot on the screen is only given its colour. The sea has its swells, but no foam, ripples, wake, or anything reflected in it; the sky has no clouds;
 // the ship has no planks or seams. Her painted stern and her flags are still there. The same numbers go in as for SEA_SHADERS.
-const SIMPLE_SEA = () => {
-  const dot = 'precision mediump float; varying vec3 k; void main() { gl_FragColor = vec4(k, 1.0); }', one = (s, a, b) => { if (s.split(a).length !== 2) throw Error('The Simple sea can’t be made: ‘' + a.slice(0, 40) + '’ has changed'); return s.replace(a, b); }, loose = s => s.replace(/varying (vec2|vec3|vec4|float) /g, '$1 '), HAZE = 'vec3(0.93, 0.68, 0.5)', sun = `const vec3 SUN = ${GL3(SEA_SUN)};`, high = SEA_GL.head.slice(0, SEA_GL.head.indexOf('const vec3 SUN'));
+const LOWEST_SEA = () => {
+  const dot = 'precision mediump float; varying vec3 k; void main() { gl_FragColor = vec4(k, 1.0); }', one = (s, a, b) => { if (s.split(a).length !== 2) throw Error('The VERY low sea can’t be made: ‘' + a.slice(0, 40) + '’ has changed'); return s.replace(a, b); }, loose = s => s.replace(/varying (vec2|vec3|vec4|float) /g, '$1 '), HAZE = 'vec3(0.93, 0.68, 0.5)', sun = `const vec3 SUN = ${GL3(SEA_SUN)};`, high = SEA_GL.head.slice(0, SEA_GL.head.indexOf('const vec3 SUN'));
   const { sky, sea, ship, rope, life, drop } = SEA_SHADERS;
   return {
     sky: [sky[0], `${high} varying vec3 d; void main() { float h = d.z * inversesqrt(dot(d, d)); gl_FragColor = vec4(mix(${HAZE}, vec3(0.3, 0.45, 0.68), clamp(h * 1.7, 0.0, 1.0)), 1.0); }`],

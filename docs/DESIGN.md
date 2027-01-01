@@ -2189,13 +2189,13 @@ scene… I would love for dynamics graphics quality, with higher-end computers s
 
 **What was decided**
 
-- **Four levels** (`GFX.levels`; ☰ Menu › Dance floor › Graphics). *Standard* draws as the page always did, and *Simple* leaves out all it can (below). *High* and *Best* add reflections that soften with height, light from
+- **Five levels** (`GFX.levels`; ☰ Menu › Dance floor › Graphics). *Simple* and *Standard* draw as the page always did, and *VERY low* leaves out all it can (below). *High* and *Best* add reflections that soften with height, light from
   where the lamps really are, soft shadows and a glow. Learn and the move editor stay at Standard: there it's the move that matters.
 - **Automatic** is usual. It begins from what the device is (`GFX.begin`: High on most, Standard on a small one or where the browser has no graphics card to draw with), times a few whole pictures, and
   goes up if they take under `FAST` thousandths of a second or down if over `SLOW`. It also steps down if the dancing itself turns slow, one level at a time. Phones and tablets stop at High.
   What it settles on is kept (`contra.gfxAuto`) and shown under Graphics, so somebody can tell us. The numbers are guesses until it's been tried on real machines.
 - **One pavilion with a Night button**, not two halls: it's one place, with one story and one pin on the map. The button is on the floor beside the places to watch from, only where a hall has a night.
-- **Floor shine** (Matte, As it is, Just polished) is for all levels but Simple. "As it is" is each hall's own `gloss`.
+- **Floor shine** (Matte, As it is, Just polished) is for all levels but Simple and VERY low. "As it is" is each hall's own `gloss`.
 
 **How it works** (`GFX`, `lightsOf`, `roomLight`, `FINE`, `fineKit`, then `finer` and `glossy` in `Renderer3D`)
 
@@ -2209,16 +2209,17 @@ scene… I would love for dynamics graphics quality, with higher-end computers s
   Saved dancers' shaders are made from the same ones (`folkShaders`), so they're lit the same way.
 - If a device can't make any of it, `me.plainer` is set and it's Standard from then on.
 
-**Simple, for slow computers (January 2027).** Ryan tried the 3D view on a low-end computer, and it was "very laggy": "turn off shadows, turn off reflections, and make the shaders as simple as possible."
+**VERY low, for the slowest computers (January 2027).** Ryan tried the 3D view on a low-end computer, and it was "very laggy": "turn off shadows, turn off reflections, and make the shaders as simple as possible." It's a level of its own, below Simple, which draws as it did; the name is his ("emphasize that it's very low, like 'VERY low'").
 
 - *What goes:* shadows (everybody drawn a second time), reflections (already gone), patterns in cloth (each becomes the colour it makes from far away), the grain of the floor, bright edges, the glow round small
   lights, and the smoothing of edges. On the ship: foam, ripples, clouds, planks, and whatever was reflected in the sea. *What stays:* everyone's shape, colours, face and place, the halls, the band, and the dance.
-- *How:* a graphics card works once for each corner of a shape and once for each dot on the screen, and there are far more dots. So the light is worked out at the corners, and a dot is only given its colour (`SIMPLE` in
-  `simple.js`, `SIMPLE_SEA` in `simple-sea.js`). The dancers are made of flat faces, each lit one way, so they look nearly the same. Each of these shaders is made from the usual one, so a change to how bodies are put
-  together is in both. The usual ones aren't made at all on a computer that starts in Simple.
-- *Edge smoothing* took about as long as all the rest, and a canvas either has it or hasn't, from the first time it's drawn on. So going to or from Simple takes a new canvas and renderer (`misfit`, `View3D.swap`).
-- *Automatic* now remembers when it has come down to Simple, and begins there next time. It only leaves if a picture takes a quarter of `FAST`, since Standard takes some four times as long.
-- *Measured* on a computer with no graphics card, 24 dancers, thousandths of a second for the card to draw a picture (before, now; Standard for comparison): plain floor 58, 20 (89); Nelson 66, 23 (112); Avonworth at night 71, 24
+- *How:* a graphics card works once for each corner of a shape and once for each dot on the screen, and there are far more dots. So the light is worked out at the corners, and a dot is only given its colour (`LOWEST` in
+  `lowest.js`, `LOWEST_SEA` in `lowest-sea.js`). The dancers are made of flat faces, each lit one way, so they look nearly the same. Each of these shaders is made from the usual one, so a change to how bodies are put
+  together is in both. The usual ones aren't made at all on a computer that starts there.
+- *Edge smoothing* took about as long as all the rest, and a canvas either has it or hasn't, from the first time it's drawn on. So going to or from it takes a new canvas and renderer (`misfit`, `View3D.swap`).
+- *Automatic* now remembers when it has come down to Simple or VERY low, and begins there next time. It only leaves Simple if a picture takes half of `FAST`, and VERY low a quarter, since the next one up takes so much longer.
+  What it settled on is kept by name, not by number.
+- *Measured* on a computer with no graphics card, 24 dancers, thousandths of a second for the card to draw a picture (Simple, VERY low; Standard for comparison): plain floor 58, 20 (89); Nelson 66, 23 (112); Avonworth at night 71, 24
   (136); the ship 119, 42 (119). 448 dancers at Glen Echo: 141, where Standard takes 598.
 - *For every level*, keeping arms out of bodies (`clear.js`) takes two-fifths of the time it did, with exactly the same answers: it now sees at once when a body is nowhere near.
 

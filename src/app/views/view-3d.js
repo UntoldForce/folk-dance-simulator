@@ -15,7 +15,7 @@ class View3D {
     el.append(cv, letters, bar); if (o.before) host.insertBefore(el, o.before); else host.append(el);
     this.redraw = () => { if (this.on && this.args) this.draw(...this.args); };
     // (Saved dancers get ready one at a time: draw them soon, but not once for each.)
-    let soon = 0; this.make = canvas => new Renderer3D(canvas, letters, { small: o.stage === false, settledAt: +(recall('contra.gfxAuto') ?? NaN), onSettled: level => store('contra.gfxAuto', String(level)), onLost: () => this.show(false), onPictures: () => { this.pictures++; clearTimeout(soon); soon = setTimeout(this.redraw, 30); } });
+    let soon = 0; this.make = canvas => new Renderer3D(canvas, letters, { small: o.stage === false, settledAt: GFX.levels.findIndex(l => l.id === recall('contra.gfxAuto')), onSettled: level => store('contra.gfxAuto', GFX.levels[level].id), onLost: () => this.show(false), onPictures: () => { this.pictures++; clearTimeout(soon); soon = setTimeout(this.redraw, 30); } });
     this.cv = cv; this.renderer = this.make(cv); this.hear(); const kept = o.keep && recall(o.keep); this.look(this.views.some(v => v[0] === kept) ? kept : 'hall');
   }
   // Where it can be watched from. (Without a hall there's no caller, door or sea.)
@@ -31,7 +31,7 @@ class View3D {
     if (on && !this.renderer.started) { this.tune(); try { if (!this.renderer.start()) return false; } catch (e) { console.error('The 3D view could not start:', e); return false; } }
     this.on = !!on; this.el.hidden = !on; this.camera.cut(); this.key = ''; return true;
   }
-  // A new canvas and renderer in place of these, for going to or from Simple (see `misfit`). If that can't be had, this one carries on.
+  // A new canvas and renderer in place of these, for going to or from VERY low (see `misfit`). If that can't be had, this one carries on.
   swap() {
     const was = this.renderer, old = this.cv, cv = old.cloneNode(), next = this.make(cv); next.auto = was.auto; this.stuck = true; this.renderer = next; this.tune();
     try { if (!next.start()) throw Error('no second canvas'); } catch (e) { console.error('The 3D view could not change over:', e); this.renderer = was; return; }

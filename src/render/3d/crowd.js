@@ -46,8 +46,8 @@ class CrowdKit {
     Object.assign(this, { gl, compile, points, many: gl.getExtension('ANGLE_instanced_arrays'), programs: {}, tables: {}, list: gl.createBuffer() }); const mesh = bodyMesh(), buf = (kind, data) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, data, gl.STATIC_DRAW); return b; };
     this.shapes = CROWD.coarse.map(size => { const q = plainerBody(mesh, size); return { i: buf(gl.ELEMENT_ARRAY_BUFFER, q.i), parts: q.parts }; }); this.cloths = CROWD.cloth.map(n => { const q = clothMesh(...n); return { v: buf(gl.ARRAY_BUFFER, q.v), i: buf(gl.ELEMENT_ARRAY_BUFFER, q.i), n: q.i.length }; });
   }
-  // (`lights`: how many each dancer is lit by; 0 for Standard, and -1 for Simple.)
-  shaders(lights) { this.kind = lights; return this.programs[lights] || (this.programs[lights] = (s => { const more = lights > 0 ? `#define LIGHTS ${lights}\n` : '', as = q => (lights < 0 ? SIMPLE.of(q) : q); return { body: this.compile(as(s.body), more), cloth: this.compile(as(s.cloth), more) }; })(crowdShaders())); }
+  // (`lights`: how many each dancer is lit by; 0 for Standard, and -1 for VERY low.)
+  shaders(lights) { this.kind = lights; return this.programs[lights] || (this.programs[lights] = (s => { const more = lights > 0 ? `#define LIGHTS ${lights}\n` : '', as = q => (lights < 0 ? LOWEST.of(q) : q); return { body: this.compile(as(s.body), more), cloth: this.compile(as(s.cloth), more) }; })(crowdShaders())); }
   // A table for the card: four numbers to a place.
   table(name, unit, w, h, data) {
     const { gl } = this, T = this.tables[name] || (this.tables[name] = { tex: gl.createTexture() }); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, T.tex); if (data === T.data && !data.fresh) { gl.activeTexture(gl.TEXTURE0); return unit; }
