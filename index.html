@@ -7127,7 +7127,8 @@ const Contra = (() => {
           // Side by side in the skating hold, close together, opening out to their places at the end.
           const hh = lerp(h, around.p.coupleTuck, mj(Math.min(u / 0.25, (1 - u) / 0.2, 1)));
           const m = { x: r * Math.cos(phi), y: r * Math.sin(phi) }, o = { x: hh * Math.cos(psi), y: hh * Math.sin(psi) };
-          return { L: { x: m.x - o.x, y: m.y - o.y, a: psi + q }, R: { x: m.x + o.x, y: m.y + o.y, a: psi + q } };
+          // (Square to the line between them: they face the way they walk, whatever size the ring is.)
+          return { L: { x: m.x - o.x, y: m.y - o.y, a: psi + Math.PI / 2 }, R: { x: m.x + o.x, y: m.y + o.y, a: psi + Math.PI / 2 } };
         };
         const p0 = place(0);
         for (const [k, role, d] of [[i, 'L', L0], [j, 'R', R0]]) {
@@ -16909,7 +16910,7 @@ class FloorDance {
 <script>
 // The build: one number for each version that goes onto the main page, and the day it was made. Raise it with
 // `node tools/bump-build.js` (each pull request); tools/preview.sh adds the commit to a preview's copy.
-const BUILD = { number: 131, date: '2027-01-01', commit: '' };
+const BUILD = { number: 132, date: '2027-01-01', commit: '' };
 const buildText = () => {
   const [y, m, d] = BUILD.date.split('-').map(Number);
   const month = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m - 1];
@@ -21963,24 +21964,51 @@ function chestOf(q) {
 // wrist has got to, keeps it on the outside of them, and says which way the fingers go, along their back and never into it.
 // (`wide` and `broad`: how big they are front to back, and side to side.)
 function armRound({ mate, wide = 1, broad = wide }, s) {
-  const C = chestOf(mate), z = mate.s || 1, g = z * (mate.girth || 1), A = 0.105 * g * wide, B = 0.155 * g * broad, t = 0.26, at = (f, l, u) => V3.add(V3.add(V3.add(C.W, C.X, f), C.Y, l), C.up, u);
+  const C = chestOf(mate), z = mate.s || 1, g = z * (mate.girth || 1), A = 0.105 * g * wide, B = 0.155 * g * broad, t = 0.17, at = (f, l, u) => V3.add(V3.add(V3.add(C.W, C.X, f), C.Y, l), C.up, u);
   const off = (f, l, pad) => (Math.abs(f / (A + pad)) ** 2.5 + Math.abs(l / (B + pad)) ** 2.5) ** 0.4;   // (1 on their outline, `pad` out from it; more outside)
   const lay = end => {
     const d = V3.sub(end, C.W), u = V3.dot(d, C.up); let f = V3.dot(d, C.X), l = V3.dot(d, C.Y); const o = off(f, l, 0.03 * s); if (o < 1) { f /= o; l /= o; }
-    const w0 = Math.atan2(0.07 * g * broad - l, -(A + 0.014) - f), clear = by => [0.04, 0.07, 0.1].every(n => off(f + n * s * Math.cos(w0 - by), l + n * s * Math.sin(w0 - by), 0.004) >= 1);
+    const w0 = Math.atan2(0.07 * g * broad - l, -(A + 0.014) - f), clear = by => [0.04, 0.07, 0.1].every(n => off(f + n * s * Math.cos(w0 - by), l + n * s * Math.sin(w0 - by), 0.016) >= 1);
     let lo = 0, hi = 1.4; if (clear(0)) hi = 0; else for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; if (clear(m)) hi = m; else lo = m; }
     return { wrist: at(f, l, u), fingers: V3.norm(V3.add(V3.add(V3.add([0, 0, 0], C.X, Math.cos(w0 - hi)), C.Y, Math.sin(w0 - hi)), C.up, 0.1)) };
   };
-  return { wrist: at(-Math.sin(t) * (A + 0.034 * s), Math.cos(t) * (B + 0.034 * s), 0.2 * z), lay, palm: V3.norm(V3.add(C.X, C.Y, -0.35)), middle: at(0, 0, 0.2 * z) };
+  return { wrist: at(-Math.sin(t) * (A + 0.038 * s), Math.cos(t) * (B + 0.038 * s), 0.2 * z), lay, palm: V3.norm(V3.add(C.X, C.Y, -0.35)), middle: at(0, 0, 0.2 * z) };
+}
+// Where a two-part limb bends: `from` and `to` its ends, l1 and l2 its lengths, bending toward `pole`. As it comes near its
+// full length it gives a little (a few percent) instead of locking: a knee that locks straight snaps when it bends again.
+function bend(from, to, l1, l2, pole) {
+  const v = V3.sub(to, from), d = Math.max(1e-6, Math.hypot(v[0], v[1], v[2])), L = l1 + l2, soft = L * 0.965, give = L - soft - 1e-3, e = d <= soft ? d : soft + give * (1 - Math.exp((soft - d) / give)), g = d / e; l1 *= g; l2 *= g;
+  const n = V3.norm(v), k = (l1 * l1 - l2 * l2 + d * d) / (2 * d), up = Math.sqrt(Math.max(0, l1 * l1 - k * k)); return V3.add(V3.add(from, n, k), V3.norm(V3.add(pole, n, -V3.dot(pole, n))), up);
+}
+// One arm (h: 'L' or 'R'), from the shoulder to whatever the hand reaches for: S0 the shoulder, E the elbow, `end` where the forearm ends (`fore` long) and `pole`, which way the elbow points.
+// (`clear`: how far round the line from shoulder to hand the elbow has been swung, to keep the arm out of people: clear.js.)
+function armOf(q, h, { X, Y, up, W }) {
+  const { z = 0, s = 1, girth = 1, hands } = q, D = BODY, k = h === 'L' ? 1 : -1, flatOf = q.palm ? Math.min(1, Math.hypot(q.palm[0], q.palm[1])) : 0;
+  // (Palm to palm, it's the wrist that goes there, just under the palm, and the hand bends back from it: `fore` is as far as that.)
+  // (Round somebody's back it's the wrist that goes there too, and the hand bends on round.)
+  const hug = h === 'R' && q.round && q.round.w > 0 ? { w: Math.min(1, q.round.w), ...armRound(q.round, s) } : null;
+  // (Up to somebody's shoulder, the arm goes out in front. Close together, holding hands or each other, elbows are out, not in the ribs: `elbows`.)
+  const up1 = h === 'L' && q.reached ? Math.min(1, q.reached) : 0, out1 = hug ? 0 : 0.8 * Math.min(1, 1.5 * (q.elbows || 0));
+  // (Holding something, the wrist goes just where it's told, and so does the hand: `hold`, { f, p, elbow }: which way the fingers go, the palm and the elbow.)
+  const own = q.hold && q.hold[h], rise = q.up ? Math.min(1, q.up[h]) : 0, fore = own ? WRIST : D.fore - (D.fore - 0.235) * Math.max(flatOf, hug ? hug.w : 0) - (D.fore - MID_PALM) * rise, S0 = V3.add(V3.add(W, up, D.shoulder * s), Y, k * D.shoulderSide * s * girth), t = hands[h], T0 = [t.x, t.y, z + t.z - 0.075 * s * flatOf], T = hug ? V3.add(T0.map((n, i) => lerp3(n, hug.wrist[i], hug.w)), V3.norm(V3.sub(hug.wrist, hug.middle)), 0.32 * hug.w * (1 - hug.w)) : up1 ? V3.add(V3.add(T0, X, 0.6 * up1 * (1 - up1)), Y, 0.5 * up1 * (1 - up1)) : T0, v = V3.sub(T, S0), d = Math.hypot(...v), most = (D.arm + fore) * s, k2 = Math.min(1.12, Math.max(1, d / most)), end0 = d > most * 1.12 ? V3.add(S0, V3.norm(v), most * 1.12) : T, on = hug && hug.lay(end0), end = hug ? end0.map((n, i) => lerp3(n, on.wrist[i], hug.w)) : end0;
+  // Which way the elbow points. With the arm forward, down and a little out (C), it's back and down (E0); for any other arm it's
+  // carried round from there the shortest way. The only arm that leaves in doubt points up and back through the head.
+  // (Seen from a little behind the shoulder, so that a hand passing close by it isn't in doubt either.)
+  const of = (f, o, z) => V3.add(V3.add([up[0] * z, up[1] * z, up[2] * z], X, f), Y, k * o), C = of(0.508, 0.609, -0.609), n = V3.norm(V3.add(V3.sub(end, S0), C, 0.24 * s)), E0 = of(-0.782, 0.05, -0.602); let pole = V3.add(E0, V3.add(C, n), -V3.dot(E0, n) / Math.max(0.05, 1 + V3.dot(C, n)));
+  if (out1) pole = V3.norm(pole.map((n, i) => lerp3(n, k * Y[i] + lerp3(-0.5, 0.1, up1) * up[i], out1)));
+  if (hug) { const m = V3.sub(V3.add(S0, V3.sub(end, S0), 0.5), hug.middle), line = V3.norm(V3.sub(end, S0)), out = V3.norm(V3.add([m[0], m[1], -0.06], line, -V3.dot([m[0], m[1], -0.06], line))); pole = V3.norm(pole.map((n, i) => lerp3(n, out[i], hug.w))); }
+  // (An allemande: the elbow hangs straight below the line from the shoulder to the hand. So the forearm comes up steeply, the hand carries straight on
+  // from it with the fingers up, and the palm faces the side, flat against the other dancer's.)
+  if (rise) pole = V3.norm(pole.map((n, i) => lerp3(n, i === 2 ? -1 : 0, rise)));
+  if (own && own.elbow) pole = V3.norm(own.elbow);
+  const held = [-pole[0], -pole[1], -pole[2]], by = q.clear ? q.clear[h] * k : 0; if (by && !own) { const n = V3.norm(V3.sub(end, S0)), out = V3.norm(V3.add(pole, n, -V3.dot(pole, n))); pole = V3.add(V3.add([0, 0, 0], out, Math.cos(by)), V3.cross(n, out), Math.sin(by)); }
+  const E = bend(S0, end, D.arm * s * k2, fore * s * k2, pole), fwd = [-pole[0], -pole[1], -pole[2]];
+  return { S0, E, end, fore, fwd, held, hug, on, own };
 }
 function poseBones(M, q) {
-  const { x, y, a, z = 0, s = 1, feet, hands = {}, lean = [0, 0], gaze = 0, swing = 0, girth = 1 } = q, D = BODY;
+  const { x, y, a, z = 0, s = 1, feet, lean = [0, 0], gaze = 0, swing = 0, girth = 1 } = q, D = BODY;
   const put = (b, X, Y, Z, O, kx = 1, ky = 1, kz = 1) => { const m = b * 12; for (let r = 0; r < 3; r++) { M[m + r * 4] = X[r] * kx; M[m + r * 4 + 1] = Y[r] * ky; M[m + r * 4 + 2] = Z[r] * kz; M[m + r * 4 + 3] = O[r]; } };
   const flat = (w, up = [0, 0, 1]) => { const f = [Math.cos(w), Math.sin(w), 0], Y = V3.norm(V3.cross(up, f)); return [V3.cross(Y, up), Y, up]; };
-  // Where a two-part limb bends: `from` and `to` its ends, l1 and l2 its lengths, bending toward `pole`. As it comes near its
-  // full length it gives a little (a few percent) instead of locking: a knee that locks straight snaps when it bends again.
-  const bend = (from, to, l1, l2, pole) => { const v = V3.sub(to, from), d = Math.max(1e-6, Math.hypot(v[0], v[1], v[2])), L = l1 + l2, soft = L * 0.965, give = L - soft - 1e-3, e = d <= soft ? d : soft + give * (1 - Math.exp((soft - d) / give)), g = d / e; l1 *= g; l2 *= g;
-    const n = V3.norm(v), k = (l1 * l1 - l2 * l2 + d * d) / (2 * d), up = Math.sqrt(Math.max(0, l1 * l1 - k * k)); return V3.add(V3.add(from, n, k), V3.norm(V3.add(pole, n, -V3.dot(pole, n))), up); };
   // A bone from one point to another, its front toward `fwd`.
   const bone = (b, from, to, fwd, len, g = girth) => { const v = V3.sub(from, to), Z = V3.norm(v), Y = V3.norm(V3.cross(Z, fwd)), X = V3.cross(Y, Z); put(b, X, Y, Z, from, s * g, s * g, Math.hypot(...v) / len); };
   // The legs first. The hips are at `hz` (hipsOver, evened out); a foot too far away for that comes up on its toes, and then is drawn along.
@@ -21997,33 +22025,17 @@ function poseBones(M, q) {
   // The arms: hanging and swinging a little with the step, or out to a hand.
   const flatOf = q.palm ? Math.min(1, Math.hypot(q.palm[0], q.palm[1])) : 0;
   for (const [h, k] of [['L', 1], ['R', -1]]) {
-    // (Palm to palm, it's the wrist that goes there, just under the palm, and the hand bends back from it: `fore` is as far as that.)
-    // (Round somebody's back it's the wrist that goes there too, and the hand bends on round.)
-    const hug = h === 'R' && q.round && q.round.w > 0 ? { w: Math.min(1, q.round.w), ...armRound(q.round, s) } : null;
-    // (Up to somebody's shoulder, the arm goes out in front. Close together, holding hands or each other, elbows are out, not in the ribs: `elbows`.)
-    const up1 = h === 'L' && q.reached ? Math.min(1, q.reached) : 0, out1 = hug ? 0 : 0.8 * Math.min(1, 1.5 * (q.elbows || 0));
-    // (Holding something, the wrist goes just where it's told, and so does the hand: `hold`, { f, p, elbow }: which way the fingers go, the palm and the elbow.)
-    const own = q.hold && q.hold[h], rise = q.up ? Math.min(1, q.up[h]) : 0, fore = own ? WRIST : D.fore - (D.fore - 0.235) * Math.max(flatOf, hug ? hug.w : 0) - (D.fore - MID_PALM) * rise, S0 = V3.add(V3.add(W, up, D.shoulder * s), Y, k * D.shoulderSide * s * girth), t = hands[h], T0 = [t.x, t.y, z + t.z - 0.075 * s * flatOf], T = hug ? V3.add(T0.map((n, i) => lerp3(n, hug.wrist[i], hug.w)), V3.norm(V3.sub(hug.wrist, hug.middle)), 0.32 * hug.w * (1 - hug.w)) : up1 ? V3.add(V3.add(T0, X, 0.6 * up1 * (1 - up1)), Y, 0.5 * up1 * (1 - up1)) : T0, v = V3.sub(T, S0), d = Math.hypot(...v), most = (D.arm + fore) * s, k2 = Math.min(1.12, Math.max(1, d / most)), end0 = d > most * 1.12 ? V3.add(S0, V3.norm(v), most * 1.12) : T, on = hug && hug.lay(end0), end = hug ? end0.map((n, i) => lerp3(n, on.wrist[i], hug.w)) : end0;
-    // Which way the elbow points. With the arm forward, down and a little out (C), it's back and down (E0); for any other arm it's
-    // carried round from there the shortest way. The only arm that leaves in doubt points up and back through the head.
-    // (Seen from a little behind the shoulder, so that a hand passing close by it isn't in doubt either.)
-    const of = (f, o, z) => V3.add(V3.add([up[0] * z, up[1] * z, up[2] * z], X, f), Y, k * o), C = of(0.508, 0.609, -0.609), n = V3.norm(V3.add(V3.sub(end, S0), C, 0.24 * s)), E0 = of(-0.782, 0.05, -0.602); let pole = V3.add(E0, V3.add(C, n), -V3.dot(E0, n) / Math.max(0.05, 1 + V3.dot(C, n)));
-    if (out1) pole = V3.norm(pole.map((n, i) => lerp3(n, k * Y[i] + lerp3(-0.5, 0.1, up1) * up[i], out1)));
-    if (hug) { const m = V3.sub(V3.add(S0, V3.sub(end, S0), 0.5), hug.middle), line = V3.norm(V3.sub(end, S0)), out = V3.norm(V3.add([m[0], m[1], -0.06], line, -V3.dot([m[0], m[1], -0.06], line))); pole = V3.norm(pole.map((n, i) => lerp3(n, out[i], hug.w))); }
-    // (An allemande: the elbow hangs straight below the line from the shoulder to the hand. So the forearm comes up steeply, the hand carries straight on
-    // from it with the fingers up, and the palm faces the side, flat against the other dancer's.)
-    if (rise) pole = V3.norm(pole.map((n, i) => lerp3(n, i === 2 ? -1 : 0, rise)));
-    if (own && own.elbow) pole = V3.norm(own.elbow);
-    const E = bend(S0, end, D.arm * s * k2, fore * s * k2, pole), fwd = [-pole[0], -pole[1], -pole[2]];
-    bone(BONE[h].arm, S0, E, fwd, D.arm); bone(BONE[h].fore, E, end, fwd, fore); const f0 = BONE[h].fore * 12, h0 = BONE[h].hand * 12; M.copyWithin(h0, f0, f0 + 12);
+    const { S0, E, end, fore, fwd, held, hug, on, own } = armOf(q, h, { X, Y, up, W });
+    bone(BONE[h].arm, S0, E, fwd, D.arm); bone(BONE[h].fore, E, end, fwd, fore); const h0 = BONE[h].hand * 12, col = n => V3.norm([M[h0 + n], M[h0 + 4 + n], M[h0 + 8 + n]]);
+    bone(BONE[h].hand, E, end, held, fore);   // (An elbow swung out of somebody's way takes the forearm with it; the palm stays as it was.)
     // (A palm turned up or down: the hand turns at the wrist, round the line of the forearm.)
     const by = q.turn ? q.turn[h] : 0;
-    if (by) { const col = n => V3.norm([M[f0 + n], M[f0 + 4 + n], M[f0 + 8 + n]]), Z = col(2), Y0 = col(1), up0 = [0, 0, by > 0 ? -k : k], want = V3.norm(V3.add(up0, Z, -V3.dot(up0, Z))), turn = Math.atan2(V3.dot(V3.cross(Y0, want), Z), V3.dot(Y0, want)) * Math.min(1, Math.abs(by)), c = Math.cos(turn), n = Math.sin(turn);
+    if (by) { const Z = col(2), Y0 = col(1), up0 = [0, 0, by > 0 ? -k : k], want = V3.norm(V3.add(up0, Z, -V3.dot(up0, Z))), turn = Math.atan2(V3.dot(V3.cross(Y0, want), Z), V3.dot(Y0, want)) * Math.min(1, Math.abs(by)), c = Math.cos(turn), n = Math.sin(turn);
       for (let r = 0; r < 3; r++) { const i = h0 + r * 4, X1 = M[i], Y1 = M[i + 1]; M[i] = c * X1 + n * Y1; M[i + 1] = c * Y1 - n * X1; } }
-    if (hug) { const col = n => V3.norm([M[f0 + n], M[f0 + 4 + n], M[f0 + 8 + n]]), mix = (a, b) => a.map((v, i) => lerp3(v, b[i], hug.w)), Z = V3.norm(mix(col(2), on.fingers.map(v => -v))), y0 = mix(col(1), hug.palm.map(v => -k * v)), Y2 = V3.norm(V3.add(y0, Z, -V3.dot(y0, Z)));
+    if (hug) { const mix = (a, b) => a.map((v, i) => lerp3(v, b[i], hug.w)), Z = V3.norm(mix(col(2), on.fingers.map(v => -v))), y0 = mix(col(1), hug.palm.map(v => -k * v)), Y2 = V3.norm(V3.add(y0, Z, -V3.dot(y0, Z)));
       put(BONE[h].hand, V3.cross(Y2, Z), Y2, Z, V3.add(end, Z, fore * s), s, s, s); }
     if (own) { const Z = own.f.map(v => -v), Y2 = own.p.map(v => -k * v); put(BONE[h].hand, V3.cross(Y2, Z), Y2, Z, V3.add(end, Z, fore * s), s, s, s); }
-    if (flatOf > 0) { const N = V3.norm([q.palm[0], q.palm[1], 0]), col = n => V3.norm([M[f0 + n], M[f0 + 4 + n], M[f0 + 8 + n]]), mix = (a, b) => a.map((v, i) => lerp3(v, b[i], flatOf)), Z = V3.norm(mix(col(2), [0, 0, -1])), y0 = mix(col(1), N.map(v => -k * v)), Y2 = V3.norm(V3.add(y0, Z, -V3.dot(y0, Z)));
+    if (flatOf > 0) { const N = V3.norm([q.palm[0], q.palm[1], 0]), mix = (a, b) => a.map((v, i) => lerp3(v, b[i], flatOf)), Z = V3.norm(mix(col(2), [0, 0, -1])), y0 = mix(col(1), N.map(v => -k * v)), Y2 = V3.norm(V3.add(y0, Z, -V3.dot(y0, Z)));
       put(BONE[h].hand, V3.cross(Y2, Z), Y2, Z, V3.add(end, Z, fore * s), s, s, s); }
   }
   const N = V3.add(W, up, D.neck * s), nod = q.nod || [0, 0], hu = V3.norm([lean[0] * 0.4 + nod[0], lean[1] * 0.4 + nod[1], 1]); put(BONE.head, ...flat(a + gaze, hu), N, s * BODY.head, s * BODY.head, s * BODY.head);
@@ -22035,6 +22047,82 @@ const WRIST = 0.235, PALM_THICK = 0.016, MID_PALM = 0.285;   // (from the middle
 const PALMS_UP = 1.27;   // (a ricochet: palms pressed together, fingers up, between the chest and the shoulders)
 const HOLD_UP = { ...Contra.byFigure(f => f.handsUp !== 'overhead' && f.handsUp), wave: 1.24 };
 const HANDS_OVER = Contra.figuresThat(f => f.handsUp === 'overhead'), EYES_ON = Contra.figuresThat(f => f.eyesOn);
+// ----- Arms that go round people, not through them -----
+// Nicole and Ryan: an arm must never be seen going through anybody, whatever they're wearing. So arms keep clear of a shape a little bigger than the bodies are (OUTLINE), the same for everyone and
+// for all clothes: no garment is ever looked at. Worked out from the bones, eight times a beat, and evened out over time like the rest of a dancer's movement:
+//   1. a hand that would be inside somebody goes to the outside of them; joined hands go there together;
+//   2. an elbow swings round the line from its shoulder to its hand (what a real elbow can do while the hand stays where it is) as far as it needs to for the arm to be clear of bodies, heads and other arms, and no further.
+// The dance is untouched: nobody stands anywhere else, and the engine's hands are where they were.
+
+// A body from below the hips to the neck: how high above the waist (m), how far out in front or behind, and to the side. As wide as the widest top, over trousers, and a little more.
+const OUTLINE = [[-0.3, 0.115, 0.165], [-0.1, 0.125, 0.175], [-0.03, 0.118, 0.164], [0.05, 0.107, 0.148], [0.13, 0.11, 0.152], [0.225, 0.122, 0.168], [0.295, 0.116, 0.178], [0.345, 0.098, 0.172], [0.378, 0.08, 0.144], [0.408, 0.068, 0.09], [0.46, 0.05, 0.055]];
+const CLEAR = { arm: 0.036, fore: 0.03, hand: 0.02, near: 0.4, wide: 0.5, turns: 26, most: 2.7, least: -0.7, back: 1.5, up: 15, slip: 5, front: 0.22, reach: 2000, long: 0.6 };
+// How far inside somebody's body a point is (m; less than 0, outside), and which way is out, level with the floor. `b`: from bodyOf.
+function insideOf(b, p, r) {
+  const d = V3.sub(p, b.W), z = V3.dot(d, b.up) / b.s; if (z <= OUTLINE[0][0] || z >= OUTLINE[OUTLINE.length - 1][0]) return null;
+  let i = 0; while (z > OUTLINE[i + 1][0]) i++; const A = OUTLINE[i], B = OUTLINE[i + 1], u = (z - A[0]) / (B[0] - A[0]), g = b.s * b.girth, f = V3.dot(d, b.X), l = V3.dot(d, b.Y), far = Math.hypot(f, l) || 1e-6, e = (Math.abs(f / lerp3(A[1], B[1], u) / g) ** 2.5 + Math.abs(l / lerp3(A[2], B[2], u) / g) ** 2.5) ** 0.4 || 1e-6;
+  return { by: far / e - far + r, f: f / far, l: l / far };
+}
+// The same for a head.
+function inHead(b, p, r) { const v = V3.sub(p, b.head), far = Math.hypot(...v) || 1e-6, e = Math.hypot(Math.hypot(v[0], v[1]) / 0.108, v[2] / 0.15) / b.s || 1e-6; return far / e - far + r; }
+// How near two lines come to each other.
+function lineGap(p1, q1, p2, q2) {
+  const d1 = V3.sub(q1, p1), d2 = V3.sub(q2, p2), r = V3.sub(p1, p2), a = V3.dot(d1, d1) || 1e-9, e = V3.dot(d2, d2) || 1e-9, f = V3.dot(d2, r), c = V3.dot(d1, r), b = V3.dot(d1, d2), k = a * e - b * b, in1 = x => Math.max(0, Math.min(1, x));
+  let u = k > 1e-9 ? in1((b * f - c * e) / k) : 0, v = (b * u + f) / e; if (v < 0) { v = 0; u = in1(-c / a); } else if (v > 1) { v = 1; u = in1((b - c) / a); }
+  return { gap: Math.hypot(...V3.sub(V3.add(p1, d1, u), V3.add(p2, d2, v))), u, v };
+}
+const bodyOf = q => { const C = chestOf(q), s = q.s; return { ...C, s, girth: q.girth || 1, q, head: V3.add(C.W, C.up, (BODY.neck + 0.145) * s) }; };
+// What to change at one moment, for everybody (`people`, as personAt gives them): for each, { L, R }: { by: how far round the elbow swings, f, l, z: where the hand goes instead, forward, left and up }.
+function clearArms(people) {
+  const B = people.map(bodyOf), out = people.map(() => ({ L: { by: 0, f: 0, l: 0, z: 0 }, R: { by: 0, f: 0, l: 0, z: 0 } })), hands = [];
+  const close = B.map((b, i) => B.filter((o, j) => j !== i && Math.hypot(o.W[0] - b.W[0], o.W[1] - b.W[1]) < 1.15));
+  people.forEach((q, i) => { for (const h of ['L', 'R']) { const t = q.hands[h]; hands.push({ i, h, w: t.w, p: [t.x, t.y, t.z], was: [t.x, t.y, t.z], lies: h === 'R' ? (q.round ? q.round.w : 0) : q.reached || 0 }); } });
+  // (A hand across somebody's own body goes in front of it: nobody reaches behind their own back.)
+  const across = (a, b, p) => V3.dot(V3.sub(p, b.W), b.Y) * (a.h === 'L' ? 1 : -1) < 0.02;
+  // 1. The hands. Those that meet go together. (To the front of somebody, if it's a close thing.)
+  const seen = new Set();
+  for (const a of hands) { if (seen.has(a)) continue; const with_ = a.w > 0.3 ? hands.filter(b => b.i !== a.i && b.w > 0.3 && !seen.has(b) && Math.hypot(...V3.sub(a.p, b.p)) < 0.09) : [], all = [a, ...with_]; for (const b of all) { seen.add(b); b.group = all; }
+    if (all.some(b => b.lies > 0.5)) continue;
+    const m = [0, 1, 2].map(n => all.reduce((s, b) => s + b.p[n], 0) / all.length), from = m.slice(), who = new Set(all.flatMap(b => [B[b.i], ...close[b.i]]));
+    for (let k = 0; k < 4; k++) { let done = true; for (const b of who) { const g = insideOf(b, m, CLEAR.hand); if (!g || g.by <= 0) continue; done = false; const d = V3.sub(m, b.W), f = V3.dot(d, b.X) + (all.some(a => B[a.i] === b && across(a, b, m)) ? CLEAR.front : 0.05), l = V3.dot(d, b.Y), far = Math.hypot(f, l) || 1; for (const n of [0, 1, 2]) m[n] += (b.X[n] * f + b.Y[n] * l) / far * Math.min(0.16, g.by); } if (done) break; }
+    const go = V3.sub(m, from); if (Math.hypot(...go) > 1e-6) for (const b of all) b.p = V3.add(b.p, go); }
+  // 2. The elbows.
+  const armAt = a => { const q = { ...people[a.i], hands: { ...people[a.i].hands, [a.h]: { ...people[a.i].hands[a.h], x: a.p[0], y: a.p[1], z: a.p[2] } } }, b = B[a.i], A = armOf(q, a.h, b); return Object.assign(a, { b, k: a.h === 'L' ? 1 : -1, S: A.S0, E0: A.E, E: A.E, T: A.end, own: A.own, stiff: CLEAR.back * (close[a.i].some(o => Math.hypot(o.W[0] - b.W[0], o.W[1] - b.W[1]) < CLEAR.near) ? 5 : 1), free: Math.max(0.02, 1 - (people[a.i].up ? people[a.i].up[a.h] : 0)), by: 0, l1: A.fore * b.s, tip: armTip(A), hug: A.hug }); }, arms = hands.map(armAt);
+  const turned = (a, by) => { const n = V3.norm(V3.sub(a.T, a.S)), v = V3.sub(a.E0, a.S), along = V3.dot(v, n), o = V3.add(v, n, -along); return V3.add(V3.add(V3.add(a.S, n, along), o, Math.cos(by * a.k)), V3.cross(n, o), Math.sin(by * a.k)); };
+  const costOf = (a, by, others) => {
+    const E = by ? turned(a, by) : a.E0, up = [0.45, 0.72, 0.9].map(u => [lerpV(a.S, E, u), CLEAR.arm]), low = [0, 0.2, 0.4, 0.6, 0.8].map(u => [lerpV(E, a.T, u), CLEAR.fore]), pts = [...up, ...low]; let c = 0;
+    for (const b of [a.b, ...close[a.i]]) pts.forEach(([p, r], n) => { if (b === a.b && n === 0) return; const near = a.hug && b !== a.b && n > 5 ? 0.012 : 0, g = insideOf(b, p, r - near); let d = g ? g.by + (b === a.b ? 0 : 0.004) : 0; if (p[2] > b.head[2] - 0.2 * b.s) d = Math.max(d, inHead(b, p, r)); if (d > 0) c += d * d; });
+    for (const o of others || []) { for (const [p, q, r, fore] of [[lerpV(a.S, E, 0.35), E, CLEAR.arm, 0], [E, a.T, CLEAR.fore, 1]]) for (const [p2, q2, r2, f2] of [[lerpV(o.S, o.E, 0.35), o.E, CLEAR.arm, 0], [o.E, o.T, CLEAR.fore, 1]]) { const m = lineGap(p, q, p2, q2); if (o.meet && fore && f2 && m.u > 0.6 && m.v > 0.6) continue; const d = r + r2 - m.gap; if (d > 0) c += 4 * d * d; } }
+    const high = Math.max(0, E[2] - Math.max(a.S[2], a.T[2])); return c * 1e4 + a.stiff * (by / 0.8) ** 2 + CLEAR.up * high * 10;
+  };
+  const best = (a, others) => { const N = CLEAR.turns, step = CLEAR.most * a.free / N, low = Math.round(CLEAR.least * a.free / step), C = []; const at = i => (C[i - low + 1] ??= costOf(a, i * step, others)); let i = 0; for (let k = 1; k <= N; k++) { if (a.stiff * (k * step / 0.8) ** 2 >= at(i)) break; for (const s of [k, -k]) if (s >= low && at(s) < at(i)) i = s; }
+    if (i === N || i === low || (i === 0 && at(0) < 0.02)) return i * step; const u = at(i - 1), v = at(i), w = at(i + 1), d = u + w - 2 * v; return (i + (d > 1e-9 ? Math.max(-0.5, Math.min(0.5, (u - w) / 2 / d)) : 0)) * step; };
+  const settle = a => { if (!a.own) { a.by = best(a); a.E = turned(a, a.by); } }; arms.forEach(settle);
+  // (A hand that lies on somebody's back or shoulder stays there, and so do palms held up together in an allemande.)
+  const fixed = a => a.own || a.lies > 0.5 || (people[a.i].up && people[a.i].up[a.h] > 0.5);
+  // 3. Where that isn't enough (a hand on the far side of somebody), the hand comes out to where the arm can go round them: pushed by whatever's in the way, the more the nearer the hand it is. In front, if it's a close thing.
+  for (let k = 0; k < 5; k++) { const moved = new Set();
+    for (const g of new Set(arms.map(a => a.group))) { if (!g || g.some(fixed) || g[0].w < 0.3) continue; let push = [0, 0];
+      for (const a of g) { let most = 0, go = null; for (const b of [a.b, ...close[a.i]]) for (const u of [0.35, 0.6, 0.8, 1, 1.2, 1.4, 1.6, 1.8]) { const p = u < 1 ? lerpV(a.S, a.E, u) : lerpV(a.E, a.T, u - 1), i = insideOf(b, p, CLEAR.fore); if (!i || i.by <= 0.01) continue; const d = V3.sub(p, b.W), f = V3.dot(d, b.X) + (b === a.b && across(a, b, a.p) ? CLEAR.front : 0.04), l = V3.dot(d, b.Y), n = V3.norm(V3.sub(a.T, a.S)), way = [b.X[0] * f + b.Y[0] * l, b.X[1] * f + b.Y[1] * l], on = way[0] * n[0] + way[1] * n[1], o = [way[0] - on * n[0], way[1] - on * n[1]], far = Math.hypot(...o); if (far > 0.004 && i.by > most) { most = i.by; go = [o[0] / far, o[1] / far, Math.min(0.09, i.by / Math.max(0.5, u / 1.8))]; } }
+        if (go) { push[0] += go[0] * go[2] + a.b.X[0] * most * 0.6; push[1] += go[1] * go[2] + a.b.X[1] * most * 0.6; } }
+      if (Math.hypot(...push) < 0.004) continue;
+      // (No further than everybody whose hand it is can reach.)
+      for (let n = 0; n < 5 && g.some(a => { const far = p => Math.hypot(...V3.sub(p, a.S)), now = far(a.p); return far([a.p[0] + push[0], a.p[1] + push[1], a.p[2]]) > Math.max(now, (CLEAR.long + 0.1) * a.b.s); }); n++) push = n < 4 ? push.map(v => v / 2) : [0, 0];
+      if (Math.hypot(...push) < 0.004) continue; for (const a of g) { a.p = [a.p[0] + push[0], a.p[1] + push[1], a.p[2]]; moved.add(a); } }
+    if (!moved.size) break; for (const a of moved) { armAt(a); settle(a); } }
+  const beside = a => { const near = arms.filter(o => o !== a && Math.hypot(o.S[0] - a.S[0], o.S[1] - a.S[1]) < 1.3 && (o.i !== a.i || a.w > 0.3)); for (const o of near) o.meet = a.w > 0.3 && o.w > 0.3 && Math.hypot(...V3.sub(o.tip, a.tip)) < 0.16; return near; };
+  for (let k = 0; k < 2; k++) for (const a of arms) { if (a.own) continue; const near = beside(a);
+    if (!near.some(o => costOf(a, a.by, [o]) > costOf(a, a.by) + 0.05)) continue; a.by = best(a, near); a.E = turned(a, a.by); }
+  // 4. Still in somebody's way (two people squeezing past each other with an arm between them, say): the hand slips out of it, as little as will do. Joined hands stay joined, so they go together, and no further than all of them can reach.
+  for (const g of new Set(arms.map(a => a.group))) { if (g.some(fixed)) continue; const near = g.map(beside), total = () => g.reduce((s, a, n) => s + costOf(a, a.by, near[n]) + CLEAR.reach * Math.max(0, Math.hypot(...V3.sub(a.p, a.S)) - CLEAR.long * a.b.s) ** 2, 0); let now = total(); if (now < CLEAR.slip) continue;
+    const from = g.map(a => a.p), X = g[0].b.X, Y = g[0].b.Y, go = (f, l) => { g.forEach((a, n) => { a.p = [from[n][0] + X[0] * f + Y[0] * l, from[n][1] + X[1] * f + Y[1] * l, from[n][2]]; armAt(a); a.by = best(a, near[n]); a.E = turned(a, a.by); }); return total() + 130 * g.length * (f * f + l * l); };
+    let at = [0, 0]; for (const step of [0.12, 0.12, 0.06]) { let won = null; for (let d = 0; d < 8; d++) { const f = at[0] + Math.cos(d * Math.PI / 4) * step, l = at[1] + Math.sin(d * Math.PI / 4) * step; if (Math.hypot(f, l) > 0.3) continue; const c = go(f, l); if (c < now - 0.5) { now = c; won = [f, l]; } } if (won) at = won; } go(...at); }
+  for (const a of arms) out[a.i][a.h].by = a.by;
+  for (const a of hands) { const d = V3.sub(a.p, a.was), b = B[a.i], o = out[a.i][a.h]; o.f = V3.dot(d, b.X); o.l = V3.dot(d, b.Y); o.z = d[2]; }
+  return out;
+}
+const lerpV = (a, b, u) => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u];
+const armTip = A => V3.add(A.end, V3.norm(V3.sub(A.end, A.E)), 0.03);
 // ----- Clothes -----
 // Who somebody is (skin, hair, height, build) is always the same for the same dancer. What they wear is up to whoever's watching:
 // a set for the whole hall, then anything different for a role, or for one dancer (`WARDROBE`, kept on this device). Any
@@ -22150,7 +22238,7 @@ function rowsAt(c, t, o, sizes, cast) {
       // Where a hand is once it's in its hold.
       const swung = fig === 'swing' || fig === 'balance';   // (the hands go into the swing as the balance ends)
       const placeOf = k => {
-        let z = k.five ? 1.58 : k.touch ? (k.reached && swung ? 1.33 : 1.13) : k.palm ? PALMS_UP : k.high ? palmsAt([s, ...(k.level || [k.with]).map(id => sizes[id] || s)]) : k.z || HOLD_UP[fig] || 1; if (k.with && !k.touch && !k.five && !k.palm) z = Math.max(Math.min(z, 1), Math.min(lerp3(z, 1.73, lift(d.id, k)), top(d.id, k, s)));
+        let z = k.five ? 1.58 : k.touch ? (k.reached && swung ? 1.37 : 1.13) : k.palm ? PALMS_UP : k.high ? palmsAt([s, ...(k.level || [k.with]).map(id => sizes[id] || s)]) : k.z || HOLD_UP[fig] || 1; if (k.with && !k.touch && !k.five && !k.palm) z = Math.max(Math.min(z, 1), Math.min(lerp3(z, 1.73, lift(d.id, k)), top(d.id, k, s)));
         // (Where the hold is, once the hand has got there: `reach` says how far on its way it is.)
         const t2 = k.to || k, dx = t2.x - k.sh.x, dy = t2.y - k.sh.y, l = Math.hypot(dx, dy) || 1, r = Math.min(l, 0.62); const to = [k.sh.x + dx / l * r, k.sh.y + dy / l * r, z];
         // (A hand on somebody's back lies on it, not in it: out to the outside of their body.)
@@ -22208,14 +22296,18 @@ function motionOf(c, o) {
   const hemAt = j => keep(hems, j, () => { const P = SWISH.lag.map((_, k) => path(j - k)); return cast.map((_, i) => { let x = 0, y = 0, a = 0, spin = 0, back = 0; for (let k = 0; k < P.length; k++) { const p = P[k][i], step = k ? turn3((P[k - 1][i].a || 0) - (p.a || 0)) : 0; back -= step; x += SWISH.lag[k] * p.x; y += SWISH.lag[k] * p.y; a += SWISH.lag[k] * back; spin += SWISH.spin[k] * (step * GRID) ** 2; } return [x, y, (P[0][i].a || 0) + a, spin]; }); });
   const hem = (t, i, x, y, a) => { const u = t * GRID, j = Math.floor(u), f = u - j, W = [(1 - f) ** 3 / 6, (3 * f ** 3 - 6 * f * f + 4) / 6, (-3 * f ** 3 + 3 * f * f + 3 * f + 1) / 6, f ** 3 / 6], out = [0, 0, 0, 0];
     W.forEach((w, k) => { const q = hemAt(j - 1 + k)[i]; out[0] += w * (q[0] - x); out[1] += w * (q[1] - y); out[2] += w * turn3(q[2] - a); out[3] += w * q[3]; }); const l = Math.hypot(out[0], out[1]) || 1, m = 0.24 * Math.tanh(l / 0.24) / l; return { x: out[0] * m, y: out[1] * m, twist: 0.9 * Math.tanh(out[2] / 0.9), fly: Math.atan(0.17 * out[3]) }; };
-  m = { at, hem, sizes, cast, more: o.more || '', v: WARDROBE.v, fives: o.fives !== false }; motions.set(c, m); return m;
+  // Arms kept out of people (clear.js), worked out and evened out in the same way. Somebody who's there twice (a crowd's extras) moves as the first of them does.
+  const clears = new Map(), first = cast.map(k => c.dancers.findIndex(d => d.id === k.id)), clearAt = j => keep(clears, j, () => { const t = Math.max(0, Math.min(c.total, j / GRID)), now = at(t).slice(0, c.dancers.length); return clearArms(armsRound(c, t, c.dancers.map((d, i) => personAt(c, t, d, i, now[i], wearing(d), null)), now, sizes)); });
+  const clear = (people, t) => { const x = t * GRID, wide = CLEAR.wide * GRID, near = []; let sum = 0; for (let j = Math.ceil(x - wide + 1e-9); j < x + wide; j++) { const u = (j - x) / wide, w = (1 - u * u) ** 3; near.push([w, clearAt(j)]); sum += w; }
+    people.forEach((q, i) => { const { X, Y } = chestOf(q); q.clear = {}; for (const h of ['L', 'R']) { let by = 0, f = 0, l = 0, z = 0; for (const [w, all] of near) { const k = all[first[i]][h]; by += w * k.by; f += w * k.f; l += w * k.l; z += w * k.z; } q.clear[h] = by / sum; const o = q.hands[h]; o.x += (X[0] * f + Y[0] * l) / sum; o.y += (X[1] * f + Y[1] * l) / sum; o.z += z / sum; } }); return people; };
+  m = { at, hem, clear, sizes, cast, more: o.more || '', v: WARDROBE.v, fives: o.fives !== false }; motions.set(c, m); return m;
 }
 
 // Everybody at time t: a person for each dancer, as plain numbers. (`peopleAt`, then `poseBones` for their bones and `dressed` for their clothes.)
 function peopleAt(c, t, o = {}) {
   if (c.one) return crowdAt(c, t, o);   // (many lines, danced once: crowd.js)
   const T = Math.max(0, Math.min(c.total, t)), M = motionOf(c, o), now = M.at(T);
-  return armsRound(c, T, c.dancers.map((d, i) => { const look = wearing(d); return personAt(c, T, d, i, now[i], look, DRAPE[look.kind] ? M : null); }), now, M.sizes);
+  return M.clear(armsRound(c, T, c.dancers.map((d, i) => { const look = wearing(d); return personAt(c, T, d, i, now[i], look, DRAPE[look.kind] ? M : null); }), now, M.sizes), T);
 }
 // One of them, from their row of numbers. (`M`: whose skirts to swing, if they've one.)
 function personAt(c, T, d, i, R, look, M) {
@@ -22274,7 +22366,7 @@ function crowdOf(c) {
 }
 function crowdAt(c, t, o) {
   const m = crowdOf(c), one = c.one, T = Math.max(0, Math.min(one.total, t)), M = motionOf(one, { ...o, crowd: true, extra: m.extra, more: m.more }), rows = M.at(T);
-  const was = m.now; m.now = armsRound(one, T, m.bodies.map(({ d, look }, i) => personAt(one, T, d, i, rows[i], look, m.skirted[i] ? M : null)), rows, M.sizes);
+  const was = m.now; m.now = M.clear(armsRound(one, T, m.bodies.map(({ d, look }, i) => personAt(one, T, d, i, rows[i], look, m.skirted[i] ? M : null)), rows, M.sizes), T);
   m.now.forEach((f, i) => { f.M = was[i] ? was[i].M : new Float32Array(BONES * 12); f.hd = poseBones(f.M, f); });
   return m.people;
 }

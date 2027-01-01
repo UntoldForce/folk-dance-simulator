@@ -37,7 +37,7 @@ function rowsAt(c, t, o, sizes, cast) {
       // Where a hand is once it's in its hold.
       const swung = fig === 'swing' || fig === 'balance';   // (the hands go into the swing as the balance ends)
       const placeOf = k => {
-        let z = k.five ? 1.58 : k.touch ? (k.reached && swung ? 1.33 : 1.13) : k.palm ? PALMS_UP : k.high ? palmsAt([s, ...(k.level || [k.with]).map(id => sizes[id] || s)]) : k.z || HOLD_UP[fig] || 1; if (k.with && !k.touch && !k.five && !k.palm) z = Math.max(Math.min(z, 1), Math.min(lerp3(z, 1.73, lift(d.id, k)), top(d.id, k, s)));
+        let z = k.five ? 1.58 : k.touch ? (k.reached && swung ? 1.37 : 1.13) : k.palm ? PALMS_UP : k.high ? palmsAt([s, ...(k.level || [k.with]).map(id => sizes[id] || s)]) : k.z || HOLD_UP[fig] || 1; if (k.with && !k.touch && !k.five && !k.palm) z = Math.max(Math.min(z, 1), Math.min(lerp3(z, 1.73, lift(d.id, k)), top(d.id, k, s)));
         // (Where the hold is, once the hand has got there: `reach` says how far on its way it is.)
         const t2 = k.to || k, dx = t2.x - k.sh.x, dy = t2.y - k.sh.y, l = Math.hypot(dx, dy) || 1, r = Math.min(l, 0.62); const to = [k.sh.x + dx / l * r, k.sh.y + dy / l * r, z];
         // (A hand on somebody's back lies on it, not in it: out to the outside of their body.)
@@ -95,14 +95,18 @@ function motionOf(c, o) {
   const hemAt = j => keep(hems, j, () => { const P = SWISH.lag.map((_, k) => path(j - k)); return cast.map((_, i) => { let x = 0, y = 0, a = 0, spin = 0, back = 0; for (let k = 0; k < P.length; k++) { const p = P[k][i], step = k ? turn3((P[k - 1][i].a || 0) - (p.a || 0)) : 0; back -= step; x += SWISH.lag[k] * p.x; y += SWISH.lag[k] * p.y; a += SWISH.lag[k] * back; spin += SWISH.spin[k] * (step * GRID) ** 2; } return [x, y, (P[0][i].a || 0) + a, spin]; }); });
   const hem = (t, i, x, y, a) => { const u = t * GRID, j = Math.floor(u), f = u - j, W = [(1 - f) ** 3 / 6, (3 * f ** 3 - 6 * f * f + 4) / 6, (-3 * f ** 3 + 3 * f * f + 3 * f + 1) / 6, f ** 3 / 6], out = [0, 0, 0, 0];
     W.forEach((w, k) => { const q = hemAt(j - 1 + k)[i]; out[0] += w * (q[0] - x); out[1] += w * (q[1] - y); out[2] += w * turn3(q[2] - a); out[3] += w * q[3]; }); const l = Math.hypot(out[0], out[1]) || 1, m = 0.24 * Math.tanh(l / 0.24) / l; return { x: out[0] * m, y: out[1] * m, twist: 0.9 * Math.tanh(out[2] / 0.9), fly: Math.atan(0.17 * out[3]) }; };
-  m = { at, hem, sizes, cast, more: o.more || '', v: WARDROBE.v, fives: o.fives !== false }; motions.set(c, m); return m;
+  // Arms kept out of people (clear.js), worked out and evened out in the same way. Somebody who's there twice (a crowd's extras) moves as the first of them does.
+  const clears = new Map(), first = cast.map(k => c.dancers.findIndex(d => d.id === k.id)), clearAt = j => keep(clears, j, () => { const t = Math.max(0, Math.min(c.total, j / GRID)), now = at(t).slice(0, c.dancers.length); return clearArms(armsRound(c, t, c.dancers.map((d, i) => personAt(c, t, d, i, now[i], wearing(d), null)), now, sizes)); });
+  const clear = (people, t) => { const x = t * GRID, wide = CLEAR.wide * GRID, near = []; let sum = 0; for (let j = Math.ceil(x - wide + 1e-9); j < x + wide; j++) { const u = (j - x) / wide, w = (1 - u * u) ** 3; near.push([w, clearAt(j)]); sum += w; }
+    people.forEach((q, i) => { const { X, Y } = chestOf(q); q.clear = {}; for (const h of ['L', 'R']) { let by = 0, f = 0, l = 0, z = 0; for (const [w, all] of near) { const k = all[first[i]][h]; by += w * k.by; f += w * k.f; l += w * k.l; z += w * k.z; } q.clear[h] = by / sum; const o = q.hands[h]; o.x += (X[0] * f + Y[0] * l) / sum; o.y += (X[1] * f + Y[1] * l) / sum; o.z += z / sum; } }); return people; };
+  m = { at, hem, clear, sizes, cast, more: o.more || '', v: WARDROBE.v, fives: o.fives !== false }; motions.set(c, m); return m;
 }
 
 // Everybody at time t: a person for each dancer, as plain numbers. (`peopleAt`, then `poseBones` for their bones and `dressed` for their clothes.)
 function peopleAt(c, t, o = {}) {
   if (c.one) return crowdAt(c, t, o);   // (many lines, danced once: crowd.js)
   const T = Math.max(0, Math.min(c.total, t)), M = motionOf(c, o), now = M.at(T);
-  return armsRound(c, T, c.dancers.map((d, i) => { const look = wearing(d); return personAt(c, T, d, i, now[i], look, DRAPE[look.kind] ? M : null); }), now, M.sizes);
+  return M.clear(armsRound(c, T, c.dancers.map((d, i) => { const look = wearing(d); return personAt(c, T, d, i, now[i], look, DRAPE[look.kind] ? M : null); }), now, M.sizes), T);
 }
 // One of them, from their row of numbers. (`M`: whose skirts to swing, if they've one.)
 function personAt(c, T, d, i, R, look, M) {

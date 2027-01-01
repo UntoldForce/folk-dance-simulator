@@ -27,7 +27,7 @@ function crowdOf(c) {
 }
 function crowdAt(c, t, o) {
   const m = crowdOf(c), one = c.one, T = Math.max(0, Math.min(one.total, t)), M = motionOf(one, { ...o, crowd: true, extra: m.extra, more: m.more }), rows = M.at(T);
-  const was = m.now; m.now = armsRound(one, T, m.bodies.map(({ d, look }, i) => personAt(one, T, d, i, rows[i], look, m.skirted[i] ? M : null)), rows, M.sizes);
+  const was = m.now; m.now = M.clear(armsRound(one, T, m.bodies.map(({ d, look }, i) => personAt(one, T, d, i, rows[i], look, m.skirted[i] ? M : null)), rows, M.sizes), T);
   m.now.forEach((f, i) => { f.M = was[i] ? was[i].M : new Float32Array(BONES * 12); f.hd = poseBones(f.M, f); });
   return m.people;
 }

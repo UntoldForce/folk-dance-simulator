@@ -29,7 +29,8 @@
           // Side by side in the skating hold, close together, opening out to their places at the end.
           const hh = lerp(h, around.p.coupleTuck, mj(Math.min(u / 0.25, (1 - u) / 0.2, 1)));
           const m = { x: r * Math.cos(phi), y: r * Math.sin(phi) }, o = { x: hh * Math.cos(psi), y: hh * Math.sin(psi) };
-          return { L: { x: m.x - o.x, y: m.y - o.y, a: psi + q }, R: { x: m.x + o.x, y: m.y + o.y, a: psi + q } };
+          // (Square to the line between them: they face the way they walk, whatever size the ring is.)
+          return { L: { x: m.x - o.x, y: m.y - o.y, a: psi + Math.PI / 2 }, R: { x: m.x + o.x, y: m.y + o.y, a: psi + Math.PI / 2 } };
         };
         const p0 = place(0);
         for (const [k, role, d] of [[i, 'L', L0], [j, 'R', R0]]) {
