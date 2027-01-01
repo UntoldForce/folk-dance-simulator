@@ -46,8 +46,9 @@
   // What the ratings are worked out from, over one time through (the second, once the dance has settled), for the
   // dancers who aren't waiting out at an end.
   function rateMeasures(c) {
-    const p = c.passes.length > 1 ? 1 : 0, P0 = c.passes[p].t0, per = c.perPass, dt = 0.25;
-    const out = new Set((c.passes[p].outs || []).map(o => o.couple)), ids = c.dancers.filter(d => !out.has(d.couple)).map(d => d.id);
+    // (Where dancers lose their places everybody can be waiting out the second time through: then the first time is rated, never nobody.)
+    const going = i => { const out = new Set((c.passes[i].outs || []).map(o => o.couple)); return c.dancers.filter(d => !out.has(d.couple)).map(d => d.id); };
+    const p = c.passes.length > 1 && going(1).length ? 1 : 0, P0 = c.passes[p].t0, per = c.perPass, dt = 0.25, ids = going(p);
     const calls = c.calls.filter(k => k.pass === p && k.t1 > k.t0 + 1e-9);
     // Moves danced at the same time are one moment.
     const moments = [];

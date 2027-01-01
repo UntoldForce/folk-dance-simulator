@@ -1662,6 +1662,10 @@ for (const k of c.calls) {
   }
 }
 
+// A dance that falls apart so that everybody is waiting out the second time through is still rated on somebody.
+{ const d = Contra.parseDance('T\nFormation: Sicilian Circle\nA1\n(8) Partners swing\n(8) Neighbors swing'), c = Contra.compile(d, { lines: 1, sets: 3, passes: 3 }), r = Contra.rateDance(d), out = new Set((c.passes[1].outs || []).map(o => o.couple));
+  check(c.dancers.every(q => out.has(q.couple)) && r.measures.dancers > 0 && r.measures.walk > 5, `rated on somebody, never nobody (${r.measures.dancers} dancers, ${r.measures.walk.toFixed(0)} m)`); }
+
 // Three moves from cards in the library that were "not read yet": a petronella that goes halfway further, a mad robin that mirrors across the set, and partners slipping in and out of a circle.
 {
   const at = (lead, line, form = 'Improper') => { const c = Contra.compile(Contra.parseDance(`T\nFormation: ${form}\nA1\n${lead}\n${line}`), { lines: 1, sets: form === 'Improper' ? 1 : 2, passes: 1, loop: false }), k = c.calls[c.calls.length - 1]; return { c, k, p: u => c.dancers.map(d => Contra.planAt(c, d.id, k.t0 + u * k.beats - 1e-6)) }; };
