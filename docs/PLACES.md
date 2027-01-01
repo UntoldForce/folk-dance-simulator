@@ -1,10 +1,10 @@
 # The places on the map, and where they were read
 
-Ryan, December 2026: "I would like to show every major dance weekend, definitely every weekly contra, and try to find all of the monthly or better contras." These are the 327 dances in
-`MORE_PLACES` (`src/places/more-places.js`): 215 regular dances (14 weekly, 41 two or three times a month, 160 monthly) and 112 weekends, festivals and camps. The places
+Ryan, December 2026: "I would like to show every major dance weekend, definitely every weekly contra, and try to find all of the monthly or better contras." These are the 326 dances in
+`MORE_PLACES` (`src/places/more-places.js`): 214 regular dances (13 weekly, 41 two or three times a month, 160 monthly) and 112 weekends, festivals and camps. The places
 that were there before, and the halls that are built, are in [HALLS.md](HALLS.md). The 50 across the oceans are [further down](#outside-north-america).
 
-**Dances and places.** Since build 126 a weekend held where there's a place already isn't a place of its own: it has a `host`, and is on that place's card. So the 327 here are 276 places, with 52 weekends at them or at the famous ones, and the 50 abroad are 46, with 5 weekends at Halsway Manor. (Camp Sealth and Halsway Manor are places for their weekends' sake.) The tables have them all, with where each was read.
+**Dances and places.** Since build 126 a weekend held where there's a place already isn't a place of its own: it has a `host`, and is on that place's card. So the 326 here are 275 places, with 52 weekends at them or at the famous ones, and the 50 abroad are 46, with 5 weekends at Halsway Manor. (Camp Sealth and Halsway Manor are places for their weekends' sake.) The tables have them all, with where each was read.
 
 **How they were chosen.** On the map: a public hall, with a date in fall 2026 or later, and at least about eight dances a year (monthly, with summer off). For a weekend: a 2026 or 2027 edition of two days or more, with contra a main part.
 Three had only the organizers' undated word that they're running: Birmingham, North Little Rock and Indianapolis.
@@ -193,7 +193,6 @@ Leads came from [TryContra](https://trycontra.com) (Jeff Kaufman and others, MIT
 | [Harvest Moon Folk Society](https://www.harvestmoonfolk.org/) | Pinnacle Pavilion, Table Rock State Park, Pickens, South Carolina | First and third Saturdays | [1](https://www.harvestmoonfolk.org/) [2](https://harvestmoonfolk.org/directions/) [3](https://harvestmoonfolk.org/events/) | own page |
 | [Contranooga (Chattanooga Traditional Dance Society)](https://contranooga.dance) | Thankful Memorial Episcopal Church, Chattanooga, Tennessee | Second Thursdays and fourth Saturdays | [page](https://contranooga.dance) | own page |
 | [Historic Jonesborough Dance Society](https://historicjonesboroughdancesociety.net/) | Jonesborough Visitor Center, Jonesborough, Tennessee | Second Saturdays | [1](https://historicjonesboroughdancesociety.net/events) [2](https://historicjonesboroughdancesociety.net/location) [3](https://northeasttennessee.org/?p=103706) [4](https://jonesborough.com/?p=31990) [5](https://northeasttennessee.org/event/contra-dances/all/) [6](https://visitjohnsoncitytn.com/event/contra-dancing/2026-07-09/) | calendar |
-| [Knoxville Contra Dancers](https://www.knoxvillecontra.org/) | Laurel Theater, Knoxville, Tennessee | Mondays | [1](https://www.knoxvillecontra.org/) [2](https://www.knoxvillecontra.org/schedule) | own page |
 | [Knoxville Contra Dancers, Oak Ridge](https://www.knoxvillecontra.org/schedule) | Children’s Museum of Oak Ridge, Oak Ridge, Tennessee | First Saturdays | [page](https://www.knoxvillecontra.org/schedule) | own page |
 | [Memphis Contra Dance Community](https://memphiscontra.com/) | Cordova, east of Memphis, Tennessee | Third Fridays | [1](https://memphiscontra.com/) [2](https://www.eventbrite.com/e/contra-dancing-tickets-1990265905901) | calendar |
 | [TAADA Fourth Saturday Contra](https://taada.us/wp/events/) | Austin Uptown Dance, Austin, Texas | Fourth Saturdays | [1](https://cdss.org/event/austin-4th-saturday-contra-dance/2027-02-27/) [2](https://cdss.org/series/austin-4th-saturday-contra-dance/) [3](https://taada.us/wp/events/) | calendar |
