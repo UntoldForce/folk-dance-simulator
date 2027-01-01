@@ -1662,6 +1662,16 @@ for (const k of c.calls) {
   }
 }
 
+// Room in a full hall (Nicole): a petronella spins out along the set, and a line of four reaches past its sides; a plain dance needs neither. Only for longways sets.
+{
+  const of = (a2, a1 = '(8) Neighbors do-si-do\n(8) Neighbors swing') => Contra.roomFor(Contra.parseDance(`Room\nFormation: Improper\nA1\n${a1}\nA2\n${a2}\nB1\n(8) Circle left 3/4\n(8) Partners swing\nB2\n(8) Circle left 3/4\n(8) Balance the ring, pass through to new neighbors`));
+  const plain = of('(8) Long lines forward and back\n(8) Robins chain'), hall = of('(8) Down the hall in a line of four\n(8) Come back and bend the line'), spins = of('(8) Petronella\n(8) Neighbors swing', '(8) Petronella\n(8) Petronella');
+  check(plain.wants === 'neither', `a plain dance fits a full hall (${plain.along.score.toFixed(2)} along, ${plain.between.score.toFixed(2)} between)`);
+  check(spins.wants === 'along' && spins.along.text && spins.along.t >= 0 && spins.along.t < 64, `petronellas want room along the set (${spins.along.score.toFixed(2)}, most at “${spins.along.text}”)`);
+  check(hall.between.score > 5 * plain.between.score && /hall|line/.test(hall.between.text), `a line of four wants room between the sets (${hall.between.score.toFixed(2)}, most at “${hall.between.text}”)`);
+  check(Contra.roomFor(Contra.parseDance(fs.readFileSync(path.join(__dirname, '..', 'dances', 'square-test.txt'), 'utf8'))) === null, 'a square is not asked');
+}
+
 // Ratings (Ryan): Difficulty, Flow and Speed, 1–5 stars each, with reasons. Every test dance gets three ratings; a
 // dance of easy moves is easier than one with contra corners or a hey; the same dance played faster (fewer beats for
 // its moves) rates faster.
