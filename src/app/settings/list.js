@@ -21,7 +21,7 @@ const SETTINGS = {
   hall: { start: 'glenEcho', among: ['plain', ...PLACES.filter(p => p.hall).map(p => p.hall)] },   // (the first visit starts in the Spanish Ballroom)
   hallNight: { start: false },
   hallSize: { start: 'grow', among: ['grow', 'real'] },   // (whether a hall grows round a big dance: app/floor/how-many.js)
-  gfx: { start: 'auto', among: ['auto', 'simple', 'standard', 'high', 'best'] },
+  gfx: { start: 'auto', among: ['auto', 'lowest', 'simple', 'standard', 'high', 'best'] },
   shine: { start: 'usual', among: ['matte', 'usual', 'polished'] },
   // Playing, and the music
   speed: { start: 1, among: [0.25, 0.5, 1, 1.5, 2] },
