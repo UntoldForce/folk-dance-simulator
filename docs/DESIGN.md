@@ -2429,7 +2429,7 @@ a sample of the shared ones and every move on its own: at 12 of every 100 moment
 **Options**: (1) look at what each dancer is wearing and go round that: dearer, different for every outfit, and wrong again with the next garment we add; (2) set the arms by hand in each move: over a hundred moves, and nothing for the joins between them;
 (3) one body shape for everybody, a little bigger than any outfit's top, that every arm keeps out of. We took the third (`src/body/clear.js`), so clothes stay out of it:
 - A hand that would be inside somebody goes to the outside. Joined hands go together, and never further than both can reach. A hand across your own body goes in front of it, never behind your back.
-- An elbow swings round, as a real one can while the hand stays put, just far enough for the arm to be clear of bodies, heads and other arms. In an allemande only a little, so palms stay flat together.
+- An elbow swings round, as a real one can while the hand stays put, just far enough for the arm to be clear of bodies, heads and other arms. The palm stays as it was while it does. In an allemande it hardly may, so palms stay flat together.
 - Worked out eight times a beat and evened out over half a beat either way (`motionOf`), so nothing jumps, and a moment always looks the same. It costs under a thousandth of a second a picture. In a big dance it's worked out for one line.
 - In a swing, the lark's arm goes round the robin's side sooner, so it doesn't cut the corner of their back; and the robin's hand lies on the lark's shoulder, not in it.
 - The dance is untouched, and so is the flat view: hands are drawn there where the engine has them.

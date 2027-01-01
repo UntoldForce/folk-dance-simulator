@@ -45,7 +45,7 @@
   // A ricochet: palms flat together, fingers up, like a high ten; and nowhere else do hands bend back like that (but round a back, in a swing).
   const palms = await q.evaluate(() => {
     const c = Contra.compile(Contra.parseDance('Formation: improper\nA1\n(8) Neighbors swing\n(8) Half hey, robins pass right to start, larks ricochet\nA2\n(8) Neighbors allemande right 1x'), { lines: 1, sets: 1, passes: 1 }), M = new Float32Array(BONES * 12), H = c.calls[1].holds[0];
-    const hands = t => peopleAt(c, t).filter(f => f.lark).map(f => { poseBones(M, f); return ['L', 'R'].map(h => { const b = BONE[h].hand * 12, g = BONE[h].fore * 12, k = h === 'L' ? 1 : -1; return { up: -M[b + 10], palm: [-k * M[b + 1], -k * M[b + 5]], at: [0, 1, 2].map(r => M[b + r * 4 + 2] * -BODY.fore + M[b + r * 4 + 3]), bent: M.subarray(b, b + 12).some((v, i) => Math.abs(v - M[g + i]) > 1e-6) }; }); });
+    const hands = t => peopleAt(c, t).filter(f => f.lark).map(f => { poseBones(M, f); return ['L', 'R'].map(h => { const b = BONE[h].hand * 12, g = BONE[h].fore * 12, k = h === 'L' ? 1 : -1; return { up: -M[b + 10], palm: [-k * M[b + 1], -k * M[b + 5]], at: [0, 1, 2].map(r => M[b + r * 4 + 2] * -BODY.fore + M[b + r * 4 + 3]), bent: [2, 6, 10].some(i => Math.abs(M[b + i] - M[g + i]) > 1e-6) }; }); });
     const [a, b] = hands((H.t0 + H.t1) / 2), apart = Math.max(...[0, 1].map(i => Math.hypot(...a[i].at.map((v, n) => v - b[1 - i].at[n])))), facing = Math.max(...[0, 1].map(i => a[i].palm[0] * b[1 - i].palm[0] + a[i].palm[1] * b[1 - i].palm[1]));
     return { up: Math.min(...[...a, ...b].map(h => h.up)), apart, facing, high: a[0].at[2], others: [4, 20].some(t => hands(t).some(two => two.some((h, i) => h.bent && !(t === 4 && i === 1)))) };
   });
