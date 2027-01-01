@@ -22,6 +22,7 @@ function showRatings() {
       <span></span><div class="rparts" aria-hidden="true">${parts.map(q => `<span style="left:${100 * q.t / end}%">${escaped(q.part || '')}</span>`).join('')}</div></div>
       <p class="rsay" id="ratingSay">Taller means more. Tap a moment to go there.</p></div>
     <p class="rfacts"><b>For the caller:</b> partner swing ${beats(f.partnerSwing)}, neighbor swing ${beats(f.neighborSwing)}; ${f.pieces} different pieces to teach; each dancer ${f.rest < 1 ? 'is never left standing' : `stands and waits about ${Math.round(f.rest)} beats`}.</p>
+    ${roomWords(r.room, words)}
     <p class="rnote">The stars describe a dance; they don’t say how good it is. Many favorites are hard, or stop and go, on purpose.</p>`;
   const say = el.querySelector('#ratingSay'), usual = say.textContent;
   for (const b of el.querySelectorAll('.rcol')) { b.onpointerenter = b.onfocus = () => { say.textContent = b.dataset.say; }; b.onpointerleave = b.onblur = () => { say.textContent = usual; }; }
@@ -29,6 +30,16 @@ function showRatings() {
   for (const b of el.querySelectorAll('[data-t]')) b.onclick = () => {
     const c = floorDance.danced; seek(passAt(dancePlayer.beat) * c.perPass + Math.max(0, +b.dataset.t - 2)); if (matchMedia('(max-width: 760px)').matches) $('checksDialog').close(); setPlaying(true);
   };
+}
+// Which way a dance wants more room in a full hall (the engine's roomFor; Nicole's idea), and what the caller can do about it. The move it's most at is a button that goes there.
+function roomWords(room, words) {
+  if (!room) return '';
+  const at = q => `<button type="button" class="rgo" data-t="${q.t}" title="Go to this moment">${words(q.text)}</button>`, along = () => `the next hands-four (most at ${at(room.along)})`, between = () => `the next set (most at ${at(room.between)})`;
+  return `<p class="rfacts"><b>In a full hall:</b> ` + {
+    along: () => `it wants more room along the set, as people come close to ${along()}. More sets, and shorter ones, will help.`,
+    between: () => `it wants more room between the sets, as people come close to ${between()}. Fewer sets, and longer ones, will help.`,
+    both: () => `it wants more room both ways. People come close to ${along()} and to ${between()}. Better on a night with space to spare.`,
+    neither: () => 'it fits. Nobody needs more than their own hands-four’s space for long.' }[room.wants]() + '</p>';
 }
 // Checks: a red / yellow / green count on the summary line; open it to see what failed.
 for (const what of ['dance', 'rated']) floorDance.on(what, showChecks);

@@ -2002,6 +2002,7 @@ body { margin: 0; display: flex; flex-direction: column; height: 100vh; height: 
       <li><b>Progression difficulty</b> says how experienced the dancers must be for the progression to work: beginners and up, intermediate, experienced, or experts only. It's one ingredient of how hard a dance is.</li>
       <li><b>Ratings</b>, at the top of Checks: the simulator's Difficulty, Flow and Speed, each 1 to 5 stars. Each answers a question. <i>Difficulty</i>: how experienced does the crowd need to be? (One star: anyone can join in. Three: a usual mixed evening. Five: experts.) <i>Flow</i>: does each move leave you ready for the next, with the right hand free and enough time? <i>Speed</i>: how hard will you work? Open one to see why, and tap a reason to go to that moment. The stars mean the same for every dance, and they describe a dance rather than judge it: plenty of favorites are hard, or stop and go, on purpose. If the simulator can't follow the whole dance, it says its stars are a rough guess. The same stars show on the cards in My card box and Featured.</li>
       <li><b>The dance at a glance</b>, under the ratings: where a usual crowd might get lost, where the dance is interrupted, and where the footwork is, from A1 to B2. Tap a moment to go there.</li>
+      <li><b>In a full hall</b>: whether the dance wants more room along the set or between the sets, and where in the dance. So you can ask for more, shorter sets, or fewer, longer ones.</li>
     </ul>
   </details>
   <details><summary>The menu and settings</summary>
@@ -14424,10 +14425,35 @@ const Contra = (() => {
   function rateDance(dance, opts = {}) {
     try { return rate(compile(dance, { lines: 1, sets: 3, passes: 3, params: opts.params }), opts); } catch (e) { return null; }
   }
+  // ---------- How much room a dance wants, and which way ----------
+  // Nicole's idea: does a dance want more room along the set, or between sets? A caller can then ask for more, shorter lines or fewer, longer ones.
+  // The simulator's hall is roomy, and its dancers never stray, so there every dance has room enough. So this squeezes them, as a full hall does: couples closer
+  // together along the set, and the sets closer together. Then it watches how near people come to those they aren't dancing with: the hands-four next along, and the next set over.
+  // (Only longways sets that progress. The dance on the floor isn't touched: this is a hall of its own.)
+  const SQUEEZED = { neighborGap: 0.8, lineSpacing: 2.3 };   // (m; about as close as a full hall gets: a usual one has a metre or more along the set, and 2.5 to 3 from set to set)
+  const TOO_NEAR = 0.75;                                     // (m between two people's middles: nearer, and elbows meet)
+  const ROOM_AT = { along: 1.5, between: 0.9 };              // (how crowded it must be to be worth a caller's while; about one dance in six each way: DESIGN.md)
+  // { along, between: { score, t, text } | and which move it's most at; wants: 'along', 'between', 'both' or 'neither' }; null where it can't tell.
+  function roomFor(dance, opts = {}) {
+    const params = { ...(opts.params || {}), ...SQUEEZED }, c = compile(dance, { lines: 2, sets: 4, passes: 2, params, copies: false });
+    if (!/^(longways|becket)$/.test(c.kind) || c.passes.length < 2 || c.progression.firstBad >= 0) return null;
+    const pass = c.passes[1], couple = {}, out = { along: {}, between: {} }; let looks = 0;
+    for (const k of c.couples) couple[k.lark] = couple[k.robin] = k.id;
+    for (let t = c.perPass + 0.01; t < 2 * c.perPass; t += 0.5) {
+      // Who dances with whom at this moment (the last time the hands-fours changed).
+      const now = (pass.stages || []).filter(q => q.t0 <= t).pop() || pass, four = {}, i = callIndexAt(c, t);
+      (now.groups || pass.groups).forEach((g, n) => { for (const k of [g.ones, g.twos]) if (k) four[k] = n; });
+      const at = c.dancers.map(d => ({ ...planAt(c, d.id, t), line: d.line, four: four[couple[d.id]] })).filter(p => p.four != null); looks += at.length;
+      at.forEach((a, n) => { for (let m = 0; m < n; m++) { const b = at[m], gap = TOO_NEAR - dist(a, b); if (a.four === b.four || gap <= 0) continue; const way = a.line === b.line ? out.along : out.between; way[i] = (way[i] || 0) + gap * gap; } });
+    }
+    const sum = way => { const all = Object.entries(way).sort((a, b) => b[1] - a[1]), k = all[0] && c.calls[all[0][0]]; return { score: 1000 * all.reduce((s, q) => s + q[1], 0) / looks, ...(k ? { t: k.t0 - c.perPass, text: k.text } : {}) }; };
+    const along = sum(out.along), between = sum(out.between), A = along.score >= ROOM_AT.along, B = between.score >= ROOM_AT.between;
+    return { along, between, wants: A && B ? 'both' : A ? 'along' : B ? 'between' : 'neither' };
+  }
   // Several dances in one piece of text, one after another, separated by a line of ===== (or more).
   const splitDances = text => text.split(/^\s*={5,}\s*$/m).map(t => t.trim()).filter(Boolean);
 
-  return { DEFAULTS, FORMATIONS, figures: FIGURE_FILES, byFigure, byName, figuresThat, FIGURE_INFO, beatsFor, usualBeats, SETUP, LEVEL_NAMES, progressionLevel, parseDance, parseFigure, tidyMove, packMove, unpackMove, solveMove, stageMove, moveProblems, pullMove, keepTogether, drawMove, fewerNodes, takeHands, TIE_GAP, traceMove, tracers, writtenSteps, sayOf, useMine, handLimit, footLimit, useMoves, madeIn, madeOf, sayMade, moveName, MOVE_KEYS, MOVE_WHO, MOVE_MAX, LIMBS, fromCard, expandShorthand, serialize, callText, packDance, unpackDance, qrCode, SHARE_WORDS, compile, floorPlan, poseAt, planAt, handsAt, feetAt, swayAt, stepsOf, highFives, callIndexAt, meetings, relations, progressesIn, rate, rateDance, rateMeasures, handClash, MOVE_SKILL, STAR_AT, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
+  return { roomFor, DEFAULTS, FORMATIONS, figures: FIGURE_FILES, byFigure, byName, figuresThat, FIGURE_INFO, beatsFor, usualBeats, SETUP, LEVEL_NAMES, progressionLevel, parseDance, parseFigure, tidyMove, packMove, unpackMove, solveMove, stageMove, moveProblems, pullMove, keepTogether, drawMove, fewerNodes, takeHands, TIE_GAP, traceMove, tracers, writtenSteps, sayOf, useMine, handLimit, footLimit, useMoves, madeIn, madeOf, sayMade, moveName, MOVE_KEYS, MOVE_WHO, MOVE_MAX, LIMBS, fromCard, expandShorthand, serialize, callText, packDance, unpackDance, qrCode, SHARE_WORDS, compile, floorPlan, poseAt, planAt, handsAt, feetAt, swayAt, stepsOf, highFives, callIndexAt, meetings, relations, progressesIn, rate, rateDance, rateMeasures, handClash, MOVE_SKILL, STAR_AT, describe, moveSteps, handState, moveChecks, HOW, review, splitDances };
 })();
 </script>
 
@@ -18542,7 +18568,7 @@ const cardPen = (() => {
 const rateText = (text, swing) => {
   try {
     // (For the dance on the floor, with its swing setting: the whole of both answers, for Checks.)
-    if (swing) { const d = Contra.parseDance(text), params = { swingBeatsPerTurn: swing }, level = Contra.progressionLevel(d, { lines: 1, sets: 3, passes: 4, params }); return { level, ratings: Contra.rateDance(d, { level, params }) }; }
+    if (swing) { const d = Contra.parseDance(text), params = { swingBeatsPerTurn: swing }, level = Contra.progressionLevel(d, { lines: 1, sets: 3, passes: 4, params }); const ratings = Contra.rateDance(d, { level, params }); if (ratings) ratings.room = Contra.roomFor(d, { params }); return { level, ratings }; }
     const d = Contra.parseDance(text), L = Contra.progressionLevel(d), R = Contra.rateDance(d, { level: L });
     return { level: L ? L.name : null, sim: R ? { difficulty: R.difficulty.stars, flow: R.flow.stars, speed: R.speed.stars, ...(R.sure ? {} : { guess: true }) } : null };
   } catch (e) { return { level: null, sim: null }; }
@@ -21264,6 +21290,7 @@ function showRatings() {
       <span></span><div class="rparts" aria-hidden="true">${parts.map(q => `<span style="left:${100 * q.t / end}%">${escaped(q.part || '')}</span>`).join('')}</div></div>
       <p class="rsay" id="ratingSay">Taller means more. Tap a moment to go there.</p></div>
     <p class="rfacts"><b>For the caller:</b> partner swing ${beats(f.partnerSwing)}, neighbor swing ${beats(f.neighborSwing)}; ${f.pieces} different pieces to teach; each dancer ${f.rest < 1 ? 'is never left standing' : `stands and waits about ${Math.round(f.rest)} beats`}.</p>
+    ${roomWords(r.room, words)}
     <p class="rnote">The stars describe a dance; they don’t say how good it is. Many favorites are hard, or stop and go, on purpose.</p>`;
   const say = el.querySelector('#ratingSay'), usual = say.textContent;
   for (const b of el.querySelectorAll('.rcol')) { b.onpointerenter = b.onfocus = () => { say.textContent = b.dataset.say; }; b.onpointerleave = b.onblur = () => { say.textContent = usual; }; }
@@ -21271,6 +21298,16 @@ function showRatings() {
   for (const b of el.querySelectorAll('[data-t]')) b.onclick = () => {
     const c = floorDance.danced; seek(passAt(dancePlayer.beat) * c.perPass + Math.max(0, +b.dataset.t - 2)); if (matchMedia('(max-width: 760px)').matches) $('checksDialog').close(); setPlaying(true);
   };
+}
+// Which way a dance wants more room in a full hall (the engine's roomFor; Nicole's idea), and what the caller can do about it. The move it's most at is a button that goes there.
+function roomWords(room, words) {
+  if (!room) return '';
+  const at = q => `<button type="button" class="rgo" data-t="${q.t}" title="Go to this moment">${words(q.text)}</button>`, along = () => `the next hands-four (most at ${at(room.along)})`, between = () => `the next set (most at ${at(room.between)})`;
+  return `<p class="rfacts"><b>In a full hall:</b> ` + {
+    along: () => `it wants more room along the set, as people come close to ${along()}. More sets, and shorter ones, will help.`,
+    between: () => `it wants more room between the sets, as people come close to ${between()}. Fewer sets, and longer ones, will help.`,
+    both: () => `it wants more room both ways. People come close to ${along()} and to ${between()}. Better on a night with space to spare.`,
+    neither: () => 'it fits. Nobody needs more than their own hands-four’s space for long.' }[room.wants]() + '</p>';
 }
 // Checks: a red / yellow / green count on the summary line; open it to see what failed.
 for (const what of ['dance', 'rated']) floorDance.on(what, showChecks);

@@ -19,6 +19,7 @@ const logicKinds = new Map();   // 'kind level' -> findings (see moveChecks in t
 let clean = 0, allRead = 0, partlyDances = 0;
 const partly = new Map();   // details the simulator doesn't use yet ("diagonal", "until") -> [lines, an example]
 const levels = new Map();   // progression difficulty (how experienced the dancers must be) -> dances
+const room = [];            // [name, which way it wants more room in a full hall] for every longways dance that progresses
 const rated = [];           // [name, rating] for every dance with every figure read
 // A figure's text with who and amounts taken out, so the same figure is counted together.
 const shape = t => t.toLowerCase().replace(/\b(partners?|neighbou?rs?|shadows?|larks?|robins?|ones|twos|1s|2s|first|second|next|new|original)\b/g, '')
@@ -56,6 +57,8 @@ for (const f of files) {
   }
   // The simulator's ratings (the same ones Checks and the card box show).
   if (!miss.length) { const r = Contra.rateDance(dance, L ? { level: L } : {}); if (r) rated.push([`${name} (${dance.title})`, r]); }
+  // Which way it wants more room in a full hall (longways sets that progress).
+  if (L) { const r = Contra.roomFor(dance); if (r) room.push([`${name} (${dance.title})`, r]); }
 }
 
 const pct = n => `${Math.round((100 * n) / files.length)}%`;
@@ -65,6 +68,8 @@ const lines = [`${files.length} dances. Every figure read: ${allRead} (${pct(all
   ...[...unread].sort((a, b) => b[1][0] - a[1][0]).slice(0, verbose ? 400 : 60).map(([s, [n, ex]]) => `  ${String(n).padStart(4)}  ${ex}`), '',
   `Partly read (the figure is read, but a detail in the line isn't used yet): ${[...partly.values()].reduce((s, [n]) => s + n, 0)} lines in ${partlyDances} dances (detail, lines, an example):`,
   ...[...partly].sort((a, b) => b[1][0] - a[1][0]).map(([d, [n, ex]]) => `  ${d.padEnd(18)} ${String(n).padStart(4)}  ${ex}`), ''];
+lines.push(`In a full hall (${room.length} longways dances): ` + [['neither', 'fit'], ['along', 'want more room along the set'], ['between', 'between the sets'], ['both', 'both ways']].map(([k, w]) => `${w} ${room.filter(q => q[1].wants === k).length}`).join(', '),
+  ...[['along', 'along the set'], ['between', 'between the sets']].flatMap(([k, w]) => [`  Most ${w}:`, ...[...room].sort((a, b) => b[1][k].score - a[1][k].score).slice(0, 8).map(([n, r]) => `    ${r[k].score.toFixed(1)}  ${n}: “${r[k].text}”`)]), '');
 // Ratings: how the stars spread over the library (nothing is graded on a curve: docs/RATINGS.md), and the dances at
 // each end with the reasons the simulator gives.
 const RATE = [['difficulty', 'Difficulty', 'easiest', 'hardest'], ['flow', 'Flow', 'choppiest', 'smoothest'], ['speed', 'Speed', 'most relaxed', 'fastest']];

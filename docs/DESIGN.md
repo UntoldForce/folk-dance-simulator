@@ -2449,3 +2449,12 @@ that's the same; the menu says which way. Pressing the picture when it's lit cha
 ## Two English figures read rightly (January 2027)
 From the backlog: "Ones crossover mirror hey" was danced as an ordinary hey for three, and "Double figure eight, 2s cross up as 1s cast down" as the ones casting off, because the rules for "mirror hey" and "1s cast down" came first. The rules for these two (and half double figure eights) now come before those, in `src/engine/read-moves.js`. How each
 one goes hasn't changed: it was built and checked against the tutorial's pictures (REVIEW.md), but the words never reached it. Someone who knows them should watch both. `MISREAD` in `tests/figure-files.js` is empty now, and should stay so.
+
+## Room in a full hall: along the set, or between sets? (January 2027)
+Nicole's idea, from the backlog: some dances want more room along the set and some between sets, and a caller who knows which can ask for "three shorter lines" or "two longer ones".
+
+- The idea was to give a dance more space one way, then the other, and see what it did for the closest calls. That shows nothing: the simulator's hall is roomy and its dancers never stray, so every dance has room enough already. So it's done the other way round. `Contra.roomFor` (`src/engine/room.js`) **squeezes** the hall as a full one is (0.8 m from couple to couple, 2.3 m from set to set), and watches how near people come to those they aren't dancing with.
+- It counts anyone within 0.75 m of somebody in another hands-four (along) or another set (between), the nearer the more. Where it's enough to be worth a caller's while (`ROOM_AT`), it says so, names the move it's most at, and says what helps. About one dance in six wants room each way.
+- What it finds is what a dancer would say: petronellas, pull bys, contra corners and diagonals want room along the set; lines of four and waves want it between the sets.
+- It shows in Checks, under the ratings, for the dance on the floor ("In a full hall: …"), worked out in the background with them. Only for longways sets that progress. It isn't a rating, and changes none. `tests/library.js` lists the dances that want most each way.
+- How much people have to hurry hardly changed with the room, so it isn't counted. Stretched hands weren't looked at.

@@ -11,7 +11,7 @@
 const rateText = (text, swing) => {
   try {
     // (For the dance on the floor, with its swing setting: the whole of both answers, for Checks.)
-    if (swing) { const d = Contra.parseDance(text), params = { swingBeatsPerTurn: swing }, level = Contra.progressionLevel(d, { lines: 1, sets: 3, passes: 4, params }); return { level, ratings: Contra.rateDance(d, { level, params }) }; }
+    if (swing) { const d = Contra.parseDance(text), params = { swingBeatsPerTurn: swing }, level = Contra.progressionLevel(d, { lines: 1, sets: 3, passes: 4, params }); const ratings = Contra.rateDance(d, { level, params }); if (ratings) ratings.room = Contra.roomFor(d, { params }); return { level, ratings }; }
     const d = Contra.parseDance(text), L = Contra.progressionLevel(d), R = Contra.rateDance(d, { level: L });
     return { level: L ? L.name : null, sim: R ? { difficulty: R.difficulty.stars, flow: R.flow.stars, speed: R.speed.stars, ...(R.sure ? {} : { guess: true }) } : null };
   } catch (e) { return { level: null, sim: null }; }
