@@ -30,6 +30,7 @@ let PAGE;
   const fresh = b.newContext.bind(b); b.newContext = async o => { const c = await fresh(o); await c.addInitScript(() => { try { localStorage.setItem('contra.3dfirst', 'yes'); if (localStorage.getItem('contra.set.view3d') == null) localStorage.setItem('contra.set.view3d', 'off'); } catch (e) {} }); return c; };
   if (PART !== '2') {
   const p = await b.newPage({ viewport: { width: 1440, height: 1100 } });
+  const pressBar = async sel => { if (await p.isHidden(sel)) await p.click('#tbMore'); await p.click(sel); if (await p.isVisible('#tbPop')) await p.keyboard.press('Escape'); };   // (what doesn't fit in the play bar is under More)
   // (The first-visit tour is tested on its own below; here it has been seen already.)
   await p.addInitScript(() => { try { localStorage.setItem('contra.toured', '1'); if (localStorage.getItem('contra.mode') == null) localStorage.setItem('contra.mode', 'edit'); } catch (e) {} });
   p.on('pageerror', e => errs.push(e.message));
@@ -406,13 +407,13 @@ let PAGE;
   await p.reload(); await p.waitForFunction(() => /On its card/.test(document.getElementById('edCardText').textContent), null, { timeout: 6000 }).catch(() => {});
   check(/On its card/.test(await p.textContent('#edCardText')), 'after a reload the editor still knows which card the dance is on' + (/On its card/.test(await p.textContent('#edCardText')) ? '' : ` (${await p.textContent('#edCardText')})`));
   await p.evaluate(() => { $('danceText').value = EXAMPLES[0]; editor.sel = null; runText(); commit(true); }); await p.waitForTimeout(150);
-  await p.click('#viewJourney'); await p.waitForTimeout(150);
+  await pressBar('#viewJourney'); await p.waitForTimeout(150);
   check(await p.locator('#journeyCanvas').isVisible() && !(await p.locator('#rows').isVisible()), 'Journey swaps the part rows for the couple journey chart');
   const spot = await p.evaluate(() => { const d = journeyData(), v = journeyView($('journeyCanvas')), k = d.couples[2], [t, y] = k.pts[3]; return { id: k.id, x: v.r.left + v.X(t + 0.5 * floorDance.danced.perPass) , y: v.r.top + v.Y((y + k.pts[4][1]) / 2), t }; });
   await p.mouse.click(spot.x, spot.y); await p.waitForTimeout(100);
   check(await p.evaluate(s => floorDance.couple === s.id && passAt(dancePlayer.beat) === 3, spot), 'clicking a couple\'s line in the chart follows that couple and goes to that time through');
   check(await p.evaluate(() => chart.couples.some(k => k.pts.some(q => q[2]))), 'the chart knows when couples wait out at the ends');
-  await p.click('#viewParts'); await p.waitForTimeout(100);
+  await pressBar('#viewParts'); await p.waitForTimeout(100);
   check(await p.locator('#rows').isVisible(), 'Parts brings the rows back');
 
   // "Balance & swing" on one line: one block, shown as the Balance and swing move, lit while either step plays.
@@ -541,7 +542,7 @@ let PAGE;
   await p.mouse.move(rb.x + rb.width * 0.5, rb.y + 8); await p.mouse.down(); await p.mouse.move(rb.x + rb.width * 0.75, rb.y + 8, { steps: 4 }); await p.mouse.up();
   const local = await p.evaluate(() => dancePlayer.beat - passAt(dancePlayer.beat) * floorDance.danced.perPass);
   check(Math.abs(local % 16 - 12) < 0.3, `dragging along the beat ruler moves through the part (now beat ${(local % 16 + 1).toFixed(1)})`);
-  await p.evaluate(() => seek(0)); await p.click('#nextEnd');
+  await p.evaluate(() => seek(0)); await pressBar('#nextEnd');
   check(await p.evaluate(() => { const p = passAt(dancePlayer.beat), k = q => floorDance.danced.passes[q].outs.map(o => o.couple).sort().join(); return p > 0 && dancePlayer.beat === p * floorDance.danced.perPass && k(p) !== k(p - 1); }), 'Next end effect jumps to a time through where who waits out changes');
   await p.evaluate(() => { seek(3 * floorDance.danced.perPass); });
   await p.evaluate(() => { settings.forNow('loop', 'figure'); seek(3 * floorDance.danced.perPass + 9); setPlaying(true); });
@@ -552,7 +553,7 @@ let PAGE;
 
   // Settings: music starts off; hands toggle; references open in a pop-up.
   check(await p.evaluate(() => !$('music').checked && $('melody').checked), 'music starts off, with the fiddle ready to join in');
-  await p.click('#hands'); await p.waitForTimeout(100); await p.click('#hands'); await p.waitForTimeout(100);
+  await pressBar('#hands'); await p.waitForTimeout(100); await pressBar('#hands'); await p.waitForTimeout(100);
   check(await p.evaluate(() => $('hands').checked), 'the hands switch turns off and back on');
   // Stats for nerds: every size the engine uses is named and has its unit.
   { const ph = await p.evaluate(() => ({ missing: Object.keys(floorDance.danced.P).filter(k => !PHYSICS.some(([, l]) => l.some(q => q[0] === k))), extra: PHYSICS.flatMap(([, l]) => l.map(q => q[0])).filter(k => !(k in floorDance.danced.P)), html: physicsHtml(floorDance.danced.P).replace(/<[^>]+>/g, '|') }));

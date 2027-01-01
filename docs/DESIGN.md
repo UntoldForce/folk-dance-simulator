@@ -1674,7 +1674,7 @@ A laptop's browser shows about 1536 × 735 of page, or 1366 × 620. There the fl
   A height somebody has dragged is still theirs. Over eight parts, the rows scroll.
 - **The editor beside it.** Under 820 tall, what comes before the moves is closer together, and there are four moves across.
 
-With four parts and the editor open, the floor went from 160 to about 385 at 1536 × 735, and to 322 at 1366 × 620. `tests/windows-browser.js` measures six sizes of screen, with four parts and with six.
+With the editor open, the floor went from 160 to 355 at 1536 × 735 (six parts), and from 160 to 322 at 1366 × 620 (four). `tests/windows-browser.js` measures seven sizes of screen, with four parts and with six.
 
 ## One menu (December 2026, Ryan)
 The menu had grown into three things that didn't match: a list of buttons, a Settings panel of boxes, and a Fun stuff panel. They're one window now:
