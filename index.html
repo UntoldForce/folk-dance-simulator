@@ -21965,11 +21965,11 @@ function chestOf(q) {
 // wrist has got to, keeps it on the outside of them, and says which way the fingers go, along their back and never into it.
 // (`wide` and `broad`: how big they are front to back, and side to side.)
 function armRound({ mate, wide = 1, broad = wide }, s) {
-  const C = chestOf(mate), z = mate.s || 1, g = z * (mate.girth || 1), A = 0.105 * g * wide, B = 0.155 * g * broad, t = 0.1, at = (f, l, u) => V3.add(V3.add(V3.add(C.W, C.X, f), C.Y, l), C.up, u);
+  const C = chestOf(mate), z = mate.s || 1, g = z * (mate.girth || 1), A = 0.105 * g * wide, B = 0.155 * g * broad, t = 0.17, at = (f, l, u) => V3.add(V3.add(V3.add(C.W, C.X, f), C.Y, l), C.up, u);
   const off = (f, l, pad) => (Math.abs(f / (A + pad)) ** 2.5 + Math.abs(l / (B + pad)) ** 2.5) ** 0.4;   // (1 on their outline, `pad` out from it; more outside)
   const lay = end => {
     const d = V3.sub(end, C.W), u = V3.dot(d, C.up); let f = V3.dot(d, C.X), l = V3.dot(d, C.Y); const o = off(f, l, 0.03 * s); if (o < 1) { f /= o; l /= o; }
-    const w0 = Math.atan2(0.07 * g * broad - l, -(A + 0.014) - f), clear = by => [0.04, 0.07, 0.1].every(n => off(f + n * s * Math.cos(w0 - by), l + n * s * Math.sin(w0 - by), 0.004) >= 1);
+    const w0 = Math.atan2(0.07 * g * broad - l, -(A + 0.014) - f), clear = by => [0.04, 0.07, 0.1].every(n => off(f + n * s * Math.cos(w0 - by), l + n * s * Math.sin(w0 - by), 0.016) >= 1);
     let lo = 0, hi = 1.4; if (clear(0)) hi = 0; else for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; if (clear(m)) hi = m; else lo = m; }
     return { wrist: at(f, l, u), fingers: V3.norm(V3.add(V3.add(V3.add([0, 0, 0], C.X, Math.cos(w0 - hi)), C.Y, Math.sin(w0 - hi)), C.up, 0.1)) };
   };
