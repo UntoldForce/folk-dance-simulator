@@ -15,8 +15,8 @@ Dance floor, or travel to it on the dance map (the pin on the floor) and press *
 | Norse Hall | Portland, Oregon (1928, Elmer Feig, for the Sons of Norway's Grieg Lodge) | 18.3 × 21.3 m, 7.3 m high | The floor's size, 60 × 70 feet, and the stage's, 21 × 34 feet, are [the lodge's own](https://www.grieglodge.org/norse-hall-rental-spaces); the architect, the year and the F. C. Baker lamps are from [its history](https://www.grieglodge.org/historic-norse-hall). The rest is measured from the lodge's photo, [Bill Ward's from Raindance 2010](https://www.flickr.com/photos/billward/4577228631/) and stills of [Raindance's videos](https://www.portlandraindance.org/videos), looked at only (below). |
 | Laurel Theater | Knoxville, Tennessee (1897 or 1898, George Barber & Co., as the Fort Sanders Presbyterian Church; rebuilt after a fire in 1982) | 12.4 × 9.4 m, and a room 4.8 m deep under the balcony; 6.65 m high, 4.35 at the stage | Photos looked at only: [the theater's own](https://laureltheater.org/community-dances) of dances and a jam, stills of Harrison Keely's videos of contra dances there (2026), and Visit Knoxville's. Measured from six of them, and checked against the building's outline on [OpenStreetMap](https://www.openstreetmap.org) (below). |
 | Kennedy Hall, Cecil Sharp House | Primrose Hill, London, England (1929 and 1930, Henry Martineau Fletcher; partly rebuilt by 1951) | 21.4 × 13.4 m of floor, steps to sit on round three sides of it, 24.1 m from wall to wall; 7.5 m high at the walls, 9 m in the middle | The floor's size, 21 × 12 m, and the stage's, 8 × 3 m and 60 cm high, are [the house's own](https://www.folkengland.org/cecil-sharp-house/our-spaces/kennedy-hall/). The rest is measured from the 360° tour on that page (Ideal Insight, 2017), with photos of dances on [the London Barndance's site](https://www.barndance.org/pictures) (2006 to 2021), all looked at only (below). The architect and the years: [Historic England](https://historicengland.org.uk/listing/the-list/list-entry/1130379). **The painting is ours, not the real one** (below). |
-| Gild Hall | Arden, Delaware (a barn of about 1850, made into the village's hall in 1910 by William Price) | 13.4 × 16.8 m, 6.2 m high | The size, about 47 × 44 feet with a stage of 23 × 22, is the [Arden Club's own](https://ardenclub.org/rent-the-gild-hall); the stage's height, 3 feet, is from [Arden Concerts](https://ardenconcerts.com/venue-specs). The rest is measured from Ryan's own photos and from other people's on the web, looked at only (below). History: [SAH Archipedia](https://sah-archipedia.org/node/10227). |
-| Suzanne Patterson Center | Princeton, New Jersey (now the Center for Modern Aging) | 13.1 × 19.2 m, 7.9 m high at the ridge | Its length and width are the center’s own: “Large Activity Room, 63' × 43'” on [its rental page](https://cmaprinceton.org/our-buildings/). Everything else is measured from Ryan’s own photos from dances there (below). |
+| Gild Hall | Arden, Delaware (a barn of about 1850, made into the village's hall in 1910 by William Price) | 14.3 × 19.9 m, 6.65 m high | The size, about 47 × 44 feet with a stage of 23 × 22, is the [Arden Club's own](https://ardenclub.org/rent-the-gild-hall); the stage's height, 3 feet, is from [Arden Concerts](https://ardenconcerts.com/venue-specs). The rest is measured from Ryan's own photos of every wall (January 2027), looked at only (below). History: [SAH Archipedia](https://sah-archipedia.org/node/10227). |
+| Suzanne Patterson Building | Princeton, New Jersey | 13.1 × 19.2 m, 7.9 m high at the ridge | Its length and width are from the people who rent it out, the Center for Modern Aging: “Large Activity Room, 63' × 43'” on [its rental page](https://cmaprinceton.org/our-buildings/). Everything else is measured from Ryan’s own photos from dances there (below). |
 | Cambridge Masonic Hall, the Carr Banquet Hall | Porter Square, Cambridge, near Boston, Massachusetts (1910, Frederick B. Furbish) | 14.3 × 18.9 m, 4.9 m high | Its length and width, 47 × 62 feet, are [the hall's own](https://1950massave.com/banquethall/), and so is the stage, 21 × 24. The rest is measured from photos there, on [Jeff Kaufman's blog](https://www.jefftk.com/p/glycol-far-uvc-and-cfm-measurement-at-bida) (a BIDA dance, September 2025) and in [Cambridge Day](https://www.cambridgeday.com/2024/04/29/contra-dances-are-lively-colorful-and-welcoming-and-numbers-show-people-are-eager-to-take-part/) (another, April 2024) (below). |
 | Peterborough Town House, the Upper Hall | Peterborough, New Hampshire (1918, Benjamin F. W. Russell, of Little & Russell, Boston; repaired by the town, 2018 to 2020) | 18.0 × 17.4 m, and 7.2 m more over the balcony; 8.5 m high | Stills of contra dance films made there in October 2024 and December 2023 (YouTube), others from 2016, a postcard of about 1918 and a photo of a concert, looked at only. The size is measured from seven of them; the windows are checked against [the National Register's papers](https://npgallery.nps.gov/AssetDetail/NRIS/96000194) (below). |
 | Nelson Town Hall | Nelson, New Hampshire (1846, with timbers from the meetinghouse of the 1780s) | 10.1 × 11 m, 3.75 m high | The building's size, 34 × 48 feet, is on record at [Nelson In Common](https://nelsonincommon.org), the town's history site; [New Hampshire Magazine](https://www.nhmagazine.com/the-lure-of-the-dance/) (2006) gives the dance floor as about 10 × 12 yards. The rest is from photos of dances there, in the same magazine, the Keene Sentinel and [Discover Monadnock](https://discovermonadnock.com/blog/dancing-forever-in-the-nelson-town-hall/) (below). |
@@ -46,8 +46,8 @@ Dance floor, or travel to it on the dance map (the pin on the floor) and press *
 ![Norse Hall in Portland, from the door](pictures/hall-portland.jpg)
 ![The Laurel Theater in Knoxville, from the door](pictures/hall-knoxville.jpg)
 ![Kennedy Hall in London, from its west end](pictures/hall-london.jpg)
-![The Gild Hall in Arden, from the door](pictures/hall-arden.jpg)
-![The Suzanne Patterson Center, from the door](pictures/hall-princeton.jpg)
+![The Gild Hall in Arden: from the bar, and from the stage](pictures/hall-arden.jpg)
+![The Suzanne Patterson Building, from the door](pictures/hall-princeton.jpg)
 ![The Cambridge Masonic Hall, from the door](pictures/hall-boston.jpg)
 ![The Peterborough Town House, from the door](pictures/hall-peterborough.jpg)
 ![The Nelson Town Hall, from the door](pictures/hall-nelson.jpg)
@@ -289,27 +289,34 @@ room 47 × 62 feet, each could be worked out by itself, to about a hand's width,
   brick behind the stage. The 2025 photo shows plain brick there, so that's what is drawn.
 - The map had this place as Beantown Stomp, a weekend a year. It's now the hall, under Boston, since BIDA dances there three Sundays a month; the Stomp is on its card. Its id is still `beantown`.
 
-**How Princeton was measured.** Six of Ryan’s nine photos (the others are close to the same) were lined up with each other by the lines on the floor, the rail
-round the walls and the tops of the partitions. With the room 63 feet long, as the center says, they make it 42 feet wide; the center says 43. The room is built inside a bigger steel shed:
-two of its walls stop at 10 feet, and the roof goes on over them, so its ridge isn't over the middle of the dance floor (`gableOf`). Heights come from the
+**How Princeton was measured.** Nine of Ryan’s twelve photos (the others are close to the same) were lined up with each other by the lines on the floor, the rail
+round the walls and the tops of the partitions. With the room 63 feet long, as the rental page says, the first six make it 42 feet wide; the page says 43. The room is built inside a bigger steel shed:
+two of its walls stop short, and the roof goes on over them, so its ridge isn't over the middle of the dance floor (`gableOf`). Heights come from the
 photos too, taking the doors to be the usual 6 feet 8.
 
-- **The lines on the floor** are taken to be pickleball, which the center does play here: 10 feet between the side and the middle, 14 feet between the two lines nearest the net (13½ measured),
+- **The closets and the emergency exit** are from three photos that Ryan took of that side (January 2027), which agree with each other to about 2 inches. There are seven closets, each with
+  a small letter over it: A at the far end to G beside the band, and a closet 5 round the corner, behind the band. Between F and E, 14 to 19 feet from the band's wall, the wall the closets
+  are in stops, and the emergency exit is at the back of the gap: one navy door with a bar to push, with its sign higher up and a fire extinguisher beside it. There's another gap between B and A.
+  That wall is 9 feet 1 high, and the closets are about 3 feet deep, measured; they're drawn 2 feet 4 deep, because the room is drawn 43 feet wide.
+- **The wall behind the band** is from the same photos: closet 5, a low panel of cloth with a notch for the thermostat, then navy double doors, with more cloth above the rail and a vent on each side.
+- **The lines on the floor** are taken to be pickleball, which is played here: 10 feet between the side and the middle, 14 feet between the two lines nearest the net (13½ measured),
   15 from there to the end (14¼ measured), and a tick where the net goes. What doesn't fit is that the two near the net run on across the room. They're drawn as the photos show them.
-- **From Ryan, who dances there**: along the closets' wall (on the left as you face the band), one closet in the corner, then the one-door emergency exit, then the other closets.
-  That order is as Ryan recalls it. Also the chairs that often stand in front of the closets, and the sound desk in that corner.
-- **Guessed**: the left half of the wall behind the band, which no photo shows (so how many navy doors there are, too); how many closets there are along the west side (Ryan says it's a row of them;
-  three pairs can be seen, and there's room for five and the emergency exit); what the emergency exit and the sound desk look like, and exactly where they are; the way out past the kitchen; and what's in the storage corner.
-- **Left out or changed**: the center's logo. The banner is ours, in the same place and size. The party decorations in some of the photos aren't there, and the piano is back against its wall.
+- **From Ryan, who dances there**: two closets between the band's corner and the emergency exit, then the others; the chairs that often stand in front of the closets; and the sound desk in that corner.
+  The table, the open cases on it, the mixing board and the loudspeaker on a pole are like the ones in his photos. The loudspeaker is nearer the corner than in the photos, so four lines fit.
+- **Guessed**: what's in the second gap (a tree stood in it in December); the way out past the kitchen; and what's in the storage corner, and how deep it is.
+- **Left out or changed**: the logo on the banner. The banner is ours, in the same place and size. The party decorations in some of the photos aren't there, and the piano is back against its wall.
+- **The name**: Ryan confirmed that it's the Suzanne Patterson Building. The Center for Modern Aging is a tenant, and its own pages call the building that too. In a longer room there are more closets in the middle, without letters.
 
-**How Arden was measured.** *On record:* 44 feet wide, 47 feet from the front of the stage to the far end (which of the two numbers is the length was worked out from the
-photos), and a stage 23 feet wide and 3 feet high. *Measured,* by lining up four photos with each other and with those numbers: the three timber frames, about 15 feet
-apart, and how each is braced; the ceiling (6.2 m, sloping to 4.35 m at the walls); how far the stage comes out (2.5 m); and the doors, windows and pictures on the two long
-walls. The opening of the stage came out at 22.5 feet, which agrees. Ryan says the way in is a double door about halfway down the left wall as you face the band, with the
-stone fireplace to its left as you look at it. *Guessed:* the corner behind the bar (a closet and a refrigerator), the wall at the bar's end, which is worked out from a photo of
-the outside, the fireplace's opening, and how many fans there are. The two portraits by the big window are plain dark shapes: they're somebody's
-paintings of real people. Decorations that come and go are left out, but the small lights on the beams stay up all year. The timbers stand up to 1.2 m inside the walls at the floor and lean in
-above; four lines fit between them. For a long set the room gets longer, more frames and bays are added, and the bar moves up to the wall.
+**How Arden was measured.** *On record:* an upper hall of about 47 × 44 feet, and a stage 23 feet wide and 3 feet high. *Measured,* in January 2027, from eleven photos Ryan took of every
+wall: where each was taken from, and everything in them, was worked out together from those three sizes and the height of an ordinary door, to within a few pixels. The room came out at 47 feet (14.33 m) wide
+from wall to wall, and as far again from the front of the stage to the bar; 44 feet is what's left between the feet of the leaning posts. The first version had it 44 feet wide. The end wall is 3.5 m
+behind the front of the bar, and nobody dances through that (`foot`), so it isn't counted in how many fit. From the same photos: the three timber frames (4.7, 9.8 and 14.7 m from the
+stage's opening), the ceiling (6.65 m, sloping to 4.6 m at the walls) and its 2 × 4 foot tiles, the fireplace in its deep recess, the front doors with the hall's own sign over them, the slanting
+walls and steps on both sides of the stage, the bar, the sound booth and the doors and windows round them. Ryan says the way in is the double door about halfway down the left wall as you face the band,
+with the stone fireplace to its left as you look at it. *Guessed:* what's behind the booth's windows, how far the stage goes back behind its curtains, and the corner by the bar with the
+refrigerator and the windows beside it, part of which a Christmas tree hid. *Left out or changed:* the holiday decorations (the small white lights on the beams stay up all year); the brewery's sign by
+the bar, which is a plain green oval; the notices, which are blank; and the portraits, which are plain dark shapes, because they're pictures of real people. The windows show daylight, because the dance is in the
+afternoon. Four lines fit between the posts. For a long set the room gets longer, and more frames and bays are added. His photos show people, so they aren't here.
 
 **How Portland was measured.** *On record:* the floor, 60 × 70 feet. *Measured,* by putting the camera where the lodge's own photo was taken from and lining the two pictures
 up: the low aisle down each side (1.8 m deep, 2.8 m high), the arch (8.3 m wide inside its border), the stage (0.83 m high and 9.8 m wide at the front), the painted bands, the flags and
@@ -482,7 +489,7 @@ fewer ripples and no reflections (`low`), as it gets less of everything.
 Ryan, December 2026: "add a measurement for a comfortable number of dancers based on the hall's dimensions", warn when there are too many, and let people choose whether a hall grows.
 
 - **Comfortable** is worked out from the hall's own facts (its size, the stage, which way the lines run), so a new hall has its number by itself. It's the most dancers for which all of these are true (`ROOM_FOR.roomy`
-  in `src/scene/halls/kit.js`): 1.5 m between the outside lines and the walls, 1.1 m at the foot, and 1.86 m² (20 square feet) of floor for each dancer, with room at both ends for couples waiting out.
+  in `src/scene/halls/kit.js`): 1.5 m between the outside lines and the walls, 1.1 m at the foot, and 1.86 m² (20 square feet) of floor for each dancer, with room at both ends for couples waiting out. (At Arden the bar's end of the room, `foot`, doesn't count.)
 - **On a laid floor** (the Flurry) they stay on the floor, 0.6 m from its edge to be comfortable and 0.3 m at the most, because the way round them is off it. That makes 352 dancers comfortable there in a contra, and 416 a squeeze. Wikipedia has
   up to about 500 in one dance, so a real Flurry is fuller yet.
 - **Full** is the most that go in at all (`tight`): 0.9 m at the sides and 0.7 m at the foot. Between the two it's "a squeeze".

@@ -61,12 +61,12 @@ const hallDark = (id, night) => !!(night && HALLS[id] && HALLS[id].night), hallA
 const ROOM_FOR = { roomy: { side: 1.5, foot: 1.1, edge: 0.6, each: 1.86 }, tight: { side: 0.9, foot: 0.7, edge: 0.3, each: 0 } };
 function hallTakes(id, { x, y, dancers, kind }) {
   const h = HALLS[id]; if (!h) return 'roomy'; if (h.laid) { const fits = m => x + 2 * m.edge <= h.laid.W && y + 2 * m.edge <= h.laid.L && dancers * m.each <= h.laid.W * h.laid.L; return fits(ROOM_FOR.roomy) ? 'roomy' : fits(ROOM_FOR.tight) ? 'tight' : 'no'; }   // (a floor laid in a bigger room: they stay on it, and the way round is off it)
-  const [across, along] = danceAcross(h, { kind }) ? [y, x] : [x, y], W = h.W * (1 - 2 * (h.beside || 0)), L = h.L - h.apron;   // (beside a row of posts, there's only that side of the room, but nobody needs a way round next to them)
+  const [across, along] = danceAcross(h, { kind }) ? [y, x] : [x, y], W = h.W * (1 - 2 * (h.beside || 0)), L = h.L - h.apron - (h.foot || 0);   // (beside a row of posts, there's only that side of the room, but nobody needs a way round next to them)
   const fits = m => across + m.side + (h.beside ? ROOM_FOR.tight.side : m.side) <= W && along + (h.gap || 0.9) + m.foot <= L && dancers * m.each <= W * L; return fits(ROOM_FOR.roomy) ? 'roomy' : fits(ROOM_FOR.tight) ? 'tight' : 'no';
 }
 // The room for a dance whose dancers take up `b`; side: they dance across it (see hallPlace). It's longer or wider than the real one when they need it; `real`: only if they couldn't be in it at all.
 function hallRoom(id, b, side = false, night = false, real = false) {
-  const h = hallAt(id, night); if (!h) return null; const X = b.maxX - b.minX, Y = b.maxY - b.minY, W = Math.max(h.W, h.laid ? X + h.W - h.laid.W + 0.6 : real ? ((side ? Y : X) + 0.9) / (1 - 2 * (h.beside || 0)) : Math.ceil(h.beside ? 2 * X + 3.6 : (side ? Y : X) + 4)), L = Math.max(h.L, h.laid ? Y + h.L - h.laid.L + 0.6 : real ? (side ? X : Y) + h.apron + (h.gap || 0.9) + 0.6 : Math.ceil((side ? X : Y) + 7)), near = !!h.seats && (side ? Y : X) <= h.seats, key = [id, W, L, near, ...(h.air ? ['night'] : [])].join(); let r = hallCache.get(key);
+  const h = hallAt(id, night); if (!h) return null; const X = b.maxX - b.minX, Y = b.maxY - b.minY, W = Math.max(h.W, h.laid ? X + h.W - h.laid.W + 0.6 : real ? ((side ? Y : X) + 0.9) / (1 - 2 * (h.beside || 0)) : Math.ceil(h.beside ? 2 * X + 3.6 : (side ? Y : X) + 4)), L = Math.max(h.L, h.laid ? Y + h.L - h.laid.L + 0.6 : real ? (side ? X : Y) + h.apron + (h.gap || 0.9) + 0.6 + (h.foot || 0) : Math.ceil((side ? X : Y) + 7)), near = !!h.seats && (side ? Y : X) <= h.seats, key = [id, W, L, near, ...(h.air ? ['night'] : [])].join(); let r = hallCache.get(key);
   if (!r) { const k = hallKit(W, L, h.H, h); k.near = near; h.build(k, h); r = { ...k.light(), key, h, W, L, H: h.H, fans: k.fans || [] }; if (hallCache.size > 3) hallCache.clear(); hallCache.set(key, r); }
   return r;
 }

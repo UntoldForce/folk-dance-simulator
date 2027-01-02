@@ -13,7 +13,7 @@
 //   rings: the floor's boards run round the room, along the nearest wall, and meet at the corners: all the way in if it's true, or as far in as this (metres), with boards the length of the room beyond. 'octagon': in eight-sided rings round the middle of the floor.
 //   aisle: if there's a low aisle down each side: its height, its depth, and how far in from the outer wall things reach above it (flags on poles).
 //   Higher up than the aisle, a wall is in your way from there on.
-//   apron: how far the stage comes out from its wall; deck: how high it is; open: how far across from its middle you can see it, if there are curtains (the band keeps to that). lamps: [x, y, z, how far it reaches, how bright]. build: the room.
+//   apron: how far the stage comes out from its wall; deck: how high it is; open: how far across from its middle you can see it, if there are curtains (the band keeps to that). foot: metres at the other end that nobody dances through, if there's a bar there. lamps: [x, y, z, how far it reaches, how bright]. build: the room.
 // Each hall is a file of its own: its facts first (`HALLS.nelson = {…}`), then the function that builds it. The menu goes
 // by the order of their places on the map (src/places/famous-places.js), so src/index.html lists them in the same order. To add one: docs/HALLS.md.
 const HALLS = {};
