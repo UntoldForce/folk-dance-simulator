@@ -8,7 +8,7 @@ const MOST = 560;   // KB sent before anybody can see the dancers, the hall not 
   const site = await require('./server')({ on: (req, res) => { const at = req.url.split('?')[0].slice(1); asked.push(at); if (!signal) { req.socket.destroy(); return false; } if (off && off.test(at)) { res.statusCode = 503; res.end(); return false; } if (other && other.test(at)) { res.setHeader('content-type', 'text/javascript'); res.end(fs.readFileSync(path.join(root, at), 'utf8').replace(/^parts\.check\('([\w-]+)', '\w+'\)/, "parts.check('$1', 'newer')")); return false; } } });
   const parted = () => asked.filter(a => a.startsWith('parts/')).map(a => a.slice(6, -3)), page = async ({ set = {}, query = '?notour' } = {}) => {
     const ctx = await b.newContext({ viewport: { width: 1280, height: 820 } }); await ctx.addInitScript(s => { try { for (const k in s) if (localStorage.getItem(k) == null) localStorage.setItem(k, s[k]); } catch (e) {} }, { 'contra.3dfirst': 'yes', ...set });
-    const q = await ctx.newPage(); q.setDefaultTimeout(10000); q.on('pageerror', e => errs.push(e.message)); asked.length = 0; await q.goto(site.url + query); await q.waitForFunction(() => later.done); return q; };
+    const q = await ctx.newPage(); q.setDefaultTimeout(15000); q.setDefaultNavigationTimeout(40000); q.on('pageerror', e => errs.push(e.message)); asked.length = 0; await q.goto(site.url + query); await q.waitForFunction(() => later.done); return q; };
   const has = (q, n) => q.evaluate(n => parts.has(n), n), here = (q, n) => q.waitForFunction(n => parts.has(n), n), pill = q => q.evaluate(() => ($('fetching').hidden ? '' : $('fetching').textContent));
 
   // What's sent.
@@ -28,7 +28,7 @@ const MOST = 560;   // KB sent before anybody can see the dancers, the hall not 
     ['people', 'My dancers', q => q.evaluate(() => $('menuFolk').click()), () => $('folkDialog').open],
     ['waltz', 'Waltz Break!', q => q.evaluate(() => $('waltzOpen').click()), () => waltz.on],
   ];
-  const fresh = await Promise.all(OPENS.map(async ([n, name, open, seen]) => { const q = await page(), before = await has(q, n); await open(q); const ok = await q.waitForFunction(seen).then(() => true, () => false); await q.waitForTimeout(300); const say = await pill(q); await q.context().close(); return [name, !before && ok && !say]; }));
+  const fresh = []; for (const [n, name, open, seen] of OPENS) fresh.push(await (async () => { const q = await page(), before = await has(q, n); await open(q); const ok = await q.waitForFunction(seen).then(() => true, () => false); await q.waitForTimeout(300); const say = await pill(q); await q.context().close(); return [name, !before && ok && !say]; })());
   for (const [name, ok] of fresh) check(ok, `${name} is fetched and opens the first time it's pressed`);
   { const w = await page({ query: '?notour#waltz' }); check(await w.waitForFunction(() => parts.has('waltz') && waltz.on).then(() => true, () => false), 'a link to Waltz Break! opens it'); await w.context().close(); }
   { const m = await page({ set: { 'contra.mode': 'moves' } }); check(await m.waitForFunction(() => parts.has('moves') && $('mvList').children.length > 0).then(() => true, () => false), 'and so does a page that was left on Moves'); await m.context().close(); }

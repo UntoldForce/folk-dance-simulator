@@ -3,7 +3,7 @@
 // and node tests/editor-browser.js 2 (first visit, card box, sharing, phone and small windows).
 const PART = process.argv[2] || '';
 const path = require('path');
-const { chromium } = require('playwright');
+const { chromium } = require('playwright'), { wholly } = require('./page');
 // The page is served the way a website is, from a small local web server, rather than opened as a file: Chromium
 // sometimes loses everything a page opened from a file saved in the browser (its settings) when it reloads, which made
 // the check that the editor remembers its card after a reload fail now and then.
@@ -27,7 +27,7 @@ let PAGE;
   const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if (!ok) failures++; };
   const b = await chromium.launch();
   // (Everyone starts in 3D; these tests are of the flat floor, and choose it. tests/view3d-browser.js has the first visit.)
-  const fresh = b.newContext.bind(b); b.newContext = async o => { const c = await fresh(o); await c.addInitScript(() => { try { localStorage.setItem('contra.3dfirst', 'yes'); if (localStorage.getItem('contra.set.view3d') == null) localStorage.setItem('contra.set.view3d', 'off'); } catch (e) {} }); return c; };
+  const fresh = b.newContext.bind(b); b.newContext = async o => { const c = await fresh(o); await c.addInitScript(() => { try { localStorage.setItem('contra.3dfirst', 'yes'); if (localStorage.getItem('contra.set.view3d') == null) localStorage.setItem('contra.set.view3d', 'off'); } catch (e) {} }); const np = c.newPage.bind(c); c.newPage = async () => wholly(await np()); return c; };
   if (PART !== '2') {
   const p = await b.newPage({ viewport: { width: 1440, height: 1100 } });
   const pressBar = async sel => { if (await p.isHidden(sel)) await p.click('#tbMore'); await p.click(sel); if (await p.isVisible('#tbPop')) await p.keyboard.press('Escape'); };   // (what doesn't fit in the play bar is under More)

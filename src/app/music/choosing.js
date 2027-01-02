@@ -25,10 +25,12 @@ function musicTwins() {
 }
 for (const [a, b] of Object.entries(TWINS)) { settings.on(a, () => { tuneAbout(); musicTwins(); if (a !== 'tempo') { if (dancePlayer.playing) bandReady(); parts.ifHere('music', () => maker.again()); } }); $(b).onchange = () => { if (!settings.set(a, $(b).type === 'checkbox' ? $(b).checked : $(b).value)) musicTwins(); }; }
 tuneList();
+// What a tune in a medley is called: `v` is one of ours, or one of theirs (song:…).
+function nameOfTune(v) { const t = songOf(v) || TUNES.find(q => q.id === v); return t ? t.name : 'A tune that’s been deleted'; }
 // What's said under the menu: about the tune, and which one plays instead if the chosen one isn't as long as the dance.
 function tuneAbout() {
   const v = settings.tune, t = TUNES.find(x => x.id === v), plays = tuneFor(0), mine = mySong(), set = mySet();
-  if (set) { $('tuneAbout').textContent = `Your medley: ${set.medley.map(q => `${maker.nameOf(q.tune)} (${q.times})`).join(', then ')}. The last one goes on until the dance ends.`; return; }
+  if (set) { $('tuneAbout').textContent = `Your medley: ${set.medley.map(q => `${nameOfTune(q.tune)} (${q.times})`).join(', then ')}. The last one goes on until the dance ends.`; return; }
   if (mine) {
     const L = Score.beatsOf(mine), per = (floorDance.danced && floorDance.danced.perPass) || 64, n = Math.max(1, Math.round(L / per));
     $('tuneAbout').textContent = `Yours, with its own instruments, at the dance’s tempo. ${L === per ? 'It’s as long as the dance.' : L < per ? `It’s ${L} beats and the dance is ${per}, so it goes round again${per % L ? ', and starts afresh each time through the dance' : ''}.` : L === n * per ? `It lasts ${n} times through the dance.` : `It’s ${L} beats and the dance is ${per}, so ${L < n * per ? 'there’s a rest at the end' : 'its end is left off'}.`}`;

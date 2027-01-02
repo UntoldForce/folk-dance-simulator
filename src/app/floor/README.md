@@ -38,4 +38,5 @@ Anything else in here is the folder's own business. (`node tests/front-doors.js`
 - `canvas`, `floorPlace`: what the flat floor is drawn on; where things on it are now
 - `fitFloor`: fit it to the screen again
 - `followDancer`: what tapping a dancer does
+- `hallsBeen`: the halls they've danced in on this device, as parts of the page
 - `hallWords`: "toward the band", said right for the hall

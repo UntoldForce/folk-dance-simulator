@@ -20,7 +20,7 @@
 document.documentElement.setAttribute('data-look',l!=='auto'?l:matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');})();
 </script>
 <script>
-var PARTS={"waltz":"a6ba53c6","map":"eeffa6c2","people":"60af68c0","music":"9b44e4fc","nerds":"c9efa3ce","hall-glenEcho":"3073b548","hall-guidingStar":"c5eb0ce0","hall-amherst":"af4ac0cf","hall-wightman":"59118551","hall-arden":"c85085ba","hall-avonworth":"cea5d063","hall-kalmarNyckel":"7d4e9ada","hall-commodoreBarry":"d1d43042","hall-princeton":"f0169af1","hall-flurry":"1bf1a40b","hall-masonic":"35fbada0","hall-peterborough":"ecfd3fea","hall-nelson":"02758b5c","hall-scoutHouse":"489addee","hall-capitalGrange":"6ea44c02","hall-keithHouse":"46304382","hall-pinewoods":"4baaf3f3","hall-oldFarmers":"b20be732","hall-newYork":"15bb9f77","hall-brooklyn":"9273dd43","hall-mechanicsHall":"0e298ccf","hall-erinBallroom":"25824945","hall-tapestry":"30514fdc","hall-santaFe":"5ecac2ec","hall-phoenixIrish":"cb72164f","hall-avalon":"42d245d2","hall-carrillo":"9a658318","hall-norse":"791804b4","hall-laurel":"b9ce4fc4","hall-cecilSharp":"483fff75","moves":"1b6afb90"};
+var PARTS={"waltz":"a6ba53c6","map":"eeffa6c2","people":"60af68c0","music":"e2e115ec","nerds":"c9efa3ce","hall-glenEcho":"3073b548","hall-guidingStar":"c5eb0ce0","hall-amherst":"af4ac0cf","hall-wightman":"59118551","hall-arden":"c85085ba","hall-avonworth":"cea5d063","hall-kalmarNyckel":"7d4e9ada","hall-commodoreBarry":"d1d43042","hall-princeton":"f0169af1","hall-flurry":"1bf1a40b","hall-masonic":"35fbada0","hall-peterborough":"ecfd3fea","hall-nelson":"02758b5c","hall-scoutHouse":"489addee","hall-capitalGrange":"6ea44c02","hall-keithHouse":"46304382","hall-pinewoods":"4baaf3f3","hall-oldFarmers":"b20be732","hall-newYork":"15bb9f77","hall-brooklyn":"9273dd43","hall-mechanicsHall":"0e298ccf","hall-erinBallroom":"25824945","hall-tapestry":"30514fdc","hall-santaFe":"5ecac2ec","hall-phoenixIrish":"cb72164f","hall-avalon":"42d245d2","hall-carrillo":"9a658318","hall-norse":"791804b4","hall-laurel":"b9ce4fc4","hall-cecilSharp":"483fff75","moves":"1b6afb90"};
 (()=>{let h='glenEcho',flat=false;try{h=localStorage.getItem('contra.set.hall')||h;flat=localStorage.getItem('contra.set.view3d')==='off';}catch(e){}
 const n='hall-'+h;if(!flat&&Object.hasOwn(PARTS,n))document.head.append(Object.assign(document.createElement('link'),{rel:'preload',as:'script',href:'parts/'+n+'.js?v='+PARTS[n]}));})();
 </script>
@@ -15230,9 +15230,10 @@ $('muTuneAbout').textContent=$('tuneAbout').textContent;
 }
 for(const[a,b]of Object.entries(TWINS)){settings.on(a,()=>{tuneAbout();musicTwins();if(a!=='tempo'){if(dancePlayer.playing)bandReady();parts.ifHere('music',()=>maker.again());}});$(b).onchange=()=>{if(!settings.set(a,$(b).type==='checkbox'?$(b).checked:$(b).value))musicTwins();};}
 tuneList();
+function nameOfTune(v){const t=songOf(v)||TUNES.find(q=>q.id===v);return t?t.name:'A tune that’s been deleted';}
 function tuneAbout(){
 const v=settings.tune,t=TUNES.find(x=>x.id===v),plays=tuneFor(0),mine=mySong(),set=mySet();
-if(set){$('tuneAbout').textContent=`Your medley: ${set.medley.map(q=>`${maker.nameOf(q.tune)} (${q.times})`).join(', then ')}. The last one goes on until the dance ends.`;return;}
+if(set){$('tuneAbout').textContent=`Your medley: ${set.medley.map(q=>`${nameOfTune(q.tune)} (${q.times})`).join(', then ')}. The last one goes on until the dance ends.`;return;}
 if(mine){
 const L=Score.beatsOf(mine),per=(floorDance.danced&&floorDance.danced.perPass)||64,n=Math.max(1,Math.round(L/per));
 $('tuneAbout').textContent=`Yours, with its own instruments, at the dance’s tempo. ${L===per?'It’s as long as the dance.':L<per?`It’s ${L} beats and the dance is ${per}, so it goes round again${per%L?', and starts afresh each time through the dance':''}.`:L===n*per?`It lasts ${n} times through the dance.`:`It’s ${L} beats and the dance is ${per}, so ${L<n*per?'there’s a rest at the end':'its end is left off'}.`}`;
@@ -16340,13 +16341,15 @@ W.forEach((w,k)=>{const q=hemAt(j-1+k)[i];out[0]+=w*(q[0]-x);out[1]+=w*(q[1]-y);
 const clears=new Map(),first=cast.map(k=>c.dancers.findIndex(d=>d.id===k.id)),clearAt=j=>keep(clears,j,()=>{const t=Math.max(0,Math.min(c.total,j/GRID)),now=at(t).slice(0,c.dancers.length);return clearArms(armsRound(c,t,c.dancers.map((d,i)=>personAt(c,t,d,i,now[i],wearing(d),null)),now,sizes));});
 const clear=(people,t)=>{const x=t*GRID,wide=CLEAR.wide*GRID,near=[];let sum=0;for(let j=Math.ceil(x-wide+1e-9);j<x+wide;j++){const u=(j-x)/wide,w=(1-u*u)**3;near.push([w,clearAt(j)]);sum+=w;}
 people.forEach((q,i)=>{const{X,Y}=chestOf(q);q.clear={};for(const h of['L','R']){let by=0,f=0,l=0,z=0;for(const[w,all]of near){const k=all[first[i]][h];by+=w*k.by;f+=w*k.f;l+=w*k.l;z+=w*k.z;}q.clear[h]=by/sum;const o=q.hands[h];o.x+=(X[0]*f+Y[0]*l)/sum;o.y+=(X[1]*f+Y[1]*l)/sum;o.z+=z/sum;}});return people;};
-m={at,hem,clear,sizes,cast,more:o.more||'',v:WARDROBE.v,fives:o.fives!==false};motions.set(c,m);return m;
+const ahead=t=>{const j0=Math.floor((t+CLEAR.wide)*GRID);for(let j=j0;j<=Math.min(j0+3,Math.ceil((c.total+CLEAR.wide)*GRID));j++)if(!clears.has(j)){clearAt(j);return true;}return false;};
+m={at,hem,clear,ahead,sizes,cast,more:o.more||'',v:WARDROBE.v,fives:o.fives!==false};motions.set(c,m);return m;
 }
 function peopleAt(c,t,o={}){
 if(c.one)return crowdAt(c,t,o);
 const T=Math.max(0,Math.min(c.total,t)),M=motionOf(c,o),now=M.at(T);
 return M.clear(armsRound(c,T,c.dancers.map((d,i)=>{const look=wearing(d);return personAt(c,T,d,i,now[i],look,DRAPE[look.kind]?M:null);}),now,M.sizes),T);
 }
+const peopleAhead=(c,t)=>{const m=motions.get(c.one||c);return!!m&&m.ahead(t);};
 function personAt(c,T,d,i,R,look,M){
 const lark=d.role==='lark',hand=h=>({x:R[h],y:R[h+1],z:R[h+2],w:Math.min(1,R[h+3]),five:R[h+4]});
 return{d,i,lark,look,feet:Contra.feetAt(c,d.id,T),hands:{L:hand(CH.L),R:hand(CH.R)},x:R[CH.x],y:R[CH.y],a:R[CH.a],s:look.s,girth:look.girth,lean:[R[CH.leanX],R[CH.leanY]],gaze:R[CH.gaze],swing:R[CH.swing],hz:R[CH.hz],hipTurn:R[CH.hip],sway:R[CH.sway],palm:[R[CH.palm],R[CH.palm+1]],turn:{L:R[CH.turnL],R:R[CH.turnR]},elbows:R[CH.elbows],up:{L:R[CH.upL],R:R[CH.upR]},hem:M?M.hem(T,i,R[CH.x],R[CH.y],R[CH.a]):null};
@@ -17420,7 +17423,7 @@ for(let k=from;k<from+count;k+=3){const a=of(i[k]),b=of(i[k+1]),d=of(i[k+2]);if(
 return{i:new Uint16Array(out),parts:got};
 }
 class CrowdKit{
-static able(gl){return!!(gl.getExtension('ANGLE_instanced_arrays')&&gl.getExtension('OES_texture_float')&&gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS)>=3&&gl.getParameter(gl.MAX_VARYING_VECTORS)>=8&&gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT).precision>0);}
+static able(gl){if(gl.isContextLost())return false;return gl.takesCrowds??=!!(gl.getExtension('ANGLE_instanced_arrays')&&gl.getExtension('OES_texture_float')&&gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS)>=3&&gl.getParameter(gl.MAX_VARYING_VECTORS)>=8&&gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER,gl.HIGH_FLOAT).precision>0);}
 constructor(gl,compile,points){
 Object.assign(this,{gl,compile,points,many:gl.getExtension('ANGLE_instanced_arrays'),programs:{},tables:{},list:gl.createBuffer()});const mesh=bodyMesh(),buf=(kind,data)=>{const b=gl.createBuffer();gl.bindBuffer(kind,b);gl.bufferData(kind,data,gl.STATIC_DRAW);return b;};
 this.shapes=CROWD.coarse.map(size=>{const q=plainerBody(mesh,size);return{i:buf(gl.ELEMENT_ARRAY_BUFFER,q.i),parts:q.parts};});this.cloths=CROWD.cloth.map(n=>{const q=clothMesh(...n);return{v:buf(gl.ARRAY_BUFFER,q.v),i:buf(gl.ELEMENT_ARRAY_BUFFER,q.i),n:q.i.length};});
@@ -17477,7 +17480,8 @@ const{cv}=this,compile=this.compile;let gl=this.gl;
 if(!gl)this.bare=this.level()===0;
 gl=gl||cv.getContext('webgl',{antialias:!this.bare,alpha:true,stencil:true,powerPreference:this.chosen>=0&&this.chosen<3||this.small?'low-power':'high-performance'});if(!gl)return false;this.gl=gl;this.auto=this.auto||GFX.begin(gl,this.settledAt);
 const mesh=bodyMesh(),skirt=clothMesh(),buf=(kind,data)=>{const b=gl.createBuffer();gl.bindBuffer(kind,b);if(data)gl.bufferData(kind,data,gl.STATIC_DRAW);return b;};
-const G=this.G={flat:compile(SHADERS.flat),room:compile(SHADERS.room),v:buf(gl.ARRAY_BUFFER,mesh.v),i:buf(gl.ELEMENT_ARRAY_BUFFER,mesh.i),quad:buf(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1])),strip:buf(gl.ARRAY_BUFFER),parts:mesh.parts,cv:buf(gl.ARRAY_BUFFER,skirt.v),ci:buf(gl.ELEMENT_ARRAY_BUFFER,skirt.i),cn:skirt.i.length,bv:buf(gl.ARRAY_BUFFER),bi:buf(gl.ELEMENT_ARRAY_BUFFER),band:0};G.fine=fineKit(gl,compile,G.quad);G.lit={};this.shaders(this.level()?'usual':'lowest');
+const G=this.G={flat:compile(SHADERS.flat),room:compile(SHADERS.room),v:buf(gl.ARRAY_BUFFER,mesh.v),i:buf(gl.ELEMENT_ARRAY_BUFFER,mesh.i),quad:buf(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1])),strip:buf(gl.ARRAY_BUFFER),parts:mesh.parts,cv:buf(gl.ARRAY_BUFFER,skirt.v),ci:buf(gl.ELEMENT_ARRAY_BUFFER,skirt.i),cn:skirt.i.length,bv:buf(gl.ARRAY_BUFFER),bi:buf(gl.ELEMENT_ARRAY_BUFFER),band:0};
+G.fine=fineKit(gl,compile,G.quad);G.lit={};this.shaders(this.level()?'usual':'lowest');
 return true;
 }
 shaders(kind){const{G,compile}=this;return G.lit[kind]||(G.lit[kind]=kind==='lowest'?{body:compile(LOWEST.of(SHADERS.body)),cloth:compile(LOWEST.of(SHADERS.cloth)),floor:compile(LOWEST.floor)}:{body:compile(SHADERS.body),cloth:compile(SHADERS.cloth),floor:compile(SHADERS.floor)});}
@@ -17498,12 +17502,15 @@ const light=fine&&hall&&roomLight(hall.room),nightly=!!(hall&&hall.h.air),lampLo
 if(fine)lightUp(cast,fine.lights,hall,light,lampLook);
 let crowd=null;if(scene.crowd)try{crowd=G.crowd||(G.crowd=new CrowdKit(gl,this.compile,G.v));crowd.shaders(fine?fine.lights:bare?-1:0);crowd.begin(scene.crowd,{VP,A,tall:Hh,light:fine&&{n:fine.lights,key:hall?hall.key:'plain',up:list=>lightUp(list,fine.lights,hall,light,lampLook)}});}catch(e){this.apart=true;console.error('The crowd could not be drawn at once:',e);return this.onPictures();}
 const{body:P,cloth:Q2}=fine?G.lit[fine.id]:this.shaders(bare?'lowest':'usual'),use=(p,v,ix,size,list)=>{gl.useProgram(p.p);gl.bindBuffer(gl.ARRAY_BUFFER,v);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ix);for(const n in p.a){gl.enableVertexAttribArray(p.a[n]);}for(const[n,k,at]of list)gl.vertexAttribPointer(p.a[n],k,gl.FLOAT,false,size,at);gl.uniformMatrix4fv(p.u.VP,false,view);gl.uniform3fv(p.u.eye,A.eye);gl.uniform1f(p.u.px,2*A.tan/Hh);};let view=VP;
+const edges=[[0,1],[0,-1],[1,1],[1,-1]].map(([r,s])=>{const e=[0,1,2,3].map(i=>VP[4*i+3]+s*VP[4*i+r]);return[...e,Math.hypot(e[0],e[1],e[2])];}),far=Math.hypot(...(hall&&hall.h.fall||[0.42,0.3]));
+const inView=(k,shadow,mirror)=>{const x=k.M[3],y=k.M[7],z=shadow?0:mirror?-k.M[11]:k.M[11],r=shadow?1.6+2.4*far:1.6;return edges.every(e=>e[0]*x+e[1]*y+e[2]*z+e[3]>-r*e[4]);};
 const lamps=fine&&(p=>{gl.uniform3fv(p.u.warm,lampLook.warm);gl.uniform3fv(p.u.cool,lampLook.cool);});
-const all=(shadow,mirror,soft)=>{view=soft?soft.VP:VP;const each=fine&&(soft?(p,k)=>{gl.uniform2fv(p.u.fall,k.lit.falls[soft.n]);gl.uniform2f(p.u.mode2,2,k.lit.dark[soft.n]);}:(p,k)=>{gl.uniform4fv(p.u.L,k.lit.L);gl.uniform4fv(p.u.around,k.lit.around);}),skip=k=>shadow&&k.still&&!(soft&&k.M[11]<0.1);const set=p=>{gl.uniform2f(p.u.mode,soft?2:shadow?1:0,mirror?-1:1);if(lamps)lamps(p);gl.uniform2fv(p.u.fall,hall&&hall.h.fall||[0.42,0.3]);gl.uniform3fv(p.u.glow,hall&&hall.h.glow||[0,0,0]);gl.uniform3fv(p.u.from,hall&&hall.h.from||[0,0,1]);gl.uniform3fv(p.u.shade,hall&&hall.h.shade||[1,1,1]);gl.uniform2f(p.u.mode2,soft?2:shadow?1:0,dark?0.42:0.24);},only=k=>k.hide&&!shadow&&!mirror;
+const all=(shadow,mirror,soft)=>{view=soft?soft.VP:VP;const each=fine&&(soft?(p,k)=>{gl.uniform2fv(p.u.fall,k.lit.falls[soft.n]);gl.uniform2f(p.u.mode2,2,k.lit.dark[soft.n]);}:(p,k)=>{gl.uniform4fv(p.u.L,k.lit.L);gl.uniform4fv(p.u.around,k.lit.around);}),skip=k=>shadow&&k.still&&!(soft&&k.M[11]<0.1)||!soft&&!k.made&&!k.still&&!inView(k,shadow,mirror);const set=p=>{gl.uniform2f(p.u.mode,soft?2:shadow?1:0,mirror?-1:1);if(lamps)lamps(p);gl.uniform2fv(p.u.fall,hall&&hall.h.fall||[0.42,0.3]);gl.uniform3fv(p.u.glow,hall&&hall.h.glow||[0,0,0]);gl.uniform3fv(p.u.from,hall&&hall.h.from||[0,0,1]);gl.uniform3fv(p.u.shade,hall&&hall.h.shade||[1,1,1]);gl.uniform2f(p.u.mode2,soft?2:shadow?1:0,dark?0.42:0.24);},only=k=>k.hide&&!shadow&&!mirror;
 for(const made of[false,true]){if(made&&!cast.some(k=>k.made))continue;const parts=made?played.parts:G.parts;use(P,made?G.bv:G.v,made?G.bi:G.i,POINT*4,[['p',3,0],['n',3,12],['m',4,24],['q',3,40],['s',1,52]]);set(P);
-for(const k of cast){if(!!k.made!==made||skip(k))continue;if(each)each(P,k);gl.uniform4fv(P.u.B,k.M);gl.uniform3fv(P.u.C,k.C);gl.uniform3fv(P.u.T,k.threads);gl.uniform2fv(P.u.pat,k.pat);gl.uniform4f(P.u.fade,...ground,k.dim);for(const n of only(k)?k.arms:[...k.parts,...(k.hair?[k.hair]:[]),...k.more])gl.drawElements(gl.TRIANGLES,parts[n][1],gl.UNSIGNED_SHORT,parts[n][0]*2);}}
+for(const k of cast){if(!!k.made!==made||skip(k))continue;if(each)each(P,k);gl.uniform4fv(P.u.B,k.M);if(!shadow){gl.uniform3fv(P.u.C,k.C);gl.uniform3fv(P.u.T,k.threads);gl.uniform2fv(P.u.pat,k.pat);gl.uniform4f(P.u.fade,...ground,k.dim);}
+for(const n of only(k)?k.arms:[...k.parts,...(k.hair?[k.hair]:[]),...k.more])gl.drawElements(gl.TRIANGLES,parts[n][1],gl.UNSIGNED_SHORT,parts[n][0]*2);}}
 for(const n in P.a)gl.disableVertexAttribArray(P.a[n]);use(Q2,G.cv,G.ci,16,[['g',4,0]]);set(Q2);gl.uniform1f(Q2.u.t,t%100);
-for(const k of cast){const s=k.skirt;if(!s||skip(k)||only(k))continue;if(each)each(Q2,k);gl.uniform4fv(Q2.u.B,k.M.subarray(0,12));gl.uniform3fv(Q2.u.C,s.color);gl.uniform3fv(Q2.u.T,k.threads);gl.uniform1f(Q2.u.pat,k.pat[1]);gl.uniform2fv(Q2.u.weave,s.weave);gl.uniform3fv(Q2.u.cut,s.cut);gl.uniform4fv(Q2.u.hem,s.hem);gl.uniform3fv(Q2.u.leg,s.legs);gl.uniform4f(Q2.u.fade,...ground,k.dim);gl.drawElements(gl.TRIANGLES,G.cn,gl.UNSIGNED_SHORT,0);}
+for(const k of cast){const s=k.skirt;if(!s||skip(k)||only(k))continue;if(each)each(Q2,k);gl.uniform4fv(Q2.u.B,k.M.subarray(0,12));if(!shadow){gl.uniform3fv(Q2.u.C,s.color);gl.uniform3fv(Q2.u.T,k.threads);gl.uniform1f(Q2.u.pat,k.pat[1]);gl.uniform2fv(Q2.u.weave,s.weave);gl.uniform4f(Q2.u.fade,...ground,k.dim);}gl.uniform3fv(Q2.u.cut,s.cut);gl.uniform4fv(Q2.u.hem,s.hem);gl.uniform3fv(Q2.u.leg,s.legs);gl.drawElements(gl.TRIANGLES,G.cn,gl.UNSIGNED_SHORT,0);}
 for(const n in Q2.a)gl.disableVertexAttribArray(Q2.a[n]);if(crowd)crowd.draw({use,set,fall:hall&&hall.h.fall||[0.42,0.3],plainer:soft?2:shadow||mirror?1:0,ground,t,n:soft?soft.n:0});if(gpu)gpu.draw(cast,{VP:view,soft:!!soft,lamps,each,eye:A.eye,px:2*A.tan/Hh,shadow,mirror,dark:dark?0.42:0.24,ground,t,hall:hall&&hall.h});};
 const shiny=!low&&view1!=='above'&&!ship&&shine>0;
 const[ex,ey]=hall?hall.back(A.eye[0],A.eye[1]):[0,0],side=hall&&hall.W/2-(hall.h.aisle&&A.eye[2]>hall.h.aisle[0]-0.1?hall.h.aisle[2]:0),shown=hall?['N','S','E','W','C','deck'].filter(n=>({N:ey<0,S:ey>-hall.L,E:ex<side,W:ex>-side,C:A.eye[2]<(hall.h.under?hall.h.under(ex,hall,ey):hall.H)-0.05})[n]!==false):[];me.walls=shown.join(' ');
@@ -17625,6 +17632,7 @@ const level=renderer.level();if(this.drawnAt!==level){this.drawnAt=level;if(o.on
 const box=this.el.getBoundingClientRect(),size={w:Math.max(2,box.width),h:Math.max(2,box.height),dpr:window.devicePixelRatio||1},mine=folks.mine();
 const key=[t,size.w,size.h,size.dpr,level,settings.shine,WARDROBE.v,this.pictures,camera.view,camera.yaw,camera.tip,camera.zoom,q.people?now:JSON.stringify(q),JSON.stringify(tokens)].join('|');if(key===this.key&&this.c===c&&camera.settled)return;this.key=key;this.c=c;
 renderer.draw(sceneAt(c,t,{mine,...q},camera,{size,gap,colors:tokens,roles:o.roles||WARDROBE.roles,stage:o.stage!==false,crowds:renderer.crowds}));
+if(q.playing&&!this.ahead&&window.requestIdleCallback){this.ahead=true;requestIdleCallback(left=>{this.ahead=false;while(left.timeRemaining()>6&&peopleAhead(c,t));});}
 }
 hear(){
 const down=new Map();let moved=0,pinch=0;

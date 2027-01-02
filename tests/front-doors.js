@@ -1,8 +1,9 @@
 // Checks that the code keeps to its folders. The page's files are pasted together, so nothing but this stops one from using whatever it
-// likes of another's. Two rules (DESIGN.md, "A front door for each folder"):
+// likes of another's. Three rules (DESIGN.md, "A front door for each folder" and "Opening quickly"):
 //   1. A layer never reaches up: facts, the engine, bodies, scenes, renderers, the app. And only the app touches the page.
 //   2. Each folder has a front door: the names under "What others may use" in its README.md. Anything else is its own business, and what is on
 //      the list is only changed by the folder itself.
+//   3. What's in a part of the page that comes later (src/index.html says what is) is only used through `parts.use`, `parts.when` or `parts.ifHere`: until somebody needs it, it isn't there.
 // Run it with: node tests/front-doors.js            (the engine and the figures are one function, so the page's scripts can't see inside them)
 //              node tests/front-doors.js list      which names each folder uses of the others, for filling in a README
 const fs = require('fs'), path = require('path'), src = path.join(__dirname, '..', 'src');
@@ -23,13 +24,14 @@ const madeBy = n => (n.type === 'VariableDeclaration' ? n.declarations.flatMap(d
 
 // Every name a file uses that isn't its own, a parameter's or a loop's; `changed` are the ones it sets.
 function namesIn(tree) {
-  const used = new Set(), changed = new Set();
+  const used = new Set(), changed = new Set(), waits = new Map();   // (waits: for each name, the parts that are sure to be here each time it's used)
   const varsIn = (n, out) => { if (!n || typeof n !== 'object') return out; if (Array.isArray(n)) { n.forEach(x => varsIn(x, out)); return out; }   // (`var` belongs to the whole function)
     if (!n.type || /Function/.test(n.type)) return out; if (n.type === 'VariableDeclaration' && n.kind === 'var') madeBy(n).forEach(x => out.add(x)); for (const k in n) if (k !== 'type') varsIn(n[k], out); return out; };
-  const walk = (n, own) => {
+  const walk = (n, own, sure = []) => {
     if (!n || typeof n !== 'object') return;
-    if (Array.isArray(n)) { n.forEach(x => walk(x, own)); return; }
+    if (Array.isArray(n)) { n.forEach(x => walk(x, own, sure)); return; }
     if (!n.type) return;
+    if (n.type === 'CallExpression' && n.callee.type === 'MemberExpression' && n.callee.object.name === 'parts' && /^(use|when|ifHere)$/.test(n.callee.property.name) && n.arguments[0].type === 'Literal') { walk(n.callee, own, sure); walk(n.arguments.slice(1), own, [...sure, n.arguments[0].value]); return; }
     if (/Function/.test(n.type)) {
       own = new Set([...own, ...n.params.flatMap(made), ...(n.id ? [n.id.name] : []), ...varsIn(n.body, new Set()), 'arguments']);
     } else if (n.type === 'ClassExpression' && n.id) own = new Set([...own, n.id.name]);
@@ -37,18 +39,18 @@ function namesIn(tree) {
     else if (n.type === 'SwitchStatement') own = new Set([...own, ...n.cases.flatMap(c => c.consequent.flatMap(madeBy))]);
     else if (/^For/.test(n.type)) own = new Set([...own, ...[n.init, n.left].flatMap(x => (x ? madeBy(x) : []))]);
     else if (n.type === 'CatchClause') own = new Set([...own, ...made(n.param)]);
-    if (n.type === 'Identifier' && !own.has(n.name)) used.add(n.name);
+    if (n.type === 'Identifier' && !own.has(n.name)) { used.add(n.name); waits.set(n.name, [...(waits.get(n.name) || []), sure]); }
     if (n.type === 'AssignmentExpression' || n.type === 'UpdateExpression') for (const x of made(n.left || n.argument)) if (!own.has(x)) changed.add(x);
     if (n.type === 'MemberExpression' && n.object.name === 'document' && n.property.name === 'createElement') return;   // (a blank canvas to paint on isn't the page)
     for (const k in n) {
       if (k === 'type' || (k === 'label' && n.type !== 'Property')) continue;
       if (k === 'property' && n.type === 'MemberExpression' && !n.computed) continue;   // (the b in a.b, and in { b: 1 }, isn't a name)
       if (k === 'key' && !n.computed) continue;
-      walk(n[k], own);
+      walk(n[k], own, sure);
     }
   };
   walk(tree.body, new Set());
-  return { used, changed };
+  return { used, changed, waits };
 }
 
 const files = [...fs.readFileSync(path.join(src, 'index.html'), 'utf8').matchAll(/^<!-- include (\S+\.js) -->$/gm)].map(m => m[1]).filter(f => layerOf(f) !== 1);
@@ -73,6 +75,10 @@ for (const folder of new Set(files.map(folderOf))) {
   const text = fs.readFileSync(file, 'utf8');
   for (const f of files) if (folderOf(f) === folder && !text.includes('`' + f.slice(folder.length + 1) + '`') && !text.includes('`' + f.slice(folder.length + 1).split('/')[0] + '/`')) wrong.push(`src/${folder}/README.md doesn't say what's in ${f.slice(folder.length + 1)}.`);
 }
+
+// What's in a part. (The dancers people make are only ever asked about when there is one, and `folks` sees to it that the part has come by then.)
+const partOf = new Map(require('../tools/build.js').listed().lines.filter(l => l.file).map(l => [l.file, l.part || null])), SEEN_TO = ['render/3d/renderer.js folkGL', 'render/3d/renderer.js folkDressed', 'body/people/seats.js Folk'];
+for (const f of files) for (const [x, times] of info.get(f).waits) { const part = maker.has(x) && partOf.get(maker.get(x)); if (part && part !== partOf.get(f) && !SEEN_TO.includes(`${f} ${x}`) && times.some(sure => !sure.includes(part))) wrong.push(`src/${f} uses ${x}, which is in the part "${part}" and may not be here yet: parts.use('${part}', () => …), or parts.ifHere.`); }
 
 const borrowed = {};
 for (const f of files) {

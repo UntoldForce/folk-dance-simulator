@@ -41,7 +41,7 @@ function plainerBody({ v, i, parts }, size) {
 
 // One for each picture. `able(gl)`: whether this device can (nearly all can; if not, everybody's drawn one at a time).
 class CrowdKit {
-  static able(gl) { return !!(gl.getExtension('ANGLE_instanced_arrays') && gl.getExtension('OES_texture_float') && gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 3 && gl.getParameter(gl.MAX_VARYING_VECTORS) >= 8 && gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision > 0); }
+  static able(gl) { if (gl.isContextLost()) return false; return gl.takesCrowds ??= !!(gl.getExtension('ANGLE_instanced_arrays') && gl.getExtension('OES_texture_float') && gl.getParameter(gl.MAX_VERTEX_TEXTURE_IMAGE_UNITS) >= 3 && gl.getParameter(gl.MAX_VARYING_VECTORS) >= 8 && gl.getShaderPrecisionFormat(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT).precision > 0); }   // (asked once: some of these wait for the card to answer)
   constructor(gl, compile, points) {
     Object.assign(this, { gl, compile, points, many: gl.getExtension('ANGLE_instanced_arrays'), programs: {}, tables: {}, list: gl.createBuffer() }); const mesh = bodyMesh(), buf = (kind, data) => { const b = gl.createBuffer(); gl.bindBuffer(kind, b); gl.bufferData(kind, data, gl.STATIC_DRAW); return b; };
     this.shapes = CROWD.coarse.map(size => { const q = plainerBody(mesh, size); return { i: buf(gl.ELEMENT_ARRAY_BUFFER, q.i), parts: q.parts }; }); this.cloths = CROWD.cloth.map(n => { const q = clothMesh(...n); return { v: buf(gl.ARRAY_BUFFER, q.v), i: buf(gl.ELEMENT_ARRAY_BUFFER, q.i), n: q.i.length }; });

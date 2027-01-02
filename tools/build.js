@@ -109,7 +109,7 @@ function light() {
   return { page: bare, parts, wrong, files };
 }
 
-module.exports = { build: whole, whole, light };
+module.exports = { build: whole, whole, light, listed };
 if (require.main === module) {
   // (The reader of JavaScript that comes inside Node needs a word at the start.)
   if (!process.execArgv.includes('--expose-internals')) process.exit(require('child_process').spawnSync(process.execPath, ['--expose-internals', __filename, ...process.argv.slice(2)], { stdio: 'inherit' }).status);
