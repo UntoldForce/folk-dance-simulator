@@ -100,10 +100,10 @@ Each part must total 16 beats (8 bars); the parser checks this.
 
 ## Technology
 
-One HTML file, plain JavaScript, Canvas 2D for the floor, ordinary HTML for controls. No server.
+One page, plain JavaScript, Canvas 2D for the floor, ordinary HTML for controls. No server.
 
 - The page is written as many files, in `src/`, and `node tools/build.js` puts them together into `index.html` (December 2026, Nicole and Ryan). `index.html` stays in the
-  project, so it still opens by itself, but it's never edited by hand. For now the files are pasted one after another and nothing more; the names in one can be used in the others.
+  project, so it still opens by itself, but it's never edited by hand. Since January 2027 it has only what everybody needs, and fetches the rest when it's used ("Opening quickly"). For now the files are pasted one after another and nothing more; the names in one can be used in the others.
 
 - Since the engine gives every position at any moment, drawing is "clear and redraw every dot"; trails are simple lines.
 - Canvas stays smooth with hundreds of dancers; clicking a dancer is a nearest-dot lookup.
@@ -1615,8 +1615,8 @@ dance needs about 50. It's always dark on white, whatever the theme. On a comput
 
 **No signal.** Halls often have poor reception. On the project's website only, `sw.js` keeps the last copy of the page and
 `manifest.webmanifest` lets it have an icon on a phone or computer (`app/`). The newest version always comes first: the kept
-copy is only for when the website doesn't answer, or takes over 4 seconds. `index.html` on its own needs none of this and is still the
-whole app. The card box asks the browser not to clear it when space runs short.
+copy is only for when the website doesn't answer, or takes over 4 seconds. What's kept, and when, is in "Opening quickly". The page made as one file
+(`node tools/build.js --whole FILE`) needs none of this and is the whole app. The card box asks the browser not to clear it when space runs short.
 
 **Ease of use.** An accessibility checker (axe) went over every mode and window. The share button was 17 dots wide, and is now a
 proper thumb's size on a phone, as is the star; on a phone "Now playing:" gives its room to the dance's name; menus without names, thin
@@ -2052,7 +2052,7 @@ opened the menu, and Ryan took it away because the map is more fun. The menu sti
 
 ![A pet on its way to Peterborough in a minibus](pictures/dance-map.jpg)
 
-- **It works with no signal**, like everything else, so there are no map tiles and nothing is fetched. `EARTH` is Natural Earth's land, lakes,
+- **It works with no signal**, like everything else, so there are no map tiles: the whole map is one part of the page, fetched the first time it's opened and then kept. `EARTH` is Natural Earth's land, lakes,
   countries and states (public domain) to about a kilometer in North America and a few kilometers in Europe, Australia and New Zealand, packed into 37 KB by `tools/pack-map.js`.
   A shape that goes over the horizon is filled by following the edge of the ball. When the land right behind the ball is part of it, that comes out inside out and would paint every sea green (it did,
   halfway to Australia), so `fills` compares which way round it came out with which way it's stored (`way`) and turns it back. The map's test turns the globe to six such oceans.
@@ -2493,3 +2493,41 @@ From NOT-YET.md, the ones that could be read as something the simulator already 
 - **Sashay in and out** (`sideways` on a forward and back), for a circle: partners face, both hands joined, and slip into the middle and out.
 
 Following numbered neighbors far down a Becket set was tried and put back: NOT-YET.md says why.
+
+## Opening quickly (January 2027)
+Ryan: "as more halls are added, it can become a little slower on poor connections", and the core should come first, "while other things that are not necessary such as contra halls that are not in
+use are loaded later, or perhaps not loaded at all". By then the page was one file of 1,339 KB (as sent, packed), and every new hall added to everybody's wait.
+
+**What's sent.** `index.html` has what everybody needs: the engine, the dances, the floor in both views, the tunes, the editor and Learn. Everything else is a *part*, a file in `parts/` fetched when
+somebody uses it: the dance map, the move editor, the Music page, Waltz Break!, My dancers, Stats for nerds, and every hall by itself. So a new hall costs those who dance in it some
+10 KB, and everybody else its few facts for the menu. Comments and the spaces at the start of lines aren't sent either (`tools/bare.js`): nothing is renamed or squeezed, so a mistake can still be read and found.
+
+| | Before | Now |
+|---|---|---|
+| Sent to open the page | 1,339 KB | 505 KB |
+| First 3D picture, good connection | 1.0 s | 0.8 s |
+| … slow 4G and a slow phone | 10.9 s | 5.6 s |
+| … poor 3G and a slow phone | 31.8 s | 13.5 s |
+
+(Measured in Chromium on one computer, with the connection and the processor held back, so they're for comparing and not promises.)
+
+**How a part comes** (`src/app/shared/parts.js`). `src/index.html` marks what's in each (`<!-- part map -->`); halls need no mark. Code outside a part may only reach into it through `parts.use` (fetch it, then do this),
+`parts.when` (once it's here) or `parts.ifHere`. `tests/front-doors.js` reads the code and fails on anything else, which is how a saved medley's name was found to need the whole Music page. The button that was pressed
+says it's coming if that takes a moment, and that it couldn't if there's no signal. While a hall is on its way the dancers dance on a plain floor. The address of a part has a code made from its contents, so a page never gets
+a part that doesn't fit it; if the website has changed since the page was opened, it says to open the page again.
+
+**What waits** (`later`, `src/app/shared/page.js`). What everybody needs, but not in the first picture, is made afterwards, one thing at a time between pictures: the list of moves, the pet's 3D shape, and such.
+Instruments are made when somebody plays them, and a hall's shape is worked out a third faster.
+
+**With no signal** (`sw.js`). The page is the newest, unless it takes over 4 seconds; then the kept one opens, and the newer one is kept for next time. Parts are kept by their exact version.
+On a good connection the page quietly fetches all the tools, and the halls you've danced in, a few seconds after it opens, so they work in a hall with no reception; on a poor one it doesn't.
+**☰ Menu › Dance floor › Keep every hall** fetches all the halls.
+
+**Drawing.** What took longest in a picture was looked for, and the pictures had to stay the same to the dot (`tools/compare-halls.js`, `tools/compare-people.js`: 154 sets of them).
+- Keeping arms clear of people (`clearArms`) is worked out eight times a beat, so every few pictures one took longer than the rest. While the dance plays, the next ones are worked out in the browser's spare moments (`peopleAhead`).
+- Somebody who can't be in the picture, nor their shadow, nor their reflection, isn't drawn: about an eighth less to draw through a dancer's eyes, nothing from the hall, where everyone is in view.
+- Shadows aren't told colors, and the graphics card isn't asked twice what it can do.
+- **Tried, and taken out**: joining one dancer's pieces into fewer orders (6%), leaving out points that are there twice (1%), and shadows from a third of the points (2%), which also made the page start later. In a computer without a graphics card nearly
+  all the time goes on coloring dots, and only a lower setting (☰ Menu › Dance floor) helps that.
+
+`tests/loading-browser.js` checks all this, and fails if `index.html` grows past 560 KB as sent: then look for what could be a part.

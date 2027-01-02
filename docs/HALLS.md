@@ -501,7 +501,7 @@ Ryan, December 2026: "add a measurement for a comfortable number of dancers base
    photos are for looking at only. Write down where each fact came from.
 2. Make its file in `src/scene/halls/`, starting from a copy of one like it (`guiding-star.js` is the shortest), and add it to the list in `src/index.html`.
    Then find the place in `src/places/famous-places.js` (add it if it's new, or move it there from `more-places.js`; one outside North America stays in `world-places.js`),
-   take out its `wish` and write `hall: 'itsName'`, the same name as in `HALLS`. That's all the page needs: the hall joins the menu of
+   take out its `wish` and write `hall: 'itsName'`, the same name as in `HALLS`. That's all the page needs: the hall is fetched only when somebody dances in it, so one more doesn't make the page slower to open (DESIGN.md, "Opening quickly"); it joins the menu of
    dance halls, it becomes a gold star on the map, and its card gets a **Dance here** button.
 3. Look at it from **Door**, turning all the way round, and from **Hall**, with one line of dancers and with four; then next to the photos.
 4. Run `node tests/view3d-browser.js`: it tries every hall round contras, squares and circles, and fails if the room is too small,

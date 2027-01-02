@@ -59,7 +59,7 @@ New to contra dancing? Find a dance near you and go. Everyone was a beginner onc
 <details>
 <summary>For programmers</summary>
 
-The whole simulator is one page, [`index.html`](index.html): plain JavaScript and a canvas. Open the file and it runs. It's put together from the files in [`src/`](src): change those, then run `node tools/build.js`.
+The simulator is one page, [`index.html`](index.html), and the [`parts/`](parts) it fetches when they're used: plain JavaScript and a canvas, no libraries. Both are put together from the files in [`src/`](src): change those, then run `node tools/build.js`. For a copy in one file that runs anywhere, run `node tools/build.js --whole my-copy.html`.
 
 - **[Start here](docs/README.md)**: every document, and a map of the code. To help out: [working together](docs/CONTRIBUTING.md), [adding a move](docs/ADDING-A-MOVE.md), [pictures of moves](docs/ICONS.md) and the [style guide](docs/STYLE-GUIDE.md).
 - [`docs/DESIGN.md`](docs/DESIGN.md) says how it works and why; [`docs/FIGURES.md`](docs/FIGURES.md) says how each move is danced.
