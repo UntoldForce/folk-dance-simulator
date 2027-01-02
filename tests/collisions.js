@@ -3,7 +3,7 @@
 // than about 0.38 m they overlap on screen; a swing holds partners 0.5 m apart, a do-si-do passes back to back at 0.5 m.
 // Run: node tests/collisions.js   (add -v to list the closest approach in every move)
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const html = require('./whole')();
 const sandbox = {}; vm.createContext(sandbox);
 vm.runInContext(html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1] + '\nthis.Contra = Contra;', sandbox);
 const { Contra } = sandbox;

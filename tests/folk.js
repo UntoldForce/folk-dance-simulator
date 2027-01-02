@@ -1,7 +1,7 @@
 // The dancers people make (`Folk`): what one is made of, files of them from anybody, and who dances where.
 // node tests/folk.js
 const fs = require('fs'), path = require('path');
-const html = fs.readFileSync(process.env.PAGE || path.join(__dirname, '..', 'index.html'), 'utf8'), part = id => html.match(new RegExp(`<script id="${id}">([\\s\\S]*?)</script>`))[1];
+const html = require('./whole')(), part = id => html.match(new RegExp(`<script id="${id}">([\\s\\S]*?)</script>`))[1];
 const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 const Folk = new Function('rgb', part('folk') + '\nreturn Folk;')(rgb), C = new Function(part('engine') + '\nreturn Contra;')();
 let bad = 0, n = 0; const ok = (yes, what) => { n++; if (!yes) { bad++; console.log('FAIL  ' + what); } }, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);

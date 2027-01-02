@@ -15,13 +15,15 @@ const grip = (at, fingers, palm, elbow) => { const f = V3.norm(fingers), p = V3.
 const press = (at, fingers, palm, elbow) => { const f = V3.norm(fingers), p = V3.norm(V3.add(palm, f, -V3.dot(palm, f))); return { at: V3.add(V3.add(at, f, -0.112), p, -0.02), f, p, elbow }; };
 const moved = (h, d) => ({ ...h, at: V3.add(h.at, d) });
 
+// An instrument's colours. (They start at 3 in a palette of 16: the first three are for skin and cloth, which can have patterns.)
+const paintOf = P => { const names = Object.keys(P.paint); if (!P.C) { P.C = new Float32Array(48); names.forEach((n, i) => P.C.set(rgb(P.paint[n]).map(v => v / 255), (i + 3) * 3)); } return { C: P.C, of: n => { const i = names.indexOf(n); if (i < 0) throw new Error(`no ${n} in its paint`); return i + 3; } }; };
+
 // The shapes. (The dancers' model has no room left, so instruments are a model of their own, with the same kind of points.)
+// Each is made the first time somebody plays it: there are some thirty, and a band has five or six. `bandMesh(ids)` is the model with those in it, and whatever was wanted before (`v` and `i` are new lists when it has grown).
 let bandMade = null;
-function bandMesh() {
-  if (bandMade) return bandMade; const k = meshKit(), kit = {};
-  // (Colours start at 3 in a palette of 16: the first three are for skin and cloth, which can have patterns.)
-  const colours = p => { const names = Object.keys(p), C = new Float32Array(48); names.forEach((n, i) => C.set(rgb(p[n]).map(v => v / 255), (i + 3) * 3)); return { C, of: n => { const i = names.indexOf(n); if (i < 0) throw new Error(`no ${n} in its paint`); return i + 3; } }; };
-  const make = P => { const paint = colours(P.paint), mat = m => paint.of(m); let bone = 0; P.C = paint.C; if (!P.shapes) return;
+function bandMesh(ids = Object.keys(PLAYERS)) {
+  const had = bandMade && bandMade.has, want = ids.filter(id => !had || !had.has(id)); if (had && !want.length) return bandMade; const k = bandMade ? bandMade.k : meshKit(), has = had || new Set();
+  const make = P => { const paint = paintOf(P), mat = m => paint.of(m); let bone = 0; if (!P.shapes) return;
     const T = {
       part: (name, f) => k.part(name, () => { bone = 0; f(); }), bone: n => { bone = n; return T; },
       // A flat body with this outline ([x, y], the right way round for its middle), from z0 to z1: its front, its back and its side can be different colours. `bulge`: how far the front and back swell.
@@ -38,9 +40,9 @@ function bandMesh() {
       // A thin line from A to B (a string, a wire), `w` wide, seen from anywhere.
       wire: (A, B, w, m) => T.tube([[...A, w], [...B, w]], m, { n: 3, soft: 0 }),
     }; P.shapes(T); };
-  for (const id in PLAYERS) make(PLAYERS[id]);
+  for (const id of want) { has.add(id); make(PLAYERS[id]); }
   if (k.V.length / POINT > 65535) throw new Error('The band’s model is full: 65,535 points at most.');
-  return (bandMade = { v: new Float32Array(k.V), i: new Uint16Array(k.I), parts: k.parts, points: k.V.length / POINT });
+  return (bandMade = { k, has, get v() { return new Float32Array(k.V); }, get i() { return new Uint16Array(k.I); }, parts: k.parts, points: k.V.length / POINT });
 }
 // An outline from half of it: [x, how wide] from one end to the other, the same on both sides.
 const mirrored = half => [...half.map(([x, y]) => [x, y]), ...[...half].reverse().filter(([, y]) => y > 1e-4).map(([x, y]) => [x, -y])];

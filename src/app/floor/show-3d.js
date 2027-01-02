@@ -8,7 +8,7 @@ const late3D = { note: $('view3dNote').textContent, title: $('view3dBtn').title,
 late3D.again = () => { clearTimeout(late3D.timer); if (!late3D.want || floor3.on) return; settings.forNow('view3d', true); show3D(); if (floor3.on) petShow(); };
 document.addEventListener('visibilitychange', () => { if (!document.hidden) late3D.again(); });
 const show3D = () => {
-  const on = settings.view3d, ok = floor3.show(on); learn.show3D(on && ok); moveLab.show3D(on && ok);
+  const on = settings.view3d, ok = floor3.show(on); learn.show3D(on && ok); parts.ifHere('moves', () => moveLab.show3D(on && ok));
   if (!ok) { settings.forNow('view3d', false); $('view3dNote').textContent = 'This browser or device can’t draw 3D, so the floor stays as it is'; if (late3D.tries < 6) late3D.timer = setTimeout(late3D.again, 300 * 2 ** late3D.tries++); }
   else if (late3D.want) $('view3dNote').textContent = late3D.note; late3D.want = !ok;
   for (const id of ['view3dBtn', 'learn3d']) { $(id).setAttribute('aria-pressed', String(settings.view3d)); if (!ok) { $(id).disabled = true; $(id).title = $('view3dNote').textContent; } else if ($(id).disabled) { $(id).disabled = false; $(id).title = late3D.title; } }

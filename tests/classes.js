@@ -2,7 +2,7 @@
 // FloorDance (src/app/floor/floor-dance.js).
 // Run: node tests/classes.js
 const fs = require('fs'), path = require('path');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const html = require('./whole')();
 const { Settings, Player, FloorDance } = new Function(html.match(/<script id="classes">([\s\S]*?)<\/script>/)[1] + '\nreturn { Settings, Player, FloorDance };')();
 let failures = 0; const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if (!ok) failures++; };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b), near = (a, b, e = 1e-6) => Math.abs(a - b) <= e, throws = fn => { try { fn(); return false; } catch (e) { return true; } };

@@ -27,5 +27,6 @@ Anything else in here is the folder's own business. (`node tests/front-doors.js`
 - `sameDance`: whether two dances' words are the same dance
 - `history`: the dance after each change, for undo
 - `editor`: what's being worked on
+- `readyPool`: make the list of moves, if it isn't there yet
 - `renderPool`, `renderBuilder`, `fitRows`: show the list, the move's card, or the rows again
 - `stepPreview`, `stepExplorer`: the little dances, for each frame

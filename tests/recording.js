@@ -5,7 +5,7 @@
 //      node tests/recording.js --save    records how they go now. Only when the dancing was meant to change: look at what's different first.
 const fs = require('fs'), path = require('path'), vm = require('vm'), zlib = require('zlib'), { Worker, isMainThread, parentPort, workerData } = require('worker_threads');
 const root = path.join(__dirname, '..'), file = path.join(__dirname, 'recording.json.br');
-const html = fs.readFileSync(process.env.PAGE || path.join(root, 'index.html'), 'utf8');   // (PAGE: another copy of the page to try)
+const html = require('./whole')();   // (PAGE: another copy of the page to try)
 const sandbox = {}; vm.createContext(sandbox);
 vm.runInContext(html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1] + '\nthis.Contra = Contra;', sandbox);
 const { Contra } = sandbox;

@@ -13,7 +13,7 @@ For anyone changing the project, by hand or with Claude. Ryan has the last word 
 
 ## When two people are working at once
 
-Two branches can touch the same lines, and every branch changes `index.html`, which is put together from the files in `src/`. It's fine if you:
+Two branches can touch the same lines, and every branch changes `index.html` and `parts/`, which are put together from the files in `src/`. It's fine if you:
 
 - **Say what you're working on**, before you start.
 - **Keep branches short.** Days, not weeks.
@@ -25,7 +25,7 @@ Two branches can touch the same lines, and every branch changes `index.html`, wh
 If Git says there's a conflict, both people changed the same place. Usually *both* changes are wanted. Keep both, run
 every test, and if you're not sure, ask whoever wrote the other one.
 
-**A conflict in `index.html` itself** is never settled by hand. Settle the ones in `src/`, then run `node tools/build.js`, which writes `index.html` again.
+**A conflict in `index.html` or `parts/`** is never settled by hand. Settle the ones in `src/`, then run `node tools/build.js`, which writes them again.
 
 A new move has a file of its own in `src/figures/`, so two people adding moves rarely clash. The places where you still might: `POOL`, the list of files in `src/index.html`, `tests/cases.js`, `tests/recording.json.br` (don't merge it: record it again), the end of `docs/DESIGN.md`, and the build number.
 
@@ -65,8 +65,8 @@ They don't get in each other's way, so run several at once. The last three need 
 - **Copy other people's words or drawings** in: a glossary's text, a website's dances. Dances go in `dances/` only with permission, noted in the file.
   See *References and thanks*.
 - **Put in anything private**: emails, keys, passwords.
-- **Edit `index.html`.** The next build writes over it. Change the file in `src/`, then run `node tools/build.js`; GitHub checks that the two match.
-- **Add a server.** The page is one file that opens and runs, and works in a hall with no signal.
+- **Edit `index.html` or `parts/`.** The next build writes over them. Change the file in `src/`, then run `node tools/build.js`; GitHub checks that the two match.
+- **Add a server.** The page is plain files that open and run, and it works in a hall with no signal.
 
 ## Where to put things
 

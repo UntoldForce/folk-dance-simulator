@@ -58,6 +58,6 @@ function petLines() {
   if (settings.music && settings.melody) out.push('I love this tune. Doodle-dee, doodle-dum.');
   if (pet3.to) out.push(pick(PET_SOLID));
   if (!dancePlayer.playing) out.push(...PET_WAIT);
-  const at = hallPlaceOf(); if (!at) { if (pet3.to) out.push(pick(PET_PLAIN)); } else if (pet3.to) out.push(...few(NOTES[at.id].pet, 4)); else if (!$('view3d').disabled) out.push(`Press 3D and I’ll show you round the ${at.name}. I know all its stories.`);
+  const at = hallPlaceOf(); if (!at) { if (pet3.to) out.push(pick(PET_PLAIN)); } else if (pet3.to) out.push(...few(HALLS[at.hall].pet || PET_PLAIN, 4)); else if (!$('view3d').disabled) out.push(`Press 3D and I’ll show you round the ${at.name}. I know all its stories.`);
   out.push(...few(PET_ANY, 3), ...few(PET_PUNS, 3), ...few(PET_FACTS, 3), pick(PET_OWN[pet.me.kind]), ...petDay(new Date())); if (!calm.matches && Math.random() < 0.3) out.push(pick(PET_MAP)); return out;
 }

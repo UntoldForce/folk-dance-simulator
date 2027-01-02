@@ -1,7 +1,7 @@
 // Feet (Ryan: dancers step instead of gliding, and carry their weight on their feet). A foot on the floor doesn't slide; feet land on the beat, one after the
 // other; nobody's legs are pulled further than legs go; and standing dancers stand. Run: node tests/feet.js
 const fs = require('fs'), path = require('path');
-const Contra = require('./cases').Contra || (() => { const vm = require('vm'), b = {}; vm.createContext(b); vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/)[1] + '\nthis.Contra = Contra;', b); return b.Contra; })();
+const Contra = require('./cases').Contra || (() => { const vm = require('vm'), b = {}; vm.createContext(b); vm.runInContext(require('./whole')().match(/<script id="engine">([\s\S]*?)<\/script>/)[1] + '\nthis.Contra = Contra;', b); return b.Contra; })();
 let failures = 0; const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if (!ok) failures++; };
 const dance = (text, o) => Contra.compile(Contra.parseDance(text), { lines: 1, sets: 3, passes: 2, loop: false, ...o });
 // Every dance in dances/, everyone in it, sampled eight times a beat.

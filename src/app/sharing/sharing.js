@@ -55,6 +55,11 @@ if (window === window.top && 'serviceWorker' in navigator && (location.href.star
   const link = (rel, href) => { const l = document.createElement('link'); l.rel = rel; l.href = href; document.head.appendChild(l); };
   link('manifest', 'manifest.webmanifest'); link('apple-touch-icon', 'app/icon-192.png');
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* it still works, with a signal */ }));
+  // The parts of the page that come later are kept too, once it has been open a while, with the halls they've danced in, or every hall if they've asked for that. (Not on a slow connection, unless they ask.)
+  const sw = navigator.serviceWorker, every = () => recall('contra.halls.all') === 'on', ready = sw.ready.then(() => sw.controller || new Promise(ok => sw.addEventListener('controllerchange', ok, { once: true }))), note = $('hallsKept');
+  const keepThem = async say => { await ready; const q = await parts.keep(every() || hallsBeen(), say); if (say || every()) kept(q); }, kept = q => { const all = every() && q.got === q.of; note.textContent = all ? 'Every hall is kept on this device, so you can dance in any of them with no signal' : every() ? 'Not all of them could be fetched. Try again with a better signal' : note.textContent; $('hallsKeep').hidden = all; };
+  if (parts.split) { $('hallsKeepRow').hidden = false; ready.then(() => setTimeout(() => { if (!parts.slow()) keepThem(); }, 6000)); }
+  $('hallsKeep').onclick = async () => { const b = $('hallsKeep'); b.disabled = true; store('contra.halls.all', 'on'); note.textContent = 'Fetching them…'; await keepThem((got, of) => { note.textContent = `Fetching them: ${got} of ${of}`; }); b.disabled = false; };
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; $('menuInstall').hidden = false; });
   addEventListener('appinstalled', () => { installer = null; $('menuInstall').hidden = true; });
 }
@@ -83,10 +88,10 @@ async function openShared(first) {
   putOnFloor(s.text, null, s.text); setMode('watch', false); sharedBar(s.text);
 }
 const tuneIn = () => { const m = location.hash.match(/^#tune=(.*)$/); return m && m[1]; };
-async function openTune() { const k = tuneIn(); if (!k) return; clearHash(); const got = await unpackTune(k); if ($('sharedBar')) $('sharedBar').hidden = true; for (const d of document.querySelectorAll('dialog[open]')) d.close(); setMode('music', false); await maker.gift(got); }
+async function openTune() { const k = tuneIn(); if (!k) return; clearHash(); const got = await unpackTune(k); if ($('sharedBar')) $('sharedBar').hidden = true; for (const d of document.querySelectorAll('dialog[open]')) d.close(); setMode('music', false); await parts.use('music', () => maker.gift(got)); }
 // A move's link: the move itself, after #move=.
 const moveIn = () => { const m = location.hash.match(/^#move=(.*)$/); return m && m[1]; };
-async function openMove() { const k = moveIn(); if (!k) return; clearHash(); await moveBox.ready(); if ($('sharedBar')) $('sharedBar').hidden = true; for (const d of document.querySelectorAll('dialog[open]')) d.close(); moveLab.gift(Contra.unpackMove(k)); }
+async function openMove() { const k = moveIn(); if (!k) return; clearHash(); await moveBox.ready(); if ($('sharedBar')) $('sharedBar').hidden = true; for (const d of document.querySelectorAll('dialog[open]')) d.close(); parts.use('moves', () => moveLab.gift(Contra.unpackMove(k))); }
 addEventListener('hashchange', () => { openShared(false); openTune(); openMove(); });
 $('sharedClose').onclick = () => { $('sharedBar').hidden = true; fitFloor(); };
 $('sharedSave').onclick = async () => { await saveDance(); $('sharedSave').hidden = true; };

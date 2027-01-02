@@ -4,7 +4,7 @@
 // (Difficulty, Flow, Speed: how many get each number of stars, and the dances at each end). Not a pass/fail test: a
 // to-do list. Run: node tests/library.js [-v]
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const html = require('./whole')();
 const sandbox = {}; vm.createContext(sandbox);
 vm.runInContext(html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1] + '\nthis.Contra = Contra;', sandbox);
 const { Contra } = sandbox;

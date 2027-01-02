@@ -192,6 +192,7 @@ SHEET.addEventListener('change', () => renderBuilder());
 function closeCard() { const back = editor.sel && editor.held; editor.sel = null; editor.adding = back || null; editor.held = null; renderRows(); }
 // The move before or after this one in the list as it's shown (search included), skipping repeats.
 function flipMove(def, step) {
+  readyPool();
   const labels = [...new Set([...document.querySelectorAll('#pool .chip')].map(c => c.dataset.label))], i = labels.indexOf(def.label);
   const next = POOL.find(d => d.label === labels[(i + step + labels.length) % labels.length]);
   if (!next) return;

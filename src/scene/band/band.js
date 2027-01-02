@@ -34,17 +34,18 @@ function performer({ kind, look, line, hands, n = 1 }, b, place) {
   const p = { b, beat, line, hands, n, hz, back: () => { const o = c0(0, 0, 0); return frameOf(o, V3.sub(c0(1, 0, 0), o), V3.sub(c0(0, 0, 1), o)); }, slow: (beats, more = 0) => Math.sin(2 * Math.PI * b / beats + phase + more), chest: (lean, sway = 0) => { lean0 = lean; sway0 = sway; const C = chestOf({ x: 0, y: 0, a: 0, hz, lean, sway }); return (c0 = (x, y, z) => V3.add(V3.add(V3.add(C.W, C.X, x), C.Y, y), C.up, z)); } };
   const r = kind.play(p), f = { x: 0, y: 0, a: 0, z: 0, s: 1, girth: look.girth, feet: feet(r.feet, r.taps), hz, sway: sway0, lean: r.lean || lean0, gaze: r.gaze || 0, nod: r.nod, hipTurn: 0, hold: { L: r.L, R: r.R }, hands: Object.fromEntries(['L', 'R'].map(h => { const [x, y, z] = r[h].at; return [h, { x, y, z, w: 1 }]; })) };
   const M = new Float32Array(BONES * 12), still = place.at[2] > 0.1, put = M => carried(M, place.at, place.a, s); poseBones(M, f);
+  bandMesh([kind.id, ...(r.also || []).map(([id]) => id), ...(kind.sits && !kind.stool ? ['chair'] : [])]);
   const W = put(M), out = [{ ...garments(look, look.top, W, { ...f, s, a: place.a }), more: [], dim: 0, still }];
-  for (const [part, ...frames] of r.things) out.push({ ...PLAIN, M: put(asBones(frames)), C: kind.C, parts: [part], made: true, still });
-  for (const [id, part, ...frames] of [...(r.also || []), ...(kind.sits && !kind.stool ? [['chair', 'chair', STANDING]] : [])]) out.push({ ...PLAIN, M: put(asBones(frames)), C: PLAYERS[id].C, parts: [part], made: true, still });
+  for (const [part, ...frames] of r.things) out.push({ ...PLAIN, M: put(asBones(frames)), C: paintOf(kind).C, parts: [part], made: true, still });
+  for (const [id, part, ...frames] of [...(r.also || []), ...(kind.sits && !kind.stool ? [['chair', 'chair', STANDING]] : [])]) out.push({ ...PLAIN, M: put(asBones(frames)), C: paintOf(PLAYERS[id]).C, parts: [part], made: true, still });
   return out;
 }
 const placesKept = { key: null, song: null, all: null };
 function bandAt(b, t, on, caller = true, playing = null) {
-  bandMesh(); const cx = (b.minX + b.maxX) / 2, z = on ? on.z : 0.32, out = [], troupe = playing && playing.song ? troupeOf(playing) : [], turn = on ? on.turn : 0;
+  const cx = (b.minX + b.maxX) / 2, z = on ? on.z : 0.32, out = [], troupe = playing && playing.song ? troupeOf(playing) : [], turn = on ? on.turn : 0; bandMesh(['caller', ...troupe.map(p => p.kind.id)]);
   const key = on ? on.hall.key + '|' + on.y : '', K = placesKept; if (K.key !== key || K.troupe !== troupe) { if (troupe.length || K.key !== key) Object.assign(K, { key, troupe, all: bandPlaces(on, troupe) }); }
   const spot = (x, y) => on ? on.at(x + on.x, y + on.y) : [cx + x, b.maxY + 2.6 + y];
-  if (!on) out.push({ ...PLAIN, M: carried(asBones([{ O: [0, 0, 0], X: [PLAIN_STAGE.x, 0, 0], Y: [0, (PLAIN_STAGE.y1 - PLAIN_STAGE.y0) / 2, 0], Z: [0, 0, 1] }]), [...spot(0, (PLAIN_STAGE.y0 + PLAIN_STAGE.y1) / 2), z], 0, 1), C: PLAYERS.caller.C, parts: ['stage'], made: true, still: true });
+  if (!on) out.push({ ...PLAIN, M: carried(asBones([{ O: [0, 0, 0], X: [PLAIN_STAGE.x, 0, 0], Y: [0, (PLAIN_STAGE.y1 - PLAIN_STAGE.y0) / 2, 0], Z: [0, 0, 1] }]), [...spot(0, (PLAIN_STAGE.y0 + PLAIN_STAGE.y1) / 2), z], 0, 1), C: paintOf(PLAYERS.caller).C, parts: ['stage'], made: true, still: true });
   const now = playing ? playing.at : t, intro = playing && playing.intro, first = intro && (troupe.find(p => intro.song.tracks.some(q => q.inst === p.inst && q.notes.length)) || troupe[0]);
   troupe.forEach((p, i) => { const w = K.all[i]; if (!w) return; const [x, y] = spot(w.x, w.y);
     // (Before the dance, whoever counts it in plays the potatoes, and the rest are ready.)

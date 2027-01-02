@@ -42,3 +42,10 @@ function guarded(what, fn, failed) {
   }
 }
 guarded.seen = new Set();
+
+// What the page can open without: `later(fn)` does it once the floor has been drawn for the first time, one thing at a time with a pause between, so that the dancers are there sooner and nothing sticks.
+const later = (() => {
+  const list = []; let begun = false; const next = () => { const f = list.shift(); if (f) guarded('something left for later', f); if (list.length) setTimeout(next, 30); else me.done = true; };
+  const me = fn => { if (begun && !list.length) { me.done = false; setTimeout(next, 30); } list.push(fn); };
+  me.begun = () => begun; me.done = false; me.begin = () => { if (begun) return; begun = true; setTimeout(next, 30); }; return me;   // (`done`: for the tests)
+})();

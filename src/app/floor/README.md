@@ -14,6 +14,7 @@ The dance that's open, playing it, and drawing it.
 | `times-through.js` | The strip of times through, and what repeats |
 | `play-bar.js` | Keeps the play bar to one row: what doesn't fit goes under More |
 | `ruler.js` | The ruler of beats |
+| `hall-here.js` | The hall to draw now: each is fetched when somebody first dances in it |
 | `draw.js` | Draws the floor |
 | `zoom.js` | The flat floor, zooming it, and how tall it may be |
 | `show-3d.js` | The 3D floor |
@@ -37,4 +38,5 @@ Anything else in here is the folder's own business. (`node tests/front-doors.js`
 - `canvas`, `floorPlace`: what the flat floor is drawn on; where things on it are now
 - `fitFloor`: fit it to the screen again
 - `followDancer`: what tapping a dancer does
+- `hallsBeen`: the halls they've danced in on this device, as parts of the page
 - `hallWords`: "toward the band", said right for the hall

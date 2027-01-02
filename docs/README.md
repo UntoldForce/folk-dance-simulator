@@ -26,8 +26,9 @@
 
 ## A map of the code
 
-The page is `index.html`, and it's put together from the files in `src/`. **Change the files in `src/`, then run `node tools/build.js`.** Never change
-`index.html` itself: the next build writes over it.
+The page is `index.html`, with the files in `parts/` that it fetches when somebody uses them (the dance map, the Music page, each hall…). Both are put together from
+the files in `src/`. **Change the files in `src/`, then run `node tools/build.js`.** Never change `index.html` or `parts/` themselves: the next build writes over them.
+What goes in which part, and why: [DESIGN.md](DESIGN.md), "Opening quickly".
 
 [`src/index.html`](../src/index.html) lists every file in order. The order matters, because the page's script runs from top to bottom. The files are
 pasted one after another, so names are shared; what may be used from where is up to each folder's front door (below). A new file needs a line in the list, and one in its folder's `README.md`.
@@ -69,7 +70,8 @@ or if a layer uses one above it (the order is facts, engine, body, scene, render
 
 | | |
 |---|---|
-| `tools/build.js` | Puts `index.html` together from `src/`. With `--check` it only says whether they match |
+| `tools/build.js` | Puts `index.html` and `parts/` together from `src/`. With `--check` it only says whether they match. `--whole FILE` writes the whole page as one file that needs nothing else |
+| `tools/bare.js` | Used by the build: takes the comments out of what's sent |
 | `tools/move-pictures.js` | Draws moves' pictures and says what's wrong with them |
 | `tools/compare-halls.js`, `tools/compare-people.js` | Draw every hall, and the dancers, as they were and as they are now, and say what looks different |
 | `tools/bump-build.js` | The next build number |

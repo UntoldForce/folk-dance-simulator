@@ -92,6 +92,8 @@ function moveMatches(def, query) {
   return q.split(/\s+/).every(w => hay.includes(w)) || !!(def.re && (def.re.test(q) || def.re.test(query.toLowerCase())));
 }
 const poolOpen = new Set();
+// (The list is nearly two hundred pictures, so it's made when Edit opens, or once the page has settled.)
+function readyPool() { if (!$('pool').children.length) renderPool(); }
 function renderPool() {
   const pool = $('pool'), query = $('poolSearch').value.trim();
   pool.innerHTML = '';
