@@ -21,7 +21,7 @@ function useSettings(set) {
 }
 {
   const file = async () => {
-    await cardBox.ready();
+    await cardBox.ready(); if (folks.soon) await parts.use('people', () => {});
     await musicBox.ready(); const dances = $('bkDances').checked && cardBox.all().length ? cardBox.allText() : '', mine = $('bkSettings').checked, tunes = $('bkMusic').checked ? [...musicBox.all(), ...musicBox.sets.all()] : [], moves = (await moveBox.ready(), $('bkMoves').checked ? moveBox.raw() : []), people = $('bkFolk').checked && folks.all().length ? folks.kept() : null, day = new Date().toISOString().slice(0, 10);
     if (!dances && !mine && !tunes.length && !moves.length && !people) { $('bkNote').textContent = $('bkFolk').checked || $('bkDances').checked || $('bkMusic').checked || $('bkMoves').checked ? 'There’s nothing to save there yet.' : 'Choose what to save first.'; return null; }
     return mine || tunes.length || moves.length || people ? { name: `folk-dance-backup-${day}.txt`, text: JSON.stringify({ what: BACKUP, made: day, ...(mine ? { settings: mySettings() } : {}), dances, ...(tunes.length ? { music: tunes } : {}), ...(moves.length ? { moves } : {}), ...(people ? { dancers: people } : {}) }) } : { name: `card-box-${day}.txt`, text: dances };
@@ -31,7 +31,7 @@ function useSettings(set) {
     $('bkDancesSays').textContent = n ? `My dances: the ${n === 1 ? 'one card' : n + ' cards'} in my card box, with my ratings, tags, notes and words (not photos)` : 'My dances (your card box is empty so far)';
     await musicBox.ready(); const k = musicBox.all().length + musicBox.sets.all().length; $('bkMusicSays').textContent = k ? `My music: ${k === 1 ? 'one tune' : k + ' tunes'}` : 'My music (none so far)';
     await moveBox.ready(); const q = moveBox.raw().length; $('bkMovesSays').textContent = q ? `My moves: ${q === 1 ? 'one' : q}, with any basic moves I’ve changed` : 'My moves (none so far)';
-    const p = folks.all().length; $('bkFolkSays').textContent = p ? `My dancers: ${p === 1 ? 'one' : p}` : 'My dancers (none so far)';
+    if (folks.soon) await parts.fetch('people').catch(() => {}); const p = folks.all().length; $('bkFolkSays').textContent = p ? `My dancers: ${p === 1 ? 'one' : p}` : 'My dancers (none so far)';
   };
   $('backupClose').onclick = () => $('backupDialog').close();
   $('backupDialog').onclick = e => { if (e.target === $('backupDialog')) $('backupDialog').close(); };

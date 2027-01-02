@@ -595,7 +595,7 @@ const maker = (() => {
   function dance(tune, band) {
     taste.stop(); settings.setAll({ tune, ...(band ? { band } : {}), melody: true, music: true }); setMode('watch'); setPlaying(true);
   }
-  async function waltzTo() { const s = ed.song; if (!Waltz.isWaltz(s)) { says('Write some of the tune first: eight bars or more.'); return; } player.stop(); await save(); waltz.open({ tune: 'song:' + s.id }); }
+  async function waltzTo() { const s = ed.song; if (!parts.has('waltz')) await parts.use('waltz', () => {}); if (!parts.ifHere('waltz', () => Waltz.isWaltz(s))) { says('Write some of the tune first: eight bars or more.'); return; } player.stop(); await save(); parts.ifHere('waltz', () => waltz.open({ tune: 'song:' + s.id })); }
   async function danceTo() { const s = ed.song; player.stop(); await save(); dance('song:' + s.id); }
   async function enter() { if (dancePlayer.playing) setPlaying(false); if (set) drawSet(); else if (!ed.song) await home(); else requestAnimationFrame(refresh); }
   function leave() { if (setSoon) saveSet(); keys.stop(); player.stop(); taste.stop(); if (saveSoon) save(); }

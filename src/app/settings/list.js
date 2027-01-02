@@ -18,7 +18,7 @@ const SETTINGS = {
   roleNames: { start: 'larks', among: ['larks', 'gents', 'men'], key: 'contra.roles' },
   // The 3D view
   view3d: { start: true },
-  hall: { start: 'glenEcho', among: ['plain', ...PLACES.filter(p => p.hall).map(p => p.hall)] },   // (the first visit starts in the Spanish Ballroom)
+  hall: { start: 'glenEcho', among: ['plain', ...HALL_PLACES.map(p => p.hall)] },   // (the first visit starts in the Spanish Ballroom)
   hallNight: { start: false },
   hallSize: { start: 'grow', among: ['grow', 'real'] },   // (whether a hall grows round a big dance: app/floor/how-many.js)
   gfx: { start: 'auto', among: ['auto', 'lowest', 'simple', 'standard', 'high', 'best'] },

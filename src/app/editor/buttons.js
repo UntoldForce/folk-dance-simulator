@@ -19,7 +19,7 @@ $('edInfo').onclick = () => cardBox.show(onCard.id);
 $('undo').onclick = () => undoTo(history.at - 1);
 $('redo').onclick = () => undoTo(history.at + 1);
 $('poolSearch').addEventListener('input', renderPool);
-settings.on('roleNames', () => { renderPool(); renderRows(); });
+settings.on('roleNames', () => { if ($('pool').children.length) renderPool(); renderRows(); });
 
 // How the pictures of moves look (docs/ICONS.md): the soft color behind them, and any color at all.
 function setMoveLook() { const e = document.documentElement; e.dataset.wash = settings.washMoves ? 'on' : 'off'; e.toggleAttribute('data-mono', !settings.colorMoves); }

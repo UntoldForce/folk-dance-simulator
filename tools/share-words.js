@@ -5,7 +5,7 @@
 // THE CODE BOOK IS FROZEN: links people have already sent depend on it. Don't run this over version 1; a better book
 // would be a version 2, beside it. Run: node tools/share-words.js > words.json
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), box = {};
+const html = require('../tests/whole')(), box = {};
 vm.createContext(box); vm.runInContext(html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1] + '\nthis.Contra = Contra;', box);
 const { Contra } = box, lib = path.join(__dirname, '..', 'library', 'contradb');
 const texts = [...fs.readdirSync(lib).filter(f => f.endsWith('.txt')).map(f => path.join(lib, f)), ...fs.readdirSync(path.join(__dirname, '..', 'dances')).map(f => path.join(__dirname, '..', 'dances', f))]

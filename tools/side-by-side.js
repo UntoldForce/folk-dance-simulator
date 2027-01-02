@@ -5,8 +5,13 @@
 //       A picture can also be { url, flat: true }: one drawn with letters on it. The browser doesn't always shade a letter quite the same, so a few hundred faint points are let by there.
 //   s.end(n => `what to say if nothing differs`);
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process'), { chromium } = require('playwright'), root = path.join(__dirname, '..');
+// The page at a commit, in one piece. (Since January 2027 index.html is only the beginning of it, so it's put together again from that commit's own src/.)
+function wholeOf(was) {
+  if (fs.existsSync(was)) return fs.readFileSync(was); const git = (...a) => execFileSync('git', ['-C', root, ...a], { maxBuffer: 1e9 }), page = git('show', `${was}:index.html`); if (!page.includes('var PARTS')) return page;
+  const dir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'page-')); try { execFileSync('tar', ['-x', '-C', dir], { input: git('archive', was, 'src', 'tools/build.js') }); return require(path.join(dir, 'tools/build.js')).whole().text; } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+}
 module.exports = async ({ was = 'origin/main', out }) => {
-  const pages = { before: fs.existsSync(was) ? fs.readFileSync(was) : execFileSync('git', ['-C', root, 'show', `${was}:index.html`], { maxBuffer: 1e9 }), after: fs.readFileSync(path.join(root, 'index.html')) };
+  const pages = { before: wholeOf(was), after: require('./build').whole().text };   // (each all in one file: how it's sent isn't what's compared)
   const server = require('http').createServer((q, r) => { r.setHeader('content-type', 'text/html; charset=utf-8'); r.end(pages[q.url.startsWith('/before') ? 'before' : 'after']); });
   await new Promise(ok => server.listen(0, '127.0.0.1', ok));
   const browsers = [], bad = [], errs = []; let n = 0;

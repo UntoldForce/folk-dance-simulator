@@ -43,7 +43,7 @@ function stepExplorer(dt, bps) {
 
 // Its buttons.
 $('exClose').onclick = () => $('explorer').close();
-$('exMoves').onclick = async () => { const { def, m } = ex; $('explorer').close(); if (!def.made) { moveLab.basic(def.label, m); return; } await moveBox.ready(); setMode('moves'); if (moveBox.get(def.made.id)) moveLab.open(def.made.id); else moveLab.start(def.made, 'theirs'); };
+$('exMoves').onclick = async () => { const { def, m } = ex; $('explorer').close(); if (!def.made) { parts.use('moves', () => moveLab.basic(def.label, m)); return; } await moveBox.ready(); setMode('moves'); parts.use('moves', () => { if (moveBox.get(def.made.id)) moveLab.open(def.made.id); else moveLab.start(def.made, 'theirs'); }); };
 $('exLearn').onclick = () => { $('explorer').close(); learn.open(ex.def.label, ex.m); };
 $('explorer').addEventListener('click', e => { if (e.target === $('explorer')) $('explorer').close(); });
 $('exPlay').onclick = () => { ex.playing = !ex.playing; $('exPlay').textContent = ex.playing ? 'Pause' : 'Play'; };

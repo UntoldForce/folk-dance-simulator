@@ -83,10 +83,10 @@ async function openShared(first) {
   putOnFloor(s.text, null, s.text); setMode('watch', false); sharedBar(s.text);
 }
 const tuneIn = () => { const m = location.hash.match(/^#tune=(.*)$/); return m && m[1]; };
-async function openTune() { const k = tuneIn(); if (!k) return; clearHash(); const got = await unpackTune(k); if ($('sharedBar')) $('sharedBar').hidden = true; for (const d of document.querySelectorAll('dialog[open]')) d.close(); setMode('music', false); await maker.gift(got); }
+async function openTune() { const k = tuneIn(); if (!k) return; clearHash(); const got = await unpackTune(k); if ($('sharedBar')) $('sharedBar').hidden = true; for (const d of document.querySelectorAll('dialog[open]')) d.close(); setMode('music', false); await parts.use('music', () => maker.gift(got)); }
 // A move's link: the move itself, after #move=.
 const moveIn = () => { const m = location.hash.match(/^#move=(.*)$/); return m && m[1]; };
-async function openMove() { const k = moveIn(); if (!k) return; clearHash(); await moveBox.ready(); if ($('sharedBar')) $('sharedBar').hidden = true; for (const d of document.querySelectorAll('dialog[open]')) d.close(); moveLab.gift(Contra.unpackMove(k)); }
+async function openMove() { const k = moveIn(); if (!k) return; clearHash(); await moveBox.ready(); if ($('sharedBar')) $('sharedBar').hidden = true; for (const d of document.querySelectorAll('dialog[open]')) d.close(); parts.use('moves', () => moveLab.gift(Contra.unpackMove(k))); }
 addEventListener('hashchange', () => { openShared(false); openTune(); openMove(); });
 $('sharedClose').onclick = () => { $('sharedBar').hidden = true; fitFloor(); };
 $('sharedSave').onclick = async () => { await saveDance(); $('sharedSave').hidden = true; };

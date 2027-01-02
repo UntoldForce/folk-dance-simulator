@@ -3,12 +3,12 @@
 //   node tools/move-pictures.js "Zig zag"   the moves with that in their name, each way they can be set up, with the board's
 //                                           grid, the band of a wide picture, and the real sizes; to library/move-pictures.png
 // Needs Playwright (npm install --no-save playwright), like the browser tests.
-const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), http = require('http');
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..'), only = process.argv[2] || '', out = path.join(root, only ? 'library/move-pictures.png' : 'docs/pictures/moves.jpg');
 (async () => {
-  const server = http.createServer((q, r) => { r.setHeader('content-type', 'text/html'); r.end(fs.readFileSync(path.join(root, 'index.html'))); }).listen(0);
+  const site = await require('../tests/server')();
   const b = await chromium.launch(), p = await b.newPage({ viewport: { width: only ? 1100 : 1400, height: 900 }, deviceScaleFactor: only ? 2 : 1 });
-  await p.goto(`http://localhost:${server.address().port}/?notour`); await p.waitForTimeout(500);
+  await p.goto(`${site.url}?notour`); await p.waitForTimeout(500);
   const r = await p.evaluate(only => {
     const bad = [], cells = [], moves = POOL.filter(d => d.fig && d.label.toLowerCase().includes(only.toLowerCase()));
     for (const d of moves) {
@@ -32,5 +32,5 @@ const root = path.join(__dirname, '..'), only = process.argv[2] || '', out = pat
   await p.setViewportSize({ width: only ? 1100 : 1400, height: tall }); fs.mkdirSync(path.dirname(out), { recursive: true });
   await p.screenshot(only ? { path: out } : { path: out, type: 'jpeg', quality: 80 });
   console.log(`${r.n} move${r.n === 1 ? '' : 's'} drawn: ${path.relative(root, out)}`); console.log(r.bad.length ? r.bad.join('\n') : 'Nothing touches, and everything is on the board.');
-  await b.close(); server.close(); if (!r.n) process.exitCode = 1;
+  await b.close(); site.close(); if (!r.n) process.exitCode = 1;
 })();

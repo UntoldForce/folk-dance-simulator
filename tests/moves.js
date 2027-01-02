@@ -1,7 +1,7 @@
 // The moves people make (the move editor): paths of nodes, danced by anybody, anywhere, and kept in a dance's own text.
 // node tests/moves.js
 const fs = require('fs'), path = require('path');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const html = require('./whole')();
 const C = new Function(html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1] + '\nreturn Contra;')();
 let bad = 0, n = 0; const ok = (yes, what) => { n++; if (!yes) { bad++; console.log('FAIL  ' + what); } };
 const near = (a, b, e = 0.02) => Math.abs(a - b) <= e, far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y), up = Math.PI / 2;

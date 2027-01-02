@@ -1,6 +1,6 @@
 // Checks the score (the music editor's songs, and MIDI files in and out) without a browser. Run: node tests/music.js
 const fs = require('fs'), path = require('path');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const html = require('./whole')();
 const Score = new Function(html.match(/<script id="score">([\s\S]*?)<\/script>/)[1] + '\nreturn Score;')();
 let failures = 0;
 const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if (!ok) failures++; };

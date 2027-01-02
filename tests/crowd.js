@@ -1,7 +1,7 @@
 // Big dances (src/engine/copies.js): with a lot of dancers one line is worked out and the others are copies of it. Every dance in dances/ is danced both ways here, and nobody may be able to tell.
 // Run: node tests/crowd.js
 const fs = require('fs'), path = require('path'), at = p => path.join(__dirname, '..', p), w = {};
-new Function('window', 'x', fs.readFileSync(at('index.html'), 'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/)[1] + ';window.Contra = window.Contra || Contra;')(w);
+new Function('window', 'x', require('./whole')().match(/<script id="engine">([\s\S]*?)<\/script>/)[1] + ';window.Contra = window.Contra || Contra;')(w);
 const { Contra } = w; let failures = 0; const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if (!ok) failures++; };
 const far = (p, q) => Math.hypot(p.x - q.x, p.y - q.y), files = fs.readdirSync(at('dances')).filter(f => f.endsWith('.txt')), read = f => Contra.parseDance(fs.readFileSync(at('dances/' + f), 'utf8'));
 // (A Four Facing Four's lines are close enough together to take hands with the wrong one, so three of its lines don't all do the same: a copy's do. In a visiting square two hands may be as near as each other, and either is taken.)

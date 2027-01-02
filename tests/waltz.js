@@ -1,7 +1,7 @@
 // Checks Waltz Break! without a browser: every waltz there is, danced perfectly, sloppily, late and at random, and what everybody's feet do. Run: node tests/waltz.js
 // "node tests/waltz.js show" prints how each kind of player does in every tune, for setting how hard it is.
 const fs = require('fs'), path = require('path');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), part = id => html.match(new RegExp(`<script id="${id}">([\\s\\S]*?)</script>`))[1];
+const html = require('./whole')(), part = id => html.match(new RegExp(`<script id="${id}">([\\s\\S]*?)</script>`))[1];
 const { Score, Waltz, PIECES, BANDS, arrange, tuneLayout, tuneSong } = new Function(`${part('score')}\n${part('songbook')}\n${part('waltzing')}\nreturn { Score, Waltz, PIECES, BANDS, arrange, tuneLayout, tuneSong };`)();
 let failures = 0; const check = (ok, msg) => { console.log(`${ok ? 'PASS' : 'FAIL'}  ${msg}`); if (!ok) failures++; }, show = process.argv[2] === 'show', pct = x => `${Math.round(x * 100)}%`;
 const near = (a, b, e = 1e-6) => Math.abs(a - b) <= e, TAU = 2 * Math.PI;

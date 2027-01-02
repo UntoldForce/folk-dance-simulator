@@ -57,6 +57,8 @@ const waltz = (() => {
   // The dance, as the 3D view wants one: nobody's moves are in it, because where everyone is gets worked out here.
   const floorOf = id => { const h = HALLS[id], x = h ? (h.beside ? 2 : Math.max(2, h.W / 2 - 2.2)) : 7, y = h ? 3 : 9; return { bounds: { minX: -x, maxX: x, minY: -y, maxY: y }, dancers: [], couples: [], calls: [], total: 1e9, kind: 'square waltz' }; };
   function enter(id) {
+    // (A hall nobody has been in yet is fetched first. It's a plain floor until then, and if somebody's already waltzing, until they stop: see `rest`.)
+    if (HALLS[id] && !HALLS[id].build) { parts.use(`hall-${id}`, () => { if (me.mode === 'setup' && kept.hall === id) rest(); }).catch(() => {}); id = 'plain'; }
     const c = floorOf(id), hall = hallPlace(id, c.bounds, c, settings.hallNight); let box = { x0: -6.8, x1: 6.8, y0: -8.8, y1: 8.8 }, walls = { x0: -11, x1: 11, y0: -13, y1: 11, z: 8 }, solid = null, air = null;
     if (hall) { const f = clearOf(hall), k = f.box || { x0: -3, x1: 3, y0: -hall.L / 2 - 3, y1: -hall.L / 2 + 3 }, O = hall.at(0, 0), I = hall.at(1, 0), J = hall.at(0, 1), back = (x, y) => [(x - O[0]) * (I[0] - O[0]) + (y - O[1]) * (I[1] - O[1]), (x - O[0]) * (J[0] - O[0]) + (y - O[1]) * (J[1] - O[1])], p = hall.at(k.x0, k.y0), q = hall.at(k.x1, k.y1), a = hall.at(-hall.W / 2, -hall.L), b = hall.at(hall.W / 2, 0); box = { x0: Math.min(p[0], q[0]), x1: Math.max(p[0], q[0]), y0: Math.min(p[1], q[1]), y1: Math.max(p[1], q[1]) }; walls = { x0: Math.min(a[0], b[0]), x1: Math.max(a[0], b[0]), y0: Math.min(a[1], b[1]), y1: Math.max(a[1], b[1]), z: hall.H }; solid = (x, y) => f.solid(...back(x, y)); air = (x, y, z) => f.air(...back(x, y), z); }
     room = { id, c, hall, box, walls, solid, air }; me.room = room;
@@ -229,7 +231,7 @@ const waltz = (() => {
   }
   function quiet() { sound.stop(); me.g = null; floats.length = 0; big.t = -9; }
   // The page behind the game: the hall, with everybody waltzing, and nothing to press.
-  function rest() { quiet(); el.dataset.mode = me.mode = 'setup'; me.read = null; me.bps = 1.75; me.t0 = performance.now(); gather(0, 11); plan(0); setup(); show(); }
+  function rest() { quiet(); if (room && room.id !== kept.hall && (!HALLS[kept.hall] || HALLS[kept.hall].build)) enter(kept.hall); el.dataset.mode = me.mode = 'setup'; me.read = null; me.bps = 1.75; me.t0 = performance.now(); gather(0, 11); plan(0); setup(); show(); }
 
   let raf = 0, last = 0;
   function frame(now) {
@@ -316,9 +318,9 @@ const waltz = (() => {
   // those steps, so this is also how to write steps of your own.
   async function keepSteps() {
     const g = me.g || me.kept1, t = tuneOf(me.id); if (!g || !t) return; const base = t.tracks ? t : tuneSong(t, Object.hasOwn(BANDS, kept.band) ? kept.band : t.band || 'small'); let foot = 'L'; const notes = g.notes.filter(n => n.lane !== 'H' && /perfect|good|ok/.test(n.got || '')).map(n => { const f = n.lane === 'A' ? foot : n.lane; foot = f === 'L' ? 'R' : 'L'; return { t: Math.round(n.t * B), d: Math.max(120, Math.round(n.len * B)), m: f === 'L' ? 36 : 38, v: n.one ? 104 : 80 }; });
-    const song = Score.tidy({ ...base, id: Score.newId(), name: Score.words(`${t.name.slice(0, 44)} (my steps)`), tracks: [...base.tracks.filter(q => !/^\s*steps\s*$/i.test(q.name)).slice(0, Score.MAX.tracks - 1), Score.track('drums', { name: 'Steps', vol: 60, notes })], updated: Date.now() }); kept.tune = 'song:' + song.id; keep(); await close(); setMode('music'); maker.begin(song, 'Your steps are the last part, Steps: the kick drum is your left foot and the snare your right. Move them, add some, and press Waltz to it.');
+    const song = Score.tidy({ ...base, id: Score.newId(), name: Score.words(`${t.name.slice(0, 44)} (my steps)`), tracks: [...base.tracks.filter(q => !/^\s*steps\s*$/i.test(q.name)).slice(0, Score.MAX.tracks - 1), Score.track('drums', { name: 'Steps', vol: 60, notes })], updated: Date.now() }); kept.tune = 'song:' + song.id; keep(); await close(); setMode('music'); parts.use('music', () => maker.begin(song, 'Your steps are the last part, Steps: the kick drum is your left foot and the snare your right. Move them, add some, and press Waltz to it.'));
   }
-  async function toEditor(fresh) { const t = tuneOf(kept.tune); await close(); setMode('music'); if (fresh) { document.querySelector('.mustart [data-new="waltzband"]').click(); return; } if (t.tracks) maker.edit(t); else maker.edit(maker.fromTune(t, true, kept.band), 'Change anything you like. Your version is saved from the first change, and then it’s in Waltz Break! too.'); }
+  async function toEditor(fresh) { const t = tuneOf(kept.tune); await close(); setMode('music'); parts.use('music', () => { if (fresh) { document.querySelector('.mustart [data-new="waltzband"]').click(); return; } if (t.tracks) maker.edit(t); else maker.edit(maker.fromTune(t, true, kept.band), 'Change anything you like. Your version is saved from the first change, and then it’s in Waltz Break! too.'); }); }
 
   // ----- Coming and going -----
   let behind = [];

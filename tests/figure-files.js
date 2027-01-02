@@ -2,7 +2,7 @@
 // own wording back as the same figure, that a version really differs, and that the figure is among the moves the other tests dance
 // (tests/cases.js). Run: node tests/figure-files.js
 const fs = require('fs'), path = require('path'), vm = require('vm');
-const root = path.join(__dirname, '..'), html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const root = path.join(__dirname, '..'), html = require('./whole')();
 const sandbox = {}; vm.createContext(sandbox);
 vm.runInContext(html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1] + '\nthis.Contra = Contra;', sandbox);
 const { Contra } = sandbox, cases = require('./cases');

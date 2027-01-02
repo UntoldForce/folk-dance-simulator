@@ -2,7 +2,7 @@
 // at twenty times a beat. Nobody may turn more than half a turn in any one beat, or be pushed harder than a person could push off from the floor.
 // Run: node tests/human-pace.js        (node tests/human-pace.js library: the dances in library/ too, if they've been fetched; some of those lose their way, and only turning counts)
 const fs = require('fs'), path = require('path'), vm = require('vm'), { Worker, isMainThread, parentPort, workerData } = require('worker_threads'), root = path.join(__dirname, '..');
-const sandbox = {}; vm.createContext(sandbox); vm.runInContext(fs.readFileSync(process.env.PAGE || path.join(root, 'index.html'), 'utf8').match(/<script id="engine">([\s\S]*?)<\/script>/)[1] + '\nthis.Contra = Contra;', sandbox); const { Contra } = sandbox;
+const sandbox = {}; vm.createContext(sandbox); vm.runInContext(require('./whole')().match(/<script id="engine">([\s\S]*?)<\/script>/)[1] + '\nthis.Contra = Contra;', sandbox); const { Contra } = sandbox;
 const H = 0.05, wrap = a => a - 2 * Math.PI * Math.round(a / 2 / Math.PI), DEG = 180 / Math.PI;
 const MOST = { turn: 180, pace: 270, push: 6 };   // degrees in a beat; degrees a beat, at any moment; metres a beat, each beat
 

@@ -5,11 +5,11 @@ const clothes = (() => {
   const clean = o => Object.fromEntries(PARTS.filter(k => o && OK[k].includes(o[k])).map(k => [k, o[k]]));
   const putOn = w => { if (CLOTHES_SETS.some(s => s[0] === w.set)) WARDROBE.set = w.set; WARDROBE.lark = clean(w.lark); WARDROBE.robin = clean(w.robin); WARDROBE.roles = w.roles === true; for (const [id, o] of Object.entries(w.one || {}).slice(0, 200)) if (/^[\d.]+[LR]$/.test(id)) WARDROBE.one[id] = clean(o); };
   try { putOn(JSON.parse(recall(KEY) || '{}')); } catch (e) { /* nothing kept, or not ours */ }
-  const on = m => document.body.classList.contains('mode-' + m), floor = () => (on('learn') ? learn.me.pv && learn.me.pv.c : on('moves') ? moveLab.ed.c : floorDance.danced) || floorDance.danced, find = id => floor().dancers.find(d => d.id === id);
+  const on = m => document.body.classList.contains('mode-' + m), floor = () => (on('learn') ? learn.me.pv && learn.me.pv.c : on('moves') ? parts.ifHere('moves', () => moveLab.ed.c) : floorDance.danced) || floorDance.danced, find = id => floor().dancers.find(d => d.id === id);
   const people = () => (me.who === 'all' ? floor().dancers : me.who === 'lark' || me.who === 'robin' ? floor().dancers.filter(d => d.role === me.who) : [find(me.who)].filter(Boolean));
   const homes = () => (me.who === 'all' ? [WARDROBE.lark, WARDROBE.robin] : WARDROBE[me.who] && me.who !== 'set' ? [WARDROBE[me.who]] : [WARDROBE.one[me.who] || (WARDROBE.one[me.who] = {})]);
   const inside = id => me.who === 'all' || id === me.who || (me.who === 'lark' && /L$/.test(id)) || (me.who === 'robin' && /R$/.test(id));
-  const done = () => { WARDROBE.v++; for (const id in WARDROBE.one) if (!Object.keys(WARDROBE.one[id]).length) delete WARDROBE.one[id]; store(KEY, JSON.stringify(me.kept())); render(); floor3.redraw(); learn.redress(); moveLab.redress(); };
+  const done = () => { WARDROBE.v++; for (const id in WARDROBE.one) if (!Object.keys(WARDROBE.one[id]).length) delete WARDROBE.one[id]; store(KEY, JSON.stringify(me.kept())); render(); floor3.redraw(); learn.redress(); parts.ifHere('moves', () => moveLab.redress()); };
   const choose = (part, v) => { for (const id in WARDROBE.one) if (inside(id)) delete WARDROBE.one[id][part]; for (const o of homes()) o[part] = v; done(); };
   // Small pictures of what there is to wear.
   const PIC = { trousers: 'M11 4h12l1.500 34h-6L17 15l-1.500 23h-6z', shorts: 'M11 6h12l3 17h-7.500L17 15l-1.500 8H8z', skirt: 'M12 5h10l7 20q-3 2.500-6 0t-6 0-6 0-6 0z', long: 'M12 3h10l7 34q-3 2-6 0t-6 0-6 0-6 0z', dress: 'M12.500 3l2 3h5l2-3 1.500 1-1 11 6 13q-2.800 2.500-5.500 0t-5.500 0-5.500 0-5.500 0l6-13-1-11z', gown: 'M12.500 2l2 3h5l2-3 1.500 1-1 10 7 25q-3 2-6 0t-6 0-6 0-6 0l7-25-1-10z', kilt: 'M11 7h12l4 18H7zM15 14h4v5h-4zM11 29h3.500l-.5 8h-2.500zM19.500 29H23l-.5 8H20z' };
@@ -28,7 +28,7 @@ const clothes = (() => {
     if (!['all', 'lark', 'robin'].includes(me.who) && !find(me.who)) me.who = 'all';
     press(who, me.who); one.value = find(me.who) ? me.who : ''; one.classList.toggle('on', !!find(me.who));
     $('clSay').textContent = find(me.who) ? 'Tap another dancer to dress them.' : 'Or tap a dancer to dress just that one.';
-    if (typeof studio !== 'undefined') studio.note(find(me.who));   // (somebody they've made is changed in My dancers)
+    parts.ifHere('people', () => studio.note(find(me.who)));   // (somebody they've made is changed in My dancers)
     // What they have on now; nothing is marked where they differ.
     const worn = people().map(wearing), same = part => (worn.length && worn.every(o => o[part] === worn[0][part]) ? worn[0][part] : ''), dress = worn.length && worn.every(o => o.kind === 'dress' || o.kind === 'gown');
     press(fill('clKind', KINDS, (b, it) => { b.innerHTML = `<svg viewBox="0 0 34 40" aria-hidden="true"><path d="${PIC[it[0]]}" fill="currentColor" fill-rule="evenodd"/></svg>`; b.append(it[1]); }, v => choose('kind', v)), same('kind'));

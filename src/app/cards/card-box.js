@@ -303,8 +303,8 @@ const cardBox = (() => {
     for (const f of files) {
       let text = await f.text(), back = null;
       if (/^\s*\{/.test(text)) try { back = JSON.parse(text); } catch (e) { back = null; }
-      if (back && back.what === BACKUP) { const r = await addTunes(back.music); tunes += r.added; hadTunes += r.same; const v = await moveBox.add(back.moves); moves += v.added; hadMoves += v.same; set += useSettings(back.settings); if (back.dancers) { const p = folks.wear(back.dancers); people += p.added; hadPeople += p.same; } text = typeof back.dances === 'string' ? back.dances : ''; }
-      else if (back) { const mine = Folk.read(text); if (mine) { const p = folks.add(mine.dancers); people += p.added; hadPeople += p.same; text = ''; } }   // (a file of dancers people have made)
+      if (back && back.what === BACKUP) { const r = await addTunes(back.music); tunes += r.added; hadTunes += r.same; const v = await moveBox.add(back.moves); moves += v.added; hadMoves += v.same; set += useSettings(back.settings); if (back.dancers) { const p = await parts.use('people', () => folks.wear(back.dancers)); people += p.added; hadPeople += p.same; } text = typeof back.dances === 'string' ? back.dances : ''; }
+      else if (back) { const mine = await parts.use('people', () => Folk.read(text)); if (mine) { const p = folks.add(mine.dancers); people += p.added; hadPeople += p.same; text = ''; } }   // (a file of dancers people have made)
       if (text.trim()) { const r = await importText(text); added += r.added; same += r.same; }
     }
     render(); showStar();

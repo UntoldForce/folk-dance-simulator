@@ -6,7 +6,7 @@
 //   node tools/check-ratings.js      (it only reads the dances, so it takes a few seconds)
 // How many stars dances get is in library/report.txt (tests/library.js). See docs/RATINGS.md.
 const fs = require('fs'), path = require('path');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const html = require('../tests/whole')();
 const Contra = new Function(html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1] + ';return Contra;')();
 const dir = path.join(__dirname, '..', 'library', 'contradb');
 if (!fs.existsSync(dir)) { console.error('No library/contradb: run node tools/fetch-contradb.js first.'); process.exit(1); }

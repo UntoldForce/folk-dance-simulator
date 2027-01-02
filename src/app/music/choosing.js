@@ -23,7 +23,7 @@ function musicTwins() {
   for (const [a, b] of Object.entries(TWINS)) { if ($(a).tagName === 'SELECT') $(b).replaceChildren(...[...$(a).children].map(c => c.cloneNode(true))); if ($(b).type === 'checkbox') $(b).checked = settings[a]; else $(b).value = String(settings[a]); $(b).disabled = $(a).disabled; }
   $('muTuneAbout').textContent = $('tuneAbout').textContent;
 }
-for (const [a, b] of Object.entries(TWINS)) { settings.on(a, () => { tuneAbout(); musicTwins(); if (a !== 'tempo') { if (dancePlayer.playing) bandReady(); maker.again(); } }); $(b).onchange = () => { if (!settings.set(a, $(b).type === 'checkbox' ? $(b).checked : $(b).value)) musicTwins(); }; }
+for (const [a, b] of Object.entries(TWINS)) { settings.on(a, () => { tuneAbout(); musicTwins(); if (a !== 'tempo') { if (dancePlayer.playing) bandReady(); parts.ifHere('music', () => maker.again()); } }); $(b).onchange = () => { if (!settings.set(a, $(b).type === 'checkbox' ? $(b).checked : $(b).value)) musicTwins(); }; }
 tuneList();
 // What's said under the menu: about the tune, and which one plays instead if the chosen one isn't as long as the dance.
 function tuneAbout() {

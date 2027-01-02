@@ -34,19 +34,22 @@ function hallKit(W, L, H, hall) {
       }; return w; },
     // The light on every corner: what's everywhere, a little less low down and in the corners, and what each lamp adds.
     light() {
-      const out = {}, all = [], [w0, w1, w2] = hall.warm, glows = {};
-      const byLamps = (e, p, m) => { for (const [x, y, z, r, b] of lamps) { const X = x - p[0], Y = y - p[1], Z = z - p[2], q = X * X + Y * Y + Z * Z, far = 16 * r * r; if (q < far) e += b * Math.max(0, 0.3 + 0.7 * (X * m[0] + Y * m[1] + Z * m[2]) / (Math.sqrt(q) || 1)) / (1 + q / (r * r)) * (1 - q / far); } return e; };
+      const out = {}, [w0, w1, w2] = hall.warm, glows = {}, air = hall.air, base = hall.base, n = lamps.length, J = new Float64Array(n * 5); lamps.forEach((l, i) => J.set(l, i * 5));   // (plain numbers in rows: a hall has some fifty thousand corners, and this is most of what it takes to build one)
+      let many = 0; for (const g in groups) many += groups[g].length; const all = new Float32Array(many * 6); let at = 0;
+      const byLamps = (e, p, m) => { const px = p[0], py = p[1], pz = p[2], mx = m[0], my = m[1], mz = m[2]; for (let i = 0; i < n * 5; i += 5) { const X = J[i] - px, Y = J[i + 1] - py, Z = J[i + 2] - pz, r = J[i + 3], q = X * X + Y * Y + Z * Z, far = 16 * r * r; if (q < far) e += J[i + 4] * Math.max(0, 0.3 + 0.7 * (X * mx + Y * my + Z * mz) / (Math.sqrt(q) || 1)) / (1 + q / (r * r)) * (1 - q / far); } return e; };
       // After dark (`air`: the colour of what light the sky gives; `warm`: the lamps'), nothing shines with daylight, and the lamps' light falls on everything.
-      const night = (p, m, c, seen) => { let e = seen.get(p); if (!e) { const sky = hall.base * (0.7 + 0.3 * m[2]) * (0.82 + 0.18 * Math.max(-1.5, Math.min(1, p[2] / 1.2))), k = byLamps(0, p, m); e = hall.air.map((v, i) => 1.12 * (1 - Math.exp(-1.15 * (sky * v + k * hall.warm[i])))); seen.set(p, e); } all.push(...p, ...c.map((v, i) => Math.min(1, v * e[i]))); };
+      const night = (p, m) => { const sky = base * (0.7 + 0.3 * m[2]) * (0.82 + 0.18 * Math.max(-1.5, Math.min(1, p[2] / 1.2))), k = byLamps(0, p, m); return air.map((v, i) => 1.12 * (1 - Math.exp(-1.15 * (sky * v + k * hall.warm[i])))); };
+      const day = (p, m) => 1.12 * (1 - Math.exp(-byLamps(base * (0.86 + 0.14 * m[2]) * (0.82 + 0.18 * Math.min(1, p[2] / 1.2)), p, m) * 1.15));
       { let v = []; for (const n in sparks) { glows[n] = [v.length / 9, sparks[n].length / 9]; v = v.concat(sparks[n]); } if (v.length) glows.v = new Float32Array(v); }
-      for (const n in groups) { const from = all.length / 6; let face = null, seen = new Map();
-        for (const [p, m, c, glow] of groups[n]) { if (m !== face) { face = m; seen = new Map(); } if (hall.air) { night(p, m, c, seen); continue; } let e = glow || seen.get(p);   // (a face's corners are shared: each is lit once)
-          if (!e) { e = hall.base * (0.86 + 0.14 * m[2]) * (0.82 + 0.18 * Math.min(1, p[2] / 1.2));
-            e = byLamps(e, p, m);
-            e = 1.12 * (1 - Math.exp(-e * 1.15)); seen.set(p, e); }
-          all.push(p[0], p[1], p[2], Math.min(1, c[0] * e * (glow ? 1 : w0)), Math.min(1, c[1] * e * (glow ? 1 : w1)), Math.min(1, c[2] * e * (glow ? 1 : w2))); }
-        out[n] = [from, all.length / 6 - from]; }
-      return { v: new Float32Array(all), groups: out, sparks: glows.v ? glows : null, lamps }; },
+      for (const g in groups) { const from = at / 6; let face = null, seen = [], lit = [];
+        for (const [p, m, c, glow] of groups[g]) {
+          if (m !== face) { face = m; seen = []; lit = []; } let e = air ? null : glow;   // (a face's corners are shared: each is lit once)
+          if (!e) { let i = seen.length; while (i-- && seen[i] !== p); if (i >= 0) e = lit[i]; else { e = air ? night(p, m) : day(p, m); seen.push(p); lit.push(e); } }
+          all[at++] = p[0]; all[at++] = p[1]; all[at++] = p[2];
+          if (air) { all[at++] = Math.min(1, c[0] * e[0]); all[at++] = Math.min(1, c[1] * e[1]); all[at++] = Math.min(1, c[2] * e[2]); } else { all[at++] = Math.min(1, c[0] * e * (glow ? 1 : w0)); all[at++] = Math.min(1, c[1] * e * (glow ? 1 : w1)); all[at++] = Math.min(1, c[2] * e * (glow ? 1 : w2)); }
+        }
+        out[g] = [from, at / 6 - from]; }
+      return { v: all, groups: out, sparks: glows.v ? glows : null, lamps }; },
   };
   return k;
 }

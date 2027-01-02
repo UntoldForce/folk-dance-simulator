@@ -25,7 +25,7 @@ if (!process.env.RUN_PART) {
   });
   return;
 }
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const html = require('./whole')();
 const src = html.match(/<script id="engine">([\s\S]*?)<\/script>/)[1];
 const sandbox = {}; vm.createContext(sandbox);
 vm.runInContext(src + '\nthis.Contra = Contra;', sandbox);
@@ -924,7 +924,7 @@ for (const k of c.calls) {
 }
 // The Dance card tab's example card (3, 33-33): a count after a move, "(4)", is its beats; a swing on its own is 8.
 {
-  const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8'), ph = html.match(/id="cardText"[^>]*placeholder="([^"]*)"/)[1]
+  const html = require('./whole')(), ph = html.match(/id="cardText"[^>]*placeholder="([^"]*)"/)[1]
     .replace(/&#10;/g, '\n').replace(/&amp;/g, '&');
   const d = Contra.parseDance(Contra.fromCard(ph)), beats = d.parts.map(p => p.calls.map(k => k.beats).join('+')).join(' | ');
   check(d.title === '3, 33-33' && d.author === 'Steve Zakon-Anderson' && beats === '4+4+8 | 4+4+8 | 8+8 | 8+8' && d.parts.every(p => p.calls.every(k => k.fig)),

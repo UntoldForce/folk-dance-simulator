@@ -1,5 +1,5 @@
 const few = (list, n) => { const from = [...list], out = []; while (out.length < n && from.length) out.push(...from.splice(Math.floor(Math.random() * from.length), 1)); return out; };
-const hallPlaceOf = () => PLACES.find(p => p.hall && p.hall === settings.hall);
+const hallPlaceOf = () => HALL_PLACES.find(p => p.hall === settings.hall);
 // One of these that it hasn't said lately, if there is one.
 const fresh = list => { const s = pick(list.filter(t => !pet.heard.includes(t))) || pick(list.filter(t => t !== pet.lastSaid)) || pick(list); pet.heard = [...pet.heard, s].slice(-14); return s; };
 // The time of day, and a few days of the year.
@@ -35,8 +35,8 @@ $('petBtn').onclick = () => {
 $('petSay').onclick = () => { $('petSay').hidden = true; };
 $('petNew').onclick = () => { clearTimeout(pet.hatching); pet.hatching = 0; pet.me = newEgg(); petSave(); $('petSay').hidden = true; petDraw(); petShow(); };
 // A new hall: it looks round and says so. (Only when somebody chooses one, not when the page opens.)
-settings.on('hall', () => { if (!settings.pet || !pet.me || !pet.me.out || pet.hatching || !petSolid()) return; const at = hallPlaceOf(); petSay(fresh(at ? NOTES[at.id].pet : PET_PLAIN)); pet3.happy('jump'); });
-$('hallAbout').onclick = () => { const at = hallPlaceOf(); if (at) { $('menu').close(); danceMap.about(at.id); } };
+settings.on('hall', () => { if (!settings.pet || !pet.me || !pet.me.out || pet.hatching || !petSolid()) return; const id = settings.hall, say = list => { if (settings.hall !== id) return; petSay(fresh(list)); pet3.happy('jump'); }; if (HALLS[id]) parts.when(`hall-${id}`, () => say(HALLS[id].pet)); else say(PET_PLAIN); });
+$('hallAbout').onclick = () => { const at = hallPlaceOf(); if (at) { $('menu').close(); parts.use('map', () => danceMap.about(at.id)); } };
 // It goes 3D with the floor, and back. It only says so when somebody presses the button, not each time the page opens.
 const petSolid = () => settings.view3d && !$('view3d').disabled;
 settings.on('view3d', () => {

@@ -72,8 +72,8 @@ function frameSteps(now) {
   const pdt = Math.min(0.1, (now - (frameSteps.last || now)) / 1000), pbps = tempoNow() / 60;
   frameSteps.last = now;
   guarded('the move preview', () => stepPreview(pdt, pbps));
-  guarded('the move explorer', () => stepExplorer(pdt, pbps)); guarded('the lesson', () => learn.tick(pdt, pbps)); guarded('the move editor', () => moveLab.tick(pdt, pbps));
+  guarded('the move explorer', () => stepExplorer(pdt, pbps)); guarded('the lesson', () => learn.tick(pdt, pbps)); guarded('the move editor', () => parts.ifHere('moves', () => moveLab.tick(pdt, pbps)));
   guarded('the background', () => skyTick(now));
-  guarded('the pet', () => petTick(now));
-  if (!/mode-(music|moves)/.test(document.body.className) && !danceMap.covers() && !waltz.on) { guarded('the floor', draw, showDrawError); guarded('the readout', updateReadout); }   // (nobody can see it from Music, or behind the map or the waltz)
+  if (later.begun()) guarded('the pet', () => petTick(now));   // (its model is made once the dancers are there)
+  if (!/mode-(music|moves)/.test(document.body.className) && !parts.ifHere('map', () => danceMap.covers()) && !parts.ifHere('waltz', () => waltz.on)) { guarded('the floor', draw, showDrawError); guarded('the readout', updateReadout); if (draw.shown) later.begin(); } else later.begin();   // (nobody can see it from Music, or behind the map or the waltz)
 }
