@@ -99,9 +99,7 @@ function motionOf(c, o) {
   const clears = new Map(), first = cast.map(k => c.dancers.findIndex(d => d.id === k.id)), clearAt = j => keep(clears, j, () => { const t = Math.max(0, Math.min(c.total, j / GRID)), now = at(t).slice(0, c.dancers.length); return clearArms(armsRound(c, t, c.dancers.map((d, i) => personAt(c, t, d, i, now[i], wearing(d), null)), now, sizes)); });
   const clear = (people, t) => { const x = t * GRID, wide = CLEAR.wide * GRID, near = []; let sum = 0; for (let j = Math.ceil(x - wide + 1e-9); j < x + wide; j++) { const u = (j - x) / wide, w = (1 - u * u) ** 3; near.push([w, clearAt(j)]); sum += w; }
     people.forEach((q, i) => { const { X, Y } = chestOf(q); q.clear = {}; for (const h of ['L', 'R']) { let by = 0, f = 0, l = 0, z = 0; for (const [w, all] of near) { const k = all[first[i]][h]; by += w * k.by; f += w * k.f; l += w * k.l; z += w * k.z; } q.clear[h] = by / sum; const o = q.hands[h]; o.x += (X[0] * f + Y[0] * l) / sum; o.y += (X[1] * f + Y[1] * l) / sum; o.z += z / sum; } }); return people; };
-  // What the next pictures will need, one piece at a time: for the moments when there's nothing else to do, so that no one picture has to wait for it. False if it's all there.
-  const ahead = t => { const j0 = Math.floor((t + CLEAR.wide) * GRID); for (let j = j0; j <= Math.min(j0 + 3, Math.ceil((c.total + CLEAR.wide) * GRID)); j++) if (!clears.has(j)) { clearAt(j); return true; } return false; };
-  m = { at, hem, clear, ahead, sizes, cast, more: o.more || '', v: WARDROBE.v, fives: o.fives !== false }; motions.set(c, m); return m;
+  m = { at, hem, clear, sizes, cast, more: o.more || '', v: WARDROBE.v, fives: o.fives !== false }; motions.set(c, m); return m;
 }
 
 // Everybody at time t: a person for each dancer, as plain numbers. (`peopleAt`, then `poseBones` for their bones and `dressed` for their clothes.)
@@ -110,8 +108,6 @@ function peopleAt(c, t, o = {}) {
   const T = Math.max(0, Math.min(c.total, t)), M = motionOf(c, o), now = M.at(T);
   return M.clear(armsRound(c, T, c.dancers.map((d, i) => { const look = wearing(d); return personAt(c, T, d, i, now[i], look, DRAPE[look.kind] ? M : null); }), now, M.sizes), T);
 }
-// Works ahead on a dance that's being drawn, in a spare moment.
-const peopleAhead = (c, t) => { const m = motions.get(c.one || c); return !!m && m.ahead(t); };
 // One of them, from their row of numbers. (`M`: whose skirts to swing, if they've one.)
 function personAt(c, T, d, i, R, look, M) {
     const lark = d.role === 'lark', hand = h => ({ x: R[h], y: R[h + 1], z: R[h + 2], w: Math.min(1, R[h + 3]), five: R[h + 4] });

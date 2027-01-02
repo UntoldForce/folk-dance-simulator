@@ -2524,10 +2524,9 @@ On a good connection the page quietly fetches all the tools, and the halls you'v
 **☰ Menu › Dance floor › Keep every hall** fetches all the halls.
 
 **Drawing.** What took longest in a picture was looked for, and the pictures had to stay the same to the dot (`tools/compare-halls.js`, `tools/compare-people.js`: 154 sets of them).
-- Keeping arms clear of people (`clearArms`) is worked out eight times a beat, so every few pictures one took longer than the rest. While the dance plays, the next ones are worked out in the browser's spare moments (`peopleAhead`).
 - Somebody who can't be in the picture, nor their shadow, nor their reflection, isn't drawn: about an eighth less to draw through a dancer's eyes, nothing from the hall, where everyone is in view.
 - Shadows aren't told colors, and the graphics card isn't asked twice what it can do.
-- **Tried, and taken out**: joining one dancer's pieces into fewer orders (6%), leaving out points that are there twice (1%), and shadows from a third of the points (2%), which also made the page start later. In a computer without a graphics card nearly
+- **Tried, and taken out**: joining one dancer's pieces into fewer orders (6%), leaving out points that are there twice (1%), and shadows from a third of the points (2%), which also made the page start later. Nor did working out the next moments in the browser's spare time help (arms are kept clear eight times a beat, so some pictures take longer than others): while a dance plays, the browser has no spare time to give. In a computer without a graphics card nearly
   all the time goes on coloring dots, and only a lower setting (☰ Menu › Dance floor) helps that.
 
 `tests/loading-browser.js` checks all this, and fails if `index.html` grows past 560 KB as sent: then look for what could be a part.

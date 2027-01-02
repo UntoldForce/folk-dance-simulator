@@ -48,8 +48,6 @@ class View3D {
     const box = this.el.getBoundingClientRect(), size = { w: Math.max(2, box.width), h: Math.max(2, box.height), dpr: window.devicePixelRatio || 1 }, mine = folks.mine();
     const key = [t, size.w, size.h, size.dpr, level, settings.shine, WARDROBE.v, this.pictures, camera.view, camera.yaw, camera.tip, camera.zoom, q.people ? now : JSON.stringify(q), JSON.stringify(tokens)].join('|'); if (key === this.key && this.c === c && camera.settled) return; this.key = key; this.c = c;
     renderer.draw(sceneAt(c, t, { mine, ...q }, camera, { size, gap, colors: tokens, roles: o.roles || WARDROBE.roles, stage: o.stage !== false, crowds: renderer.crowds }));
-    // (While it plays, the next moments are worked out between pictures, or every fourth picture would take longer than the others.)
-    if (q.playing && !this.ahead && window.requestIdleCallback) { this.ahead = true; requestIdleCallback(left => { this.ahead = false; while (left.timeRemaining() > 6 && peopleAhead(c, t)); }); }
   }
 
   // By hand: drag to go round it; the wheel, or two fingers, to come closer; tap a dancer to follow them. And from the keyboard, with the picture selected: the arrows go round it, ＋ and − come closer.

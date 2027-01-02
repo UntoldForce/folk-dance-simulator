@@ -21,7 +21,6 @@ From where a dancer is (`poseAt`, `feetAt`, `handsAt`) to a person with bones an
 
 Anything else in here is the folder's own business. (`node tests/front-doors.js` checks.)
 
-- `peopleAhead`: works out the next moments of a dance that's playing, in a spare one
 - `peopleAt`, `posed`, `dressed`: everybody at a moment; with their bones; and their clothes on
 - `dressedCrowd`, `WEAR`, `BODY_ROW`: a crowd, ready to be drawn all at once; and what's where in its tables
 - `poseBones`, `hipsOver`, `BONES`, `BONE`: one person's bones; how high their hips ride; how many bones there are, and which is which
