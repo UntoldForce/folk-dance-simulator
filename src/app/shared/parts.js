@@ -49,6 +49,7 @@ const parts = (() => {
     const list = Object.keys(LIST).filter(n => !n.startsWith('hall-') || halls === true || (halls || []).includes(n)); let got = 0;
     for (const n of list) { try { const r = await fetch(url(n), { priority: 'low' }); if (r.ok) { await r.arrayBuffer(); got++; } } catch (e) { /* not this time */ } each(got, list.length); } return { got, of: list.length };
   };
-  me.slow = () => { const c = navigator.connection; return !!c && (c.saveData || /2g|3g/.test(c.effectiveType || '')); };
+  // (`took`: how long the page itself was on its way, which every browser can tell.)
+  me.slow = () => { const c = navigator.connection, [n] = performance.getEntriesByType('navigation'), took = n ? n.responseEnd - n.requestStart : 0; return !!c && (c.saveData || /2g|3g/.test(c.effectiveType || '')) || took > 4000; };
   me.split = !!window.PARTS; return me;
 })();

@@ -55,6 +55,11 @@ if (window === window.top && 'serviceWorker' in navigator && (location.href.star
   const link = (rel, href) => { const l = document.createElement('link'); l.rel = rel; l.href = href; document.head.appendChild(l); };
   link('manifest', 'manifest.webmanifest'); link('apple-touch-icon', 'app/icon-192.png');
   addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* it still works, with a signal */ }));
+  // The parts of the page that come later are kept too, once it has been open a while, with the halls they've danced in, or every hall if they've asked for that. (Not on a slow connection, unless they ask.)
+  const sw = navigator.serviceWorker, every = () => recall('contra.halls.all') === 'on', ready = sw.ready.then(() => sw.controller || new Promise(ok => sw.addEventListener('controllerchange', ok, { once: true }))), note = $('hallsKept');
+  const keepThem = async say => { await ready; const q = await parts.keep(every() || hallsBeen(), say); if (say || every()) kept(q); }, kept = q => { const all = every() && q.got === q.of; note.textContent = all ? 'Every hall is kept on this device, so you can dance in any of them with no signal' : every() ? 'Not all of them could be fetched. Try again with a better signal' : note.textContent; $('hallsKeep').hidden = all; };
+  if (parts.split) { $('hallsKeepRow').hidden = false; ready.then(() => setTimeout(() => { if (!parts.slow()) keepThem(); }, 6000)); }
+  $('hallsKeep').onclick = async () => { const b = $('hallsKeep'); b.disabled = true; store('contra.halls.all', 'on'); note.textContent = 'Fetching them…'; await keepThem((got, of) => { note.textContent = `Fetching them: ${got} of ${of}`; }); b.disabled = false; };
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); installer = e; $('menuInstall').hidden = false; });
   addEventListener('appinstalled', () => { installer = null; $('menuInstall').hidden = true; });
 }
