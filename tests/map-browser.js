@@ -140,8 +140,8 @@
     Object.assign(danceMap.view, v); danceMap.shown = was; danceMap.at = 'pinewoods'; danceMap.draw(); return bad; }); check(!gems.length, `a hall that hosts a weekend has a small diamond beside its pin ${gems}`);
 
   // ---- Choosing a place ----
-  await q.evaluate(() => { danceMap.picked = null; danceMap.card(); danceMap.list(); }); await q.click('[data-place="peterborough"]'); await q.waitForTimeout(300);
-  check(await q.textContent('#mapName') === 'Peterborough Town House' && /Some work to build/.test(await q.textContent('#mapCard')) && await q.evaluate(() => !!danceMap.fly.ride), 'choosing a place sends the pet, and shows its card straight away: on the list, and how hard it would be');
+  await q.evaluate(() => { danceMap.picked = null; danceMap.card(); danceMap.list(); }); await q.click('[data-place="neffa"]'); await q.waitForTimeout(300);
+  check(await q.textContent('#mapName') === 'NEFFA' && /Some work to build/.test(await q.textContent('#mapCard')) && await q.evaluate(() => !!danceMap.fly.ride), 'choosing a place sends the pet, and shows its card straight away: on the list, and how hard it would be');
   const t0 = Date.now(); await q.waitForFunction(() => !danceMap.fly, null, { timeout: 9000 }); await q.waitForTimeout(100); check(Date.now() - t0 < 6500 && await q.isVisible('#mapSay'), 'it gets there by itself, and has something to say');
   await q.click('#mapAgain'); await q.waitForTimeout(300); const mid = await q.evaluate(() => !!danceMap.fly && danceMap.fly.ride); await q.mouse.click(400, 300); await q.waitForTimeout(100); check(mid && await q.evaluate(() => !(danceMap.fly && danceMap.fly.ride)), '“Travel again” goes once more, and a tap on the map skips to the end');
   await q.click('#mapBack'); check(await q.isVisible('#mapFind') && /been to \d+ of/.test(await q.textContent('#mapPet')) && await q.evaluate(() => document.querySelectorAll('.mapbeen').length === danceMap.been.length), 'the list remembers where the pet has been');
