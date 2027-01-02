@@ -559,7 +559,7 @@ Read in December 2026, for `NOTES`. (The dances added to the map without a hall 
 
 ## Halls we'd like to build
 
-Ryan would like at least ten more, on a branch of their own. The first four are Ryan's list; the rest are suggestions. The dance map's list
+The first list had four halls of Ryan's and some suggestions, and in January 2027 Ryan asked for about ten more, all built since. These are the ones left. The dance map's list
 has them under a heading of their own. How hard: **1** simple (plain walls, few details), **2** some work, **3** hard, or not enough known yet.
 
 | Place | How hard | What it's like | What's missing |
