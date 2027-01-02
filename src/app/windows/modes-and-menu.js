@@ -1,6 +1,5 @@
 // ---------- What you're doing, and the menu ----------
 // (Christine's first visit, on a phone: watch first, everything else in one menu.)
-$('tbMore').onclick = () => { const t = document.querySelector('.timeline'), on = t.classList.toggle('more'); $('tbMore').setAttribute('aria-expanded', String(on)); $('tbMore').textContent = on ? 'Less ▴' : 'More ▾'; };
 // Watch · Edit · Call: what you're doing with the dance on the floor. Remembered on this device; everyone
 // starts out watching (Ryan).
 const DRAWERS = ['menu', 'checksDialog', 'dances'];   // the windows at the side

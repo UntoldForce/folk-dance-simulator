@@ -1,0 +1,27 @@
+/* A computer screen that isn't tall (January 2027, Ryan, from a laptop: "The dance floor is far too small"). Three things took its room: a top bar and a play bar of two lines each, and rows of moves
+   as tall as on a big screen. Now each bar is one line, and the rows share what the screen can spare: --n is how many parts the dance has (renderRows). docs/DESIGN.md, "Short screens". */
+@media (min-width: 1001px) {
+  .topbar { flex-wrap: nowrap; } .topbar h1, .topbar .modeseg, .topbar .tbtools, .topbar .nowplaying > :not(.nowbtn) { flex: none; white-space: nowrap; } .topbar .nowplaying { flex: 0 1 auto; }
+}
+@media (min-width: 1001px) and (max-width: 1620px) { .pill .light small { display: none; } }   /* (the dance's name needs the room more) */
+@media (min-width: 1001px) and (max-width: 1240px) { body .topbar h1 { font-size: 17px; } .topbar { column-gap: 10px; } .pill { padding: 4px 9px; } }
+@media (min-width: 1001px) and (max-width: 1140px) { #dancesBtn { font-size: 0; gap: 0; } #dancesBtn svg { width: 17px; height: 17px; } .tbar select { max-width: 116px; } }   /* (its picture is enough; its name is still there to be read out) */
+@media (min-width: 1001px) and (min-height: 561px) {
+  .rows { --rowH: clamp(38px, calc((40dvh - 78px) / var(--n, 4)), 58px); } body.mode-edit .rows { --rowH: clamp(38px, calc((42dvh - 78px) / var(--n, 4)), 74px); }
+  .rows.many > .prow { flex: none; } .rows.many { overflow-y: auto; max-height: 44dvh; scrollbar-width: thin; }   /* (more parts than there's room for, like a square's: they scroll) */
+}
+/* The play bar (play-bar.js): one row, with the rest under More. */
+.stage, .timeline { min-width: 0; } .tbar.one { flex-wrap: nowrap; } .tbar.one > * { flex: none; white-space: nowrap; }
+.tbmore { display: none; } .tbmore.on { display: inline-flex; align-items: center; align-self: center; margin-block: 0; } .tbar.one .tbmore { margin-left: auto; } .tbar.one #nextEnd ~ .tbmore { margin-left: 0; }
+.tbpop { position: fixed; z-index: 26; display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 190px; padding: 12px; background: var(--panel); border: 1px solid var(--rule); border-radius: 12px; box-shadow: 0 12px 34px rgba(0, 0, 0, .3); font-size: 14px; }
+.tbpop[hidden] { display: none; } .tbpop .grp { display: flex; align-items: center; gap: 8px; } .tbpop label.small { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; } .tbpop .grp select { flex: 1; } .tbpop .viewseg button { flex: 1; } .tbpop #nextEnd { margin: 0; }
+.tbar.one > .passrow { flex: 1 1 0; min-width: 0; } .tbar > .passrow .passes { padding-left: 0; scrollbar-width: none; scroll-padding-left: 42px; } .tbar > .passrow .plead { margin: 0; padding-right: 6px; width: auto; font-size: 0; position: sticky; left: 0; z-index: 1; background: var(--panel); } .tbar > .passrow .plead::after { content: 'Time'; font-size: 12px; }
+@media (max-height: 820px) and (min-width: 1001px) and (min-height: 561px) {
+  body { padding-block: 8px 8px; } .topbar { margin-bottom: 8px; }
+  .rows { --rowH: clamp(38px, calc((35dvh - 78px) / var(--n, 4)), 54px); } body.mode-edit .rows { --rowH: clamp(38px, calc((36dvh - 78px) / var(--n, 4)), 58px); }
+  .timeline { padding: 6px 10px 8px; gap: 3px; } .rows { gap: 3px; } .tbar { --bh: 32px; column-gap: 8px !important; margin-bottom: 0; } .tbar :is(button, select):not(.pbox, .wingrip, .winx) { min-height: 32px; padding-block: 3px; }
+  /* The editor beside it: what comes before the moves takes two thirds of the room, and there are four moves across. */
+  .side > .dancecard { padding: 8px 12px 12px; } .side .tabs { margin-bottom: 6px; } .tabpanel { gap: 7px; } .tabpanel > .row button { padding-block: 4px; } .edcard { margin: 0; padding: 3px 4px 3px 8px; } .edcard button { padding-block: 3px; } .side #poolSearch { padding-block: 5px; }
+  .fpbox summary { padding: 3px 8px 3px 5px; } .fpbox summary .sumlabel { display: none; } .sumpic { width: 28px; height: 28px; } .sumpic svg { width: 24px; height: 24px; } .sumchange { padding-block: 1px; }
+  .pgroup .chips { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 8px 7px; padding: 4px 0 8px; } .pool .chip { gap: 3px; } .pool .chip .sg { padding: 5px; border-radius: 10px; } .pool .chip .cname { font-size: 12.5px; } .pool .chip small { font-size: 11px; }
+}

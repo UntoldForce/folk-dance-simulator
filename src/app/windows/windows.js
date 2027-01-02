@@ -150,7 +150,7 @@ const splitter = (bar, start, move, done, keys) => {
   bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
   bar.addEventListener('keydown', e => { const s = keys[e.key]; if (s == null) return; e.preventDefault(); e.stopPropagation(); if (s === 0) { bar.dispatchEvent(new Event('dblclick')); return; } move(start(), s, s); requestAnimationFrame(done); });
 };
-const rowLimits = [44, 130];
+const rowLimits = [38, 130];
 splitter($('splitFloor'), () => (STACKED.matches ? { floor: $('floor').parentElement.offsetHeight } : { ...rowSpace(), shut: $('timeline').classList.contains('rows-shut') }), (f, dx, dy) => {
   if (STACKED.matches) { setFloor(f.floor + dy); return; }
   if (f.shut) { if (dy < -30) { rowsShut(false); f.shut = false; } else return; }

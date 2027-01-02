@@ -12,6 +12,7 @@ The dance that's open, playing it, and drawing it.
 | `open-dance.js` | Makes the two of them |
 | `playing.js` | The Play buttons, what it says is being danced, and every frame |
 | `times-through.js` | The strip of times through, and what repeats |
+| `play-bar.js` | Keeps the play bar to one row: what doesn't fit goes under More |
 | `ruler.js` | The ruler of beats |
 | `draw.js` | Draws the floor |
 | `zoom.js` | The flat floor, zooming it, and how tall it may be |
